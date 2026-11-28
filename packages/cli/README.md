@@ -489,9 +489,9 @@ such as its own wrappers, is not an owner. DS040, DS041 and DS048 are unchanged.
 An import reaches a barrel, one hop, when it resolves to the barrel's file: a relative specifier, or one matched by
 `compilerOptions.paths` in `<project>/tsconfig.json` (comments and trailing commas are allowed), relative to
 `compilerOptions.baseUrl` or the tsconfig directory, with `*` wildcards substituted as TypeScript does and each target
-tried in order. A candidate is tried as written, then with `.ts`, `.tsx`, `/index.ts` and `/index.tsx`. `extends` is not
-followed, a bare `baseUrl` without a `paths` entry resolves nothing, and a missing or unreadable `tsconfig.json` adds no
-mappings and no finding.
+tried in order; patterns or targets with more than one `*` are ignored, as TypeScript rejects them. A candidate is tried
+as written, then with `.ts`, `.tsx`, `/index.ts` and `/index.tsx`. `extends` is not followed, a bare `baseUrl` without a
+`paths` entry resolves nothing, and a missing or unreadable `tsconfig.json` adds no mappings and no finding.
 
 DS049 warns, once per barrel file, when the guard cannot follow a barrel, so DS046 and DS047 do not check what it
 re-exports: it has an `export *`, an `export * as NS` or a local re-export of an imported binding

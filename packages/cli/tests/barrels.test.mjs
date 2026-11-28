@@ -216,6 +216,35 @@ test('S3 compilerOptions.paths: no matching key, a bare baseUrl, an outside targ
   );
 });
 
+// TypeScript accepts at most one `*` in a `paths` pattern and in each substitution: it ignores a pattern with more and
+// reports a substitution with more as invalid. An extra `*` used to stay a literal character, so only a specifier or a
+// file name that contains `*` tells an ignored pattern or a skipped target from a half-substituted one.
+test('S3 compilerOptions.paths: a pattern or a target with more than one * is ignored', () => {
+  const plain = 'export const answer = 42;\n';
+  // The file a target with two `*` would reach if it were used: with only its first `*` substituted, or as written
+  // (under an exact key a target is not substituted).
+  const halfSubstituted = source('src/components/egdev-ui/*.ts', plain);
+  const asWritten = source('src/*/*.ts', plain);
+  const ignoredPattern = [['a pattern with two *', mapped({ '@/*/*': ['./src/*/egdev-ui'] }, '@/components/*')]];
+  const skippedTargets = [
+    [
+      'a target with two *, then a valid target',
+      mapped({ '@/*': ['./src/*/*', './src/*'] }, '@/components/egdev-ui', '', [halfSubstituted])
+    ],
+    [
+      'a target with two * under an exact key, then a valid target',
+      mapped({ '@ui': ['./src/*/*', './src/components/egdev-ui'] }, '@ui', '', [asWritten])
+    ]
+  ];
+  assert.deepEqual(
+    Object.fromEntries([...ignoredPattern, ...skippedTargets]),
+    Object.fromEntries([
+      ...ignoredPattern.map(([name]) => [name, { ...clean, barrelWarnings: [unreached()] }]),
+      ...skippedTargets.map(([name]) => [name, reached])
+    ])
+  );
+});
+
 // The website shape (egdev-website): `@/components/egdev-ui` is a barrel that tsconfig.json aliases with `@/*`.
 const websiteProject = (app, { tsconfig, specifier = '@/components/egdev-ui' } = {}) => {
   write(join(app.project, BARREL), lines("'use client';", '', "export { Button } from '@egdev/ui';"));

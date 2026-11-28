@@ -107,10 +107,33 @@ export function readBarrel(ts, packages, normalize, source) {
 }
 
 /**
+ * TypeScript accepts at most one `*` in a `paths` pattern and in each of its substitutions: it ignores a pattern with
+ * more and rejects a substitution with more as invalid, so neither is used here.
+ * @param {string} text
+ * @returns {boolean}
+ */
+function hasZeroOrOneStar(text) {
+  return text.indexOf('*') === text.lastIndexOf('*');
+}
+
+/**
+ * A target with its `*`, when it has one, replaced by `star`; a target of an exact key (no `star`) is used as written.
+ * The text is spliced with `slice`, so nothing in `star` can be read as a replacement pattern.
+ * @param {string} target a target with at most one `*`
+ * @param {string | undefined} star the text the pattern's `*` matched; undefined for an exact key
+ * @returns {string}
+ */
+function substitute(target, star) {
+  const at = target.indexOf('*');
+  return star === undefined || at === -1 ? target : `${target.slice(0, at)}${star}${target.slice(at + 1)}`;
+}
+
+/**
  * The module paths an import specifier can mean, in the order TypeScript tries them: a relative specifier is joined to
  * the importing file's directory and never uses `paths`; any other specifier uses the matching `paths` key, an exact
  * key over a `*` pattern and, among patterns, the longest prefix, with each target in order and its `*` replaced by the
- * text the pattern's `*` matched. The base of the targets is `baseDirectory`.
+ * text the pattern's `*` matched. A pattern or a target with more than one `*` is ignored, as TypeScript rejects it.
+ * The base of the targets is `baseDirectory`.
  * @param {string} importer
  * @param {string} specifier
  * @param {PathMappings | undefined} mappings
@@ -123,6 +146,9 @@ function modulePaths(importer, specifier, mappings) {
   /** @type {{ targets: readonly string[], star: string | undefined, prefix: number } | undefined} */
   let best;
   for (const [pattern, targets] of mappings?.paths ?? []) {
+    if (!hasZeroOrOneStar(pattern)) {
+      continue;
+    }
     const star = pattern.indexOf('*');
     if (star === -1) {
       if (pattern === specifier) {
@@ -146,9 +172,8 @@ function modulePaths(importer, specifier, mappings) {
     return [];
   }
   const { star } = best;
-  return best.targets.map((target) =>
-    join(mappings.baseDirectory, star === undefined ? target : target.replace(/\*/g, star))
-  );
+  const base = mappings.baseDirectory;
+  return best.targets.filter(hasZeroOrOneStar).map((target) => join(base, substitute(target, star)));
 }
 
 const SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];

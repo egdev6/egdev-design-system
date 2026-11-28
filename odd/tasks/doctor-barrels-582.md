@@ -71,3 +71,7 @@ Risk: item 3 — consumers that import through a barrel get new DS046/DS047 find
   through `@/*`); in-process, the only new owner match is `.home-isotipo-anchor` on `HomeTemplateAnchor`, which the effects
   `classNameAllows` accepts (`aspect-ratio`). L5 interpretations judged consistent with S3/S5. Its three probes were added
   to `packages/cli/tests/barrels.test.mjs` (19/19).
+- L7 — PR #587 CodeQL alert 12 (js/incomplete-sanitization, `barrels.mjs:150`, `replace('*', …)` replaced only the first
+  `*`). Fix (worker mx0esrlt-4-dndw): `paths` patterns and targets with more than one `*` are ignored, as TypeScript
+  rejects them, and the single `*` is substituted with `slice`. RED 1/1 failing, GREEN; CLI 288/288; typecheck and lint
+  exit 0. S3 reading: "`*` wildcards substitute as TypeScript does; patterns or targets with more than one `*` are ignored."
