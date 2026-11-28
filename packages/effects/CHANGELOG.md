@@ -4,6 +4,24 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+- `HomeTemplate` lowers its own cost when its frames run slow. Phase 2 of #585 is internal: no prop, export, token or
+  visual change on a machine whose frames stay at or below 50 ms, and a page that composes `HomeTemplate` needs no
+  change. (#585)
+  - Each loop, the isotipo and the ambient layer, measures the interval between its own animation frames. A frame is
+    slow above 50 ms, five slow frames in a row are a slow run, and each slow run takes one step of the loop's ladder.
+    The first frame after a start, a hidden tab, an offscreen pause or a zero-target stop is not measured.
+  - Isotipo ladder: (1) the 3D render target loses its 4× multisampling, (2) the pixel ratio is capped at 1, (3) the
+    scene renders every second frame while its animation time keeps real pace. The renderer's own `antialias` is a
+    WebGL context attribute fixed when the context is created, so step 1 lowers only the samples of the render target.
+  - Ambient ladder: (1) the canvas backing ratio is capped at 1 and the particles keep their positions, (2) the layer
+    draws every second frame while its motion keeps real pace. Step 1 changes nothing for a viewport already at ratio 1,
+    such as 1920 × 1080 at ratio 1.
+  - A step is never undone while the template stays mounted, a remount starts at full quality, the two loops step
+    independently, and a viewport resize keeps the step. `AmbientBackground` and `Isotipo3D` used on their own are
+    unchanged.
+
 ## 0.2.15
 
 - The effects keep the main thread free on large viewports. Phase 1 of #585 is internal: no prop, export or visual

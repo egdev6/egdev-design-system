@@ -1,3 +1,5 @@
+import type { FrameBudget } from '../home-template/frameBudget';
+
 type Colors = {
   backgroundColor: string;
   backgroundGlowColor: string;
@@ -61,18 +63,29 @@ const rgb = (hex: string) => {
  */
 const maxBackingPixels = 1920 * 1080;
 
-/** The device pixel ratio the store uses: the requested one up to 2, lowered until the store fits the area cap. */
-const backingRatio = (width: number, height: number, ratio: number) => {
-  const wanted = Math.min(ratio || 1, 2);
+/**
+ * The device pixel ratio the store uses: the requested one up to 2 and up to `cap` (the frame-budget step, infinite
+ * until taken), lowered until the store fits the area cap.
+ */
+const backingRatio = (width: number, height: number, ratio: number, cap: number) => {
+  const wanted = Math.min(ratio || 1, 2, cap);
   return width > 0 && height > 0 ? Math.min(wanted, Math.sqrt(maxBackingPixels / (width * height))) : wanted;
 };
 
-/** Private Particle Studio engine. Browser resources are acquired only on construction. */
+/**
+ * Private Particle Studio engine. Browser resources are acquired only on construction.
+ *
+ * An owner that hands in a `budget` (HomeTemplate) lets the engine lower its own cost when its loop runs slow, in
+ * the order of the ambient ladder: step 1 caps the backing ratio at 1, step 2 draws every second frame while the
+ * motion keeps advancing by real elapsed time. A step is never undone. Without a budget (AmbientBackground) the
+ * engine never changes.
+ */
 export function createParticleStreaks(
   canvas: HTMLCanvasElement,
   colors: Colors,
   initial: Profile,
-  onFailure: () => void
+  onFailure: () => void,
+  budget?: FrameBudget
 ) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) {
@@ -106,6 +119,14 @@ export function createParticleStreaks(
   let squares: Square[] = [];
   // The background glow for the current size and glow opacity; frames reuse it until either changes.
   let glow: CanvasGradient | null = null;
+  // Frame-budget ladder: the backing ratio cap (step 1) and drawing every second frame (step 2). `requested` is the
+  // ratio the owner last asked for, so a step can re-derive the store; `elapsed` is the time of the skipped frames the
+  // next drawn frame still has to move by.
+  let ratioCap = Number.POSITIVE_INFINITY;
+  let requested = 1;
+  let everyOther = false;
+  let skip = false;
+  let elapsed = 0;
   const rand = (a: number, b: number) => a + Math.random() * (b - a);
   const diag = () => Math.hypot(width, height) + 400;
   const lane = (i: number, total: number, d: number) => (i + 0.5) * ((d * 1.5) / Math.max(1, total)) - (d * 1.5) / 2;
@@ -382,6 +403,21 @@ export function createParticleStreaks(
     running = false;
     generation++;
     cancelAnimationFrame(raf);
+    budget?.reset();
+  };
+  // Lowers the backing store to the capped ratio. Drawing stays in CSS pixels, so no particle moves or is re-created.
+  const capRatio = () => {
+    ratioCap = 1;
+    if (width > 0 && height > 0) {
+      const next = backingRatio(width, height, requested, ratioCap);
+      if (next !== dpr) {
+        dpr = next;
+        glow = null;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
   };
   return {
     ready,
@@ -396,7 +432,8 @@ export function createParticleStreaks(
       squareAngle = square;
     },
     resize(w: number, h: number, ratio: number) {
-      const nextDpr = backingRatio(w, h, ratio);
+      requested = ratio;
+      const nextDpr = backingRatio(w, h, ratio, ratioCap);
       if (w === width && h === height && nextDpr === dpr) {
         return false;
       }
@@ -418,14 +455,35 @@ export function createParticleStreaks(
       }
       running = true;
       lastTime = performance.now();
+      // The first frame after a start has no interval, and the run in progress ended with the stop.
+      budget?.reset();
+      skip = false;
+      elapsed = 0;
       const current = ++generation;
       const loop = (now: number) => {
         if (!running || disposed || current !== generation) {
           return;
         }
+        if (budget?.frame(now)) {
+          // The step takes effect on this frame: the new store is set before anything is drawn into it.
+          if (budget.step >= 1) {
+            capRatio();
+          }
+          if (budget.step >= 2) {
+            everyOther = true;
+          }
+        }
         const dt = Math.min((now - lastTime) / 1000, 0.1);
         lastTime = now;
-        frame(now, dt);
+        elapsed += dt;
+        if (everyOther && skip) {
+          // A skipped frame draws nothing, and its time is moved by the next drawn frame.
+          skip = false;
+        } else {
+          skip = everyOther;
+          frame(now, elapsed);
+          elapsed = 0;
+        }
         if (running && !disposed && current === generation) {
           raf = requestAnimationFrame(loop);
         }

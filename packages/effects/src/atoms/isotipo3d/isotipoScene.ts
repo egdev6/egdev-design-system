@@ -290,6 +290,13 @@ export async function isotipoCreateScene(
     halo.scale.set(9, 9, 1);
     halo.position.set(0.2, 0.1, -2.2);
     scene.add(halo);
+    // Scene side of the frame-budget ladder (#585, phase 2). Step 1 drops the multisampling of the composite target; step
+    // 2 caps the pixel ratio at 1. A step is never undone. The renderer's own `antialias` is a context-creation
+    // attribute and cannot change afterwards, so step 1 only lowers the samples of the target the scene renders into.
+    let step = 0;
+    let resized: { ratio: number; low: boolean } | null = null;
+    const pixelRatio = ({ ratio, low }: { ratio: number; low: boolean }) =>
+      Math.min(ratio, low ? 1.25 : 1.75, step >= 2 ? 1 : Number.POSITIVE_INFINITY);
     // Inputs of the last camera fit and of the frame being drawn. They are compared field by field, so a frame that
     // keeps its framing neither runs the fit nor allocates anything for the comparison.
     const fitInputs = new Float64Array(18);
@@ -311,7 +318,7 @@ export async function isotipoCreateScene(
       if (composite) {
         return composite;
       }
-      const target = own(new three.WebGLRenderTarget(1, 1, { samples: 4 }));
+      const target = own(new three.WebGLRenderTarget(1, 1, { samples: step >= 1 ? 0 : 4 }));
       const geometry = own(new three.PlaneGeometry(2, 2));
       const material = own(
         new three.ShaderMaterial({
@@ -364,11 +371,32 @@ export async function isotipoCreateScene(
         fitted = false;
         const low = width <= 760 || coarse;
         debrisMesh.count = low ? 44 : 100;
-        renderer.setPixelRatio(Math.min(ratio, low ? 1.25 : 1.75));
+        resized = { ratio, low };
+        renderer.setPixelRatio(pixelRatio(resized));
         renderer.setSize(width, height, false);
         legacyAspect = width / height;
         camera.aspect = legacyAspect;
         camera.updateProjectionMatrix();
+      },
+      /**
+       * Applies the scene steps of the frame-budget ladder up to `next` to the frames that follow: 1 drops the samples of
+       * the composite target (its storage is released and reallocated by the next frame), 2 caps the pixel ratio at 1,
+       * now and on every later `resize`. Steps only go up: a repeated or lower step changes nothing, and a step above
+       * 2 belongs to the loop (it renders every second frame).
+       */
+      stepDown(next: number) {
+        if (disposed || !(next > step)) {
+          return;
+        }
+        const previous = step;
+        step = next;
+        if (previous < 1 && step >= 1 && composite) {
+          composite.target.samples = 0;
+          composite.target.dispose();
+        }
+        if (previous < 2 && step >= 2 && resized) {
+          renderer.setPixelRatio(pixelRatio(resized));
+        }
       },
       render(
         name: IsotipoScene,
