@@ -9,6 +9,29 @@ pnpm exec egdev-system-md --check
 
 The command writes a regular `design/system.md` and reports the package version set. It refuses targets outside `design/`, symlinks and hard-linked targets. Re-run `--write` after changing consumer design sources: gentle-design checks file modification times, not artifact versions or hashes. A write always refreshes the timestamp even when the bytes are unchanged.
 
+The options follow `--write` or `--check`, in any order and at most once each:
+
+- `--file <path>` targets that file instead of `design/system.md`. It must still resolve inside `design/`.
+- `--commit <sha>` sets the design system commit written in the header below, 7 to 40 lowercase hex digits. Any other value is a usage error: the usage line `Usage: egdev-system-md --write|--check [--file <path>] [--commit <sha>]` goes to stderr, the exit code is 1 and nothing is written.
+
+When a design system commit is known, `--write` starts the file with the DS051 header line below, then one empty line, then the reference, which is the same text as without a header:
+
+```html
+<!-- Generated from EGDEV design system <commit>; regenerate: `egdev-system-md --write`. -->
+```
+
+`egdev-ds doctor` reads that first line (DS051, see [`egdev-ds`](egdev-ds-cli.md)) and warns when its commit differs from the vendored one, so an app does not need a local sync script to keep that freshness check working.
+
+The commit is the `--commit` value or, without it, the commit in the file name of the vendored `@egdev/system` tarball that `<cwd>/package.json` lists in `dependencies` or `devDependencies`. A specifier counts when it is a `file:` path whose file name is `egdev-system-<version>-<commit>.tgz` with 7 to 40 lowercase hex digits, the name `egdev-ds init` and `egdev-ds upgrade` give it: `"@egdev/system": "file:vendor/egdev-system-0.14.1-abc1234.tgz"` gives `abc1234`. A version range, `workspace:*` or a name without a commit gives none. A missing, unreadable or invalid `package.json` is not an error: it gives no commit.
+
+Without a commit, `--write` still writes the reference without a header, exits 0 and prints its usual line to stdout. It also prints this notice to stderr, with the absolute path of the written file in place of `design/system.md`:
+
+```text
+egdev-system-md: no vendored @egdev/system commit found; wrote design/system.md without the DS051 header (pass --commit <sha>).
+```
+
+`--check` builds the content `--write` would write, with or without the header, and compares it byte for byte with the file. After the vendored commit changes, the file is therefore stale until `--write` runs again. Its exit codes and messages are unchanged, and it never prints the notice. This repository's own reference, `packages/system/system.md`, written by `pnpm system:docs`, never has the header.
+
 The composition guide appears first: reuse an organism, then a molecule, otherwise compose molecules/atoms and propose an organism; propose potential or repeated atoms. Follow `docs/CATALOGACION.md` (reuse → variant → compose → extract → new); the agent proposes and the owner decides. Mark component approximations including WebTemplate and WebSection with `data-component`, and missing pieces with `data-proposal` plus a note and rationale. Markers do not render React. Templates and organisms precede molecules and atoms; catalog composition, source-derived JSX uses, props and parts describe composition and slots without promising exhaustiveness.
 
 The composition guide includes reviewed, source-cited examples for session previews, list rows, media cards and a Hero supporting count. References are validated against UI exports when the artifact is built; the examples do not invent slots or replace component contracts.
