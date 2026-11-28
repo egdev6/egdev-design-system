@@ -4,7 +4,7 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.2.15
 
 - The effects keep the main thread free on large viewports. Phase 1 of #585 is internal: no prop, export or visual
   changes, and a page that composes `HomeTemplate`, `AmbientBackground` or `Isotipo3D` needs no change. (#585)
@@ -21,6 +21,7 @@ a local tarball from `pnpm release:pack`.
     device pixel ratio, the canvas keeps its CSS size, and a viewport at or below the cap, such as 1920 × 1080 at ratio
     1, is unchanged. The background glow gradient is created once per resize instead of once per frame. This applies
     to `AmbientBackground` too.
+- Peer ranges follow `@egdev/ui` 0.12.2 so the effects tarball matches the current release set.
 
 ## 0.2.14
 
