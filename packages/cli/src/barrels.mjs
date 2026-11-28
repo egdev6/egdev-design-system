@@ -147,7 +147,7 @@ function modulePaths(importer, specifier, mappings) {
   }
   const { star } = best;
   return best.targets.map((target) =>
-    join(mappings.baseDirectory, star === undefined ? target : target.replace('*', () => star))
+    join(mappings.baseDirectory, star === undefined ? target : target.replace(/\*/g, star))
   );
 }
 
