@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1
+
+### Changed
+
+- The artifact and reference record `@egdev/effects` 0.2.16; no prop, recipe or other entry changes. (#585)
+
 ## 0.15.0
 
 ### Added

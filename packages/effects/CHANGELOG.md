@@ -4,7 +4,7 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.2.16
 
 - `HomeTemplate` lowers its own cost when its frames run slow. Phase 2 of #585 is internal: no prop, export, token or
   visual change on a machine whose frames stay at or below 50 ms, and a page that composes `HomeTemplate` needs no
