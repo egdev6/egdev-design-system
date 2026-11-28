@@ -2914,3 +2914,11 @@ test('artifact contains the complete token source', () => {
   assert.deepEqual(new Set(artifact.tokens.map(({ group }) => group)), new Set(['theme', 'root', 'inline']));
   assert.deepEqual(new Set(source.map(({ group }) => group)), new Set(['theme', 'root', 'inline']));
 });
+
+test('the Logo drift fixture targets text present in the artwork', () => {
+  const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const [, needle] =
+    source('scripts/fixtures/design-system-artifact/logo-drift.mjs').match(/\.replace\('([^']+)'/) ?? [];
+  assert.ok(needle, 'fixture replace target not found');
+  assert.ok(source('packages/ui/src/atoms/logo/logo-artwork.ts').includes(needle), `artwork lacks ${needle}`);
+});

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The artifact and reference carry the lighter `Logo` wordmark data of `@egdev/ui` (relative commands, 1-decimal
+  coordinates); no prop, recipe or other entry changes. (#586)
+
 ## 0.14.1
 
 ### Changed

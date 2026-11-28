@@ -4,6 +4,16 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Changed
+
+- `Logo` renders a lighter wordmark. Its path data is rewritten with relative commands and coordinates rounded to one
+  decimal, so the wordmark markup drops from 103,314 to 36,913 bytes and `dist/index.js` from 488,962 to 422,561 bytes
+  (131,184 to 105,286 gzipped). Every point stays within 0.05 viewBox units of the original, and the rendering is
+  unchanged at 28 to 144 px height apart from antialiasing noise. The mark, the shape order, the inks, the viewBoxes
+  and the public API are unchanged. (#586)
+
 ## 0.12.1
 
 ### Changed
