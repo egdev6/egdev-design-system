@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.15
+
+- No code changes. Depend on `@egdev/system` 0.15.0 so every tool serves the current artifact.
+
 ## 0.4.14
 
 - No code changes. Depend on `@egdev/system` 0.14.1 so every tool serves the current artifact.

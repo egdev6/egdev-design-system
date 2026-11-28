@@ -78,3 +78,6 @@ Risk: item 3 — consumers that import through a barrel get new DS046/DS047 find
 - L8 — Owner merged #587 (6020af7) and release PR #589 (4350877, `@egdev/cli` 0.7.0); clean `release:pack` on main.
   Owner grant, verbatim: "Comentar y cerrar (Recomendado)"; #582 commented (it was already closed at merge). egdev-website
   session notified (message 168e623d); its post-upgrade `doctor` report is pending.
+- L9 — Website post-upgrade report: `egdev-ds upgrade` to 4350877 (cli 0.7.0, 6 integrities verified); `egdev-ds doctor .
+  --from release/` 0 errors, 0 warnings, 0 skipped, no DS046/DS047 through the barrels and no DS049; website typecheck,
+  lint and vitest (1180 passed, 12 skipped) green.
