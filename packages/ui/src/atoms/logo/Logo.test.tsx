@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -17,6 +18,20 @@ const inks = {
   shade: 'fill-(--logo-red-shade)',
   name: 'fill-primitive-white'
 } as const;
+
+/**
+ * Provenance of the artwork data (docs/components/logo/v0.2/revision.md): SHA-256 of a shape list's `data` strings
+ * joined by a newline, in file order. The mark polygons are the v0.1 copy; the wordmark paths are derived from the
+ * v0.1 paths by the v0.2 rewrite (relative commands, one decimal).
+ */
+const MARK_POINTS_SHA256 = 'e24c4ef108f66476b36428e91800eebfc9a05ff07f3db3ab439ab45c395522f8';
+const WORDMARK_PATHS_SHA256 = '412f2fca27217d78231cd20be0dd8784e70f211ca7120d35ff7f8a307b9fb293';
+
+function dataHash(shapes: readonly { readonly data: string }[]) {
+  return createHash('sha256')
+    .update(shapes.map((shape) => shape.data).join('\n'))
+    .digest('hex');
+}
 
 function root(container: HTMLElement) {
   const logo = container.querySelector('.eg-logo');
@@ -79,7 +94,7 @@ describe('Logo', () => {
     }
   });
 
-  it('keeps the original V4 artwork data unchanged (LG-02, LG-06)', () => {
+  it('pins the artwork data: the mark polygons as copied, the wordmark paths as derived in v0.2 (LG-02, LG-06)', () => {
     expect(markArtwork.shapes.map((shape) => shape.ink)).toEqual([
       'light',
       'shade',
@@ -102,9 +117,29 @@ describe('Logo', () => {
       ['path', 'light'],
       ['path', 'light']
     ]);
-    expect(wordmarkArtwork.shapes[0]?.data.startsWith('M381.632 89.944C382.315 90.0293')).toBe(true);
-    expect(wordmarkArtwork.shapes[0]?.data.endsWith('611.571 67.8L611.955 67.288Z')).toBe(true);
-    expect(wordmarkArtwork.shapes[7]?.data).toBe('M230.11 100.278L206.051 89.0019V66.9561L230.11 78.2325V100.278Z');
+    expect(dataHash(markArtwork.shapes)).toBe(MARK_POINTS_SHA256);
+    expect(wordmarkArtwork.shapes[0]?.data.startsWith('M381.6 89.9c.7.1 1.4.5 2 1.2')).toBe(true);
+    expect(wordmarkArtwork.shapes[0]?.data.endsWith('m2.7-8.2c.1-.2.2-.3.1-.3-.5.5-.7.7-.5.8l.4-.5z')).toBe(true);
+    expect(wordmarkArtwork.shapes[7]?.data).toBe('M230.1 100.3l-24-11.3v-22l24 11.2v22.1z');
+    expect(dataHash(wordmarkArtwork.shapes)).toBe(WORDMARK_PATHS_SHA256);
+  });
+
+  it('writes every wordmark path with relative commands and the shortest one-decimal numbers (LG-06)', () => {
+    for (const shape of wordmarkArtwork.shapes) {
+      const d = shape.data;
+      // One absolute move opens the path. Every later command is relative, and `z` closes.
+      expect(d.startsWith('M')).toBe(true);
+      expect(d.slice(1)).toMatch(/^[mlhvcz\d. -]*$/);
+      // Numbers follow the SVG grammar: a second dot, or a sign, starts the next number.
+      const numbers = d.match(/-?(?:\d+\.\d*|\.\d+|\d+)/g) ?? [];
+      expect(numbers.length).toBeGreaterThanOrEqual(2);
+      for (const value of numbers) {
+        // At most one decimal, no trailing zero and no `0` before the dot.
+        expect(value).toMatch(/^(?:0|-?(?:[1-9]\d*|(?:[1-9]\d*)?\.[1-9]))$/);
+      }
+      // Separators only where needed: never next to a command letter, before a minus or between a decimal and `.n`.
+      expect(d).not.toMatch(/ [-a-z]|[A-Za-z] |\.\d \./);
+    }
   });
 
   it.each(sizes)(

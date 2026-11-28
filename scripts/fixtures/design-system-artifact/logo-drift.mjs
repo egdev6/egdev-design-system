@@ -9,7 +9,7 @@ fs.readFileSync = function (path, options) {
   if (typeof path !== 'string' || resolve(path) !== target) {
     return value;
   }
-  const changed = value.toString().replace('M381.632 89.944', 'M381.633 89.944');
+  const changed = value.toString().replace('M381.6 89.9', 'M381.7 89.9');
   return typeof value === 'string' ? changed : Buffer.from(changed);
 };
 syncBuiltinESMExports();

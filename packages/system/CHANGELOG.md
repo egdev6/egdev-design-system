@@ -17,6 +17,8 @@
   prints a notice on stderr (`egdev-system-md: no vendored @egdev/system commit found; …`). `--check` compares the
   same content `--write` would write, so an app with a vendored tarball sees its `design/system.md` as stale until
   `--write` runs once more; its exit codes and messages are unchanged. (#588)
+- The artifact and reference carry the lighter `Logo` wordmark data of `@egdev/ui` (relative commands, 1-decimal
+  coordinates); no prop, recipe or other entry changes. (#586)
 
 ## 0.14.1
 
