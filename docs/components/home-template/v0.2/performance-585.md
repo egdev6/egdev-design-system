@@ -1,7 +1,7 @@
-# HomeTemplate v0.2 — main-thread cost, phase 1 (#585)
+# HomeTemplate v0.2 — main-thread cost, phases 1 and 2 (#585)
 
-- **Status:** Implementation note with observed evidence, written on 2026-11-28 for the consumer request [#585](https://github.com/egdev6/egdev-design-system/issues/585) (egdev-website: "a bounded per-frame cost for the effects on large viewports"). Internal change only: it adds no prop, no export, no token, no dependency and no stylesheet, and it changes no marker, default or visual. The [v0.2 spec](spec.md) and the [plan](implementation-plan.md) are untouched; the ODD task is `odd/tasks/effects-main-thread-585.md` (S2 to S7). The commit is made by the parent.
-- **Scope:** `HomeTemplate` isotipo loop (`useHomeTemplate.ts`, `homeTravel.ts`), the shared scene (`isotipoScene.ts`, used by `Isotipo3D` as well) and the shared ambient engine (`particleStreaks.ts`, used by `AmbientBackground` as well). Phase 2 items stay deferred pending the website measurement: MSAA and pixel-ratio cap of the 3D layer, a 30 fps or converged-pose skip, and a public quality prop.
+- **Status:** Implementation note with observed evidence, written on 2026-11-28 for the consumer request [#585](https://github.com/egdev6/egdev-design-system/issues/585) (egdev-website: "a bounded per-frame cost for the effects on large viewports"). Internal change only: it adds no prop, no export, no token, no dependency and no stylesheet, and it changes no marker, default or visual. The [v0.2 spec](spec.md) and the [plan](implementation-plan.md) are untouched; the ODD task is `odd/tasks/effects-main-thread-585.md` (S2 to S7 for §1 to §5, S8 to S12 for [§6](#6-phase-2-frame-time-step-down-585)). The commit is made by the parent.
+- **Scope:** `HomeTemplate` isotipo loop (`useHomeTemplate.ts`, `homeTravel.ts`), the shared scene (`isotipoScene.ts`, used by `Isotipo3D` as well) and the shared ambient engine (`particleStreaks.ts`, used by `AmbientBackground` as well). Phase 2 (a frame-time step-down of both loops, chosen after the website measurement) is recorded in [§6](#6-phase-2-frame-time-step-down-585); a converged-pose skip and a public quality prop stay deferred.
 
 ## 1. What changed
 
@@ -92,8 +92,114 @@ Mutation checks (one edit to a source file at a time, each reverted byte for byt
 
 ## 4. Not evaluated
 
-GPU-backed frame cost and the website's Lighthouse TBT, TTI and long tasks (T3); Firefox and Safari (the motion events are standard, and an engine without `transitionrun` still gets the end-of-motion measurement); the 30 fps or converged-pose skip, the MSAA and pixel-ratio cap and a quality prop (phase 2); real touch hardware and screen readers (nothing semantic changed).
+GPU-backed frame cost and the website's Lighthouse TBT, TTI and long tasks (T3); Firefox and Safari (the motion events are standard, and an engine without `transitionrun` still gets the end-of-motion measurement); a converged-pose skip and a quality prop (not planned; the MSAA samples, the pixel-ratio cap and the 30 fps cadence are phase 2, §6); real touch hardware and screen readers (nothing semantic changed).
 
 ## 5. Code map
 
 Line references of the request (L2 of the ODD task) were off in the working tree; these are the verified ones, on the code before the change: isotipo `draw` and its unconditional reschedule `useHomeTemplate.ts:467-496`; anchor reads and sticky walk `:514-545` (called every frame through `refresh`, `:593-601`); ambient resize call `:248-254`. `isotipoScene.ts`: sway `:415`, fit key `:451-457` with `JSON.stringify` at `:456`, fit `:458-475`, the two `Vector4` `:534-535`, `antialias` `:90`, four-sample target `:307`, passes `:552-558`. `particleStreaks.ts`: per-frame glow `:272-286`, resize `:367-382`.
+
+## 6. Phase 2: frame-time step-down (#585)
+
+- **Status:** Implementation note with observed evidence for specs S8 to S12 of `odd/tasks/effects-main-thread-585.md`. Internal change only: no prop, public type, export, token, dependency or stylesheet changes, and nothing changes on a machine whose frames stay at or below 50 ms. The commit is made by the parent.
+- **Why.** The website measurement of phase 1 (L6 of the ODD task) showed that phase 1 did not change the steady-state cost of the effects, and that the page sometimes falls into a "bad mode": 1 of 8 desktop runs had 20 back-to-back long tasks of 56 to 96 ms from about 2.2 s to 4.7 s (TBT 689 ms against a typical 160 ms), 2 of 8 were partial. Those are runs of slow frames, which a per-frame saving does not remove; the loops now measure their own frame time and lower their own cost for the rest of the mount.
+
+### 6.1 Detector and thresholds (`frameBudget.ts`)
+
+One small internal module, not exported from the package, with a pure API driven by timestamps: `createFrameBudget(steps)` returns `{ step, frame(now), reset() }`. It owns no timer, no `requestAnimationFrame` and no DOM, so it is deterministic to test.
+
+| Rule | Value |
+| --- | --- |
+| Measured interval | Between two consecutive animation frames of the same loop (the `now` its callback receives) |
+| Slow frame | An interval above **50 ms**; exactly 50 ms is fast |
+| Slow run | **5** consecutive slow frames; it takes one step and the run starts again from zero |
+| Fast frame | Resets the run |
+| Not measured | The first frame after a start, after a hidden-tab resume, after an offscreen pause (S4) and after a zero-target stop, however large its interval |
+| Monotonic | `step` never decreases; `reset()` keeps it; after the last step the detector does nothing |
+| Odd timestamps | A non-finite timestamp is not measured and ends the run; a timestamp that goes backwards counts as a fast frame |
+
+The exclusions are one mechanism: every stop of a loop calls `reset()`, which forgets the previous timestamp and ends the run in progress. The first frame after any restart therefore has no previous frame to be measured against, and the frames before and after a pause are not "consecutive". A slow run split by a stop does not add up.
+
+### 6.2 Ladder
+
+One step per slow run, in this order. The step takes effect on the frame that completes the run, before that frame renders or draws.
+
+| Loop | Step | Effect on the frames that follow | Where |
+| --- | --- | --- | --- |
+| Isotipo | 1 | The composite render target loses its multisampling (`samples` 4 to 0); its GPU storage is released and the next frame allocates it again without samples | `isotipoScene.ts`, `stepDown` |
+| | 2 | Pixel ratio cap 1: `min(ratio, 1.75 or 1.25, 1)`, applied at once and on every later `resize`; a ratio already below 1 is not raised | `isotipoScene.ts`, `stepDown` and `pixelRatio` |
+| | 3 | Every second frame renders (30 fps at 60 Hz); a skipped frame still moves `time` and `intro` by its own interval (at most 50 ms, as before), so the pose keeps real pace | `useHomeTemplate.ts`, `draw` |
+| Ambient | 1 | Backing ratio cap 1: the store is derived again from the ratio the owner asked for; no particle is created or moved, the glow gradient is rebuilt once | `particleStreaks.ts`, `capRatio` |
+| | 2 | Every second frame draws; a skipped frame's time (at most 0.1 s per callback, as before) is moved by the next drawn frame, so the motion keeps real pace | `particleStreaks.ts`, the `start` loop |
+
+- **Order.** The cheapest quality loss first and the cadence last, because 30 fps is the loss a person can see: fewer samples on the edges of a small 3D mark, then the pixel ratio, then the cadence; for the soft ambient streaks, the ratio first, then the cadence.
+- **The first frame after a restart always renders**, whatever the cadence, and a static render (`renderOnce`, reduced motion) ignores it.
+- **Ambient step 1 is a no-op at ratio 1 or below.** The area cap of §1.4 already holds a store at 1920 × 1080 device pixels, so a 1920 × 1080 viewport at ratio 1 or 2 is already at ratio 1. The step matters below full HD at a higher ratio: 1280 × 720 at ratio 2 is held at 1.5 (a 1920 × 1080 store), and the step lowers it to 1 (1280 × 720).
+- **Monotonic per mount, independent per loop.** The isotipo budget lives in a hook ref, not in the scene: a zone table change rebuilds the scene, and the new scene is brought to the step the mount had reached before its first frame. The ambient budget belongs to the engine of the mount. A remount starts both loops at full quality, and a viewport resize keeps both steps (the ratio caps are state of the scene and of the engine, applied by every `resize`). The two loops can run at the same time while the director crossfades between zones, and each keeps its own step regardless of the other's activity.
+- **Reach.** The ambient engine takes the budget as an optional fifth argument of `createParticleStreaks`; `AmbientBackground` on its own passes none and `Isotipo3D` on its own never calls `stepDown`, so both are unchanged. The public `dist/index.d.ts` is unchanged.
+
+### 6.3 Limitation: the renderer's `antialias`
+
+The `WebGLRenderer` of the isotipo scene is created with `antialias: true`. In three r160 that value is read once, in the constructor, and passed to `getContext` (`WebGLRenderer.js:244`); a WebGL context attribute cannot be changed afterwards, and a new context needs a new canvas element, which the template does not own. **Step 1 therefore only lowers the samples of the composite render target** the scene renders into, which is where the isotipo does its multisampling (the second pass draws a textured quad that has no edges); the multisampled default framebuffer of the context stays allocated. The existing loader test that pins `antialias: true` is unchanged, and a new test pins that the renderer is never re-created by a step.
+
+### 6.4 Nothing changes at or below 50 ms (S12)
+
+- With every frame at or below 50 ms no step is taken and the inputs are the ones of 0.2.15. Pinned with values computed from the 0.2.15 tree: 300 frames of a 16 to 50 ms cycle (with frames of exactly 50 ms) in the isotipo zone give the same `render` arguments (the `time` and `intro` of six of them are written in the test, and the digest of all 300 calls is `f83f71ff`), and in the ambient zone the same 300 frames draw the same operations (digest `6e99d91`); the ambient engine on its own, with no budget, which is what `AmbientBackground` runs, draws the same operations in 200 such frames (digest `1945ae3c`). All three values are identical on the 0.2.15 tree and on the change.
+- Reduced motion, a hidden tab, a zero target and the offscreen pause behave as before; a test pins that reduced motion schedules no frame, so nothing can step.
+- The engine with no budget never steps, however slow its frames; a budget that never steps draws exactly the operations of an engine without one.
+
+### 6.5 Tests
+
+From the repository root, `pnpm exec vitest run packages/effects` is 19 files and 519 tests (436 before, 83 added in four new files). **No existing test file was modified**; every new case lives in a new file. Run against the 0.2.15 sources (with only the detector module present, since the other suites need it to load):
+
+| Spec | New tests | Failed on the former code |
+| --- | --- | --- |
+| S9 | `frameBudget.test.ts` (14): thresholds, four slow then a fast one, five in a row, exactly 50 ms, 50.001 ms, the run restarting after a step, the first frame however far its timestamp, `reset()` ending the run, non-finite and backwards timestamps | All: the module did not exist |
+| S9 to S11, scene | `isotipoScene.quality.test.ts` (19): samples 4 to 0 and the target reallocated, a target created after the step, the pixel cap now and on every resize (low and coarse viewports included), never raising a ratio below 1, idempotent and monotonic steps, the renderer never re-created, framing and both passes kept, no composite on the legacy path, disposal | 12 of 19 (the 7 that pass pin the default samples and ratios) |
+| S9 to S11, ambient engine | `particleStreaks.budget.test.ts` (21): the ratio cap on the frame that completes the run and on every later resize, no particle re-created, the glow rebuilt once, nothing written at ratio 1, every second frame, motion equal to an engine that draws every frame, exact distances for 20, 80 and 300 ms callbacks, the first frame after a restart, the contract with the budget (every timestamp once, reset on start and stop) | 18 of 21 (the 3 that pass pin an engine without a budget, equal to 0.2.15, and a budget that never steps) |
+| S9 to S12, hook | `HomeTemplate.frameBudget.test.tsx` (29): both loops, five exclusions each (first frame, hidden tab, offscreen pause, zero target), the ladder in order, the step before the render, cadence and time through skipped frames, the first frame after a restart, a rebuilt scene, a remount, a viewport resize, independent loops, the S12 pins and reduced motion | 24 of 29 (the 5 that pass are the S12 pins, reduced motion, no step across zone changes and the pose of the travel) |
+
+The frame clock of the hook and engine tests is a manual `requestAnimationFrame` queue with a mocked `performance.now`, so every interval is exact; the ambient layer runs on the real engine behind a recording 2D context.
+
+**Mutation checks.** 56 mutations, one edit to a source file at a time, each reverted byte for byte (SHA-256 of the four sources compared after every batch): the detector thresholds and rules (50 to 49 and 51, `<=` to `<`, 5 to 4 and 6, the run not reset by a fast frame or by a step, `reset()` keeping the timestamp or the run, no stop at the last step, the first frame measured against 0, non-finite timestamps measured, the ladder lengths, a slow frame counting double), the hook wiring (reset, skip parity, skipped time, throttle step, step sent to the scene, step re-applied to a rebuilt scene, budget recreated per scene, no budget for the ambient engine, dt cap and intro rate), the engine (cap kept, glow, transform, particles re-created, reset on start and stop, skipped time, cadence, step thresholds, requested ratio, store rewritten) and the scene (samples, release, pixel cap step, stored ratio, monotonic step, step after disposal, low-viewport cap). All 56 were caught. Three survived at first and led to a test each: the loop stopped while throttled must render its first frame after a restart, a step must never raise a store already below ratio 1, and a restart must not carry the time of a skipped frame.
+
+### 6.6 Browser observation
+
+**Method.** The Storybook static build of the story `templates-hometemplate--default` (the stories glob restricted to that file), built from two scratch trees (the 0.2.15 tree from `git archive` and the working tree) and served from loopback, read in Chrome for Testing 153.0.8010.12 (headless, software WebGL through SwiftShader: ANGLE on Vulkan SwiftShader, `maxSamples` 4) with `playwright-core`; scripts and builds live outside the repository. The page is instrumented before it loads: it records the timestamp of every animation frame, long tasks, the size of both canvases, and counts `clear`, `blitFramebuffer` (the MSAA resolve), draws and `renderbufferStorageMultisample` calls of every WebGL context and the full-canvas `fillRect` calls of the ambient layer, so each step is read from its effect and not from the code. The detector was also replayed offline on the recorded timestamps and predicted the step frames. "Fast clock" runs hand the loops synthetic timestamps 16.7 ms apart while the real frames stay as slow as they are.
+
+3D layer, 1920 × 1080 at device scale 2 (a 4K-class display: a 3360 × 1890 WebGL canvas), 25 s per run, real clock:
+
+| Build | Run | rAF frames | Interval ms (median / p95 / max) | Longest slow run | Steps (frame, time) | What changed in the page |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.2.15 | A | 200 | 117 / 150 / 567 | 107 | none | MSAA resolve 1 per frame and canvas 3360 × 1890 to the end |
+| 0.2.15 | B | 96 | 183 / 883 / 1583 | 42 | none | same |
+| Change | C | 637 | 33 / 50 / 533 | 11 | 1 at frame 14 (2.1 s), 2 at frame 19 (2.7 s) | MSAA resolves stop after step 1; canvas 3360 × 1890 to 1920 × 1080 after step 2 |
+| Change | D | 610 | 33 / 83 / 1217 | 11 | 1, 2 and 3 at frames 11, 16 and 23 (3.5, 4.8 and 5.8 s) | as C, then `clear` calls per frame alternate 2, 0, 2, 0 |
+| Change, fast clock | | 201 | 117 / 150 / 583 (real) | 191 (real) | **none** | MSAA resolve 1 per frame and canvas 3360 × 1890 to the end |
+
+- **Frame time.** Where the 0.2.15 build stays at 117 and 183 ms per frame (the two runs of the same build differ by 1.5 times: the host is shared, so compare the shape of the runs and not a single value), the change recovers to a median of 33 ms (30 fps) once its steps are taken, after 2 to 6 s.
+- **Fast clock.** With synthetic 16.7 ms timestamps the loops never stepped although the real frames were 117 ms apart, which shows that the steps follow the frame timestamps the loop sees, and a machine that keeps its frame clock fast is not touched.
+- **At device scale 1** (a 1920 × 1080 canvas) the same machine sits right at the threshold: median 50 ms, p95 50 to 67 ms, longest slow run 3 in both builds, so nothing stepped and nothing changed in either (MSAA resolve 1 per frame, canvas 1920 × 1080 to the end). A steady 20 fps (three vsyncs, 50 ms) is the boundary itself; the five-in-a-row rule absorbs its jitter.
+- **Long tasks** in the 3D runs are page load in every run of both builds (3 to 5 tasks totalling 440 to 1190 ms in the first seconds); the software-GL cost of the 3D layer sits in the GPU process and shows in the frame interval, not in main-thread long tasks. After its steps the change had one further task in two runs (238 ms in C, somewhere after step 2; 297 ms in D, within a second of step 2), and the 0.2.15 runs none later.
+- **Output.** The screenshot after the steps (1920 × 1080 at scale 2, scaled to CSS size) is visually the same as the 0.2.15 one: no black or stale frame after the target is reallocated.
+
+Ambient layer, 1280 × 720 at device scale 2 (ratio 1.5, a 1920 × 1080 store) under 30 times CPU throttling (`Emulation.setCPUThrottlingRate`), 20 s per run, real clock:
+
+| Build | Frames | Steps | What changed in the page | rAF callback ms per frame (mean) |
+| --- | --- | --- | --- | --- |
+| 0.2.15 | 372 and 457 | none (the detector would have stepped at 2.5 s and 8.2 s) | store 1920 × 1080 and 2 full-canvas fills per frame to the end | 8.2 and 7.0 over the run |
+| Change | 425 | 1 at frame 40 (3.8 s), 2 at frame 125 (8.3 s) | store 1920 × 1080 to 1280 × 720, then fills per frame alternate 0, 2, 0, 2 | 12.1 before, 12.1 after step 1, 5.8 after step 2 |
+| Change | 424 | 1 at frame 232 (13.8 s) | store 1920 × 1080 to 1280 × 720 | 12.1 before, 8.3 after |
+
+At 1920 × 1080 and device scale 1 the ambient layer never engaged, with the CPU unthrottled or throttled 6 and 30 times (median 33 ms, longest slow run 1 to 6 in 0.2.15 and 1 to 4 in the change), and its store is already at ratio 1 there.
+
+**Not claimed.** Main-thread long-task counts under 30 times throttling are noisy (22 to 54 in 20 s for 0.2.15, 56 to 68 for the change) and showed no consistent difference, so no ambient long-task improvement is claimed here; the ambient evidence is that each step engages and that the per-frame JavaScript halves after step 2 in the first run above.
+
+**Risk to know.** That configuration (1280 × 720 at scale 2, 30 times throttling) is unstable on this host for both builds: the page was unresponsive for minutes in 5 of the 16 runs of the new build (4 stalls of about 155 s, 264 s, 115 s and over three minutes, the first of them script and the others mostly or entirely not script, plus 1 harness failure) and in 4 of the 12 runs of 0.2.15 (all harness failures; in the two whose cause was captured, `page.waitForSelector` timed out at 60 s because the page never rendered). No stalled run of the new build had taken a step before it stalled (two used the fast clock; in the other two the store was still 1920 × 1080 and the longest slow run was 2), so the only new work they ran was the detector's arithmetic. A control batch in reverse order (the new build first, 4 runs each) had no stall in the new build and 2 timeouts in 0.2.15. I attribute the stalls to the emulation (30 times throttling plus SwiftShader on a shared host) but cannot prove it, so they are listed and not explained away. Every 3D run (unthrottled, scale 1 and 2) was clean.
+
+### 6.7 Not evaluated
+
+The website's Lighthouse bad-mode frequency and severity (T5); GPU-backed hardware; Firefox and Safari; displays other than 60 Hz (the 50 ms threshold is three vsyncs at 60 Hz); an ambient long-task benefit (not shown above, under 30 times throttling).
+
+### 6.8 Code map
+
+Line references on the changed tree. `frameBudget.ts` (72 lines, all new): the thresholds and ladder sizes `:8-14`, the `FrameBudget` type `:16-31`, `createFrameBudget` `:33-72`. `useHomeTemplate.ts`: the import `:6`, the isotipo budget ref `:54`, the ambient engine receiving its budget `:205`, the effect-local budget and `skipNext` `:490-496`, the reset in `stop()` `:521-522`, `elapse` `:584`, the budget block of `draw` `:596-608`, a rebuilt scene brought to the reached step `:806-808`. `isotipoScene.ts`: the step state and `pixelRatio` `:296-299`, the target created with the step's samples `:321`, `resize` storing the ratio `:374-375`, `stepDown` `:387-400`. `particleStreaks.ts`: `backingRatio` with its cap `:70`, the engine documentation and fifth argument `:75-88`, the step state `:125-129`, `stop()` resetting `:406`, `capRatio` `:408-421`, `resize` remembering the ratio `:435-436`, the `start` reset and loop `:458-491`.

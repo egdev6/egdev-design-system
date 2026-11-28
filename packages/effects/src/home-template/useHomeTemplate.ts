@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ambientProfiles, createParticleStreaks, resolveAmbientColors } from '../ambient-background/particleStreaks';
 import { isotipoCreateScene } from '../atoms/isotipo3d/isotipoScene';
+import { ambientSteps, createFrameBudget, type FrameBudget, isotipoSteps } from './frameBudget';
 import type { DirectorZone, ZoneGeometry } from './homeDirector';
 import { computeTargets, deriveBands, resolveZones } from './homeDirector';
 import { computeTravel, projectionVisible, sceneProgress } from './homeTravel';
@@ -48,6 +49,9 @@ export function useHomeTemplate(props: HomeTemplateProps) {
   // resize or the start and end of a CSS motion); a measurement advances the `generation` instead. `moving` holds, per
   // element above an anchor, the CSS transitions (by property) and animations (by name) that are still running.
   const anchors = useRef({ epoch: 0, moving: new Map<Element, Set<string>>() });
+  // Frame budget of the isotipo loop (#585, phase 2). It lives as long as the template stays mounted, not as long as a
+  // scene: a zone table change rebuilds the scene, which starts at the step this mount already reached.
+  const isotipoBudget = useRef<FrameBudget | null>(null);
   const updateIsotipo = useRef<
     | ((state: {
         targets: ReturnType<typeof computeTargets>;
@@ -197,7 +201,8 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     try {
       const colors = resolveAmbientColors(getComputedStyle(root));
       if (colors) {
-        engine = createParticleStreaks(canvas, colors, ambientProfiles.base, fail);
+        // The ambient loop runs inside the engine, which measures its own frames with this budget and steps itself down.
+        engine = createParticleStreaks(canvas, colors, ambientProfiles.base, fail, createFrameBudget(ambientSteps));
       }
     } catch {
       failed = true;
@@ -482,9 +487,13 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     }
     const controller = new AbortController();
     let active = true;
+    isotipoBudget.current ??= createFrameBudget(isotipoSteps);
+    const budget = isotipoBudget.current;
     let scene: Awaited<ReturnType<typeof isotipoCreateScene>> | null = null;
     let frame: number | null = null;
     let last: number | null = null;
+    // Whether the next frame is skipped once the loop renders every second frame (the last step of the ladder).
+    let skipNext = false;
     let time = 0;
     let intro = 0;
     let size = '';
@@ -507,6 +516,10 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       }
       frame = null;
       last = null;
+      // A hidden tab, an offscreen pause or a zero-target stop ends the run in progress and the next frame is not
+      // measured; it renders, whatever the cadence.
+      skipNext = false;
+      budget.reset();
     };
     const dispose = () => {
       const previous = scene;
@@ -567,12 +580,32 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       measured.set(node, next);
       return next;
     };
+    // Animation time follows the frames the loop sees, rendered or not, so it keeps real pace under any cadence.
+    const elapse = (now: number) => {
+      const dt = last === null ? 0 : Math.max(0, Math.min(0.05, (now - last) / 1000));
+      last = now;
+      time += dt;
+      intro = Math.min(1, intro + dt / 1.2);
+    };
     const draw = (now: number) => {
       frame = null;
       if (!active || !scene || !drawState) {
         return;
       }
       try {
+        if (budget.frame(now)) {
+          // This frame completes a slow run: the scene takes its step (if the step is one of its own) before rendering.
+          scene.stepDown(budget.step);
+        }
+        if (budget.step >= isotipoSteps) {
+          if (skipNext) {
+            skipNext = false;
+            elapse(now);
+            frame = requestAnimationFrame(draw);
+            return;
+          }
+          skipNext = true;
+        }
         const travel = drawState.refresh();
         if (!travel) {
           paint([], false);
@@ -581,10 +614,7 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           return;
         }
         drawState.travel = travel;
-        const dt = last === null ? 0 : Math.max(0, Math.min(0.05, (now - last) / 1000));
-        last = now;
-        time += dt;
-        intro = Math.min(1, intro + dt / 1.2);
+        elapse(now);
         scene.render(
           drawState.name,
           drawState.progress,
@@ -772,6 +802,10 @@ export function useHomeTemplate(props: HomeTemplateProps) {
             return;
           }
           scene = created;
+          // A scene rebuilt by a zone table change starts at the step this mount already reached.
+          if (budget.step > 0) {
+            created.stepDown(budget.step);
+          }
           remeasure.current?.();
         })
         .catch(() => {
