@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - `doctor` DS046 and DS047 treat design-system components imported through a local barrel exactly as direct imports. A
   barrel is a non-test `.ts` or `.tsx` file under `sourceDirectory` with a named re-export from `@egdev/ui` or
