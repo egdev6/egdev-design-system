@@ -290,7 +290,11 @@ export async function isotipoCreateScene(
     halo.scale.set(9, 9, 1);
     halo.position.set(0.2, 0.1, -2.2);
     scene.add(halo);
-    let fitKey = '';
+    // Inputs of the last camera fit and of the frame being drawn. They are compared field by field, so a frame that
+    // keeps its framing neither runs the fit nor allocates anything for the comparison.
+    const fitInputs = new Float64Array(18);
+    const fitApplied = new Float64Array(18);
+    let fitted = false;
     let legacyAspect = 1;
     let composite:
       | {
@@ -298,6 +302,9 @@ export async function isotipoCreateScene(
           scene: import('three').Scene;
           camera: import('three').OrthographicCamera;
           material: import('three').ShaderMaterial;
+          // Scratch vectors that capture the renderer state around the composite pass, reused by every frame.
+          viewport: import('three').Vector4;
+          scissor: import('three').Vector4;
         }
       | undefined;
     const getComposite = () => {
@@ -338,7 +345,14 @@ export async function isotipoCreateScene(
       );
       const finalScene = new three.Scene();
       finalScene.add(new three.Mesh(geometry, material));
-      composite = { target, scene: finalScene, camera: new three.OrthographicCamera(-1, 1, 1, -1, 0, 1), material };
+      composite = {
+        target,
+        scene: finalScene,
+        camera: new three.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+        material,
+        viewport: new three.Vector4(),
+        scissor: new three.Vector4()
+      };
       return composite;
     };
     return {
@@ -347,7 +361,7 @@ export async function isotipoCreateScene(
           return;
         }
         const ratio = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
-        fitKey = '';
+        fitted = false;
         const low = width <= 760 || coarse;
         debrisMesh.count = low ? 44 : 100;
         renderer.setPixelRatio(Math.min(ratio, low ? 1.25 : 1.75));
@@ -414,9 +428,10 @@ export async function isotipoCreateScene(
         const introEase = 1 - (1 - intro) ** 3;
         const rotation = reducedMotion ? 0 : Math.sin(time * 0.3) * 0.02 * (1 - explosion);
         const groupScale = 0.92 + 0.08 * introEase;
-        group.rotation.y = rotation;
+        // The camera fit is taken on the assembled group without its idle sway, a rotation of at most 0.02 rad that
+        // changes every frame, so the sway never invalidates it; the sway is applied on top once the fit is current.
+        group.rotation.y = 0;
         group.scale.setScalar(groupScale);
-        group.updateMatrixWorld(true);
         const projectedExtent = (distance: number) => {
           camera.position.set(
             distance * Math.cos(el) * Math.sin(az),
@@ -448,14 +463,36 @@ export async function isotipoCreateScene(
               )
             : Math.max(width, height);
         };
-        const nextFitKey =
-          `${
-            pose.az + tiltX * 3 + isotipoGestureBand(yawOffset) + (flipped ? 180 : 0)
-          }: ${pose.el - tiltY * 2 + isotipoGestureBand(pitchOffset)}:${pose.fov}:${camera.aspect}:${rotation}:${groupScale}` +
-          (validProjection
-            ? `:${JSON.stringify(validProjection)}:${angles.az}:${angles.el}:${pose.ex}:${pose.halo}`
-            : ':legacy');
-        if (fitKey !== nextFitKey) {
+        fitInputs[0] = pose.az + tiltX * 3 + isotipoGestureBand(yawOffset) + (flipped ? 180 : 0);
+        fitInputs[1] = pose.el - tiltY * 2 + isotipoGestureBand(pitchOffset);
+        fitInputs[2] = pose.fov;
+        fitInputs[3] = camera.aspect;
+        fitInputs[4] = groupScale;
+        if (validProjection) {
+          fitInputs[5] = 1;
+          fitInputs[6] = validProjection.viewport.width;
+          fitInputs[7] = validProjection.viewport.height;
+          fitInputs[8] = validProjection.anchor.left;
+          fitInputs[9] = validProjection.anchor.top;
+          fitInputs[10] = validProjection.anchor.width;
+          fitInputs[11] = validProjection.anchor.height;
+          fitInputs[12] = validProjection.pad;
+          fitInputs[13] = validProjection.feather;
+          fitInputs[14] = angles.az;
+          fitInputs[15] = angles.el;
+          fitInputs[16] = pose.ex;
+          fitInputs[17] = pose.halo;
+        } else {
+          fitInputs.fill(0, 5);
+        }
+        let refit = !fitted;
+        for (let index = 0; !refit && index < fitInputs.length; index++) {
+          refit =
+            fitInputs[index] !== fitApplied[index] &&
+            !(Number.isNaN(fitInputs[index]) && Number.isNaN(fitApplied[index]));
+        }
+        if (refit) {
+          group.updateMatrixWorld(true);
           let lower = Math.max(...corners.map((corner) => corner.length())) + 1;
           let upper = lower * 2;
           const limit = validProjection ? 1 : 1.8;
@@ -471,8 +508,11 @@ export async function isotipoCreateScene(
             }
           }
           projectedExtent(upper);
-          fitKey = nextFitKey;
+          fitApplied.set(fitInputs);
+          fitted = true;
         }
+        group.rotation.y = rotation;
+        group.updateMatrixWorld(true);
         if (validProjection) {
           const { anchor, viewport } = validProjection;
           camera.projectionMatrix.elements[8] = -(((anchor.left + anchor.width / 2) / viewport.width) * 2 - 1);
@@ -531,8 +571,8 @@ export async function isotipoCreateScene(
         try {
           const pass = getComposite();
           const previousTarget = renderer.getRenderTarget();
-          const previousViewport = renderer.getViewport(new three.Vector4());
-          const previousScissor = renderer.getScissor(new three.Vector4());
+          const previousViewport = renderer.getViewport(pass.viewport);
+          const previousScissor = renderer.getScissor(pass.scissor);
           const previousScissorTest = renderer.getScissorTest();
           try {
             const ratio = renderer.getPixelRatio();
