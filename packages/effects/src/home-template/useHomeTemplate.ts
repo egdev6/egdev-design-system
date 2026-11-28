@@ -5,7 +5,7 @@ import { ambientProfiles, createParticleStreaks, resolveAmbientColors } from '..
 import { isotipoCreateScene } from '../atoms/isotipo3d/isotipoScene';
 import type { DirectorZone, ZoneGeometry } from './homeDirector';
 import { computeTargets, deriveBands, resolveZones } from './homeDirector';
-import { computeTravel, sceneProgress } from './homeTravel';
+import { computeTravel, projectionVisible, sceneProgress } from './homeTravel';
 import type { HomeTemplateAnchorProps, HomeTemplateProps, HomeTemplateZone } from './types';
 import {
   anchorVariants,
@@ -17,6 +17,13 @@ import {
 } from './types';
 
 type Entry = { zone: string; node: HTMLDivElement; painted: boolean; notify: (painted: boolean) => void };
+// One anchor as last measured: the box in viewport coordinates and whether a sticky ancestor holds it.
+type Measured = {
+  epoch: number;
+  generation: number;
+  rect: { left: number; top: number; width: number; height: number };
+  sticky: boolean;
+};
 type Register = (zone: string, node: HTMLDivElement, notify: (painted: boolean) => void) => () => void;
 export const HomeTemplateContext = createContext<Register | null>(null);
 const warn = (message: string) => {
@@ -37,6 +44,10 @@ export function useHomeTemplate(props: HomeTemplateProps) {
   const lastNotified = useRef<string | null>(null);
   const remeasure = useRef<(() => void) | null>(null);
   const anchorObserver = useRef<ResizeObserver | null>(null);
+  // `epoch` advances whenever something may have moved an anchor box between measurements (scroll, resize, an anchor
+  // resize or the start and end of a CSS motion); a measurement advances the `generation` instead. `moving` holds, per
+  // element above an anchor, the CSS transitions (by property) and animations (by name) that are still running.
+  const anchors = useRef({ epoch: 0, moving: new Map<Element, Set<string>>() });
   const updateIsotipo = useRef<
     | ((state: {
         targets: ReturnType<typeof computeTargets>;
@@ -349,6 +360,7 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       update();
     };
     const onScroll = () => {
+      anchors.current.epoch++;
       if (frame === null) {
         frame = requestAnimationFrame(() => {
           frame = null;
@@ -357,9 +369,41 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       }
     };
     const onResize = () => {
+      anchors.current.epoch++;
       clearTimeout(timer);
       timer = setTimeout(measure, 150);
     };
+    // A CSS transition or animation on an ancestor of an anchor moves its box without a scroll, resize or observer
+    // notification. While one runs, the isotipo loop measures every frame, and when it ends the box is measured again.
+    const touchesAnchor = (target: EventTarget | null) =>
+      target instanceof Element && entries.current.some((entry) => target.contains(entry.node));
+    // One element can run several motions at once; each ends on its own event, so each is tracked by its own key.
+    const motionKey = (event: Event) => {
+      const named = event as Event & { propertyName?: unknown; animationName?: unknown };
+      return event.type.startsWith('transition')
+        ? `transition:${String(named.propertyName ?? '')}`
+        : `animation:${String(named.animationName ?? '')}`;
+    };
+    const onMotionStart = (event: Event) => {
+      if (event.target instanceof Element && touchesAnchor(event.target)) {
+        const running = anchors.current.moving.get(event.target) ?? new Set<string>();
+        running.add(motionKey(event));
+        anchors.current.moving.set(event.target, running);
+        onScroll();
+      }
+    };
+    const onMotionEnd = (event: Event) => {
+      const running = event.target instanceof Element ? anchors.current.moving.get(event.target) : undefined;
+      const tracked = running?.delete(motionKey(event)) ?? false;
+      if (running && running.size === 0 && event.target instanceof Element) {
+        anchors.current.moving.delete(event.target);
+      }
+      if (tracked || touchesAnchor(event.target)) {
+        onScroll();
+      }
+    };
+    const motionStart = ['transitionrun', 'transitionstart', 'animationstart'] as const;
+    const motionEnd = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'] as const;
     const onVisibility = () => {
       if (document.hidden) {
         update();
@@ -369,6 +413,12 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     };
     const onMotion = () => update();
     remeasure.current = measure;
+    for (const type of motionStart) {
+      content.addEventListener(type, onMotionStart);
+    }
+    for (const type of motionEnd) {
+      content.addEventListener(type, onMotionEnd);
+    }
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     window.addEventListener('load', measure);
@@ -406,6 +456,13 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       if (frame !== null) {
         cancelAnimationFrame(frame);
       }
+      for (const type of motionStart) {
+        content.removeEventListener(type, onMotionStart);
+      }
+      for (const type of motionEnd) {
+        content.removeEventListener(type, onMotionEnd);
+      }
+      anchors.current.moving.clear();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('load', measure);
@@ -432,6 +489,10 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     let intro = 0;
     let size = '';
     let staticKey = '';
+    // Whether the canvas holds no isotipo pixels: before the first frame, and after a frame whose projection lies
+    // outside the viewport, which the confinement mask leaves transparent.
+    let blank = true;
+    const measured = new WeakMap<HTMLDivElement, Measured>();
     let drawState: {
       name: NonNullable<DirectorZone['scene']>;
       progress: number;
@@ -464,6 +525,48 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       dispose();
       canvas.style.setProperty('--eg-home-isotipo-opacity', '0');
     };
+    const moving = () => {
+      const running = anchors.current.moving;
+      for (const element of running.keys()) {
+        if (!element.isConnected) {
+          running.delete(element);
+        }
+      }
+      return running.size > 0;
+    };
+    const unpainted = (nodes: readonly HTMLDivElement[]) =>
+      nodes.some((node) => !entries.current.some((entry) => entry.node === node && entry.painted));
+    // Anchor geometry is read from the layout only when something may have moved it (a new epoch or measurement) or
+    // while a CSS motion runs, never on an idle frame. The sticky flag depends on styles, not on scrolling, so it is
+    // read once per measurement.
+    const measureAnchor = (node: HTMLDivElement, section: Element, generation: number): Measured => {
+      const cached = measured.get(node);
+      if (cached && cached.epoch === anchors.current.epoch && cached.generation === generation && !moving()) {
+        return cached;
+      }
+      const box = node.getBoundingClientRect();
+      let sticky = false;
+      if (cached && cached.generation === generation) {
+        sticky = cached.sticky;
+      } else {
+        for (let parent = node.parentElement; parent && section.contains(parent); parent = parent.parentElement) {
+          if (getComputedStyle(parent).position === 'sticky') {
+            sticky = true;
+          }
+          if (parent === section) {
+            break;
+          }
+        }
+      }
+      const next: Measured = {
+        epoch: anchors.current.epoch,
+        generation,
+        rect: { left: box.left, top: box.top, width: box.width, height: box.height },
+        sticky
+      };
+      measured.set(node, next);
+      return next;
+    };
     const draw = (now: number) => {
       frame = null;
       if (!active || !scene || !drawState) {
@@ -490,7 +593,15 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           drawState.travel.projection
         );
         paint(drawState.nodes, true);
-        frame = requestAnimationFrame(draw);
+        // A frame whose projection lies outside the viewport leaves the canvas transparent; no further frame is
+        // scheduled until an event brings the anchors back (or while a CSS motion may do so).
+        const visible = projectionVisible(travel.projection);
+        blank = !visible;
+        if (visible || moving()) {
+          frame = requestAnimationFrame(draw);
+        } else {
+          stop();
+        }
       } catch {
         fail();
       }
@@ -526,22 +637,13 @@ export function useHomeTemplate(props: HomeTemplateProps) {
             return null;
           }
           const node = resolveAnchor(id);
-          const rect = node?.getBoundingClientRect();
-          let sticky = false;
-          for (let parent = node?.parentElement; parent && section.contains(parent); parent = parent.parentElement) {
-            if (getComputedStyle(parent).position === 'sticky') {
-              sticky = true;
-            }
-            if (parent === section) {
-              break;
-            }
-          }
+          const anchor = node ? measureAnchor(node, section, generation) : null;
           return {
             scene: zone.scene,
             node,
             geometry: bounds,
-            anchor: rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null,
-            sticky
+            anchor: anchor ? anchor.rect : null,
+            sticky: anchor?.sticky ?? false
           };
         };
         const first = endpoint(targets.mix.a);
@@ -580,6 +682,7 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           const key = JSON.stringify([chosen.scene, progress, travel.projection, nextSize, generation]);
           if (key !== staticKey) {
             scene.render(chosen.scene, progress, true, { time: 0, intro: 1 }, travel.projection);
+            blank = !projectionVisible(travel.projection);
             paint(nodes, true);
             staticKey = key;
           }
@@ -600,8 +703,14 @@ export function useHomeTemplate(props: HomeTemplateProps) {
                 : null;
             }
           };
-          if (frame === null) {
-            frame = requestAnimationFrame(draw);
+          // Frames run while the isotipo can be seen, while the canvas still shows a frame that must be cleared and
+          // while an anchor has not been painted yet; otherwise the loop rests until the next event.
+          if (projectionVisible(travel.projection) || moving() || !blank || unpainted(nodes)) {
+            if (frame === null) {
+              frame = requestAnimationFrame(draw);
+            }
+          } else {
+            stop();
           }
         }
       } catch {

@@ -268,7 +268,7 @@ it('travels between two 3D anchors with interpolated projection and pose', async
   }
 });
 
-it('remeasures moving endpoints each frame and restores fallback for zero-area anchors', async () => {
+it('remeasures moving endpoints on the next scroll and restores fallback for zero-area anchors', async () => {
   const fixture = travelFixture();
   const created = scene();
   vi.mocked(isotipoCreateScene).mockResolvedValue(created);
@@ -287,11 +287,14 @@ it('remeasures moving endpoints each frame and restores fallback for zero-area a
       ? { ...rect, left: 250, width }
       : rect;
   });
+  // The anchor geometry is measured when something may have moved it, not on every frame.
+  fireEvent.scroll(window);
   fixture.tick();
   expect(vi.mocked(created.render).mock.lastCall?.[4]?.anchor.left).toBe(250);
   expect(view.getByText('A fallback')).toHaveAttribute('data-state', 'painted');
   width = 0;
   const count = vi.mocked(created.render).mock.calls.length;
+  fireEvent.scroll(window);
   fixture.tick();
   expect(created.render).toHaveBeenCalledTimes(count);
   expect(view.getByText('A fallback')).not.toHaveAttribute('data-state');
@@ -334,6 +337,11 @@ it('recovers a zero-area endpoint on its own resize notification', async () => {
     return this === anchor ? { ...rect, left: 250, width } : rect;
   });
   const count = vi.mocked(created.render).mock.calls.length;
+  act(() => {
+    if (observed.has(anchor)) {
+      notify([{ target: anchor } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    }
+  });
   fixture.tick();
   expect(created.render).toHaveBeenCalledTimes(count);
   expect(fallback).not.toHaveAttribute('data-state');
@@ -620,3 +628,563 @@ it('leaves exactly one live scene in StrictMode', async () => {
   view.unmount();
   expect(created.every((item) => vi.mocked(item.dispose).mock.calls.length === 1)).toBe(true);
 });
+
+// Frame loop cost: anchor geometry is measured when something may have moved it, not on every frame, and the loop
+// does not run while its anchors cannot be seen.
+const movableAnchors = () => {
+  const measure = vi.mocked(Element.prototype.getBoundingClientRect).getMockImplementation();
+  const box: { left?: number; top?: number; width?: number } = {};
+  vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+    const rect = measure?.call(this) as DOMRect;
+    if (!this.classList.contains('eg-home-template-anchor')) {
+      return rect;
+    }
+    const left = box.left ?? rect.left;
+    const top = box.top ?? rect.top;
+    const width = box.width ?? rect.width;
+    return { ...rect, left, top, width, right: left + width, bottom: top + rect.height, x: left, y: top };
+  });
+  return box;
+};
+const layoutReads = () => ({
+  rect: vi.mocked(Element.prototype.getBoundingClientRect),
+  style: vi.mocked(window.getComputedStyle)
+});
+const lastAnchor = (created: Scene) => vi.mocked(created.render).mock.lastCall?.[4]?.anchor;
+const settle = async (created: Scene, fixture: ReturnType<typeof travelFixture>) => {
+  vi.mocked(isotipoCreateScene).mockResolvedValue(created);
+  const view = render(travelPage());
+  await act(async () => {
+    /* Resolve the scene. */
+  });
+  fixture.tick();
+  fixture.tick();
+  return view;
+};
+const idle = (fixture: ReturnType<typeof travelFixture>, frames: number) => {
+  for (let frame = 0; frame < frames; frame++) {
+    fixture.tick();
+  }
+};
+
+it('reads no layout inside the frame loop: idle frames reuse the measured anchors', async () => {
+  const fixture = travelFixture();
+  const created = scene();
+  await settle(created, fixture);
+  const { rect, style } = layoutReads();
+  rect.mockClear();
+  style.mockClear();
+  const rendered = vi.mocked(created.render).mock.calls.length;
+  idle(fixture, 12);
+  expect(vi.mocked(created.render).mock.calls.length - rendered).toBeGreaterThanOrEqual(12);
+  expect(rect).not.toHaveBeenCalled();
+  expect(style).not.toHaveBeenCalled();
+  expect(lastAnchor(created)).toEqual({ left: 100, top: 100, width: 200, height: 200 });
+});
+
+it.each([
+  ['scroll', () => fireEvent.scroll(window)],
+  ['resize', () => fireEvent(window, new Event('resize'))]
+])('refreshes the cached anchors on %s and the next frame uses them', async (_name, notify) => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const created = scene();
+  await settle(created, fixture);
+  expect(lastAnchor(created)).toEqual({ left: 100, top: 100, width: 200, height: 200 });
+  const { rect, style } = layoutReads();
+  rect.mockClear();
+  box.left = 250;
+  box.top = 120;
+  box.width = 240;
+  notify();
+  // Two frames are 40 ms: the resize event refreshes the cache before the debounced measurement (150 ms) runs.
+  idle(fixture, 2);
+  expect(rect).toHaveBeenCalled();
+  expect(lastAnchor(created)).toEqual({ left: 250, top: 120, width: 240, height: 200 });
+  idle(fixture, 12);
+  rect.mockClear();
+  style.mockClear();
+  idle(fixture, 12);
+  expect(rect).not.toHaveBeenCalled();
+  expect(style).not.toHaveBeenCalled();
+  expect(lastAnchor(created)).toEqual({ left: 250, top: 120, width: 240, height: 200 });
+});
+
+it('refreshes the cached anchors on every measurement', async () => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const created = scene();
+  await settle(created, fixture);
+  box.top = 130;
+  fireEvent.load(window);
+  idle(fixture, 3);
+  expect(lastAnchor(created)).toEqual({ left: 100, top: 130, width: 200, height: 200 });
+  const { rect } = layoutReads();
+  rect.mockClear();
+  idle(fixture, 12);
+  expect(rect).not.toHaveBeenCalled();
+});
+
+it('refreshes the cached anchors when an anchor reports a resize', async () => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const observed = new Set<Element>();
+  let notify!: ResizeObserverCallback;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        notify = callback;
+      }
+      observe(node: Element) {
+        observed.add(node);
+      }
+      unobserve(node: Element) {
+        observed.delete(node);
+      }
+      disconnect() {
+        observed.clear();
+      }
+    }
+  );
+  const created = scene();
+  const view = await settle(created, fixture);
+  const anchor = view.getByText('A fallback').parentElement as HTMLDivElement;
+  expect(observed.has(anchor)).toBe(true);
+  const { rect, style } = layoutReads();
+  rect.mockClear();
+  box.width = 260;
+  act(() => {
+    notify([{ target: anchor } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  });
+  idle(fixture, 3);
+  expect(rect).toHaveBeenCalled();
+  expect(lastAnchor(created)).toEqual({ left: 100, top: 100, width: 260, height: 200 });
+  rect.mockClear();
+  style.mockClear();
+  idle(fixture, 12);
+  expect(rect).not.toHaveBeenCalled();
+  expect(style).not.toHaveBeenCalled();
+});
+
+it('measures the sticky ancestors once per measurement, not on scroll or on frames', async () => {
+  const fixture = travelFixture();
+  const created = scene();
+  await settle(created, fixture);
+  const { style } = layoutReads();
+  style.mockClear();
+  fixture.scrollTo(10);
+  idle(fixture, 6);
+  expect(style).not.toHaveBeenCalled();
+  fireEvent.load(window);
+  idle(fixture, 3);
+  expect(style).toHaveBeenCalled();
+  style.mockClear();
+  idle(fixture, 12);
+  expect(style).not.toHaveBeenCalled();
+});
+
+it('stops scheduling frames while the anchors are outside the viewport and resumes when they re-enter', async () => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const created = scene();
+  const view = await settle(created, fixture);
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+  box.top = 5000;
+  fireEvent.scroll(window);
+  idle(fixture, 3);
+  // One last frame draws through the confinement mask, which clears the canvas; then no frame is scheduled.
+  expect(lastAnchor(created)?.top).toBe(5000);
+  expect(vi.getTimerCount()).toBe(0);
+  const count = vi.mocked(created.render).mock.calls.length;
+  idle(fixture, 12);
+  expect(created.render).toHaveBeenCalledTimes(count);
+  expect(vi.getTimerCount()).toBe(0);
+  // Scrolling while the anchors stay outside draws nothing and schedules nothing.
+  fixture.scrollTo(20);
+  fixture.scrollTo(40);
+  idle(fixture, 3);
+  expect(created.render).toHaveBeenCalledTimes(count);
+  expect(vi.getTimerCount()).toBe(0);
+  expect(view.getByText('A fallback')).toHaveAttribute('data-state', 'painted');
+  box.top = 100;
+  fixture.scrollTo(40);
+  idle(fixture, 3);
+  expect(vi.mocked(created.render).mock.calls.length).toBeGreaterThan(count);
+  expect(lastAnchor(created)?.top).toBe(100);
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+  expect(view.getByText('A fallback')).toHaveAttribute('data-state', 'painted');
+});
+
+it.each([
+  ['above', -400],
+  ['to the left', -900]
+])('keeps the loop alive while the mask still reaches the viewport (anchor %s)', async (side, offset) => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const created = scene();
+  await settle(created, fixture);
+  // The anchor is 200 px tall and wide, so its padding is 28 px: 27 px beyond the edge still reaches in.
+  if (side === 'above') {
+    box.top = -200 - 27;
+  } else {
+    box.left = -200 - 27;
+  }
+  fireEvent.scroll(window);
+  idle(fixture, 3);
+  const count = vi.mocked(created.render).mock.calls.length;
+  idle(fixture, 6);
+  expect(vi.mocked(created.render).mock.calls.length).toBeGreaterThan(count);
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+  if (side === 'above') {
+    box.top = offset;
+  } else {
+    box.left = offset;
+  }
+  fireEvent.scroll(window);
+  idle(fixture, 3);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('paints one frame for an anchor that starts outside the viewport, then stays paused', async () => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  box.top = 5000;
+  const created = scene();
+  const view = await settle(created, fixture);
+  expect(created.render).toHaveBeenCalledOnce();
+  expect(view.getByText('A fallback')).toHaveAttribute('data-state', 'painted');
+  expect(vi.getTimerCount()).toBe(0);
+  idle(fixture, 12);
+  expect(created.render).toHaveBeenCalledOnce();
+  box.top = 100;
+  fixture.scrollTo(10);
+  idle(fixture, 3);
+  expect(vi.mocked(created.render).mock.calls.length).toBeGreaterThan(1);
+  expect(lastAnchor(created)?.top).toBe(100);
+});
+
+it('clears the canvas once when an update finds the anchors outside before the pending frame runs', async () => {
+  const fixture = travelFixture();
+  const listeners = new Map<string, () => void>();
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: false,
+      addEventListener: (_: string, listener: () => void) => listeners.set(query, listener),
+      removeEventListener: vi.fn()
+    }))
+  );
+  const box = movableAnchors();
+  const created = scene();
+  await settle(created, fixture);
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+  box.top = 5000;
+  fireEvent.scroll(window);
+  // An update that runs ahead of the pending frame must not drop it: the canvas still shows the last visible frame.
+  act(() => listeners.get('(prefers-reduced-motion: reduce)')?.());
+  idle(fixture, 3);
+  expect(lastAnchor(created)?.top).toBe(5000);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('keeps measuring and drawing while a transition runs on an ancestor of an anchor', async () => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const created = scene();
+  const view = await settle(created, fixture);
+  const section = view.getByText('A fallback').closest('[data-zone]') as HTMLElement;
+  fireEvent(section, new Event('transitionrun', { bubbles: true }));
+  // Nothing reports each step of a CSS motion, so the frames measure while it runs.
+  box.top = 140;
+  idle(fixture, 2);
+  expect(lastAnchor(created)?.top).toBe(140);
+  box.top = 5000;
+  idle(fixture, 4);
+  expect(lastAnchor(created)?.top).toBe(5000);
+  const count = vi.mocked(created.render).mock.calls.length;
+  idle(fixture, 4);
+  expect(vi.mocked(created.render).mock.calls.length).toBeGreaterThan(count);
+  fireEvent(section, new Event('transitionend', { bubbles: true }));
+  idle(fixture, 3);
+  const after = vi.mocked(created.render).mock.calls.length;
+  idle(fixture, 6);
+  expect(created.render).toHaveBeenCalledTimes(after);
+  expect(vi.getTimerCount()).toBe(0);
+  const { rect } = layoutReads();
+  rect.mockClear();
+  idle(fixture, 6);
+  expect(rect).not.toHaveBeenCalled();
+});
+
+it('wakes a resting loop when a transition starts above an anchor and rests again when it ends', async () => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const created = scene();
+  const view = await settle(created, fixture);
+  box.top = 5000;
+  fireEvent.scroll(window);
+  idle(fixture, 3);
+  expect(vi.getTimerCount()).toBe(0);
+  const section = view.getByText('A fallback').closest('[data-zone]') as HTMLElement;
+  // The transition slides the anchor into the viewport without any other event.
+  fireEvent(section, new Event('transitionrun', { bubbles: true }));
+  idle(fixture, 2);
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+  box.top = 100;
+  idle(fixture, 2);
+  expect(lastAnchor(created)?.top).toBe(100);
+  fireEvent(section, new Event('transitionend', { bubbles: true }));
+  idle(fixture, 2);
+  expect(lastAnchor(created)?.top).toBe(100);
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+  box.top = 5000;
+  fireEvent.scroll(window);
+  idle(fixture, 3);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('measures once more when a transition or animation on an ancestor ends or is cancelled', async () => {
+  const fixture = travelFixture();
+  const box = movableAnchors();
+  const created = scene();
+  const view = await settle(created, fixture);
+  const section = view.getByText('A fallback').closest('[data-zone]') as HTMLElement;
+  for (const [start, end] of [
+    ['transitionrun', 'transitionend'],
+    ['transitionrun', 'transitioncancel'],
+    ['animationstart', 'animationend'],
+    ['animationstart', 'animationcancel']
+  ] as const) {
+    fireEvent(section, new Event(start, { bubbles: true }));
+    box.top = (box.top ?? 100) + 7;
+    fireEvent(section, new Event(end, { bubbles: true }));
+    idle(fixture, 3);
+    expect(lastAnchor(created)?.top).toBe(box.top);
+    const { rect } = layoutReads();
+    rect.mockClear();
+    idle(fixture, 6);
+    expect(rect).not.toHaveBeenCalled();
+  }
+});
+
+it('ignores motion that cannot move an anchor', async () => {
+  const fixture = travelFixture();
+  const created = scene();
+  const view = await settle(created, fixture);
+  const other = view.getByText('C').closest('[data-zone]') as HTMLElement;
+  fireEvent(other, new Event('animationstart', { bubbles: true }));
+  const { rect } = layoutReads();
+  rect.mockClear();
+  idle(fixture, 12);
+  expect(rect).not.toHaveBeenCalled();
+});
+
+// Pinned with the implementation that measured every anchor on every frame: the same position draws the same inputs.
+it('draws the same inputs as before at the same scroll positions', async () => {
+  const fixture = travelFixture();
+  const created = scene();
+  await settle(created, fixture);
+  const viewport = { width: 1000, height: 900 };
+  const expected = [
+    {
+      scroll: 0,
+      frames: 6,
+      progress: 0.5,
+      animation: {
+        time: 0.08,
+        intro: 0.06666666666666667,
+        pose: { az: 45, el: 35.264, fov: 10, ex: 0, halo: 0.2 }
+      },
+      left: 100
+    },
+    {
+      scroll: 150,
+      frames: 10,
+      progress: 0.5833333333333334,
+      animation: {
+        time: 0.14400000000000002,
+        intro: 0.12000000000000001,
+        pose: {
+          az: 32.111111111111114,
+          el: 30.094222222222225,
+          fov: 13.555555555555555,
+          ex: 0.19999999999999998,
+          halo: 0.17333333333333334
+        }
+      },
+      left: 188.88888888888889
+    },
+    {
+      scroll: 337.5,
+      frames: 13,
+      progress: 0.6875,
+      animation: {
+        time: 0.19200000000000006,
+        intro: 0.16,
+        pose: {
+          az: 20.54881656804734,
+          el: 25.707441055985438,
+          fov: 16.751024123805188,
+          ex: 0.36970869367319065,
+          halo: 0.15784251251706874
+        }
+      },
+      left: 300
+    },
+    {
+      scroll: 500,
+      frames: 17,
+      progress: 0.7777777777777778,
+      animation: {
+        time: 0.2560000000000001,
+        intro: 0.21333333333333335,
+        pose: {
+          az: 26.0393794903661,
+          el: 27.85924218073581,
+          fov: 15.937577143005669,
+          ex: 0.28646329252655495,
+          halo: 0.19560074980891373
+        }
+      },
+      left: 396.2962962962963
+    },
+    {
+      scroll: 675,
+      frames: 21,
+      progress: 0.875,
+      animation: {
+        time: 0.3200000000000002,
+        intro: 0.26666666666666666,
+        pose: {
+          az: 40.85798816568048,
+          el: 33.781542102867554,
+          fov: 12.892125625853435,
+          ex: 0.05735093309057792,
+          halo: 0.2672553482020938
+        }
+      },
+      left: 500
+    }
+  ];
+  for (const { scroll, frames, progress, animation, left } of expected) {
+    fixture.scrollTo(scroll);
+    idle(fixture, 2);
+    expect(vi.mocked(created.render).mock.calls.length).toBe(frames);
+    expect(vi.mocked(created.render).mock.lastCall).toEqual([
+      'chapter',
+      progress,
+      false,
+      animation,
+      { viewport, anchor: { left, top: 100, width: 200, height: 200 }, pad: 28, feather: 40 }
+    ]);
+  }
+});
+
+it.each([
+  [false, 0.52],
+  [true, 0.45454545454545453]
+])(
+  'measures a sticky ancestor of a lab anchor once and keeps its scene progress (sticky %s)',
+  async (sticky, progress) => {
+    const fixture = travelFixture();
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 3800 });
+    const tops: Record<string, number> = { a: 0, b: 2000, c: 2900 };
+    const heights: Record<string, number> = { a: 2000, b: 900, c: 900 };
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      if (this.classList.contains('eg-home-template-anchor')) {
+        return {
+          top: 100,
+          left: 100,
+          width: 200,
+          height: 200,
+          right: 300,
+          bottom: 300,
+          x: 100,
+          y: 100,
+          toJSON: () => ({})
+        };
+      }
+      const id = this.getAttribute('data-zone') ?? 'a';
+      const top = (tops[id] ?? 0) - window.scrollY;
+      const height = heights[id] ?? 900;
+      return { top, left: 0, width: 1000, height, right: 1000, bottom: top + height, x: 0, y: top, toJSON: () => ({}) };
+    });
+    const created = scene();
+    vi.mocked(isotipoCreateScene).mockResolvedValue(created);
+    render(
+      <HomeTemplate zoneTable={[{ id: 'a', isotipo: true, scene: 'lab' }, { id: 'b' }, { id: 'c' }]}>
+        <section data-zone='a'>
+          <div style={sticky ? { position: 'sticky' } : undefined}>
+            <HomeTemplateAnchor zone='a'>A</HomeTemplateAnchor>
+          </div>
+        </section>
+        <section data-zone='b'>B</section>
+        <section data-zone='c'>C</section>
+      </HomeTemplate>
+    );
+    await act(async () => {
+      /* Resolve the scene. */
+    });
+    fixture.scrollTo(500);
+    idle(fixture, 2);
+    expect(vi.mocked(created.render).mock.lastCall?.slice(0, 3)).toEqual(['lab', progress, false]);
+  }
+);
+
+const motion = (type: string, name: Record<string, string>) => Object.assign(new Event(type, { bubbles: true }), name);
+
+it('removes every CSS motion listener it added when the template unmounts', async () => {
+  const types = [
+    'transitionrun',
+    'transitionstart',
+    'animationstart',
+    'transitionend',
+    'transitioncancel',
+    'animationend',
+    'animationcancel'
+  ];
+  const add = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+  const remove = vi.spyOn(HTMLElement.prototype, 'removeEventListener');
+  const fixture = travelFixture();
+  const created = scene();
+  const view = await settle(created, fixture);
+  const root = view.container.querySelector('.eg-home-template') as HTMLElement;
+  const ours = add.mock.calls
+    .map((call, i) => [add.mock.contexts[i], call[0], call[1]] as const)
+    .filter(([target, type]) => types.includes(String(type)) && target instanceof Node && root.contains(target));
+  expect(new Set(ours.map(([, type]) => type)).size).toBe(7);
+  view.unmount();
+  const removed = remove.mock.calls.map((call, i) => [remove.mock.contexts[i], call[0], call[1]] as const);
+  for (const [target, type, listener] of ours) {
+    expect(removed.some(([t, ty, l]) => t === target && ty === type && l === listener)).toBe(true);
+  }
+  add.mockRestore();
+  remove.mockRestore();
+});
+
+it.each([
+  ['two transitions', 'transitionrun', 'transitionend', 'propertyName', ['opacity', 'translate']],
+  ['two animations', 'animationstart', 'animationend', 'animationName', ['fade', 'slide']]
+] as const)(
+  'keeps measuring while the second of %s on the same element still runs',
+  async (_, start, end, key, names) => {
+    const fixture = travelFixture();
+    const box = movableAnchors();
+    const created = scene();
+    const view = await settle(created, fixture);
+    const section = view.getByText('A fallback').closest('[data-zone]') as HTMLElement;
+    fireEvent(section, motion(start, { [key]: names[0] }));
+    fireEvent(section, motion(start, { [key]: names[1] }));
+    fireEvent(section, motion(end, { [key]: names[0] }));
+    idle(fixture, 2);
+    box.top = 333;
+    idle(fixture, 3);
+    expect(lastAnchor(created)?.top).toBe(333);
+    fireEvent(section, motion(end, { [key]: names[1] }));
+    idle(fixture, 2);
+    box.top = 444;
+    idle(fixture, 3);
+    expect(lastAnchor(created)?.top).toBe(333);
+  }
+);

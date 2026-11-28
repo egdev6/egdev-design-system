@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isotipoPose } from '../atoms/isotipo3d/isotipoScene';
-import { computeTravel, sceneProgress } from './homeTravel';
+import { computeTravel, projectionVisible, sceneProgress } from './homeTravel';
 
 const viewport = { width: 1000, height: 500 };
 const a = {
@@ -80,5 +80,52 @@ describe('home travel', () => {
       expect(computeTravel({ ...a, anchor }, b, 0.5, 250, viewport, false)).toBeNull();
       expect(computeTravel(b, { ...a, anchor }, 0.5, 250, viewport, false)).toBeNull();
     }
+  });
+});
+
+describe('projection visibility', () => {
+  // The mask the scene draws through is the anchor grown by the padding and rounded, as the composite pass rounds it.
+  const projection = (left: number, top: number) => ({
+    viewport: { width: 800, height: 600 },
+    anchor: { left, top, width: 200, height: 100 },
+    pad: 14,
+    feather: 20
+  });
+  it.each([
+    ['inside the viewport', 300, 250],
+    ['filling the viewport', 0, 0],
+    ['crossing the top edge', 300, -50],
+    ['crossing the left edge', -150, 250],
+    ['crossing the bottom edge', 300, 550],
+    ['crossing the right edge', 750, 250],
+    ['reached only by the padding above', 300, -113.4],
+    ['reached only by the padding below', 300, 613.4],
+    ['reached only by the padding on the left', -213.4, 250],
+    ['reached only by the padding on the right', 813.4, 250]
+  ])('is visible when %s', (_name, left, top) => {
+    expect(projectionVisible(projection(left, top))).toBe(true);
+  });
+  it.each([
+    ['far above', 300, -700],
+    ['far below', 300, 5000],
+    ['far to the left', -900, 250],
+    ['far to the right', 5000, 250],
+    ['above, the padding ending on the edge', 300, -114],
+    ['above, the padding rounding to the edge', 300, -113.6],
+    ['below, the padding starting on the edge', 300, 614],
+    ['below, the padding rounding to the edge', 300, 613.6],
+    ['right, the padding rounding to the edge', 813.6, 250],
+    ['left, the padding ending on the edge', -214, 250],
+    ['right, the padding starting on the edge', 814, 250]
+  ])('is not visible when %s', (_name, left, top) => {
+    expect(projectionVisible(projection(left, top))).toBe(false);
+  });
+  it('follows the viewport it is projected into', () => {
+    expect(projectionVisible({ ...projection(300, 700), viewport: { width: 800, height: 900 } })).toBe(true);
+    expect(projectionVisible({ ...projection(300, 700), viewport: { width: 800, height: 600 } })).toBe(false);
+  });
+  it('treats a zero padding as the anchor box itself', () => {
+    expect(projectionVisible({ ...projection(300, -100), pad: 0 })).toBe(false);
+    expect(projectionVisible({ ...projection(300, -99), pad: 0 })).toBe(true);
   });
 });
