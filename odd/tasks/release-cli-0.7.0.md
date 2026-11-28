@@ -15,7 +15,7 @@ Previous release: main 7c28fef (PR #584).
 | ID | Specs | Task | Route | Commit |
 |---|---|---|---|---|
 | T1 | S1–S2 | Bump, changelog heading, CLI version pins in tests, checks | inline | this branch |
-| T2 | S2 | PR, owner merge, clean release:pack, close #582, notify the website | inline | pending |
+| T2 | S2 | PR, owner merge, clean release:pack, close #582, notify the website | inline | 4350877 |
 
 Risk: item 5 (release and distribution artifacts).
 

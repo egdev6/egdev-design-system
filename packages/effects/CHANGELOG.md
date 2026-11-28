@@ -4,6 +4,24 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+- The effects keep the main thread free on large viewports. Phase 1 of #585 is internal: no prop, export or visual
+  changes, and a page that composes `HomeTemplate`, `AmbientBackground` or `Isotipo3D` needs no change. (#585)
+  - `HomeTemplate` measures each 3D anchor (its box and whether a sticky ancestor holds it) when something may have
+    moved it, which is a scroll, a resize, an anchor resize, a measurement or the end of a CSS transition or animation
+    above it, instead of on every frame of the isotipo loop.
+  - The isotipo scene runs its camera fit only when its geometric inputs change. The idle sway no longer invalidates
+    it, and a frame builds no key string and allocates no viewport or scissor vector. The camera is fitted on the group
+    without its sway (at most 0.02 rad), so the camera distance can differ from before by up to 0.23 % at the sway
+    peaks; at rest and under reduced motion it is identical.
+  - The isotipo loop stops scheduling frames while its 3D layer cannot draw a pixel inside the viewport, such as an
+    anchor far below the fold in a zone that owns the layer, and resumes on the next scroll, resize or measurement.
+  - The ambient canvas backing store is capped at 1920 × 1080 device pixels: a larger viewport lowers the effective
+    device pixel ratio, the canvas keeps its CSS size, and a viewport at or below the cap, such as 1920 × 1080 at ratio
+    1, is unchanged. The background glow gradient is created once per resize instead of once per frame. This applies
+    to `AmbientBackground` too.
+
 ## 0.2.14
 
 - No code changes. Peer ranges follow `@egdev/ui` 0.12.1 so the effects tarball matches the current

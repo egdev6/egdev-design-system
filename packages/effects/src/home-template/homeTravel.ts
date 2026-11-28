@@ -36,6 +36,20 @@ export function sceneProgress(
   return isotipoNormalizeProgress(progress);
 }
 
+/**
+ * Whether a projection can put any pixel in the viewport. The scene shows pixels only inside the anchor grown by its
+ * padding, and the composite pass rounds that rectangle, so a projection whose rounded rectangle lies outside the
+ * viewport draws nothing.
+ */
+export function projectionVisible({ viewport, anchor, pad }: Projection): boolean {
+  return (
+    Math.round(anchor.left + anchor.width + pad) > 0 &&
+    Math.round(anchor.left - pad) < viewport.width &&
+    Math.round(anchor.top + anchor.height + pad) > 0 &&
+    Math.round(anchor.top - pad) < viewport.height
+  );
+}
+
 const validRect = (rect: Rect | null): rect is Rect =>
   rect !== null &&
   [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite) &&

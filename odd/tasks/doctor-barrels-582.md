@@ -41,7 +41,7 @@ and plan approved by the owner → test-first implementation → independent ver
 |---|---|---|---|---|---|
 | T1 | S1–S6 | Spec amendment and plan; owner approval | inline + owner | Done (L4) | this branch |
 | T2 | S2–S5 | Test-first implementation, docs, independent verification | worker + verifier | Done (L5–L6) | this branch |
-| T3 | S6 | PR, owner merge, release, close #582, notify the website | inline | pending | pending |
+| T3 | S6 | PR, owner merge, release, close #582, notify the website | inline | Done (L8); website report pending | 6020af7, 4350877 |
 
 Risk: item 3 — consumers that import through a barrel get new DS046/DS047 findings; shared owner collection feeds both.
 
@@ -75,3 +75,6 @@ Risk: item 3 — consumers that import through a barrel get new DS046/DS047 find
   `*`). Fix (worker mx0esrlt-4-dndw): `paths` patterns and targets with more than one `*` are ignored, as TypeScript
   rejects them, and the single `*` is substituted with `slice`. RED 1/1 failing, GREEN; CLI 288/288; typecheck and lint
   exit 0. S3 reading: "`*` wildcards substitute as TypeScript does; patterns or targets with more than one `*` are ignored."
+- L8 — Owner merged #587 (6020af7) and release PR #589 (4350877, `@egdev/cli` 0.7.0); clean `release:pack` on main.
+  Owner grant, verbatim: "Comentar y cerrar (Recomendado)"; #582 commented (it was already closed at merge). egdev-website
+  session notified (message 168e623d); its post-upgrade `doctor` report is pending.

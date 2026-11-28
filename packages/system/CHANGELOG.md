@@ -2,8 +2,21 @@
 
 ## Unreleased
 
+### Added
+
+- `egdev-system-md --write` starts `design/system.md` with the DS051 header line and one empty line, so
+  `egdev-ds doctor` checks the file and an app needs no local sync script. The line is
+  `<!-- Generated from EGDEV design system <commit>; … -->`; the commit is the one in the vendored `@egdev/system`
+  tarball name (`egdev-system-<version>-<commit>.tgz`) that `package.json` lists in `dependencies` or `devDependencies`,
+  or the new `--commit <sha>` option (7 to 40 lowercase hex digits; any other value is a usage error).
+  `renderSystemMd`, `packages/system/system.md`, `pnpm system:docs` and the MCP output are unchanged. (#588)
+
 ### Changed
 
+- Without a vendored commit, `egdev-system-md --write` still writes the reference without a header and exits 0, and now
+  prints a notice on stderr (`egdev-system-md: no vendored @egdev/system commit found; …`). `--check` compares the
+  same content `--write` would write, so an app with a vendored tarball sees its `design/system.md` as stale until
+  `--write` runs once more; its exit codes and messages are unchanged. (#588)
 - The artifact and reference carry the lighter `Logo` wordmark data of `@egdev/ui` (relative commands, 1-decimal
   coordinates); no prop, recipe or other entry changes. (#586)
 

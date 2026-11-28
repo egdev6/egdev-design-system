@@ -27,13 +27,17 @@ vi.mock('three', async (original) => {
     getRenderTarget() {
       return this.target;
     }
+    viewportTargets = new Set<Three.Vector4>();
+    scissorTargets = new Set<Three.Vector4>();
     getViewport(value: Three.Vector4) {
+      this.viewportTargets.add(value);
       return value.copy(this.viewport);
     }
     setViewport(value: Three.Vector4) {
       this.viewport.copy(value);
     }
     getScissor(value: Three.Vector4) {
+      this.scissorTargets.add(value);
       return value.copy(this.scissor);
     }
     setScissor(value: Three.Vector4) {
@@ -61,6 +65,8 @@ type Renderer = {
   target: Three.WebGLRenderTarget | null;
   viewport: Three.Vector4;
   scissor: Three.Vector4;
+  viewportTargets: Set<Three.Vector4>;
+  scissorTargets: Set<Three.Vector4>;
   scissorTest: boolean;
   failRender: boolean;
 };
@@ -229,7 +235,7 @@ describe('private scene projection and confinement', () => {
     engine.dispose();
   });
 
-  it('invalidates fit for geometry, viewport, pose, fov, rotation and scale', async () => {
+  it('invalidates fit for geometry, viewport, pose, fov and scale, but not for the idle sway', async () => {
     const { engine, renderer } = await setup();
     const input = projection(80, 120);
     const pose = { az: -16, el: 7, fov: 24, ex: 0, halo: 0.3 };
@@ -260,7 +266,11 @@ describe('private scene projection and confinement', () => {
     changed(() => draw(input, 0, 1, { ...pose, el: 8 }));
     changed(() => draw(input, 0, 1, { ...pose, ex: 0.1 }));
     changed(() => draw(input, 0, 1, { ...pose, halo: 0.4 }));
-    changed(() => draw(input, 1, 1));
+    // Only the idle sway differs: the fit is taken on the group without it.
+    draw(input, 0, 1);
+    update.mockClear();
+    draw(input, 1, 1);
+    expect(update).not.toHaveBeenCalled();
     changed(() => draw(input, 1, 0.5));
     engine.dispose();
   });
@@ -295,5 +305,232 @@ describe('private scene projection and confinement', () => {
     engine.dispose();
     expect(targetDisposed).toHaveBeenCalledOnce();
     prior.dispose();
+  });
+
+  describe('frame cost', () => {
+    const heroPose = { az: -16, el: 7, fov: 24, ex: 0, halo: 0.3 };
+    const chapterPose = { az: 40, el: 35.264, fov: 10, ex: 0, halo: 0.2 };
+    const sceneOf = (renderer: Renderer) => {
+      const call = renderer.calls[0];
+      if (!call) {
+        throw new Error('Missing scene pass');
+      }
+      const group = call.scene.children.find((item) => item.type === 'Group');
+      if (!group) {
+        throw new Error('Missing group');
+      }
+      return { camera: call.camera, group };
+    };
+    const framing = (renderer: Renderer) => {
+      const { camera, group } = sceneOf(renderer);
+      const matrix = camera.projectionMatrix.elements;
+      return {
+        position: camera.position.toArray(),
+        near: camera.near,
+        far: camera.far,
+        fov: camera.fov,
+        aspect: camera.aspect,
+        lens: [0, 5, 8, 9, 10, 14].map((index) => matrix[index] ?? Number.NaN),
+        rotation: group.rotation.y,
+        scale: group.scale.x
+      };
+    };
+
+    const closeTo = (actual: number[], expected: number[]) => {
+      expect(actual).toHaveLength(expected.length);
+      expected.forEach((value, index) => {
+        expect(actual[index]).toBeCloseTo(value, 6);
+      });
+    };
+    // Framing values below were computed with the implementation before the idle sway left the fit key.
+    const atRest = {
+      position: [-27.219671160194252, 12.125190221113668, 94.92627436066127],
+      near: 69.49335806958592,
+      far: 139.49335806958592,
+      lens: [
+        3.5284725821088414, 4.704630109478455, 0.55, -0.43333333333333335, -2.9855245162738835, -276.96748230453426
+      ]
+    };
+
+    it.each([
+      [
+        'projected hero at rest',
+        'hero',
+        projection(80, 120),
+        heroPose,
+        1,
+        {
+          ...atRest,
+          fov: 24,
+          aspect: 4 / 3,
+          rotation: 0,
+          scale: 1
+        }
+      ],
+      [
+        'projected chapter anchor off the viewport edge',
+        'chapter',
+        projection(-250, 480),
+        chapterPose,
+        1,
+        {
+          position: [151.25157598948982, 166.3838418694486, 180.25460907101066],
+          near: 258.1880395954783,
+          far: 328.1880395954783,
+          fov: 10,
+          aspect: 4 / 3,
+          lens: [
+            8.572539227071006, 11.430052302761343, 1.375, 0.7666666666666666, -8.37680113129938, -2420.97790176685
+          ],
+          rotation: 0,
+          scale: 1
+        }
+      ],
+      [
+        'projected hero during the intro scale',
+        'hero',
+        projection(300, 250),
+        heroPose,
+        0.5,
+        {
+          position: [-26.947474444639788, 12.003938317141852, 93.97701160327057],
+          near: 68.4984244744428,
+          far: 138.4984244744428,
+          fov: 24,
+          aspect: 4 / 3,
+          lens: [3.528472582108841, 4.704630109478455, 0, 0, -2.957097842126937, -271.05496767691255],
+          rotation: 0,
+          scale: 0.99
+        }
+      ]
+    ] as const)('frames %s as before', async (_name, scene, input, pose, intro, expected) => {
+      const { engine, renderer } = await setup();
+      engine.render(scene, 0, false, { time: 0, intro, pose }, input);
+      const actual = framing(renderer);
+      closeTo(actual.position, expected.position as unknown as number[]);
+      closeTo(actual.lens, expected.lens as unknown as number[]);
+      for (const key of ['near', 'far', 'fov', 'aspect', 'rotation', 'scale'] as const) {
+        expect(actual[key]).toBeCloseTo(expected[key], 6);
+      }
+      engine.dispose();
+    });
+
+    it.each([
+      [2, 0.011292849467900708],
+      [5, 0.01994989973208109]
+    ])('keeps the at-rest framing and still sways the group at time %f', async (time, rotation) => {
+      const { engine, renderer } = await setup();
+      engine.render('hero', 0, false, { time, intro: 1, pose: heroPose }, projection(80, 120));
+      const actual = framing(renderer);
+      closeTo(actual.position, atRest.position);
+      closeTo(actual.lens, atRest.lens);
+      expect(actual.near).toBeCloseTo(atRest.near, 6);
+      expect(actual.far).toBeCloseTo(atRest.far, 6);
+      expect(actual.rotation).toBeCloseTo(rotation, 12);
+      expect(sceneOf(renderer).group.rotation.y).toBeCloseTo(rotation, 12);
+      engine.dispose();
+    });
+
+    it.each([
+      ['projected', projection(80, 120)],
+      ['legacy', undefined]
+    ] as const)('runs the camera fit once while only the idle sway changes (%s)', async (_name, input) => {
+      const { engine, renderer } = await setup();
+      const draw = (time: number) => engine.render('hero', 0, false, { time, intro: 1, pose: heroPose }, input);
+      draw(0);
+      const update = vi.spyOn(sceneOf(renderer).camera, 'updateProjectionMatrix');
+      for (let frame = 1; frame <= 12; frame++) {
+        draw(frame * 0.4);
+      }
+      expect(update).not.toHaveBeenCalled();
+      expect(sceneOf(renderer).group.rotation.y).toBeCloseTo(Math.sin(12 * 0.4 * 0.3) * 0.02, 12);
+      engine.dispose();
+    });
+
+    it('runs the fit again exactly once for each geometric change while the sway keeps moving', async () => {
+      const { engine, renderer } = await setup();
+      const draw = (input: Projection, time: number) =>
+        engine.render('hero', 0, false, { time, intro: 1, pose: heroPose }, input);
+      draw(projection(80, 120), 0);
+      const update = vi.spyOn(sceneOf(renderer).camera, 'updateProjectionMatrix');
+      const changed = projection(80, 120);
+      changed.anchor.height = 90;
+      draw(changed, 0.4);
+      const calls = update.mock.calls.length;
+      expect(calls).toBeGreaterThan(1);
+      for (let frame = 2; frame <= 6; frame++) {
+        draw(changed, frame * 0.4);
+      }
+      expect(update).toHaveBeenCalledTimes(calls);
+      engine.dispose();
+    });
+
+    it('runs the fit again after a resize even when the inputs are unchanged', async () => {
+      const { engine, renderer } = await setup();
+      const draw = () => engine.render('hero', 0, false, { time: 0, intro: 1, pose: heroPose }, projection(80, 120));
+      draw();
+      const update = vi.spyOn(sceneOf(renderer).camera, 'updateProjectionMatrix');
+      draw();
+      expect(update).not.toHaveBeenCalled();
+      engine.resize(800, 600);
+      draw();
+      expect(update.mock.calls.length).toBeGreaterThan(1);
+      engine.dispose();
+    });
+
+    const frames = (engine: { render: (...args: never[]) => void }, renderer: Renderer) => {
+      const viewport = renderer.viewport.clone();
+      const scissor = renderer.scissor.clone();
+      const render = engine.render as unknown as (
+        name: 'hero',
+        progress: number,
+        reduced: boolean,
+        animation: { time: number; intro: number; pose: typeof heroPose },
+        input: Projection
+      ) => void;
+      for (let frame = 0; frame < 6; frame++) {
+        // The anchor moves every other frame, so the fit runs on some frames and is skipped on others.
+        render(
+          'hero',
+          0,
+          false,
+          { time: frame * 0.3, intro: 1, pose: heroPose },
+          projection(80 + Math.floor(frame / 2), 120)
+        );
+        expect(renderer.viewport.equals(viewport)).toBe(true);
+        expect(renderer.scissor.equals(scissor)).toBe(true);
+      }
+    };
+
+    it('builds no key string per frame', async () => {
+      const { engine, renderer } = await setup();
+      const stringify = vi.spyOn(JSON, 'stringify');
+      frames(engine, renderer);
+      expect(stringify).not.toHaveBeenCalled();
+      engine.dispose();
+    });
+
+    it('allocates no viewport or scissor vector per frame', async () => {
+      const { engine, renderer } = await setup();
+      frames(engine, renderer);
+      expect(renderer.viewportTargets.size).toBe(1);
+      expect(renderer.scissorTargets.size).toBe(1);
+      expect([...renderer.viewportTargets][0]).not.toBe([...renderer.scissorTargets][0]);
+      engine.dispose();
+    });
+
+    it('restores the renderer state captured on each frame, not on the first one', async () => {
+      const { engine, renderer } = await setup();
+      const draw = () => engine.render('hero', 0, false, { time: 0, intro: 1, pose: heroPose }, projection(80, 120));
+      draw();
+      renderer.viewport.set(7, 8, 900, 700);
+      renderer.scissor.set(9, 10, 400, 300);
+      renderer.scissorTest = false;
+      draw();
+      expect(renderer.viewport.toArray()).toEqual([7, 8, 900, 700]);
+      expect(renderer.scissor.toArray()).toEqual([9, 10, 400, 300]);
+      expect(renderer.scissorTest).toBe(false);
+      engine.dispose();
+    });
   });
 });

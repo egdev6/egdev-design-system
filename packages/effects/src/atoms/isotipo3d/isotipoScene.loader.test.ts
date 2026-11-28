@@ -345,9 +345,11 @@ describe('Isotipo3D lazy three loading', () => {
     expect(group?.scale.setScalar).toHaveBeenLastCalledWith(0.99);
     expect(group?.rotation.y).toBeCloseTo(Math.sin(0.6) * 0.02);
     const firstPixel = pieces[4]?.position.set.mock.lastCall;
-    const callsBeforeAnimatedRefit = cameraPositions.length;
+    const callsBeforeSwayFrame = cameraPositions.length;
     engine.render('hero', 0, false, { time: 3, intro: 0.5 });
-    expect(cameraPositions.length - callsBeforeAnimatedRefit).toBeGreaterThan(1);
+    // Only the idle sway and the drifting pieces change: the camera fit is not repeated.
+    expect(cameraPositions.length - callsBeforeSwayFrame).toBe(0);
+    expect(group?.rotation.y).toBeCloseTo(Math.sin(0.9) * 0.02);
     expect(pieces[4]?.position.set.mock.lastCall).not.toEqual(firstPixel);
     engine.render('lab', 0.5, false, { time: 2, intro: 1 });
     expect(debris[0]?.setMatrixAt.mock.calls.slice(-44)).not.toEqual(firstDebrisMatrices);
