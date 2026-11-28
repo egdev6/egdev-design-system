@@ -54,6 +54,19 @@ const rgb = (hex: string) => {
   return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
 };
 
+/**
+ * Largest canvas backing store, in device pixels: one full-HD frame (1920 × 1080). A viewport that fits it at its
+ * own device pixel ratio, such as full HD at ratio 1, keeps it unchanged; a larger one lowers the effective ratio
+ * instead of growing the store, so the per-frame fill cost is bounded by area. The canvas keeps its CSS size.
+ */
+const maxBackingPixels = 1920 * 1080;
+
+/** The device pixel ratio the store uses: the requested one up to 2, lowered until the store fits the area cap. */
+const backingRatio = (width: number, height: number, ratio: number) => {
+  const wanted = Math.min(ratio || 1, 2);
+  return width > 0 && height > 0 ? Math.min(wanted, Math.sqrt(maxBackingPixels / (width * height))) : wanted;
+};
+
 /** Private Particle Studio engine. Browser resources are acquired only on construction. */
 export function createParticleStreaks(
   canvas: HTMLCanvasElement,
@@ -91,6 +104,8 @@ export function createParticleStreaks(
   let lastTime = 0;
   let lines: Line[] = [];
   let squares: Square[] = [];
+  // The background glow for the current size and glow opacity; frames reuse it until either changes.
+  let glow: CanvasGradient | null = null;
   const rand = (a: number, b: number) => a + Math.random() * (b - a);
   const diag = () => Math.hypot(width, height) + 400;
   const lane = (i: number, total: number, d: number) => (i + 0.5) * ((d * 1.5) / Math.max(1, total)) - (d * 1.5) / 2;
@@ -234,6 +249,30 @@ export function createParticleStreaks(
     sprites = { squareCanvas, lineCanvas, coreCanvas };
     return sprites;
   };
+  const backgroundGlow = () => {
+    if (!glow) {
+      const g = ctx.createRadialGradient(
+        width / 2,
+        height / 2,
+        10,
+        width / 2,
+        height / 2,
+        Math.max(width, height) * 0.6
+      );
+      const color = rgb(colors.backgroundGlowColor);
+      const op = cfg.backgroundGlowOpacity;
+      (
+        [
+          [0, op],
+          [0.4, op * 0.4],
+          [0.75, op * 0.1],
+          [1, 0]
+        ] as const
+      ).forEach(([pos, alpha]) => g.addColorStop(pos, `rgba(${color}, ${alpha})`));
+      glow = g;
+    }
+    return glow;
+  };
   const frame = (now: number, dt: number) => {
     const resources = prepareSprites();
     if (!resources) {
@@ -270,18 +309,7 @@ export function createParticleStreaks(
     ctx.fillStyle = colors.backgroundColor;
     ctx.fillRect(0, 0, width, height);
     if (cfg.backgroundGlowOpacity > 0) {
-      const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(width, height) * 0.6);
-      const color = rgb(colors.backgroundGlowColor);
-      const op = cfg.backgroundGlowOpacity;
-      (
-        [
-          [0, op],
-          [0.4, op * 0.4],
-          [0.75, op * 0.1],
-          [1, 0]
-        ] as const
-      ).forEach(([pos, alpha]) => g.addColorStop(pos, `rgba(${color}, ${alpha})`));
-      ctx.fillStyle = g;
+      ctx.fillStyle = backgroundGlow();
       ctx.fillRect(0, 0, width, height);
     }
     ctx.globalCompositeOperation = 'screen';
@@ -358,6 +386,9 @@ export function createParticleStreaks(
   return {
     ready,
     set(next: Profile) {
+      if (next.backgroundGlowOpacity !== cfg.backgroundGlowOpacity) {
+        glow = null;
+      }
       cfg = next;
     },
     setDirections(line: number, square: number) {
@@ -365,13 +396,14 @@ export function createParticleStreaks(
       squareAngle = square;
     },
     resize(w: number, h: number, ratio: number) {
-      const nextDpr = Math.min(ratio || 1, 2);
+      const nextDpr = backingRatio(w, h, ratio);
       if (w === width && h === height && nextDpr === dpr) {
         return false;
       }
       width = w;
       height = h;
       dpr = nextDpr;
+      glow = null;
       if (w > 0 && h > 0) {
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
@@ -413,6 +445,7 @@ export function createParticleStreaks(
       squares = [];
       sprites = null;
       pending = null;
+      glow = null;
     }
   };
 }
