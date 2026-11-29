@@ -8,9 +8,9 @@ import type { LogoProps, LogoSize } from './types';
 import { useLogo } from './useLogo';
 
 const sizes: [LogoSize, string][] = [
-  ['sm', 'h-7'],
-  ['md', 'h-8'],
-  ['lg', 'h-9']
+  ['sm', 'h-9'],
+  ['md', 'h-10'],
+  ['lg', 'h-11']
 ];
 
 const inks = {
@@ -50,13 +50,13 @@ function artwork(container: HTMLElement) {
 }
 
 describe('Logo', () => {
-  it('renders a named image "egdev" with the 32px wordmark by default (LG-01)', () => {
+  it('renders a named image "egdev" with the 32 px wordmark by default (LG-01)', () => {
     const { container } = render(<Logo />);
     const image = screen.getByRole('img', { name: 'egdev' });
     expect(image).toBe(root(container));
     expect(image.tagName).toBe('SPAN');
     expect(image).toHaveAttribute('aria-label', 'egdev');
-    expect(image).toHaveClass('eg-logo', 'h-8');
+    expect(image).toHaveClass('eg-logo', 'h-10');
     expect(artwork(container)).toHaveAttribute('viewBox', wordmarkArtwork.viewBox);
     expect(screen.queryByRole('link')).toBeNull();
   });
@@ -235,7 +235,7 @@ describe('Logo', () => {
   it('keeps eg-logo and merges layout className last on the root only (LG-07)', () => {
     const { container } = render(<Logo size='lg' className='ms-2 self-center consumer-logo' />);
     const logo = root(container);
-    expect(logo).toHaveClass('eg-logo', 'h-9', 'ms-2', 'self-center', 'consumer-logo');
+    expect(logo).toHaveClass('eg-logo', 'h-11', 'ms-2', 'self-center', 'consumer-logo');
     expect(logo.className.split(' ').at(-1)).toBe('consumer-logo');
     expect(artwork(container).getAttribute('class')).not.toMatch(/ms-2|consumer-logo/);
   });

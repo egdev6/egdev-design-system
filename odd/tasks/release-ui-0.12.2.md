@@ -17,7 +17,7 @@ Local-tarball release on `chore/release-ui-0.12.2` for #588 (PR #591, 58e9274), 
 | ID | Specs | Task | Route | Commit |
 |---|---|---|---|---|
 | T1 | S1–S2 | Bumps, changelogs, mcp pin, lockfile, artifact, system.md, mcp README, checks | inline | this branch |
-| T2 | S2 | PR, owner merge, clean release:pack, issues, notify the website | inline | pending |
+| T2 | S2 | PR, owner merge, clean release:pack, issues, notify the website | inline | 273c600 |
 
 Risk: item 5 (release and distribution artifacts).
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The artifact and reference carry the new `Logo` size classes of `@egdev/ui` (`h-9`, `h-10`, `h-11`); no prop, recipe
+  or other entry changes. (#598)
+
 ## 0.15.2
 
 ### Fixed

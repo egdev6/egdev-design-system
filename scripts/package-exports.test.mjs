@@ -5813,10 +5813,10 @@ test('UI ships the Logo heights, token inks and link focus ring over the legacy 
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return cssBlock(utilities, new RegExp(`${escaped}\\s*\\{`));
   };
-  // Heights are --spacing multiples: 22.4/25.6px bound steps and the 9 × 3.2px calculated step.
-  assert.match(rule('.h-7'), /height:\s*var\(--space-7\)\s*;/);
-  assert.match(rule('.h-8'), /height:\s*var\(--space-8\)\s*;/);
+  // Heights are --spacing multiples (#598): the 9 and 11 × 3.2px calculated steps and the bound 32px step.
   assert.match(rule('.h-9'), /height:\s*calc\(var\(--space-1\) \* 9\)\s*;/);
+  assert.match(rule('.h-10'), /height:\s*var\(--space-10\)\s*;/);
+  assert.match(rule('.h-11'), /height:\s*calc\(var\(--space-1\) \* 11\)\s*;/);
   assert.match(rule('.h-full'), /height:\s*100%\s*;/);
   assert.match(rule('.w-auto'), /width:\s*auto\s*;/);
   assert.match(rule('.inline-block'), /display:\s*inline-block\s*;/);
@@ -9577,7 +9577,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   const logo = renderToString(createElement(exported.Logo, { id: 'brand' }));
   assert.match(
     logo,
-    /^<span id="brand" role="img" aria-label="egdev" class="eg-logo inline-block shrink-0 leading-none rounded-sm h-8">/
+    /^<span id="brand" role="img" aria-label="egdev" class="eg-logo inline-block shrink-0 leading-none rounded-sm h-10">/
   );
   assert.match(logo, /<svg class="block h-full w-auto" aria-hidden="true" focusable="false" viewBox="0 0 653 258">/);
   assert.equal((logo.match(/<path /g) ?? []).length, 8, 'The wordmark ships its eight V4 paths');
@@ -9595,9 +9595,9 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   );
   assert.doesNotMatch(home, /role=/, 'The link keeps its native role');
   for (const [size, utility] of [
-    ['sm', 'h-7'],
-    ['md', 'h-8'],
-    ['lg', 'h-9']
+    ['sm', 'h-9'],
+    ['md', 'h-10'],
+    ['lg', 'h-11']
   ]) {
     const sized = renderToString(createElement(exported.Logo, { size }));
     assert.ok(sized.includes(`rounded-sm ${utility}"`), `Logo ${size} preset`);

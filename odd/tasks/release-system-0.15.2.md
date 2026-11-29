@@ -14,10 +14,14 @@ Local-tarball release on `chore/release-system-0.15.2` for #590 (PR #597). Previ
 | ID | Specs | Task | Route | Commit |
 |---|---|---|---|---|
 | T1 | S1 | Bumps, changelogs, mcp pin, lockfile, artifact, system.md, mcp README, checks | inline | this branch |
-| T2 | S2 | PR, owner merge, clean release:pack, notify apps, close #590 | inline | pending |
+| T2 | S2 | PR, owner merge, clean release:pack, notify apps, close #590 | inline | 22d8c04; Nexo not notified (no open session) |
 
 Risk: item 5 (release and distribution artifacts).
 
 ## Log
 
 - L1 — Owner merged #597: "mergeada".
+- L2 — Owner grant to close #590 ("Sí, cerrarla (Recomendado)"); #590 commented and closed. Website report on 22d8c04:
+  upgrade and doctor 0/0/0; the ` → $` normalize removed from its three scripts with `design/system.md` byte-identical
+  and no line ending in ` → `; typecheck, lint, vitest 1180 and its MCP check green (branch chore/ds-upgrade-22d8c04, not
+  pushed). Nexo was not notified: no open session.

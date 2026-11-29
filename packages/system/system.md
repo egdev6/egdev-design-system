@@ -2227,7 +2227,7 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
     - logoVariants link=true: focus-visible:shadow-focus → --shadow-focus
   - href: string; Link destination. Renders a native `a` that forwards anchor attributes and events; client-router navigation is the consumer's (wrap an unlinked Logo instead). Absent in image mode: the root is a named `span` image, not focusable. Docgen merges this branch with the link branch, so both share the text directive (setting it selects link mode). (components[] · packages/ui/src/atoms/logo/types.ts)
   - label: string; Accessible name of the image or link, for example `egdev, home` for a home link. An empty or whitespace-only label also falls back to the default name. (components[] · packages/ui/src/atoms/logo/types.ts)
-  - size: enum; Height preset: sm 28px, md 32px, lg 36px. The width follows the artwork ratio. (components[] · packages/ui/src/atoms/logo/types.ts)
+  - size: enum; Height preset on the spacing scale: sm 28.8px, md 32px, lg 35.2px. The width follows the artwork ratio. (components[] · packages/ui/src/atoms/logo/types.ts)
   - variant: enum; Artwork: the isometric isotype alone (`mark`) or the isotype with the white name (`wordmark`). Use the wordmark only on the canvas or surface backgrounds. (components[] · packages/ui/src/atoms/logo/types.ts)
 ### PhotoFrame
 catalog[] · docs/catalog.json · @egdev/ui · atom · AspectRatio

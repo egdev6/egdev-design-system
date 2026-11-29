@@ -5507,7 +5507,16 @@ function assertRadioGroupCSS(css) {
 
 // Logo ships token heights, the logo-token inks and the link focus ring; its legacy marker stays in components.
 function assertLogoCSS(css) {
-  for (const utility of ['.inline-block', '.leading-none', '.rounded-sm', '.h-7', '.h-8', '.h-full', '.w-auto']) {
+  for (const utility of [
+    '.inline-block',
+    '.leading-none',
+    '.rounded-sm',
+    '.h-9',
+    '.h-10',
+    '.h-11',
+    '.h-full',
+    '.w-auto'
+  ]) {
     assert.ok(css.includes(utility), 'Missing Logo utility ' + utility);
   }
   assert.match(css, /\.h-9\s*\{[^}]*height:\s*calc\(var\(--space-1\)\s*\*\s*9\)/, 'lg must be 9 spacing steps');
@@ -9565,10 +9574,10 @@ for (const frame of [square, wide]) {
   assert.equal(defaultLogo.tagName, 'SPAN');
   assert.equal(defaultLogo.getAttribute('role'), 'img');
   assert.equal(defaultLogo.getAttribute('aria-label'), 'egdev');
-  assert.ok(defaultLogo.className.split(' ').includes('h-8'), 'The default Logo is 32px high');
+  assert.ok(defaultLogo.className.split(' ').includes('h-10'), 'The default Logo is 32px high');
   assert.equal(defaultLogo.querySelector('svg').getAttribute('viewBox'), '0 0 653 258', 'The default is the wordmark');
   assert.equal(defaultLogo.querySelectorAll('path').length, 8);
-  for (const [size, utility] of [['sm', 'h-7'], ['md', 'h-8'], ['lg', 'h-9']]) {
+  for (const [size, utility] of [['sm', 'h-9'], ['md', 'h-10'], ['lg', 'h-11']]) {
     const sized = document.getElementById('logo-mark-' + size);
     assert.ok(sized.className.split(' ').includes(utility), 'Logo ' + size + ' must carry ' + utility);
     assert.equal(sized.querySelectorAll('polygon').length, 7, 'The mark draws the seven V4 polygons');

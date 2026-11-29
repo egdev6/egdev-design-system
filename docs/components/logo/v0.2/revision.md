@@ -136,3 +136,11 @@ Not evaluated: Firefox and Safari rasterization, GPU raster, device scale factor
 ## Downstream of the data
 
 The `@egdev/system` artifact compiles the Logo source and embeds the rendered `mark` and `wordmark` SVGs. `packages/system/design-system.json` and the copyable SVG in `packages/system/system.md` therefore change whenever this data changes. They are regenerated with `node scripts/build-artifact.mjs --write` (`pnpm build` runs it through the `@egdev/system` build script) and `pnpm system:docs`. The drift fixture `scripts/fixtures/design-system-artifact/logo-drift.mjs` rewrites the first move `M381.632 89.944`, which no longer exists. It must target the new first move (`M381.6 89.9`). None of these files lives in the Logo folder.
+
+## Size presets (#598)
+
+The v0.1 notes and the `size` JSDoc promised 28, 32 and 36 px, but the presets `h-7`, `h-8` and `h-9` resolve on the
+spacing scale (`--spacing` = `--space-1` = 3.2 px) to 22.4, 25.6 and 28.8 px. Owner decision, verbatim: "Los tamaños, a
+lo más cercano". The presets are now `h-9`, `h-10` and `h-11`: 28.8, 32 and 35.2 px, the nearest heights the spacing scale
+offers (28 and 36 px are not multiples of 3.2 px). `md` (the default) now matches its documented 32 px exactly. Every
+consumer of `Logo` renders it about 25% taller than before; the width still follows the artwork ratio.
