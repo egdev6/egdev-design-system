@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.17
+
+- `get_design_system_md` returns the reference without trailing whitespace on anatomy lines; depend on
+  `@egdev/system` 0.15.2. (#590)
+
 ## 0.4.16
 
 - No code changes. Depend on `@egdev/system` 0.15.1 so every tool serves the current artifact.
