@@ -41,6 +41,9 @@ jobs:
           cache: false
       - name: Install locked dependencies without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
+      # Stories import the workspace packages (for example @egdev/ui), which resolve to their built dist output.
+      - name: Build the workspace packages
+        run: pnpm build
       - name: Build the static Storybook
         run: pnpm storybook-build
       - name: Upload the Pages artifact
