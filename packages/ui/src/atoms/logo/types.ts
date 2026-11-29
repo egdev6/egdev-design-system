@@ -16,7 +16,7 @@ type LogoOwnProps = {
    */
   variant?: LogoVariant;
   /**
-   * Height preset: sm 28px, md 32px, lg 36px. The width follows the artwork ratio.
+   * Height preset on the spacing scale: sm 28.8px, md 32px, lg 35.2px. The width follows the artwork ratio.
    * @control select
    * @default md
    */
@@ -64,9 +64,9 @@ export type LogoProps = LogoOwnProps & (LogoLinkProps | LogoImageProps);
 export const logoVariants = cva('eg-logo inline-block shrink-0 leading-none rounded-sm', {
   variants: {
     size: {
-      sm: 'h-7',
-      md: 'h-8',
-      lg: 'h-9'
+      sm: 'h-9',
+      md: 'h-10',
+      lg: 'h-11'
     },
     link: {
       true: 'focus-visible:outline-none focus-visible:shadow-focus',

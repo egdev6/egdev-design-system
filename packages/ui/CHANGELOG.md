@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Changed
+
+- `Logo` size presets now render at the heights their documentation names, as close as the spacing scale allows:
+  `sm` 28.8 px (`h-9`), `md` 32 px (`h-10`, default) and `lg` 35.2 px (`h-11`). They rendered at 22.4, 25.6 and
+  28.8 px before, so every `Logo` is about 25% taller; check layouts that size around it. (#598)
+
 ## 0.12.2
 
 ### Changed
