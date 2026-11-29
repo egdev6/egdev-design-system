@@ -262,3 +262,24 @@ test('each mapped token appears in the correct section and unknown recipe refere
   }
   assert.ok(!text.includes('--not-in-artifact'));
 });
+
+test('an anatomy utility without tokens ends its line at the arrow, with no trailing whitespace (#590)', () => {
+  const copy = structuredClone(artifact);
+  copy.components[0].anatomy = [{ name: 'buttonVariants', base: [0, 1], variants: {}, compounds: [] }];
+  copy.anatomyUtilities = [
+    { className: 'flex', tokens: [], unresolved: false },
+    { className: 'rounded-md', tokens: ['--radius-md'], unresolved: false }
+  ];
+  const anatomy = renderSystemMd(copy)
+    .split('\n')
+    .filter((line) => line.startsWith('    - buttonVariants '));
+  assert.deepEqual(anatomy, [
+    '    - buttonVariants base: flex →',
+    '    - buttonVariants base: rounded-md → --radius-md'
+  ]);
+  const golden = readFileSync(new URL('../system.md', import.meta.url), 'utf8').split('\n');
+  assert.deepEqual(
+    golden.filter((line) => /\s$/.test(line)),
+    []
+  );
+});

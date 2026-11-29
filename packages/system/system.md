@@ -338,23 +338,23 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
   - Catalog composition / slots: Sidebar, ModuleRail, TabBar (catalog[] · docs/catalog.json)
   - Composes: Button (packages/ui/src/templates/app-shell/AppShell.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
-    - appShellBodyVariants base: flex → 
-    - appShellBodyVariants base: flex-1 → 
-    - appShellBottomVariants base: sticky → 
-    - appShellBottomVariants base: bottom-0 → 
-    - appShellMainVariants base: min-w-0 → 
-    - appShellMainVariants base: flex-1 → 
-    - appShellRootVariants base: flex → 
-    - appShellRootVariants base: min-h-dvh → 
-    - appShellRootVariants base: w-full → 
-    - appShellRootVariants base: flex-col → 
+    - appShellBodyVariants base: flex →
+    - appShellBodyVariants base: flex-1 →
+    - appShellBottomVariants base: sticky →
+    - appShellBottomVariants base: bottom-0 →
+    - appShellMainVariants base: min-w-0 →
+    - appShellMainVariants base: flex-1 →
+    - appShellRootVariants base: flex →
+    - appShellRootVariants base: min-h-dvh →
+    - appShellRootVariants base: w-full →
+    - appShellRootVariants base: flex-col →
     - appShellRootVariants base: bg-bg-canvas → --color-bg-canvas
     - appShellRootVariants base: font-sans → --font-sans
-    - appShellSideVariants base: sticky → 
-    - appShellSideVariants base: top-0 → 
-    - appShellSideVariants base: h-dvh → 
+    - appShellSideVariants base: sticky →
+    - appShellSideVariants base: top-0 →
+    - appShellSideVariants base: h-dvh →
     - appShellSkipLinkVariants base: m-2 → --spacing-2
-    - appShellSkipRowVariants arrangement=switching: hidden → 
+    - appShellSkipRowVariants arrangement=switching: hidden →
     - Layout source: `cn(appShellVariants.skipLink())` · packages/ui/src/templates/app-shell/useAppShell.ts
     - Layout packages/ui/src/templates/app-shell/useAppShell.ts: appShellVariants.skipLink() → unresolved
     - Layout source: `cn(appShellVariants.root(), className)` · packages/ui/src/templates/app-shell/useAppShell.ts
@@ -409,32 +409,32 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
   - Catalog composition / slots: Host-supplied children; host-composed group fades (catalog[] · docs/catalog.json)
   - Composes: No public JSX composition statically extracted.
   - Visual anatomy (source classes; unresolved is not a guessed value):
-    - sectionShellVariants base: box-border → 
-    - sectionShellVariants base: relative → 
-    - sectionShellVariants base: isolate → 
-    - sectionShellVariants base: flex → 
-    - sectionShellVariants base: flex-col → 
-    - sectionShellVariants base: justify-center → 
+    - sectionShellVariants base: box-border →
+    - sectionShellVariants base: relative →
+    - sectionShellVariants base: isolate →
+    - sectionShellVariants base: flex →
+    - sectionShellVariants base: flex-col →
+    - sectionShellVariants base: justify-center →
     - sectionShellVariants base: min-h-[var(--section-min-height)] → --section-min-height
     - sectionShellVariants base: pt-[calc(var(--nav-height)+var(--space-8))] → --nav-height, --space-8
     - sectionShellVariants base: pb-8 → --spacing-8
     - sectionShellVariants base: shadow-none → unresolved
-    - sectionShellVariants register=pro: bg-transparent → 
-    - sectionShellVariants register=pro: bg-none → 
-    - sectionShellVariants register=show: bg-transparent → 
+    - sectionShellVariants register=pro: bg-transparent →
+    - sectionShellVariants register=pro: bg-none →
+    - sectionShellVariants register=show: bg-transparent →
     - sectionShellVariants register=show: bg-[image:var(--gradient-section-show)] → --gradient-section-show
     - sectionShellVariants register=flood: bg-bg-flood → --color-bg-flood
-    - sectionShellVariants register=flood: bg-none → 
+    - sectionShellVariants register=flood: bg-none →
     - sectionShellVariants register=deep: bg-bg-deep → --color-bg-deep
-    - sectionShellVariants register=deep: bg-none → 
+    - sectionShellVariants register=deep: bg-none →
     - sectionShellVariants register=grafito: bg-surface-0/50 → --color-surface-0
-    - sectionShellVariants register=grafito: bg-none → 
+    - sectionShellVariants register=grafito: bg-none →
     - sectionShellVariants register=grafito: [@media(prefers-reduced-transparency:reduce)]:bg-surface-0 → --color-surface-0
-    - sectionShellVariants wrap=false: [&>*]:w-auto → 
-    - sectionShellWrapVariants base: box-border → 
-    - sectionShellWrapVariants base: w-full → 
+    - sectionShellVariants wrap=false: [&>*]:w-auto →
+    - sectionShellWrapVariants base: box-border →
+    - sectionShellWrapVariants base: w-full →
     - sectionShellWrapVariants base: max-w-[var(--content-max)] → --content-max
-    - sectionShellWrapVariants base: mx-auto → 
+    - sectionShellWrapVariants base: mx-auto →
     - sectionShellWrapVariants base: px-[var(--gutter)] → --gutter
     - Layout source: `cn(sectionShellVariants({ register, wrap }), className)` · packages/ui/src/templates/section-shell/useSectionShell.ts
     - Layout packages/ui/src/templates/section-shell/useSectionShell.ts: sectionShellVariants({ register, wrap }) → unresolved
@@ -712,47 +712,47 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - sectionNavLabelVariants base: font-display → --font-display
     - sectionNavLabelVariants base: text-meta → --text-meta
-    - sectionNavLinkVariants base: flex → 
-    - sectionNavLinkVariants base: items-center → 
+    - sectionNavLinkVariants base: flex →
+    - sectionNavLinkVariants base: items-center →
     - sectionNavLinkVariants base: gap-3 → --spacing-3
-    - sectionNavLinkVariants base: min-h-14 → 
+    - sectionNavLinkVariants base: min-h-14 →
     - sectionNavLinkVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - sectionNavListVariants base: m-0 → --spacing-0
     - sectionNavListVariants base: p-0 → --spacing-0
-    - sectionNavNextVariants base: items-center → 
-    - sectionNavNextVariants base: justify-center → 
-    - sectionNavNextVariants base: min-w-14 → 
-    - sectionNavNextVariants base: min-h-14 → 
-    - sectionNavNextVariants base: [@media(width<=520px)]:min-w-14 → 
-    - sectionNavNextVariants base: [@media(width<=520px)]:min-h-14 → 
+    - sectionNavNextVariants base: items-center →
+    - sectionNavNextVariants base: justify-center →
+    - sectionNavNextVariants base: min-w-14 →
+    - sectionNavNextVariants base: min-h-14 →
+    - sectionNavNextVariants base: [@media(width<=520px)]:min-w-14 →
+    - sectionNavNextVariants base: [@media(width<=520px)]:min-h-14 →
     - sectionNavNextVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - sectionNavNumberVariants base: font-display → --font-display
     - sectionNavNumberVariants base: text-meta → --text-meta
-    - sectionNavPillVariants base: relative → 
-    - sectionNavPillVariants base: flex → 
-    - sectionNavPillVariants base: items-center → 
-    - sectionNavPillVariants base: h-14 → 
+    - sectionNavPillVariants base: relative →
+    - sectionNavPillVariants base: flex →
+    - sectionNavPillVariants base: items-center →
+    - sectionNavPillVariants base: h-14 →
     - sectionNavPillVariants base: px-4 → --spacing-4
-    - sectionNavPillVariants base: [@media(width<=520px)]:h-14 → 
+    - sectionNavPillVariants base: [@media(width<=520px)]:h-14 →
     - sectionNavPillVariants base: [@media(width<=520px)]:px-3 → --spacing-3
-    - sectionNavPillVariants base: overflow-hidden → 
+    - sectionNavPillVariants base: overflow-hidden →
     - sectionNavRootVariants base: right-[calc(var(--space-6)+env(safe-area-inset-right,0px))] → --space-6
     - sectionNavRootVariants base: bottom-[calc(var(--space-6)+env(safe-area-inset-bottom,0px))] → --space-6
-    - sectionNavRootVariants base: flex → 
-    - sectionNavRootVariants base: flex-col → 
-    - sectionNavRootVariants base: items-end → 
+    - sectionNavRootVariants base: flex →
+    - sectionNavRootVariants base: flex-col →
+    - sectionNavRootVariants base: items-end →
     - sectionNavRootVariants base: gap-0 → --spacing-0
-    - sectionNavTriggerVariants base: flex → 
-    - sectionNavTriggerVariants base: items-center → 
+    - sectionNavTriggerVariants base: flex →
+    - sectionNavTriggerVariants base: items-center →
     - sectionNavTriggerVariants base: gap-3 → --spacing-3
-    - sectionNavTriggerVariants base: bg-transparent → 
+    - sectionNavTriggerVariants base: bg-transparent →
     - sectionNavTriggerVariants base: p-0 → --spacing-0
     - sectionNavTriggerVariants base: font-sans → --font-sans
     - sectionNavTriggerVariants base: text-body-default → --text-body-default
-    - sectionNavTriggerVariants base: min-w-14 → 
-    - sectionNavTriggerVariants base: min-h-14 → 
-    - sectionNavTriggerVariants base: [@media(width<=520px)]:min-w-14 → 
-    - sectionNavTriggerVariants base: [@media(width<=520px)]:min-h-14 → 
+    - sectionNavTriggerVariants base: min-w-14 →
+    - sectionNavTriggerVariants base: min-h-14 →
+    - sectionNavTriggerVariants base: [@media(width<=520px)]:min-w-14 →
+    - sectionNavTriggerVariants base: [@media(width<=520px)]:min-h-14 →
     - Layout source: `cn(sectionNavRootVariants(), className, hidden && 'hidden')` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavRootVariants() → unresolved
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: className → unresolved
@@ -3434,23 +3434,23 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
 ### appShellVariants
 - appShellVariants (components[] · packages/ui/src/templates/app-shell/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
-    - appShellBodyVariants base: flex → 
-    - appShellBodyVariants base: flex-1 → 
-    - appShellBottomVariants base: sticky → 
-    - appShellBottomVariants base: bottom-0 → 
-    - appShellMainVariants base: min-w-0 → 
-    - appShellMainVariants base: flex-1 → 
-    - appShellRootVariants base: flex → 
-    - appShellRootVariants base: min-h-dvh → 
-    - appShellRootVariants base: w-full → 
-    - appShellRootVariants base: flex-col → 
+    - appShellBodyVariants base: flex →
+    - appShellBodyVariants base: flex-1 →
+    - appShellBottomVariants base: sticky →
+    - appShellBottomVariants base: bottom-0 →
+    - appShellMainVariants base: min-w-0 →
+    - appShellMainVariants base: flex-1 →
+    - appShellRootVariants base: flex →
+    - appShellRootVariants base: min-h-dvh →
+    - appShellRootVariants base: w-full →
+    - appShellRootVariants base: flex-col →
     - appShellRootVariants base: bg-bg-canvas → --color-bg-canvas
     - appShellRootVariants base: font-sans → --font-sans
-    - appShellSideVariants base: sticky → 
-    - appShellSideVariants base: top-0 → 
-    - appShellSideVariants base: h-dvh → 
+    - appShellSideVariants base: sticky →
+    - appShellSideVariants base: top-0 →
+    - appShellSideVariants base: h-dvh →
     - appShellSkipLinkVariants base: m-2 → --spacing-2
-    - appShellSkipRowVariants arrangement=switching: hidden → 
+    - appShellSkipRowVariants arrangement=switching: hidden →
     - Layout source: `cn(appShellVariants.skipLink())` · packages/ui/src/templates/app-shell/useAppShell.ts
     - Layout packages/ui/src/templates/app-shell/useAppShell.ts: appShellVariants.skipLink() → unresolved
     - Layout source: `cn(appShellVariants.root(), className)` · packages/ui/src/templates/app-shell/useAppShell.ts

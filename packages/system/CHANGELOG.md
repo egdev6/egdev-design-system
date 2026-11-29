@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- An anatomy utility without tokens now ends its `design/system.md` line at the arrow (`flex →`) instead of with a
+  trailing space, so the reference has no trailing whitespace and apps no longer need to normalize it. The same text
+  reaches the MCP `get_design_system_md` output. (#590)
+
 ## 0.15.1
 
 ### Changed

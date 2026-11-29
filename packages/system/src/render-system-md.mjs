@@ -20,7 +20,8 @@ function anatomyLines(component, utilities) {
         continue;
       }
       const details = [...fact.tokens.map(cell), ...(fact.unresolved ? ['unresolved'] : [])].join(', ');
-      lines.push(`    - ${cell(label)}: ${cell(fact.className)} → ${details}`);
+      // A utility without tokens ends at the arrow, so no line carries trailing whitespace (#590).
+      lines.push(`    - ${cell(label)}: ${cell(fact.className)} →${details ? ` ${details}` : ''}`);
     }
   };
   for (const recipe of component.anatomy ?? []) {
