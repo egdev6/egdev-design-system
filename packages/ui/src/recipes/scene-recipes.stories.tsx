@@ -61,7 +61,7 @@ const wordmark = (
   </CommunityCardMark>
 );
 
-const logoSrc = '/brand/egdev-logo.png';
+const logoSrc = 'brand/egdev-logo.png';
 
 /**
  * About scene: a photo + quote split with a key/value card, on 12 columns (media 5, copy 7) that stack at

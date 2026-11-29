@@ -79,10 +79,10 @@ export const BackdropAndMark: Story = {
   render: () => (
     <ProjectCard title='Pulso' index='01' eyebrow='Open source'>
       <ProjectCardBackdrop>
-        <img src='/brand/egdev-logo-with-name.png' alt='' />
+        <img src='brand/egdev-logo-with-name.png' alt='' />
       </ProjectCardBackdrop>
       <ProjectCardMark>
-        <img src='/brand/egdev-logo.png' alt='EGDEV' className='h-12 w-auto' />
+        <img src='brand/egdev-logo.png' alt='EGDEV' className='h-12 w-auto' />
       </ProjectCardMark>
       <p>A project with a decorative backdrop.</p>
     </ProjectCard>
@@ -294,10 +294,10 @@ export const StatusOverBackdrop: Story = {
       }
     >
       <ProjectCardBackdrop>
-        <img src='/brand/egdev-logo-with-name.png' alt='' />
+        <img src='brand/egdev-logo-with-name.png' alt='' />
       </ProjectCardBackdrop>
       <ProjectCardMark>
-        <img src='/brand/egdev-logo.png' alt='EGDEV' className='h-12 w-auto' />
+        <img src='brand/egdev-logo.png' alt='EGDEV' className='h-12 w-auto' />
       </ProjectCardMark>
       <p>The header row sits over the backdrop and its single scrim.</p>
     </ProjectCard>

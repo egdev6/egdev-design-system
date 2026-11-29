@@ -65,7 +65,7 @@ function Example({
         <ListItemContent>Prepare the next release notes.</ListItemContent>
         {media && (
           <ListItemMedia>
-            <img src='/brand/egdev-logo.png' alt='EGDEV artwork' />
+            <img src='brand/egdev-logo.png' alt='EGDEV artwork' />
           </ListItemMedia>
         )}
       </ListItemBody>

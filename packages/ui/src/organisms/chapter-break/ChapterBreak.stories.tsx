@@ -3,7 +3,7 @@ import { type ReactNode, useId } from 'react';
 import { SectionShell } from '../../templates/section-shell';
 import { ChapterBreak } from './ChapterBreak';
 
-const image = <img src='/brand/egdev-logo.png' alt='' className='block h-full w-full object-contain' />;
+const image = <img src='brand/egdev-logo.png' alt='' className='block h-full w-full object-contain' />;
 
 function SceneHost({ children }: { children: (id: string) => ReactNode }) {
   const id = useId();
