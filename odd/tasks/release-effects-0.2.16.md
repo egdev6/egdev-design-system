@@ -16,7 +16,7 @@ Local-tarball release on `chore/release-effects-0.2.16` for #585 phase 2 (PR #59
 | ID | Specs | Task | Route | Commit |
 |---|---|---|---|---|
 | T1 | S1–S2 | Bumps, changelogs, mcp pin, lockfile, artifact, system.md, mcp README, checks | inline | this branch |
-| T2 | S2 | PR, owner merge, clean release:pack, notify the website | inline | pending |
+| T2 | S2 | PR, owner merge, clean release:pack, notify the website | inline | a7530a4 |
 
 Risk: item 5 (release and distribution artifacts).
 

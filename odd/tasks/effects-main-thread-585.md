@@ -57,8 +57,8 @@ verification → PR → release → website Lighthouse measurement → decide ph
 | T1 | S1 | Scope and measurement choice | owner | Done (L3) | this branch |
 | T2 | S2–S7 | Test-first implementation and docs | worker + verifier | Done (L4–L5) | this branch |
 | T3 | S7 | PR, owner merge, release, website measurement, decide phase 2 | inline | Done (L6–L7) | 97f9f81, 273c600 |
-| T4 | S8–S12 | Phase 2: frame-time step-down, test-first, docs | worker + verifier | pending | pending |
-| T5 | S12 | PR, owner merge, release, website measurement, close #585 | inline | pending | pending |
+| T4 | S8–S12 | Phase 2: frame-time step-down, test-first, docs | worker + verifier | Done (L8–L9) | 91f7e4b |
+| T5 | S12 | PR, owner merge, release, website measurement, close #585 | inline | Done (L10) | a7530a4 |
 
 Risk: item 6 — performance and visual parity are weakly covered by unit tests; verification adds a browser probe.
 
@@ -115,3 +115,9 @@ Risk: item 6 — performance and visual parity are weakly covered by unit tests;
   three r160 (context-creation setting). The parent wrote S10 (L7), so S10 step 1 is amended to the composite target's
   samples only, as implemented. Advisory not taken: a startup grace period (warm-up frames can count); the first frame
   is excluded as S9 states. Its regression probes were added, and §6.2 no longer claims the two loops never run at once.
+- L10 — Released in effects 0.2.16 (PR #595, release PR #596, main a7530a4). Website report: upgrade, doctor 0/0/0,
+  typecheck, lint, next build and vitest 1180 green. Lighthouse 12.8.2 desktop, interleaved A/B 0.2.15 vs 0.2.16:
+  moderate load TBT 184 → 183 ms and effects 2400 → 2376 ms (no change); saturated host TBT 6544 → 1714 ms and long
+  tasks 417 (28.3 s) → 118 (7.4 s), better in 10/12 pairs (sign test p≈0.04). Calm host bad mode 0/52 before and 0/23
+  after: it correlates with host CPU contention, not the build. Visual: reduced-motion byte-identical, animated within
+  noise. Owner grant, verbatim: "Cerrar (Recomendado)"; #585 commented and closed. The startup grace period is dropped.
