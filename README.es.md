@@ -13,6 +13,7 @@
 [![Stars](https://img.shields.io/github/stars/egdev6/egdev-design-system?style=for-the-badge&labelColor=000000&color=FF0036)](https://github.com/egdev6/egdev-design-system/stargazers)
 [![Issues](https://img.shields.io/github/issues/egdev6/egdev-design-system?style=for-the-badge&labelColor=000000&color=FF0036)](https://github.com/egdev6/egdev-design-system/issues)
 [![License](https://img.shields.io/github/license/egdev6/egdev-design-system?style=for-the-badge&labelColor=000000&color=FF0036)](./LICENSE)
+[![Storybook](https://img.shields.io/badge/Storybook-online-FF0036?style=for-the-badge&labelColor=000000&logo=storybook&logoColor=white)](https://egdev6.github.io/egdev-design-system/)
 
 </div>
 <!-- egdev:header:end -->
@@ -40,6 +41,9 @@ Un monorepo pnpm con seis paquetes: tokens de diseño, componentes React constru
 | [`@egdev/cli`](packages/cli) | 0.1.1 | `egdev-ds`: instala, actualiza y comprueba el sistema de diseño en una aplicación consumidora. |
 
 <!-- egdev:stack:start -->
+
+Consulta todos los componentes, sus variantes y su documentación en el Storybook publicado: [https://egdev6.github.io/egdev-design-system/](https://egdev6.github.io/egdev-design-system/).
+
 ## Stack
 
 <div align="center">

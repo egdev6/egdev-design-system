@@ -24,7 +24,7 @@ const meta = {
 } satisfies Meta<typeof Hero>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-const media = <img src='/brand/egdev-logo.png' alt='' className='block h-full w-full object-contain' />;
+const media = <img src='brand/egdev-logo.png' alt='' className='block h-full w-full object-contain' />;
 const social = (
   <SocialLinks
     size='lg'

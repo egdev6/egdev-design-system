@@ -81,10 +81,10 @@ export const CatalogPage: Story = {
               <>
                 <ProjectCard title='Catalog' eyebrow='Open source'>
                   <ProjectCardBackdrop>
-                    <img src='/brand/egdev-logo-with-name.png' alt='' />
+                    <img src='brand/egdev-logo-with-name.png' alt='' />
                   </ProjectCardBackdrop>
                   <ProjectCardMark>
-                    <img src='/brand/egdev-logo.png' alt='Studio' className='h-12 w-auto' />
+                    <img src='brand/egdev-logo.png' alt='Studio' className='h-12 w-auto' />
                   </ProjectCardMark>
                   <p>Shared tools for building interfaces.</p>
                 </ProjectCard>

@@ -28,7 +28,7 @@ const experiment = (
     </ProjectCardFooter>
   </ProjectCard>
 );
-const image = <img src='/brand/egdev-logo.png' alt='' className='block h-full w-full object-contain' />;
+const image = <img src='brand/egdev-logo.png' alt='' className='block h-full w-full object-contain' />;
 function SceneHost({ children }: { children: (id: string) => ReactNode }) {
   const id = useId();
   return (
