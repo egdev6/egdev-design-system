@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Describe the optional Pulso token scope separately from the unchanged default token rows.
+- Add the Pulso typography and usable content cap overrides to the artifact and Markdown reference (#612).
 
 ## 0.15.3
 

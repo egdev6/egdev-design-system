@@ -341,8 +341,31 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--color-surface-3` | `#381822` | `var(--color-primitive-graphite-750)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-overlay` | `color-mix(in srgb, var(--color-surface-2) 90%, transparent)` | `rgba(35, 36, 40, 0.84)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-card` | `color-mix(in srgb, var(--color-surface-1) 92%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--content-max` | `1200px` | `1024px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-focus` | `0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)` | `0 0 0 2px #141518, 0 0 0 4px #FF0036` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-pulso-glow` | `0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-body-default` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-body-large` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-body-muted` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-code` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-countdown-md` | `clamp(52px, 6vw, 96px)` | `clamp(41.6px, 4.8vw, 76.8px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-countdown-sm` | `clamp(36px, 4vw, 56px)` | `clamp(28.8px, 3.2vw, 44.8px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-cta-label` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-display-hero` | `56px` | `44.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-display-pro` | `64px` | `51.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-display-show` | `96px` | `76.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-display-stat` | `36px` | `28.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-display-stat-sm` | `28px` | `22.4px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-heading-section` | `40px` | `32px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-heading-small` | `24px` | `19.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-label-default` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-meta` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-quote-display` | `clamp(48px, 6.2vw, 100px)` | `clamp(38.4px, 4.96vw, 80px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-quote-pull` | `clamp(19px, 1.7vw, 23px)` | `clamp(15.2px, 1.36vw, 18.4px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-title-display` | `clamp(64px, 9.6vw, 164px)` | `clamp(51.2px, 7.68vw, 131.2px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-title-hero` | `clamp(60px, 9vw, 140px)` | `clamp(48px, 7.2vw, 112px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-title-section` | `clamp(40px, 5.6vw, 64px)` | `clamp(32px, 4.48vw, 51.2px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-title-show` | `clamp(56px, 8.2vw, 132px)` | `clamp(44.8px, 6.56vw, 105.6px)` | tokenScopes[] · packages/tokens/src/theme.css |
 
 ## Material rules
 
