@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The artifact and reference document the eyebrow-only `Text tone="flood"` option and its shared label and diamond ink
+  for an opaque flood band. Other Text recipes and Heading behavior are unchanged. (#398)
+
 ## 0.15.3
 
 ### Changed

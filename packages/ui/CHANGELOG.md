@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `Text` eyebrows accept `tone="flood"` to use on-flood ink for both the label and its decorative diamond on an
+  opaque flood band. The default eyebrow, display and body recipes, and `Heading` are unchanged. (#398)
+
 ## 0.13.0
 
 ### Changed
