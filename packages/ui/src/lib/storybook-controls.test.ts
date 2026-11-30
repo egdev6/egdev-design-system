@@ -1494,6 +1494,24 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     );
   }, 60_000);
 
+  it('LV-05 exposes managed VOD props through the registered Docs and Controls pipeline', () => {
+    const metadata = component('LiveBandVod');
+    const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
+    expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
+    const { argTypes, args } = story('LiveBandVod');
+    expect(argTypes.href?.type).toMatchObject({ name: 'string', required: true });
+    expect(argTypes.children?.type?.required).toBe(true);
+    expect(argTypes.durationText?.control).toEqual({ type: 'text' });
+    expect(argTypes.durationText?.type?.required).not.toBe(true);
+    expect(argTypes.thumbnail?.control).toBe(false);
+    expect(argTypes.thumbnail?.type?.required).not.toBe(true);
+    for (const name of ['thumbnail', 'durationText']) {
+      expect(argTypes[name]?.table?.disable).toBeUndefined();
+      expect(argTypes[name]?.table?.defaultValue).toBeUndefined();
+      expect(args).not.toHaveProperty(name);
+    }
+  });
+
   it('demonstrates the native pipeline ignores separate docgen control tags', () => {
     const argTypes = story('Gauge', false).argTypes;
     expect(component('Gauge').__docgenInfo.props.state?.tags).toMatchObject({ control: 'select\nselect' });

@@ -1105,11 +1105,12 @@ type SectionNavPrivate = (typeof import('@egdev/ui'))['sectionNavRootVariants'];
 export type SectionNavNegatives = [typeof sectionNavRole, typeof sectionNavStyle, typeof sectionNavChildren, typeof sectionNavAria, typeof sectionNavHtml, SectionNavPrivate];
 const liveField: LiveBandFieldProps = { id: 'live-field', children: [createElement('p', { key: 'text' }, 'Text'), createElement('div', { key: 'photo' }, 'Photo')] };
 const liveVod: LiveBandVodProps = { href: '#vod', children: [createElement('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording'] };
+const managedLiveVod: LiveBandVodProps = { href: '#vod', thumbnail: { src: '/cover.png', alt: 'Workbench' }, durationText: ' 30 minutes ', children: createElement('strong', null, 'Recording') };
 const liveRow: LiveBandRowProps = { children: createElement(ListItem, { variant: 'editorial-divided', asChild: true, children: createElement('a', { href: '#row' }, 'Row') }) };
 const liveRows: LiveBandRowsProps = { children: createElement(LiveBandRow, liveRow) };
 const liveList: LiveBandListProps = { children: [createElement('h2', { key: 'heading' }, 'Past'), createElement(LiveBandRows, { key: 'rows', ...liveRows }), createElement('a', { key: 'archive', href: '#archive' }, 'Archive')] };
 const liveStreams: LiveBandStreamsProps = { children: [createElement(LiveBandVod, { key: 'vod', ...liveVod }), createElement(LiveBandList, { key: 'list', ...liveList })] };
-export function LiveBandSamples({ empty = false }: { empty?: boolean } = {}) { return createElement('main', null, createElement(LiveBandField, liveField), createElement(LiveBandStreams, { ...liveStreams, children: [createElement(LiveBandVod, { key: 'vod', ...liveVod }), createElement(LiveBandList, { key: 'list', children: [createElement('h2', { key: 'heading' }, 'Past'), createElement(LiveBandRows, { key: 'rows', children: empty ? [] : liveRows.children }), createElement('a', { key: 'archive', href: '#archive' }, 'Archive')] })] })); }
+export function LiveBandSamples({ empty = false, managed = false }: { empty?: boolean; managed?: boolean } = {}) { return createElement('main', null, createElement(LiveBandField, liveField), createElement(LiveBandStreams, { ...liveStreams, children: [createElement(LiveBandVod, { key: 'vod', ...(managed ? managedLiveVod : liveVod) }), createElement(LiveBandList, { key: 'list', children: [createElement('h2', { key: 'heading' }, 'Past'), createElement(LiveBandRows, { key: 'rows', children: empty ? [] : liveRows.children }), createElement('a', { key: 'archive', href: '#archive' }, 'Archive')] })] })); }
 // @ts-expect-error Field protects role.
 const liveFieldRole: LiveBandFieldProps = { ...liveField, role: 'region' };
 // @ts-expect-error Streams protects inline style.
@@ -1118,6 +1119,10 @@ const liveStreamsStyle: LiveBandStreamsProps = { ...liveStreams, style: {} };
 const liveVodClass: LiveBandVodProps = { ...liveVod, className: 'extra' };
 // @ts-expect-error Vod requires a destination.
 const liveVodMissing: LiveBandVodProps = { children: null };
+// @ts-expect-error A supplied thumbnail requires explicit alternative text.
+const liveVodNoAlt: LiveBandVodProps = { ...liveVod, thumbnail: { src: '/cover.png' } };
+// @ts-expect-error Duration is localized display text, not a numeric time.
+const liveVodNumericLength: LiveBandVodProps = { ...liveVod, durationText: 30 };
 // @ts-expect-error List only accepts children.
 const liveListClass: LiveBandListProps = { ...liveList, className: 'extra' };
 // @ts-expect-error Rows protect raw HTML.
@@ -1126,7 +1131,7 @@ const liveRowsHtml: LiveBandRowsProps = { ...liveRows, dangerouslySetInnerHTML: 
 const liveRowText: LiveBandRowProps = { children: 'text' };
 // @ts-expect-error Recipes are private.
 type LiveBandPrivate = (typeof import('@egdev/ui'))['liveBandFieldVariants'];
-export type LiveBandNegatives = [typeof liveFieldRole, typeof liveStreamsStyle, typeof liveVodClass, typeof liveVodMissing, typeof liveListClass, typeof liveRowsHtml, typeof liveRowText, LiveBandPrivate];
+export type LiveBandNegatives = [typeof liveFieldRole, typeof liveStreamsStyle, typeof liveVodClass, typeof liveVodMissing, typeof liveVodNoAlt, typeof liveVodNumericLength, typeof liveListClass, typeof liveRowsHtml, typeof liveRowText, LiveBandPrivate];
 export const nowStripProps: NowStripProps = { label: 'Current activity', children: ['One', 'Two', 'Three'].map((title, index) => createElement(NowCard, { key: title, title, size: 'sm', children: createElement(NowCardFooter, { children: createElement(Link, { href: '#' + index, children: title }) }) })) };
 export function NowStripSamples() { return createElement(NowStrip, nowStripProps); }
 // @ts-expect-error A visible label is required.
@@ -6474,6 +6479,9 @@ function assertLiveBandConsumerCSS(css) {
   }
   assert.doesNotMatch(utilities, /\.eg-live-band\s*\{/);
   assert.match(block(css, /@layer components\s*\{/), /\.eg-live-band/);
+  assert.match(utilities, /grid-template-rows:\s*auto\s+clamp\(0px,\s*calc\(28\.125cqi\s*-\s*var\(--space-7\)\)/);
+  assert.match(block(utilities, /\.bg-surface-2\s*\{/), /background-color:\s*var\(--color-surface-2\b/);
+  assert.match(block(utilities, /\.object-cover\s*\{/), /object-fit:\s*cover/);
 }
 
 function assertNowStripConsumerCSS(css) {
@@ -7744,8 +7752,8 @@ const { SectionNavSamples } = await import('./consumer.ts');
   } finally { dom.window.close(); }
 }
 const { LiveBandSamples } = await import('./consumer.ts');
-for (const empty of [false, true]) {
-  const dom = new JSDOM(renderToString(createElement(LiveBandSamples, { empty })));
+for (const [empty, managed] of [[false, false], [true, false], [false, true]]) {
+  const dom = new JSDOM(renderToString(createElement(LiveBandSamples, { empty, managed })));
   try {
     const doc = dom.window.document;
     assert.deepEqual([...doc.querySelector('.eg-live-band').children].map((node) => node.textContent), ['Text', 'Photo']);
@@ -7754,6 +7762,18 @@ for (const empty of [false, true]) {
     assert.ok(vod.parentElement.classList.contains('[@media(width<=1080px)]:grid-cols-1'));
     assert.ok(vod.classList.contains('eg-surface'));
     assert.ok(vod.querySelector('[aria-hidden="true"]'));
+    if (managed) {
+      assert.equal(vod.querySelector('img')?.getAttribute('alt'), 'Workbench');
+      assert.equal(vod.querySelector('figure')?.dataset.ratio, String(16 / 9));
+      assert.equal(vod.querySelector('svg')?.getAttribute('focusable'), 'false');
+      assert.equal(vod.textContent, '30 minutesRecording');
+      assert.equal(vod.lastElementChild.textContent, 'Recording');
+      assert.ok(!vod.hasAttribute('thumbnail') && !vod.hasAttribute('durationtext'));
+    } else {
+      assert.equal(vod.querySelector('figure, svg'), null);
+      assert.equal(vod.firstElementChild.textContent, '▶');
+      assert.equal(vod.lastChild.nodeValue, 'Recording');
+    }
     assert.deepEqual([...doc.querySelectorAll('a')].map((a) => a.getAttribute('href')), empty ? ['#vod', '#archive'] : ['#vod', '#row', '#archive']);
     assert.equal(doc.querySelectorAll('ul').length, empty ? 0 : 1);
     if (!empty) { assert.equal(doc.querySelectorAll('ul > li').length, 1); assert.equal(doc.querySelector('ul > li > a')?.getAttribute('href'), '#row'); }
@@ -9857,6 +9877,7 @@ console.log(JSON.stringify({ ssr: ['Gauge finite, bounded and unavailable', 'dec
 
 const csr = `
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 const stage = (csrStage) => console.log(JSON.stringify({ csrStage }));
 stage('setup:start');
@@ -9905,6 +9926,26 @@ try {
   assert.ok(gridRerendered.classList.contains('grid-cols-2'));
   assert.equal(gridRerendered.classList.contains('grid-cols-3'), false);
   assert.equal([...gridRerendered.classList].some((name) => name.includes('@media')), false);
+  await act(async () => root.render(null));
+  const { LiveBandSamples } = await import('./consumer.ts');
+  await act(async () => root.render(createElement(LiveBandSamples, { managed: true })));
+  const packedVod = document.querySelector('a[href="#vod"]');
+  const packedPreview = packedVod.querySelector('img');
+  assert.equal(packedPreview.closest('figure').dataset.ratio, String(16 / 9));
+  assert.equal(packedVod.querySelector('svg[aria-hidden="true"]').getAttribute('focusable'), 'false');
+  assert.equal(packedVod.textContent, '30 minutesRecording');
+  assert.equal(packedVod.querySelector('a, button, [tabindex]'), null);
+  await act(async () => {
+    const navigated = once(window, 'hashchange', { signal: AbortSignal.timeout(3000) });
+    packedPreview.click();
+    await navigated;
+  });
+  assert.equal(window.location.hash, '#vod');
+  window.history.replaceState(null, '', '/');
+  await act(async () => root.render(createElement(LiveBandSamples)));
+  assert.equal(document.querySelector('a[href="#vod"]'), packedVod);
+  assert.equal(packedVod.querySelector('figure, svg'), null);
+  assert.equal(packedVod.textContent, '▶Recording');
   await act(async () => root.render(null));
   const { Dialog, DialogTrigger, DialogContent, DialogClose } = await import('@egdev/ui');
   const packedTriggerRef = createRef();
@@ -12157,7 +12198,17 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         expectedPnpmVersion,
         'Fixture pnpm must match the root packageManager pin before installing dependencies'
       );
-      const install = ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies'];
+      const install = [
+        'install',
+        '--ignore-scripts',
+        '--no-frozen-lockfile',
+        '--strict-peer-dependencies',
+        '--store-dir',
+        join(temporary, 'store'),
+        '--cache-dir',
+        join(temporary, 'cache'),
+        `--config.state-dir=${join(temporary, 'state')}`
+      ];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
       }

@@ -35,25 +35,12 @@ const field = (
 );
 const streams = (
   <LiveBandStreams>
-    <LiveBandVod href='#recording'>
-      <div className='relative aspect-16/9 overflow-hidden rounded-lg bg-surface-0 shadow-well'>
-        <span className='absolute top-4 left-4'>Featured recording</span>
-        <span className='absolute top-4 right-4 bg-surface-1 text-fg-default rounded-sm px-2 py-1 font-display text-meta'>
-          30 minutes
-        </span>
-        <span
-          aria-hidden='true'
-          className='absolute bottom-4 right-4 bg-action-primary-solid-bg text-action-primary-solid-fg rounded-full size-16'
-        >
-          <svg viewBox='0 0 64 64' aria-hidden='true' focusable='false'>
-            <path d='M26 19v26l20-13z' fill='currentColor' />
-          </svg>
-        </span>
-        <span className='absolute bottom-4 left-4 right-24'>Building together</span>
-      </div>
-      <span className='block px-4 py-3'>
+    <LiveBandVod href='#recording' thumbnail={{ src: diagnostic, alt: '' }} durationText='30 minutes'>
+      <div className='px-4 py-3'>
+        <span className='block'>Featured recording</span>
+        <strong className='block'>Building together</strong>
         Recorded <time dateTime='2026-01-01'>January 1, 2026</time>
-      </span>
+      </div>
     </LiveBandVod>
     <LiveBandList>
       <h2>Past streams</h2>
@@ -133,27 +120,15 @@ export const LongContent: Story = {
     <>
       <LiveBandField {...args} />
       <LiveBandStreams>
-        <LiveBandVod href='#long-recording'>
-          <div className='relative aspect-16/9 overflow-hidden rounded-lg bg-surface-0 shadow-well'>
-            <span className='absolute top-4 left-4'>Featured</span>
-            <span className='absolute top-4 right-4 bg-surface-1 text-fg-default rounded-sm px-2 py-1 font-display text-meta'>
-              2 hours 30 minutes
-            </span>
-            <span
-              aria-hidden='true'
-              className='absolute bottom-4 right-4 bg-action-primary-solid-bg text-action-primary-solid-fg rounded-full size-16'
-            >
-              <svg viewBox='0 0 64 64' aria-hidden='true' focusable='false'>
-                <path d='M26 19v26l20-13z' fill='currentColor' />
-              </svg>
-            </span>
-            <span className='absolute bottom-4 left-4 right-24'>
-              A deliberately long recording title that exercises overlap and clipping in a narrow localized host
-            </span>
+        <LiveBandVod
+          href='#long-recording'
+          thumbnail={{ src: diagnostic, alt: '' }}
+          durationText='Two hours, thirty minutes and forty-five seconds'
+        >
+          <div className='px-4 py-3 wrap-anywhere'>
+            <strong className='block'>A deliberately long recording title that wraps below the preview</strong>
+            <time dateTime='2026-01-01'>January 1, 2026</time>
           </div>
-          <time className='block px-4 py-3' dateTime='2026-01-01'>
-            January 1, 2026
-          </time>
         </LiveBandVod>
         <LiveBandList>
           <h2>Past streams</h2>
