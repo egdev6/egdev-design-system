@@ -795,7 +795,7 @@ console.log(JSON.stringify({ ui: import.meta.resolve('@egdev/ui'), version: Reac
         let previousMarkup;
         do {
           previousMarkup = markup;
-          markup = markup.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
+          markup = markup.replace(/<script\b[^>]*>[\s\S]*?<\/script[^>]*>/gi, '');
         } while (markup !== previousMarkup);
         const badgeTag = /<span\b[^>]*\sclass="(?:[^"\n]*\s)?eg-badge(?:\s[^"\n]*)?"[^>]*>Available<\/span>/;
         const badge = markup.match(badgeTag)?.[0];
