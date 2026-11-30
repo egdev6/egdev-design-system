@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
+import { setImmediate as flush } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
@@ -7424,6 +7429,83 @@ test('TerminalCard ships scanned band, wrap, tone and caret pulse utilities with
   assert.match(source, /surfaceVariants\(/);
   assert.doesNotMatch(source, /Panel|ModuleCard|background:|backdrop-filter:/);
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/terminal-card/terminal-card.css')));
+});
+
+test('pilot Chrome bounds retries to the startup handshake', async (t) => {
+  for (const stalled of ['Browser.getVersion', 'Target.createTarget', 'Runtime.evaluate']) {
+    await t.test(stalled, async (t) => {
+      const startup = stalled !== 'Runtime.evaluate';
+      const recovers = stalled === 'Browser.getVersion';
+      const deadline = startup ? 60_000 : 15_000;
+      const temporary = mkdtempSync(join(tmpdir(), 'egdev-pilot-browser-'));
+      const launches = [];
+      const replies = {
+        'Browser.getVersion': { product: 'Chrome/test' },
+        'Target.createTarget': { targetId: 'target' },
+        'Target.attachToTarget': { sessionId: 'session' }
+      };
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      t.mock.method(childProcess, 'spawn', (command, args) => {
+        assert.equal(command, chromePath);
+        const chrome = new EventEmitter();
+        const input = new PassThrough();
+        const output = new PassThrough();
+        const launch = { args, previousClosed: launches.at(-1)?.closed, closed: false };
+        launches.push(launch);
+        chrome.stdio = [null, null, new PassThrough(), input, output];
+        chrome.kill = () => {
+          launch.closed = true;
+          chrome.emit('close');
+        };
+        input.setEncoding('utf8').on('data', (message) => {
+          const { id, method } = JSON.parse(message.slice(0, -1));
+          const result = replies[method];
+          if (result && (method !== stalled || (recovers && launches.length === 2))) {
+            output.write(`${JSON.stringify({ id, result })}\0`);
+          }
+        });
+        return chrome;
+      });
+      syncBuiltinESMExports();
+      t.after(() => {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+        rmSync(temporary, { recursive: true, force: true });
+      });
+
+      let runs = 0;
+      const result = withPilotBrowser(temporary, async ({ evaluate, product }) => {
+        runs += 1;
+        assert.equal(product, 'Chrome/test');
+        await evaluate('1');
+      }).catch((error) => error);
+      await flush();
+      const closed = () => launches.map((launch) => launch.closed);
+      t.mock.timers.tick(deadline - 1);
+      await flush();
+      assert.deepEqual(closed(), [false], `${stalled} must retain its ${deadline} ms deadline`);
+      t.mock.timers.tick(1);
+      await flush();
+
+      if (startup) {
+        assert.deepEqual(closed(), [true, false]);
+        assert.equal(launches[1].previousClosed, true);
+        const profiles = launches.map(({ args }) => {
+          assert.ok(args.includes('--disable-gpu'));
+          assert.ok(args.includes('--disable-dev-shm-usage'));
+          const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+          assert.ok(profile);
+          return profile;
+        });
+        assert.notEqual(profiles[0], profiles[1]);
+        t.mock.timers.tick(recovers ? 15_000 : 60_000);
+        await flush();
+      }
+      assert.deepEqual(closed(), startup ? [true, true] : [true]);
+      assert.equal((await result)?.message, `${recovers ? 'Runtime.evaluate' : stalled} timed out: `);
+      assert.equal(runs, !startup || recovers ? 1 : 0);
+    });
+  }
 });
 
 test('TerminalCard native CSS preserves default paint and scopes the rim to Pulso (TC2-01/02/03)', {
