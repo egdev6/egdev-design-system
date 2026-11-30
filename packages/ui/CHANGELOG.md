@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `CommunityCardMarkImage` renders a contained native image in the existing `CommunityCardMark` slot. Supply `src`,
+  explicit `alt` and positive integer intrinsic `width` and `height`; invalid inputs render no image. Raw images,
+  custom wordmarks and the fixed header band are unchanged. (#397)
+
 ## 0.13.0
 
 ### Changed

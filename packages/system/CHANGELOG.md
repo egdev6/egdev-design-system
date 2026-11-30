@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The artifact and generated reference describe the `CommunityCardMarkImage` part, its four required inputs and its
+  contained image recipe. (#397)
+
 ## 0.15.3
 
 ### Changed
