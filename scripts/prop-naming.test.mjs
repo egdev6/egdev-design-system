@@ -686,7 +686,8 @@ const postReceiptUsages = [
     'time-unit-labels',
     'deadline-expiration',
     'clock-initialization-message',
-    'expired-deadline-message'
+    'expired-deadline-message',
+    'trailing-actions'
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/atoms/countdown/types.ts#CountdownProps'
@@ -1951,6 +1952,33 @@ test('EmptyState reuses five approved conventions as usages only and binds its r
     assert.equal(usage.source.revision, revision);
   }
   validate(registry);
+});
+
+test('Countdown adds exactly one trailing-actions usage to the approved convention (#622)', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const path = 'packages/ui/src/atoms/countdown/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  const entry = registry.find(({ id }) => id === 'trailing-actions');
+  assert.equal(entry.name, 'actions');
+  assert.equal(entry.status, 'approved');
+  assert.deepEqual(
+    entry.usages.filter(({ component }) => component === 'Countdown'),
+    [
+      {
+        component: 'Countdown',
+        type: 'ReactElement | null (optional; one Button or Link)',
+        status: 'existing',
+        source: { path, symbol: 'CountdownProps', revision }
+      }
+    ]
+  );
+  assert.equal(
+    historicalRegistry([entry])[0].usages.some(({ component }) => component === 'Countdown'),
+    false
+  );
+  const usages = registry.flatMap(({ usages }) => usages.filter((usage) => usage.source.path === path));
+  assert.equal(usages.length, 11);
+  assert.ok(usages.every(({ source }) => source.revision === revision));
 });
 
 test('Breadcrumb reuses three approved conventions as usages only and binds its reviewed source revision (#570)', () => {

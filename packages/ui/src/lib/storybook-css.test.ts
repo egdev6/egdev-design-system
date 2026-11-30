@@ -532,6 +532,16 @@ describe('Storybook preview CSS', () => {
     expect(rule(selector)).toMatch(declaration);
   });
 
+  it('emits the Countdown footer spacing, wrapping and logical date alignment in the real preview', () => {
+    expect(rule('.mt-3')).toMatch(/margin-top:\s*var\(--space-3[,)]/);
+    expect(rule('.gap-x-3')).toMatch(/column-gap:\s*var\(--space-3[,)]/);
+    expect(rule('.gap-y-2')).toMatch(/row-gap:\s*var\(--space-2[,)]/);
+    expect(rule('.flex-wrap')).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule('.ms-auto')).toMatch(/margin-inline-start:\s*auto/);
+    expect(rule('.text-end')).toMatch(/text-align:\s*end/);
+    expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
   it('emits the NavList typography, Surface and attribute-driven hover/current paint', () => {
     const surfacePadding = css.indexOf('.p-0 {');
     const rowPaddingX = css.indexOf(String.raw`.px-\[calc\(var\(--space-1\)\*2\.5\)\] {`);

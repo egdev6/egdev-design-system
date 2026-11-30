@@ -574,7 +574,8 @@ const expected: Record<string, Record<string, string | false>> = {
     onExpire: false,
     initializingText: 'text',
     expiredText: 'text',
-    unavailableText: 'text'
+    unavailableText: 'text',
+    actions: false
   },
   dropzone: {
     onFiles: false,
@@ -870,7 +871,7 @@ const ownPropCounts: Record<string, number> = {
   checkbox: 7,
   chip: 10,
   chipgroup: 8,
-  countdown: 10,
+  countdown: 11,
   aspectratio: 1,
   badge: 4,
   buttongroup: 3,
@@ -2551,14 +2552,15 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
-  it('retains Countdown required deadline rows, disabled tuple/callback widgets and quiet native rows', () => {
+  it('keeps Countdown required and native rows and documents the optional footer action without a widget', () => {
     const { argTypes, args } = story('Countdown');
     expect(argTypes.deadline?.type).toMatchObject({ name: 'number', required: true });
     expect(argTypes.deadlineText?.type).toMatchObject({ name: 'string', required: true });
-    for (const prop of ['deadline', 'deadlineText', 'units', 'onExpire']) {
+    expect(argTypes.actions?.type).toMatchObject({ required: false });
+    for (const prop of ['deadline', 'deadlineText', 'units', 'onExpire', 'actions']) {
       expect(argTypes[prop]?.table?.defaultValue, `${prop} has no fixed default`).toBeUndefined();
     }
-    for (const prop of ['units', 'onExpire']) {
+    for (const prop of ['units', 'onExpire', 'actions']) {
       expect(argTypes[prop]?.control, prop).toBe(false);
       expect(argTypes[prop]?.table?.disable, prop).toBeUndefined();
     }

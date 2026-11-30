@@ -965,7 +965,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       },
       {
@@ -1540,7 +1540,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       },
       {
@@ -2045,7 +2045,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       },
       {
@@ -2510,7 +2510,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4492,7 +4492,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4519,7 +4519,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4546,7 +4546,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4573,7 +4573,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4600,7 +4600,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4627,7 +4627,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -5922,6 +5922,16 @@
           "path": "packages/ui/src/molecules/empty-state/types.ts",
           "symbol": "EmptyStateProps",
           "revision": "sha256:7faf367da5ed3560fe01135f2d43a4aff9d01b110d8d7a399c460d76d497bc31"
+        }
+      },
+      {
+        "component": "Countdown",
+        "type": "ReactElement | null (optional; one Button or Link)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/atoms/countdown/types.ts",
+          "symbol": "CountdownProps",
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
