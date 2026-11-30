@@ -36,6 +36,8 @@ Keep typed Storybook autodocs using the installed renderer, with no `play`, manu
 
 After separate preview and capture authorization, verify FT5-01/02 on a comparable 1440×900 and 390×844 CSS px fixture, with fonts loaded and the approved real text and accent. Count line boxes, compare computed measure against the glyph-dependent cap, measure natural height without requiring the reported Pulso height, and inspect root and grid edges with legacy CSS loaded. Check 320 CSS px, widths around 860, long/localized copy, 200%/400% zoom, keyboard focus and targets. Record exact revision, crop, fonts, viewport, browser/version, DPR and settings; proposed PNGs and metadata go alongside the spec only if separately authorized. Site copy, renamed column and social seeding stay consumer work. Visual conformity remains **Not evaluated** until comparable approved captures exist.
 
+**Implementation verification clarification (parent decision B).** Use a 47-character English motto in the packed browser fixture at 1440 × 900 CSS px. Check the three rendered lines and record the actual loaded font; test reflow separately. The actual website copy, approved fonts/accent, three-line reference fit and VIS-01/02 comparison remain at the owner's Storybook gate. See the [implementation evidence](implementation-evidence.md).
+
 ## 5. Planned verification (not run)
 
 Run focused first, then only the separately authorized broader gates on the implementation base:

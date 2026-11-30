@@ -724,6 +724,10 @@ function enclosingBlocks(css, position) {
 const unapprovedTransitionUtility =
   /\.transition-(?!(?:none|colors|opacity|transform|shadow|\\\[color\\,background-color\\,border-color\\\]|\\\[background-color\\,border-color\\\]|\\\[border-color\\,box-shadow\\\]|\\\[border-color\\,color\\\]|\\\[translate\\\]|\\\[translate\\,background-color\\\]|\\\[opacity\\,translate\\\]|\\\[color\\,background-color\\,border-color\\,box-shadow\\,scale\\\]|\\\[opacity\\,transform\\\]|\\\[width\\,margin\\,opacity\\,transform\\\]|\\\[color\\,transform\\\])(?=\s*\{))[\w\\]/;
 
+const footerMottoUtility =
+  '[:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]';
+const footerMottoSelector = `:root[data-eg-register=pulso] .${footerMottoUtility.replace(/[^\w-]/g, '\\$&')} > .eg-text`;
+
 test('Footer ships every scanned recipe utility and retains legacy component CSS', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -764,6 +768,7 @@ test('Footer ships every scanned recipe utility and retains legacy component CSS
   visit(source);
   assert.ok(classes.size > 30);
   for (const name of [
+    footerMottoUtility,
     'bg-surface-0/50',
     'bg-none',
     '[@media(prefers-reduced-transparency:reduce)]:bg-surface-0',
@@ -787,6 +792,9 @@ test('Footer ships every scanned recipe utility and retains legacy component CSS
   assert.match(utilities, /border-(?:top|bottom)-width:\s*var\(--border-width[,)]/);
   assert.doesNotMatch(utilities, /\.eg-footer(?:__[\w-]+)?\s*\{/);
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-footer/);
+  const native = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  assert.match(native, /:root\[data-eg-register="pulso"\]\s*\{[^}]*--container-footer-motto:\s*18ch\s*;/);
+  assert.ok(utilities.includes(footerMottoSelector), 'Only a Pulso stage direct Text should get the short measure');
   // v0.4 (#561, #565): the Grafito wash, its solid reduced-transparency fallback and the content wrapper. The sheet
   // may already carry these selectors through SectionShell, so this proves what the packed sheet contains.
   const emitted = (name) => '.' + name.replace(/[^\w-]/g, '\\$&');
@@ -6819,7 +6827,11 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
     assert.ok(theme.includes(`${token}:`), `Title recipes must reference the existing token ${token}`);
     assert.doesNotMatch(css, new RegExp(`${token}\\s*:`), `UI must not redefine ${token}`);
   }
-  assert.doesNotMatch(css, /\.eg-(?:text|heading)\s*[,{]/, 'Text/Heading markers must not become shipped CSS rules');
+  assert.doesNotMatch(
+    css.replace(footerMottoSelector, ''),
+    /\.eg-(?:text|heading)\s*[,{]/,
+    'Aside from the exact scoped Footer utility, Text/Heading markers must not become shipped CSS rules'
+  );
 });
 
 test('IconButton compact suppression ships as a direct-parent attribute rule', () => {
