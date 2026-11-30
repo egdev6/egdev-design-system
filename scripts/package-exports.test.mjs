@@ -10515,14 +10515,15 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(
-    renderToString(
-      h(effectsModule.HomeTemplate, {
-        zoneTable: [],
-        children: h(effectsModule.HomeTemplateAnchor, { zone: 'intro', children: 'Fallback' })
-      })
-    )
-  );
+  const props = {
+    zoneTable: [{ id: 'intro', isotipo: true, scene: 'hero' }],
+    children: h(effectsModule.HomeTemplateAnchor, { zone: 'intro', children: 'Fallback' })
+  };
+  const html = renderToString(h(effectsModule.HomeTemplate, props));
+  for (const isotipoPlacement of ['fixed', 'travel']) {
+    assert.equal(renderToString(h(effectsModule.HomeTemplate, { ...props, isotipoPlacement })), html);
+  }
+  const dom = new JSDOM(html);
   try {
     const root = dom.window.document.querySelector('.eg-home-template');
     assert.ok(root);
@@ -10566,6 +10567,8 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
       }
     }
     assert.equal(anchor.textContent, 'Fallback');
+    assert.equal(anchor.firstElementChild.hasAttribute('data-state'), false);
+    assert.equal(root.hasAttribute('isotipoplacement'), false);
     for (const layer of [ambient, vignette, isotipo]) {
       assert.equal(layer.getAttribute('aria-hidden'), 'true');
     }
@@ -10578,7 +10581,8 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
     'rootVariants',
     'canvasVariants',
     'homeDirector',
-    'homeTravel'
+    'homeTravel',
+    'computeFixed'
   ]) {
     assert.equal(Object.hasOwn(effectsModule, name), false, name);
   }

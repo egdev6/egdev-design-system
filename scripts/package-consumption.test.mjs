@@ -513,7 +513,10 @@ type DialogScrimNotExported = (typeof import('@egdev/ui'))['dialogScrimVariants'
 const homeZones: readonly HomeTemplateZone[] = [{ id: 'intro', isotipo: true, scene: 'hero' }];
 const homeAnchorProps: HomeTemplateAnchorProps = { zone: 'intro', children: 'Fallback' };
 export const homeProps: HomeTemplateProps = { zoneTable: homeZones, id: 'packed-home', children: createElement(HomeTemplateAnchor, homeAnchorProps) };
-export function HomeSamples() { return createElement(HomeTemplate, homeProps); }
+const fixedHomeProps: HomeTemplateProps = { ...homeProps, isotipoPlacement: 'fixed' };
+export function HomeSamples() { return createElement(HomeTemplate, fixedHomeProps); }
+// @ts-expect-error Unknown strings are not accepted by the public placement type.
+const invalidHomePlacement: HomeTemplateProps = { ...homeProps, isotipoPlacement: 'viewport' };
 // @ts-expect-error Root refs are not supported in either React version.
 const homeRef: HomeTemplateProps = { ...homeProps, ref: createRef<HTMLDivElement>() };
 // @ts-expect-error Anchor refs are not supported in either React version.
@@ -7853,6 +7856,9 @@ try {
     [anchor.firstElementChild, ['data-[state=painted]:opacity-0']]
   ]) for (const name of names) assert.ok(element.classList.contains(name), 'Missing own HomeTemplate class ' + name);
   assert.equal(anchor.textContent, 'Fallback');
+  assert.equal(anchor.firstElementChild.hasAttribute('data-state'), false);
+  assert.equal(home.hasAttribute('isotipoplacement'), false);
+  assert.equal(isotipo.style.getPropertyValue('--eg-home-isotipo-opacity'), '0');
 } finally { homeDOM.window.close(); }
 import { ScrollRevealSamples } from './consumer.ts';
 const revealHTML = renderToString(createElement(ScrollRevealSamples));
@@ -12160,6 +12166,9 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       const install = ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies'];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
+      } else {
+        // Online installs use a fixture-owned store, cleaned up with the temporary consumer.
+        install.push('--store-dir', join(temporary, 'store'));
       }
       run(fixture, 'pnpm', install, 120_000);
       await context.test('command-palette typed consumer and type-level negatives', () => {

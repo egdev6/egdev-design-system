@@ -6934,6 +6934,16 @@ it('extracts HomeTemplate own props and concrete story guidance', { timeout: hea
   }
   expect(doc?.props.zoneTable?.required).toBe(true);
   expect(doc?.props.children?.required).toBe(true);
+  const placement = doc?.props.isotipoPlacement;
+  expect(placement).toMatchObject({ required: false, tags: { control: 'select' }, defaultValue: { value: 'travel' } });
+  expect(placement?.type.value.map(({ value }: { value: string }) => normalize(value)).sort()).toEqual([
+    'fixed',
+    'travel'
+  ]);
+  const stories = fileURLToPath(
+    new URL('../../../effects/src/home-template/HomeTemplate.stories.tsx', import.meta.url)
+  );
+  expect(exportedStoryNames(ast(stories))).toEqual(expect.arrayContaining(['TwoAnchorTravel', 'FixedAnchors']));
   const anchor = effectsDocs.find((item) => item.displayName === 'HomeTemplateAnchor');
   expect(anchor?.props.zone).toMatchObject({ required: true, tags: { control: 'text' } });
 });

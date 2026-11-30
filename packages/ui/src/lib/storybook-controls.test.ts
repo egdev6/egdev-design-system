@@ -1277,6 +1277,11 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
       expect(composed.args).toEqual({});
       if (name === 'HomeTemplate') {
+        const placement = composed.argTypes.isotipoPlacement;
+        expect(placement?.control).toEqual({ type: 'select' });
+        expect([...(placement?.options ?? [])].sort()).toEqual(['fixed', 'travel']);
+        expect(placement?.table?.defaultValue?.summary).toBe('"travel"');
+        expect(placement?.type?.required).not.toBe(true);
         for (const prop of ['zoneTable', 'children', 'onZoneChange']) {
           expect(composed.argTypes[prop]?.control, prop).toBe(false);
           expect(composed.argTypes[prop]?.description, prop).toMatch(/Default|ActiveZoneCallback/);
