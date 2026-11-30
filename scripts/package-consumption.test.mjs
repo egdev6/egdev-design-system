@@ -12191,6 +12191,12 @@ for (const [file, attributes, bodyAttribute, hydrate] of [
 async function checkSectionNavBrowser({ page, evaluate, product }, origin, context) {
   const load = (file) =>
     evaluate(`new Promise(resolve => {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', resolve, { once: true });
+      } else {
+        resolve();
+      }
+    }).then(() => new Promise(resolve => {
       const probe = document.createElement('iframe');
       probe.id = 'probe';
       probe.width = '780';
@@ -12202,7 +12208,7 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
       probe.src = ${JSON.stringify(`${origin}/${file}.html`)};
       document.getElementById('probe')?.remove();
       document.body.append(probe);
-    })`);
+    }))`);
   await page('Page.navigate', { url: `${origin}/host.html` });
   const inFrame = (action, ...args) =>
     evaluate(`(${action})(document.getElementById('probe').contentWindow, ...${JSON.stringify(args)})`);
