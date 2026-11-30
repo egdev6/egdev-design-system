@@ -61,7 +61,8 @@ export type FooterProps = RootNative & {
 /** Motto stage containing one non-interactive consumer Text element. */
 export type FooterMottoProps = PartNative & {
   /**
-   * One non-interactive Text element, including any consumer-owned accent.
+   * One non-interactive Text element, including any consumer-owned accent. In a Pulso document, a direct Text
+   * child gets a short measure bounded by the stage width. Use variant="section" for the Pulso display step.
    * @control false
    * @controlReason ReactElement composition cannot be serialized; see Default.
    */
@@ -142,8 +143,10 @@ export const footerVariants = cva(
 export const footerWrapVariants = cva(
   'eg-footer__wrap box-border w-full max-w-[var(--content-max)] mx-auto px-[var(--gutter)]'
 );
-/** Motto stage resets the legacy spacing. */
-export const footerMottoVariants = cva('eg-footer__stage min-w-0 px-0 pt-10 pb-8');
+/** Motto stage resets legacy spacing; only Pulso gives its direct Text child a shorter measure. */
+export const footerMottoVariants = cva(
+  'eg-footer__stage min-w-0 px-0 pt-10 pb-8 [:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]'
+);
 /** Three tracks and inclusive local two-track layout, with legacy first-child reset. */
 export const footerGridVariants = cva(
   'eg-footer__grid grid min-w-0 grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))] gap-x-10 gap-y-8 pt-10 border-t-[length:var(--border-width)] [border-top-style:solid] border-t-border-hairline [@media(width<=860px)]:grid-cols-2 [@media(width<=860px)]:[&>:first-child]:col-auto [@media(width<=860px)]:[&>.footer-brand:first-child]:col-span-2'

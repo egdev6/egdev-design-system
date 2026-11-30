@@ -2175,7 +2175,7 @@
         "source": {
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterNavigationProps",
-          "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+          "revision": "sha256:536a2fa2fbdf24bd4e3d9af7024bb64dfb39375823222a37090c1136457f16c2"
         }
       },
       {
@@ -2185,7 +2185,7 @@
         "source": {
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterNavigationItem",
-          "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+          "revision": "sha256:536a2fa2fbdf24bd4e3d9af7024bb64dfb39375823222a37090c1136457f16c2"
         }
       },
       {
@@ -4251,7 +4251,7 @@
         "source": {
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterNavigationProps",
-          "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+          "revision": "sha256:536a2fa2fbdf24bd4e3d9af7024bb64dfb39375823222a37090c1136457f16c2"
         }
       },
       {
@@ -5743,7 +5743,7 @@
         "source": {
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterNavigationProps",
-          "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+          "revision": "sha256:536a2fa2fbdf24bd4e3d9af7024bb64dfb39375823222a37090c1136457f16c2"
         }
       },
       {
@@ -8656,7 +8656,7 @@
         "source": {
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterProps",
-          "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+          "revision": "sha256:536a2fa2fbdf24bd4e3d9af7024bb64dfb39375823222a37090c1136457f16c2"
         }
       }
     ]
@@ -8693,7 +8693,7 @@
         "source": {
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterProps",
-          "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+          "revision": "sha256:536a2fa2fbdf24bd4e3d9af7024bb64dfb39375823222a37090c1136457f16c2"
         }
       }
     ]

@@ -7,6 +7,8 @@ a local tarball from `pnpm release:pack`.
 ## Unreleased
 
 - Use a solid overlay with no filter for Pulso when color mixing or backdrop blur is unavailable.
+- Give a direct `Text` in `FooterMotto` a short measure in opted-in Pulso documents. Compose it with
+  `Text variant="section"` for the website section step; app styling and Footer props are unchanged. (#611)
 
 ## 0.13.0
 
