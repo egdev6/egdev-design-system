@@ -385,3 +385,62 @@
     backdrop-filter: none;
   }
 }
+
+.eg-docs .eg-docs-register {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.eg-docs .eg-docs-register select {
+  background: var(--color-control-well);
+  color: var(--color-fg-default);
+  border: var(--border-width) solid var(--color-control-boundary);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-well);
+  padding: var(--space-2);
+}
+.eg-docs .eg-docs-register select:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.eg-docs .eg-docs-register-scene {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  position: relative;
+  isolation: isolate;
+  background: var(--color-bg-canvas);
+}
+.eg-docs .eg-docs-register-scene > .eg-surface {
+  position: relative;
+}
+.eg-docs [data-register-glow="filter"] {
+  display: inline-block;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--color-fg-brand-raised);
+}
+@supports (color: color-mix(in srgb, black, transparent)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    :root[data-eg-register="pulso"] .eg-docs [data-register-card] {
+      background-color: var(--color-surface-pulso-card, var(--color-surface-1));
+    }
+  }
+  @media (forced-colors: none) {
+    :root[data-eg-register="pulso"] .eg-docs [data-register-glow="box"] {
+      box-shadow: var(--shadow-edge), var(--shadow-elev-1), var(--shadow-pulso-glow, 0 0 transparent);
+    }
+    :root[data-eg-register="pulso"] .eg-docs [data-register-glow="filter"] {
+      filter: drop-shadow(var(--shadow-pulso-glow, 0 0 transparent));
+    }
+  }
+}
+@supports not (color: color-mix(in srgb, black, transparent)) {
+  :root[data-eg-register="pulso"] .eg-docs .eg-docs-overlay {
+    background: var(--color-surface-2);
+    backdrop-filter: none;
+  }
+}
