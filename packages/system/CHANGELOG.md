@@ -8,6 +8,8 @@
   naming convention. Dialog defaults and the other modal APIs are unchanged. (#390)
 - The artifact and reference include TopBar's opt-in compact navigation and record its Dialog, trigger
   and icon composition separately from the MobileMenu recipe. (#390)
+- The artifact and reference include `LanguageSwitcher`, its named-pair and item conventions, and the optional
+  native language metadata on `NavListLink`. (#391)
 
 ## 0.15.3
 
