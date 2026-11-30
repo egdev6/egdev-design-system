@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The artifact and reference publish the optional `LiveBandVod` preview props and their approved naming
+  conventions. `LiveBand` remains the single catalog entry. (#620)
+
 ## 0.15.3
 
 ### Changed

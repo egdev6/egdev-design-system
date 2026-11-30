@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `LiveBandVod` accepts optional `thumbnail` (`src` and `alt`) and localized `durationText`. The 16:9
+  preview and decorative play glyph stay inside the existing native recording link; children-only usage is unchanged. (#620)
+
 ## 0.13.0
 
 ### Changed

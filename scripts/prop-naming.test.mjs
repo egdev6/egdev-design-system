@@ -972,7 +972,10 @@ const postReceiptProposals = [
   'grid-columns',
   'layout-collapse-below',
   'grid-item-span',
-  'grid-item-row-span'
+  'grid-item-row-span',
+  // LiveBand v0.2 recording metadata has its own L14 naming receipt.
+  'recording-thumbnail',
+  'recording-duration-text'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -3596,6 +3599,37 @@ test('historical registry removes only exact reviewed convention and source pair
   assert.deepEqual(historicalRegistry(fixture, []), fixture);
 });
 const digest = (bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+test('LiveBandVod records the two L14 naming approvals and reviewed prop declarations', () => {
+  const reference = 'docs/components/live-band/v0.2/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.reference, 'odd/tasks/website-backlog-v2.md L14');
+  const spec = fs.readFileSync(resolve(root, receipt.evidence.specPath), 'utf8');
+  const heading = /^## 1\. Purpose and scope$/m.exec(spec);
+  assert.ok(heading);
+  assert.equal(digest(spec.slice(heading.index)), receipt.evidence.specPayloadSHA256);
+  const path = 'packages/ui/src/organisms/live-band/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  const expected = [
+    ['recording-thumbnail', 'thumbnail', "Pick<PhotoFrameProps, 'src' | 'alt'>"],
+    ['recording-duration-text', 'durationText', 'string']
+  ];
+  assert.equal(receipt.entries.length, expected.length);
+  for (const [id, name, type] of expected) {
+    const scope = `convention:${id}`;
+    const record = receipt.entries.find((item) => item.scope === scope);
+    const { approval, usages, ...convention } = registry.find((item) => item.id === id);
+    assert.deepEqual(convention, record.convention);
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.deepEqual(approval, { reference, scope, contentHash: record.contentHash });
+    assert.equal(props.conventionHash(convention), record.contentHash);
+    assert.deepEqual(usages, [
+      { component: 'LiveBandVod', type, status: 'existing', source: { path, symbol: 'LiveBandVodProps', revision } }
+    ]);
+  }
+});
 test('Indicator conventions bind exact owner-approved proposal bytes and actual reviewed usages', () => {
   const bytes = fs.readFileSync(resolve(root, indicatorReference));
   const text = bytes.toString('utf8');
@@ -3625,8 +3659,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
-  assert.equal(actual.length, 197);
-  assert.equal(beforeIndicatorConventions(actual).length, 194);
+  // LiveBand v0.2 adds two approved recording metadata conventions.
+  assert.equal(actual.length, 199);
+  assert.equal(beforeIndicatorConventions(actual).length, 196);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
