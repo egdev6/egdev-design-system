@@ -1372,7 +1372,7 @@
     "radix": "—",
     "compone": "Consumer-supplied TopBar, content and Footer",
     "accion": "nuevo",
-    "notas": "Implemented structural page template under the [approved v0.2 contract](components/web-template/v0.2/spec.md): one main landmark and skip link with optional header and footer slots. Effects and choreography stay host-owned; browser visual conformity remains pending."
+    "notas": "Implemented transparent page template under the [approved v0.2 contract](components/web-template/v0.2/spec.md): one main landmark and skip link with optional header and footer slots. The [host paints the document canvas](distribution/install.md#webtemplate-canvas) and owns decorative layers and choreography; visual conformity is not evaluated."
   },
   {
     "actual": "SectionShell",
