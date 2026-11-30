@@ -667,6 +667,42 @@ test('Isotipo3D exports its component and CSS without eager three or private hel
   }
 });
 
+test('combined CSS ships one utility stream with TopBar variants after the shared hidden rule', () => {
+  assert.equal(effects.exports['./combined.css'], './dist/combined.css');
+  const css = readFileSync(artifact('effects', effects.exports['./combined.css']), 'utf8');
+  const splitUI = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.equal([...css.matchAll(/@layer theme, base, components, utilities;/g)].length, 1);
+  const components = /@layer components\s*\{/g;
+  assert.equal([...css.matchAll(components)].length, [...splitUI.matchAll(components)].length);
+  assert.equal(cssBlock(css, /@layer components\s*\{/), cssBlock(splitUI, /@layer components\s*\{/));
+  assert.equal([...css.matchAll(/@keyframes eg-status-dot-pulse\s*\{/g)].length, 1);
+  assert.doesNotMatch(
+    css,
+    /@(import|reference|source|tailwind|theme|apply)\b|@layer base\s*\{|--color-primitive-red-neon\s*:/
+  );
+
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  assert.equal([...css.matchAll(/^\s*\.hidden\s*\{/gm)].length, 1);
+  assert.equal([...css.matchAll(/@layer utilities\s*\{/g)].length, 1);
+  const hidden = cssBlock(utilities, /\.hidden\s*\{/);
+  assert.match(hidden, /display:\s*none/);
+  for (const [condition, prefix] of [
+    [/@container\s*\(width\s*<\s*900px\)\s*\{/, '@max-[900px]:'],
+    [/@container\s*\(width\s*=\s*900px\)\s*\{/, '[@container_(width=900px)]:']
+  ]) {
+    const block = cssBlock(utilities, condition);
+    assert.ok(utilities.indexOf(block) > utilities.indexOf(hidden));
+    for (const name of ['block', 'hidden']) {
+      const selector = '.' + (prefix + name).replace(/[^\w-]/g, '\\$&');
+      const declaration = name === 'block' ? 'display: block' : 'display: none';
+      assert.ok(block.includes(selector), 'Missing ' + selector);
+      assert.ok(block.slice(block.indexOf(selector)).split('}')[0].includes(declaration), selector);
+    }
+  }
+  assert.ok(utilities.includes(String.raw`.forced-colors\:hidden`), 'Effects-only forced-colors utility');
+  assert.ok(!utilities.includes(String.raw`.w-\[900px\]`), 'Story-only width is not compiled');
+});
+
 // Read a complete emitted block, including nested supports/media rules and quoted values.
 function cssBlock(css, opening) {
   const match = opening.exec(css);

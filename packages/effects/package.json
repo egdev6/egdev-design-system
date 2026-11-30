@@ -10,7 +10,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./combined.css": "./dist/combined.css"
   },
   "files": [
     "dist",
@@ -20,7 +21,7 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "vite build && vite build --config vite.styles.config.ts",
+    "build": "vite build && vite build --config vite.styles.config.ts && vite build --config vite.combined-styles.config.ts",
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit"
   },
   "peerDependencies": {

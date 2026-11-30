@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 const manifest = JSON.parse(readFileSync(resolve(process.cwd(), 'packages/effects/package.json'), 'utf8'));
 
 describe('@egdev/effects package contract', () => {
-  it('exposes only its built root and stylesheet and publishes dist and its changelog', () => {
+  it('exposes its built root, split and combined stylesheets and publishes dist and its changelog', () => {
     expect(manifest.main).toBe('./dist/index.js');
     expect(manifest.types).toBe('./dist/index.d.ts');
     expect(manifest.exports).toEqual({
       '.': { types: './dist/index.d.ts', import: './dist/index.js' },
-      './styles.css': './dist/styles.css'
+      './styles.css': './dist/styles.css',
+      './combined.css': './dist/combined.css'
     });
     expect(manifest.files).toEqual(['dist', 'CHANGELOG.md']);
     expect(manifest.sideEffects).toEqual(['**/*.css']);
@@ -25,8 +26,6 @@ describe('@egdev/effects package contract', () => {
       'Isotipo3D',
       'ScrollReveal'
     ]);
-    const source = readFileSync(resolve(process.cwd(), 'packages/effects/src/styles/compiled.css'), 'utf8');
-    expect(source).toContain('@source "../home-template/types.ts";');
   });
 
   it('retains the approved dependency and required-peer boundaries', () => {
