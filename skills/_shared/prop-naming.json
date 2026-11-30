@@ -268,14 +268,14 @@
   {
     "id": "close-auto-focus",
     "name": "onCloseAutoFocus",
-    "meaning": "Callback invoked before Popover returns focus on close.",
-    "whenToUse": "Allow a consumer to prevent focus return after real navigation moves focus to a destination.",
-    "avoid": "Do not suppress focus return after Escape or outside interaction, or generalize to other Radix events.",
+    "meaning": "Callback invoked before Popover or DialogContent returns focus on close.",
+    "whenToUse": "For Popover, allow focus return to be prevented after real navigation moves focus to a destination. For DialogContent, prevent it only when the return target is missing or hidden, or navigation has already moved focus to a destination.",
+    "avoid": "Do not suppress Popover focus return after Escape or outside interaction. For DialogContent, keep ordinary Escape and outside restoration when the return target is still appropriate. Do not generalize to other Radix events.",
     "status": "approved",
     "approval": {
-      "reference": "docs/components/popover/v0.1/prop-naming-approval.json",
+      "reference": "docs/components/top-bar/v0.4/prop-naming-approval.json",
       "scope": "convention:close-auto-focus",
-      "contentHash": "sha256:b9f602240d7a29f2c2425602a42b6969ad05a5069bd0f4dd2c2f912496272f60"
+      "contentHash": "sha256:3e1791b4420ef24e0e1409a5edd8d1cb11c7af78d361744534d697a453cdf35b"
     },
     "aliases": [],
     "exceptions": [],
@@ -288,6 +288,16 @@
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverContentProps",
           "revision": "sha256:b6397ad1b70dd859c32d4132f31bc302032ee7e2ace15338219817dca43d6bde"
+        }
+      },
+      {
+        "component": "DialogContent",
+        "type": "(event: Event) => void",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/dialog/types.ts",
+          "symbol": "DialogContentProps",
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       }
     ]
@@ -785,7 +795,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -1062,7 +1072,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -2195,7 +2205,17 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+        }
+      },
+      {
+        "component": "TopBarMobileNavigation",
+        "type": "string (required compact trigger name)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
         }
       },
       {
@@ -3010,7 +3030,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogTriggerProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -3020,7 +3040,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogCloseProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -4261,7 +4281,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
         }
       },
       {
@@ -4920,7 +4940,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -5017,7 +5037,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -5114,7 +5134,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -5372,7 +5392,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
         }
       },
       {
@@ -5440,6 +5460,16 @@
     },
     "usages": [
       {
+        "component": "TopBarMobileNavigation",
+        "type": "string (required visible sheet title)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+        }
+      },
+      {
         "component": "Hero",
         "type": "string (required)",
         "status": "existing",
@@ -5466,7 +5496,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -5861,7 +5891,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -6260,7 +6290,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       }
     ]
@@ -6297,7 +6327,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -6334,7 +6364,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -6371,7 +6401,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -7128,7 +7158,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       }
     ]
@@ -7257,6 +7287,16 @@
     },
     "usages": [
       {
+        "component": "TopBarMobileNavigation",
+        "type": "string (required dismiss name)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+        }
+      },
+      {
         "component": "CommandPalette",
         "type": "string (default Close)",
         "status": "existing",
@@ -7273,7 +7313,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -7374,7 +7414,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       },
       {
@@ -7421,7 +7461,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       }
     ]
@@ -8774,7 +8814,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
         }
       }
     ]
@@ -8801,7 +8841,61 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+        }
+      }
+    ]
+  },
+  {
+    "id": "top-bar-mobile-navigation",
+    "name": "mobileNavigation",
+    "meaning": "Opt-in configuration for TopBar's own compact destination navigation.",
+    "whenToUse": "Configure the built-in sheet using the header's existing destination items and localized names.",
+    "avoid": "Do not use for an already composed navigation region or a generic localized messages object.",
+    "status": "approved",
+    "aliases": [],
+    "exceptions": [],
+    "approval": {
+      "reference": "docs/components/top-bar/v0.4/prop-naming-approval.json",
+      "scope": "convention:top-bar-mobile-navigation",
+      "contentHash": "sha256:a60d178018e47ca27b6d0a317096e43f6b74f20cabfec07041731082ec64243c"
+    },
+    "usages": [
+      {
+        "component": "TopBar",
+        "type": "TopBarMobileNavigation",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarProps",
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+        }
+      }
+    ]
+  },
+  {
+    "id": "top-bar-end-mobile-placement",
+    "name": "endPlacement",
+    "meaning": "Placement of TopBar's existing End content in the compact branch.",
+    "whenToUse": "Keep End in the compact bar or place it after the destinations in the open built-in sheet.",
+    "avoid": "Do not use for the wide header, for Dialog's own actions, or for a collection of trailing actions.",
+    "status": "approved",
+    "aliases": [],
+    "exceptions": [],
+    "approval": {
+      "reference": "docs/components/top-bar/v0.4/prop-naming-approval.json",
+      "scope": "convention:top-bar-end-mobile-placement",
+      "contentHash": "sha256:d9d40b975025d6ab4fd68cb80c963b5373ee2742b956f54e8aba027e6332d9be"
+    },
+    "usages": [
+      {
+        "component": "TopBarMobileNavigation",
+        "type": "'bar' | 'sheet' (default bar)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
         }
       }
     ]
@@ -9164,7 +9258,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       }
     ]
@@ -9187,7 +9281,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:99b735d897a1aff3462b4e89c5ab67da1df7cd17441b5d817bcac3f5aaea7f7f"
+          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
         }
       }
     ]

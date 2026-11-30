@@ -903,16 +903,16 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · — (native navigatio
   - messages: TabBarMessages; Optional count localization. (components[] · packages/ui/src/organisms/tab-bar/types.ts)
   - onNavigate: ((item: TabBarItem, event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void); Native click notification; prevent default only for unmodified primary routing. (components[] · packages/ui/src/organisms/tab-bar/types.ts)
 ### TopBar
-catalog[] · docs/catalog.json · @egdev/ui · organism · — (native navigation links)
+catalog[] · docs/catalog.json · @egdev/ui · organism · Dialog (opt-in sheet); native navigation links
 - TopBar (components[] · packages/ui/src/organisms/top-bar/types.ts)
-  - Catalog composition / slots: Consumer-supplied brand, search, end, user and mobile parts; Surface recipe (catalog[] · docs/catalog.json)
-  - Composes: No public JSX composition statically extracted.
-  - TopBarBrand: Consumer-supplied leading identity; a home link is customary but not required. Children: Consumer-owned part content; the end accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
-  - TopBarEnd: Consumer-supplied trailing content, visible in both layouts. Children: Consumer-owned part content; the end accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
-  - TopBarMobileTrigger: Consumer-supplied mobile dialog trigger. Children: Consumer-owned part content; the end accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
-  - TopBarSearchCompact: Compact search launcher. Children: Consumer-owned part content; the end accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
-  - TopBarSearchFull: Full-width search launcher. Children: Consumer-owned part content; the end accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
-  - TopBarUserMenu: Consumer-supplied account control. Children: Consumer-owned part content; the end accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
+  - Catalog composition / slots: Dialog, DialogContent, DialogTrigger, IconButton, Icon; consumer-supplied parts; Surface recipe (catalog[] · docs/catalog.json)
+  - Composes: Dialog (packages/ui/src/organisms/top-bar/TopBar.tsx), DialogContent (packages/ui/src/organisms/top-bar/TopBar.tsx), DialogTrigger (packages/ui/src/organisms/top-bar/TopBar.tsx), Icon (packages/ui/src/organisms/top-bar/TopBar.tsx), IconButton (packages/ui/src/organisms/top-bar/TopBar.tsx)
+  - TopBarBrand: Consumer-supplied leading identity; a home link is customary but not required. Children: Consumer-owned part content; End accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
+  - TopBarEnd: Consumer-supplied trailing content, visible in both layouts by default or moved into the compact sheet. Children: Consumer-owned part content; End accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
+  - TopBarMobileTrigger: Consumer-supplied mobile dialog trigger. Children: Consumer-owned part content; End accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
+  - TopBarSearchCompact: Compact search launcher. Children: Consumer-owned part content; End accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
+  - TopBarSearchFull: Full-width search launcher. Children: Consumer-owned part content; End accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
+  - TopBarUserMenu: Consumer-supplied account control. Children: Consumer-owned part content; End accepts arbitrary nodes, while controls retain their own semantics. Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default tokens, including between parts: leave one spacing token beyond their combined target outsets. See IconButton size in packages/ui/src/atoms/icon-button/types.ts. Consumer-supplied content. (components[].parts · packages/ui/src/organisms/top-bar/TopBar.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - topBarLinkVariants base: font-sans → --font-sans
     - topBarLinkVariants base: text-body-large → --text-body-large
@@ -921,6 +921,12 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · — (native navigatio
     - topBarListVariants base: p-0 → --spacing-0
     - topBarRowVariants base: gap-4 → --spacing-4
     - topBarRowVariants base: px-[var(--gutter)] → --gutter
+    - topBarSheetLinkVariants base: px-3 → --spacing-3
+    - topBarSheetLinkVariants base: py-2 → --spacing-2
+    - topBarSheetLinkVariants base: font-sans → --font-sans
+    - topBarSheetLinkVariants base: text-body-large → --text-body-large
+    - topBarSheetListVariants base: gap-2 → --spacing-2
+    - topBarSheetListVariants base: p-0 → --spacing-0
     - topBarVariants base: data-[state=transparent]:shadow-none → unresolved
     - topBarVariants base: data-[state=glass]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)] → --shadow-edge-strong, --shadow-elev-3
     - topBarVariants initialBackground=transparent: shadow-none → unresolved
@@ -931,6 +937,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · — (native navigatio
   - initialBackground: enum; Unscrolled backing; glass or an explicit data-state takes precedence. (components[] · packages/ui/src/organisms/top-bar/types.ts)
   - items: TopBarItem[]; Ordered destinations, including an empty list when appropriate. (components[] · packages/ui/src/organisms/top-bar/types.ts)
   - label: string; Non-empty localized page navigation landmark name. (components[] · packages/ui/src/organisms/top-bar/types.ts)
+  - mobileNavigation: TopBarMobileNavigation; Opt-in compact navigation at container widths of 900px or less. Requires non-empty items and all three localized names. A supplied TopBarMobileTrigger takes precedence. (components[] · packages/ui/src/organisms/top-bar/types.ts)
   - onNavigate: ((item: TopBarItem, event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void); Notifies a native link click; the host may prevent default. (components[] · packages/ui/src/organisms/top-bar/types.ts)
 ### WebSection
 catalog[] · docs/catalog.json · @egdev/ui · organism · —
@@ -3739,7 +3746,7 @@ Not exported:
 - absolute-deadline-text: deadlineText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - accent-line-break: accentBreak; approved; Heading, SectionHeader, Text (propNaming[] · skills/_shared/prop-naming.json)
 - accepted-file-types: acceptedTypes; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
-- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Isotipo3D, Kbd, Logo, MeterRow, ModuleRail, NavList, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar (propNaming[] · skills/_shared/prop-naming.json)
+- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Isotipo3D, Kbd, Logo, MeterRow, ModuleRail, NavList, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - action-alternative-text: actionAltText; approved; Toast (propNaming[] · skills/_shared/prop-naming.json)
 - active-row: activeRowId; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
 - active-section-id: activeId; approved; SectionNav (propNaming[] · skills/_shared/prop-naming.json)
@@ -3760,7 +3767,7 @@ Not exported:
 - choice-options: options; approved; ChipGroup, ColorSwatchGroup, RadioGroup, Select, SelectTile (propNaming[] · skills/_shared/prop-naming.json)
 - choreography-zone-table: zoneTable; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - clock-initialization-message: initializingText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
-- close-auto-focus: onCloseAutoFocus; approved; PopoverContent (propNaming[] · skills/_shared/prop-naming.json)
+- close-auto-focus: onCloseAutoFocus; approved; DialogContent, PopoverContent (propNaming[] · skills/_shared/prop-naming.json)
 - collection-filtering: filtering; approved; CommandPalette (propNaming[] · skills/_shared/prop-naming.json)
 - collection-items: items; approved; Breadcrumb, CalendarGrid, Carousel, CommandPalette, FooterNavigation, GaugeGroup, Menu, MenuSubmenuItem, ModuleRail, NavList, ProjectCardCode, ProjectCardTags, SectionNav, SocialLinks, TabBar, Tabs, TerminalCardList, Timeline, TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - committed-value-change: onValueCommit; approved; Slider (propNaming[] · skills/_shared/prop-naming.json)
@@ -3789,7 +3796,7 @@ Not exported:
 - dialog-title-overflow: titleOverflow; proposed; DialogContent (propNaming[] · skills/_shared/prop-naming.json)
 - disclosure-motion: motion; approved; CollapsibleTrigger (propNaming[] · skills/_shared/prop-naming.json)
 - disclosure-presence: presence; approved; CollapsibleContent (propNaming[] · skills/_shared/prop-naming.json)
-- dismiss-label: dismissLabel; approved; CommandPalette, DialogContent, Toast (propNaming[] · skills/_shared/prop-naming.json)
+- dismiss-label: dismissLabel; approved; CommandPalette, DialogContent, Toast, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - drop-target-label: dropLabel; approved; Dropzone (propNaming[] · skills/_shared/prop-naming.json)
 - effect-profile: profile; approved; AmbientBackground (propNaming[] · skills/_shared/prop-naming.json)
 - effect-progress: progress; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
@@ -3817,7 +3824,7 @@ Not exported:
 - heading-eyebrow: eyebrow; approved; ArticleFeature, ChapterBreak, Closing, CommunityCard, DetailHeader, Hero, LabStage, PageHeader, ProjectCard, SectionHeader (propNaming[] · skills/_shared/prop-naming.json)
 - heading-id: titleId; approved; SectionHeader (propNaming[] · skills/_shared/prop-naming.json)
 - heading-level: level; approved; ArticleFeature, CalendarGrid, ChapterBreak, Closing, CommunityCard, DetailHeader, EmptyState, FooterNavigation, Heading, Hero, LabStage, ListItemTitle, ModuleCard, NowCard, PageHeader, ProjectCard, SectionHeader, TipCard (propNaming[] · skills/_shared/prop-naming.json)
-- heading-title: title; approved; AlertDialogContent, ArticleFeature, ChapterBreak, Closing, CommunityCard, DetailHeader, DialogContent, EmptyState, Hero, LabStage, ModuleCard, NowCard, PageHeader, ProjectCard, SectionHeader, TipCard (propNaming[] · skills/_shared/prop-naming.json)
+- heading-title: title; approved; AlertDialogContent, ArticleFeature, ChapterBreak, Closing, CommunityCard, DetailHeader, DialogContent, EmptyState, Hero, LabStage, ModuleCard, NowCard, PageHeader, ProjectCard, SectionHeader, TipCard, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - heading-title-variant: titleVariant; approved; ChapterBreak, Closing, Hero, LabStage (propNaming[] · skills/_shared/prop-naming.json)
 - host-fill: fill; approved; Panel, Tabs (propNaming[] · skills/_shared/prop-naming.json)
 - icon-glyph-name: name; approved; Icon (propNaming[] · skills/_shared/prop-naming.json)
@@ -3918,7 +3925,9 @@ Not exported:
 - time-unit-labels: units; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - tooltip-content: content; approved; Tooltip, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-content-width: contentWidth; approved; TopBar (propNaming[] · skills/_shared/prop-naming.json)
+- top-bar-end-mobile-placement: endPlacement; approved; TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-initial-background: initialBackground; approved; TopBar (propNaming[] · skills/_shared/prop-naming.json)
+- top-bar-mobile-navigation: mobileNavigation; approved; TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-actions: actions; approved; AlertDialogContent, CollapsibleHeader, DialogContent, EmptyState, ModuleCard, Notice, PageHeader, PreviewFrame, Toast, WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-arrow: arrow; approved; Link (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-text-accent: accent; approved; ChapterBreak, Closing, Heading, Hero, LabStage, PullQuote, SectionHeader, Text (propNaming[] · skills/_shared/prop-naming.json)

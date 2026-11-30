@@ -13,6 +13,23 @@ export type TopBarItem = {
   'aria-current'?: 'page';
 };
 
+/** Localized settings for the built-in compact navigation sheet. */
+export type TopBarMobileNavigation = {
+  /** Non-blank accessible name of the compact menu button. @control text */
+  label: string;
+  /** Non-blank visible title that names the sheet. @control text */
+  title: string;
+  /** Non-blank accessible name of the dismiss button. @control text */
+  dismissLabel: string;
+  /**
+   * Keep End in the bar, or move it after the destinations in the open compact sheet.
+   * End stays in the wide bar and may remount when it moves.
+   * @control select
+   * @default bar
+   */
+  endPlacement?: 'bar' | 'sheet';
+};
+
 /** A fixed site header; className supports outer placement and stacking only.
  * @classNameAllows z-index
  */
@@ -34,6 +51,13 @@ export type TopBarProps = Omit<
    */
   onNavigate?: (item: TopBarItem, event: MouseEvent<HTMLAnchorElement>) => void;
   /**
+   * Opt-in compact navigation at container widths of 900px or less. Requires non-empty
+   * items and all three localized names. A supplied TopBarMobileTrigger takes precedence.
+   * @control false
+   * @controlReason Structured navigation settings are not a scalar; see BuiltInMobileNavigation and MobileNavigationWithEnd.
+   */
+  mobileNavigation?: TopBarMobileNavigation;
+  /**
    * Unscrolled backing; glass or an explicit data-state takes precedence.
    * @control select
    * @default transparent
@@ -51,7 +75,7 @@ export type TopBarProps = Omit<
   children: ReactNode;
 };
 
-/** Consumer-owned part content; the end accepts arbitrary nodes, while controls retain their own semantics.
+/** Consumer-owned part content; End accepts arbitrary nodes, while controls retain their own semantics.
  * Adjacent md IconButtons need consumer-provided spacing of at least gap-5 under default
  * tokens, including between parts: leave one spacing token beyond their combined target outsets.
  * See IconButton size in packages/ui/src/atoms/icon-button/types.ts.
@@ -103,3 +127,11 @@ export const topBarEndVariants = cva('ms-auto shrink-0');
 export const topBarFullVariants = cva('@max-[900px]:hidden [@container_(width=900px)]:hidden');
 export const topBarCompactVariants = cva('hidden @max-[900px]:block [@container_(width=900px)]:block');
 export const topBarUserVariants = cva('shrink-0');
+
+/** Stack only this viewport sheet's overlay above the fixed header; align to its own direction. */
+export const topBarSheetVariants = cva('supports-[justify-self:self-end]:[justify-self:self-end] [:has(>_&)]:z-50');
+export const topBarSheetListVariants = cva('m-0 grid list-none gap-2 p-0');
+export const topBarSheetLinkVariants = cva(
+  'box-border flex w-full min-h-14 min-w-14 items-center wrap-anywhere px-3 py-2 font-sans text-body-large text-fg-secondary no-underline hover:text-fg-default aria-[current=page]:text-fg-default aria-[current=page]:underline focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-focus-ring focus-visible:-outline-offset-(--focus-width)'
+);
+export const topBarSheetEndVariants = cva('mt-4');

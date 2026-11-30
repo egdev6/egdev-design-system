@@ -89,6 +89,7 @@ export function DialogContent(props: DialogContentProps) {
           aria-busy={pending ? true : c.rest['aria-busy']}
           aria-modal={true}
           {...(c.description === undefined ? { 'aria-describedby': undefined } : {})}
+          onCloseAutoFocus={c.onCloseAutoFocus}
           onEscapeKeyDown={pending ? (event) => event.preventDefault() : undefined}
           onPointerDownOutside={pending ? (event) => event.preventDefault() : undefined}
           onInteractOutside={pending ? (event) => event.preventDefault() : undefined}
