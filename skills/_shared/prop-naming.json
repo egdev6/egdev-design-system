@@ -1374,6 +1374,16 @@
           "symbol": "CarouselProps",
           "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
+      },
+      {
+        "component": "TipCard",
+        "type": "'default' | 'overlay' (default 'default')",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/tip-card/types.ts",
+          "symbol": "TipCardProps",
+          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
+        }
       }
     ]
   },
@@ -5516,7 +5526,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:52f98142773c41abd44c12076e57e1f821235a0cd78cacba20667119a4da9ce6"
+          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
         }
       },
       {
@@ -5703,7 +5713,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:52f98142773c41abd44c12076e57e1f821235a0cd78cacba20667119a4da9ce6"
+          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
         }
       },
       {
@@ -6206,7 +6216,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:52f98142773c41abd44c12076e57e1f821235a0cd78cacba20667119a4da9ce6"
+          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
         }
       }
     ]
@@ -8538,7 +8548,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:52f98142773c41abd44c12076e57e1f821235a0cd78cacba20667119a4da9ce6"
+          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
         }
       },
       {

@@ -3,6 +3,7 @@
 Status: Approved by the owner on 2026-11-30 (spec and implementation plan, odd/tasks/website-backlog-v2.md, L14).
 
 - **Target:** [#618](https://github.com/egdev6/egdev-design-system/issues/618), [v0.2 draft spec](spec.md). `specContentSHA256: e5c31422a4d98e7b14866f123e9c59c2159b1831b7a2a519719c4bb83c334c3f`; spec and plan approvals and VIS hashes pending. Assumes the recommended one-scrim option, not approval to use it.
+- **Approved implementation amendment (L14):** “Aprobar, sin token nuevo en #618” selects the opaque `--color-surface-0` caption backing for all users, with system colors in forced-colors mode. This supersedes the body’s conditional scrim/token path: do not add a token, edit token source/tests, or use a translucent scrim. The other plan gates stand.
 - **Plan identity:** `contentSHA256: ae890f9787cf18e3ae5adfd67839976bd91ce27897e5cd918da35d738e9027ba`. SHA-256 of UTF-8 from the exact `## 1. Authority and gates` heading through EOF, LF line endings and final LF.
 
 ## 1. Authority and gates

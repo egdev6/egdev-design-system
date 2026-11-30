@@ -785,8 +785,8 @@ const postReceiptUsages = [
     conventionId: 'terminal-caret',
     source: 'packages/ui/src/molecules/terminal-card/types.ts#TerminalCardRow'
   },
-  // TipCard T11 records its reviewed usages at implementation; the receipt binds convention content only.
-  ...['heading-title', 'heading-level', 'image-focal-point', 'cover-badge'].map((conventionId) => ({
+  // TipCard uses the existing convention receipts; v0.2 adds reviewed visual-treatment usage only.
+  ...['heading-title', 'heading-level', 'image-focal-point', 'cover-badge', 'visual-treatment'].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/tip-card/types.ts#TipCardProps'
   })),

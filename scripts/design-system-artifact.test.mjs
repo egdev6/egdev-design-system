@@ -183,6 +183,24 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   }
 });
 
+test('TipCard publishes the optional opaque overlay and preserves the default treatment (#618)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const tip = artifact.components.find(({ name }) => name === 'TipCard');
+  assert.ok(tip);
+  const variant = tip.props.find(({ name }) => name === 'variant');
+  assert.ok(variant);
+  assert.equal(variant.type, 'enum');
+  assert.equal(variant.required, false);
+  assert.equal(variant.default, 'default');
+  assert.match(variant.description, /opaque/);
+  const classes = (name) => tip.variants.find((recipe) => recipe.name === name).classes.join(' ');
+  assert.ok(classes('tipCardStageVariants').includes('grid-rows-[auto_var(--space-16)_auto]'));
+  assert.ok(classes('tipCardCapVariants').includes('bg-surface-0'));
+  assert.ok(classes('tipCardCapVariants').includes('bg-none'));
+  assert.ok(artifact.propNaming.find(({ id }) => id === 'visual-treatment')?.components.includes('TipCard'));
+  assert.ok(!artifact.tokens.some(({ name }) => name === '--color-bg-media-caption-scrim'));
+});
+
 test('Link publishes the quiet variant and keeps each variant ink in its own recipe literal (#562)', () => {
   const artifact = read('packages/system/design-system.json');
   const link = artifact.components.find(({ name }) => name === 'Link');

@@ -6,6 +6,8 @@
 
 - The Carousel contract and recipes document the centered rail, its emphasis and focus states, and the optional
   trailing header action. The existing layouts and defaults remain published. (#617)
+- TipCard publishes its optional opaque caption overlay, unchanged default treatment and reused `visual-treatment`
+  convention. (#618)
 
 ## 0.15.3
 

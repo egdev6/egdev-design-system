@@ -7861,6 +7861,8 @@ test('TipCard ships passive 2:3 poster SSR and keeps its composition recipes pri
     'tipCardVariants',
     'tipCardCapVariants',
     'tipCardTitleVariants',
+    'tipCardStageVariants',
+    'tipCardCoverVariants',
     'TipCardNativeProps'
   ]) {
     assert.equal(Object.hasOwn(exported, name), false, name);
@@ -7948,9 +7950,345 @@ test('TipCard emits its raised frame, in-flow caption and legacy resets without 
   assert.match(rule('.transform-flat'), /transform-style:\s*flat/);
   assert.match(rule('.opacity-100'), /opacity:\s*1/);
   assert.match(rule('.bg-none'), /background-image:\s*none/);
+  assert.match(
+    rule(String.raw`.grid-rows-\[auto_var\(--space-16\)_auto\]`),
+    /grid-template-rows:\s*auto var\(--space-16\) auto/
+  );
+  assert.match(rule('.bg-surface-0'), /background-color:\s*var\(--color-surface-0[,)]/);
+  for (const target of ['./theme.css', './tokens.css']) {
+    assert.doesNotMatch(
+      readFileSync(artifact('tokens', tokens.exports[target]), 'utf8'),
+      /--color-bg-media-caption-scrim/
+    );
+  }
   assert.doesNotMatch(utilities, /\.eg-tip-card[^{}]*\{/);
   assert.ok(css.includes('.eg-tip-card'), 'Legacy coverflow rules remain untouched in the components layer');
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/tip-card/tip-card.css')));
+});
+
+// Optional browser proof against shipped CSS, without a consumer Tailwind compiler.
+test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#618)', {
+  skip: !process.env.EGDEV_CAROUSEL_CHROME
+}, async (context) => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { Carousel, TipCard } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const webTokens = process.env.EGDEV_TIPCARD_PULSO_TOKENS;
+  const styles = [
+    readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8'),
+    readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8'),
+    webTokens ?? ''
+  ].join('\n');
+
+  const cover = (first, second = first) =>
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">' +
+        `<rect width="100" height="100" fill="${first}"/><rect x="50" width="50" height="100" fill="${second}"/></svg>`
+    );
+  const white = cover('white');
+  const broken = 'data:image/png;base64,';
+  const long = 'Keep the full title on a narrow poster even with Supercalifragilisticexpialidocious '.repeat(2);
+  const card = (title, src, variant = 'overlay', badge = 'Tip') =>
+    createElement(TipCard, { title, src, variant, badge, alt: 'Contrast fixture', focalPoint: 'left' });
+  const fixtures = [
+    ['default', card('Below the poster', white, 'default'), 320, 1],
+    ['white', card('Cache hits', white), 320, 1],
+    ['black', card('Test coverage', cover('black'), 'overlay', ''), 240, 1],
+    ['busy', card('Timing budgets', cover('white', 'black')), 240, 1],
+    ['failed', card(long, broken), 160, 2],
+    [
+      'rail',
+      createElement(Carousel, {
+        label: 'Field notes',
+        items: ['Alpha', 'Beta', 'Gamma'].map((label) => ({
+          value: label,
+          label,
+          children: card(label === 'Beta' ? long : label, white)
+        })),
+        value: 'Beta',
+        trackLayout: 'rail',
+        variant: 'current-emphasis'
+      }),
+      160,
+      2
+    ]
+  ];
+  // One SSR root keeps useId relationships unique across every fixture on the page.
+  const markup = renderToStaticMarkup(
+    createElement(
+      'main',
+      null,
+      fixtures.map(([id, content, width, zoom]) =>
+        createElement('div', { key: id, id, style: { width, zoom, '--ad': '0.5', '--d': '1' } }, content)
+      )
+    )
+  );
+
+  const measure = async () => {
+    const luminance = ([r, g, b]) =>
+      [r, g, b]
+        .map((n) => n / 255)
+        .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const channels = (color) => (color.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const contrast = (fg, bg) => {
+      const pair = [luminance(channels(fg)), luminance(channels(bg))].sort((a, b) => b - a);
+      return (pair[0] + 0.05) / (pair[1] + 0.05);
+    };
+    const observations = {};
+    for (const host of document.querySelectorAll('main > div')) {
+      const selected = host.querySelector('[aria-roledescription="slide"][aria-current="true"]');
+      selected?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      const card = (selected ?? host).querySelector('article');
+      const heading = document.getElementById(card.getAttribute('aria-labelledby'));
+      const caption = heading.parentElement;
+      const stage = caption.parentElement;
+      caption.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+      const image = card.querySelector('img');
+      await image.decode().catch(() => undefined);
+      const photo = card.querySelector('[data-radix-aspect-ratio-wrapper]').getBoundingClientRect();
+      const cover = card.querySelector('figure').getBoundingClientRect();
+      const cap = caption.getBoundingClientRect();
+      const well = stage.getBoundingClientRect();
+      const title = getComputedStyle(heading);
+      const backing = getComputedStyle(caption);
+      const badge = caption.querySelector('.eg-badge');
+      const pill = badge && getComputedStyle(badge);
+      const text = document.createRange();
+      text.selectNodeContents(heading);
+      const lines = [...text.getClientRects()];
+      const atOverlap = document.elementFromPoint((cap.left + cap.right) / 2, Math.max(cap.top, photo.top) + 1);
+      const rootStyle = getComputedStyle(card);
+      selected?.focus({ preventScroll: true });
+      const slide = selected && getComputedStyle(selected);
+      const view = selected?.parentElement.getBoundingClientRect();
+      const slideBounds = selected?.getBoundingClientRect();
+      observations[host.id] = {
+        overlap: photo.bottom - cap.top,
+        spill: cap.bottom - cover.bottom,
+        ratio: photo.width / photo.height,
+        dimensions: [photo.width, photo.height, cap.width, cap.height],
+        tracks: getComputedStyle(stage).gridTemplateRows,
+        stacked: caption.contains(atOverlap),
+        well: [getComputedStyle(stage).isolation, getComputedStyle(stage).overflow],
+        cap: [backing.position, backing.backgroundImage, backing.getPropertyValue('backdrop-filter')],
+        background: backing.backgroundColor,
+        stageBackground: getComputedStyle(stage).backgroundColor,
+        opaque: (channels(backing.backgroundColor)[3] ?? 1) === 1,
+        text: contrast(title.color, backing.backgroundColor),
+        badge: pill && contrast(pill.color, pill.backgroundColor),
+        fontSize: title.fontSize,
+        sameRow: badge && heading.getBoundingClientRect().top < badge.getBoundingClientRect().bottom,
+        lines: lines.length,
+        textInside:
+          lines.every(
+            ({ top, bottom, left, right }) =>
+              top >= cap.top && bottom <= cap.bottom && left >= cap.left && right <= cap.right
+          ) && cap.bottom <= well.bottom + 1,
+        image: [getComputedStyle(image).filter, getComputedStyle(image).objectFit, image.naturalWidth],
+        passive: [rootStyle.transform, rootStyle.opacity, rootStyle.transitionProperty],
+        rail: slide && {
+          focus: document.activeElement === selected && selected.matches(':focus-visible'),
+          shadow: slide.getPropertyValue('--tw-shadow').replace(/\s/g, ''),
+          expected: [slide.getPropertyValue('--shadow-focus'), slide.getPropertyValue('--shadow-glow-base')]
+            .join(',')
+            .replace(/\s/g, ''),
+          outline: slide.outlineStyle,
+          centered: Math.abs((view.left + view.right - slideBounds.left - slideBounds.right) / 2) < 1,
+          room: slideBounds.left - view.left
+        }
+      };
+    }
+    const legacy = document.querySelector('#legacy .eg-tip-card__cap');
+    document.querySelector('#evidence').textContent = JSON.stringify({
+      observations,
+      pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      legacy: [
+        getComputedStyle(legacy).position,
+        getComputedStyle(legacy).backgroundImage.startsWith('linear-gradient')
+      ],
+      forced: matchMedia('(forced-colors: active)').matches,
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches
+    });
+  };
+
+  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-tip-card-browser-'));
+  try {
+    for (const register of webTokens ? ['grafito', 'pulso'] : ['grafito']) {
+      const fixture = resolve(scratch, register + '.html');
+      writeFileSync(
+        fixture,
+        `<!doctype html><html data-eg-register="${register}"><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+        <style>${styles}</style><body>${markup}
+        <article id="legacy" class="eg-tip-card"><div class="eg-tip-card__cap">Legacy caption</div></article>
+        <pre id="evidence"></pre><script>void (${measure.toString()})();</script>`
+      );
+      for (const forced of [false, true]) {
+        const result = spawnSync(
+          process.env.EGDEV_CAROUSEL_CHROME,
+          [
+            '--headless',
+            '--disable-background-networking',
+            '--no-first-run',
+            '--no-default-browser-check',
+            '--window-size=390,900',
+            '--virtual-time-budget=5000',
+            `--user-data-dir=${resolve(scratch, 'profile')}`,
+            ...(forced ? ['--force-high-contrast', '--force-prefers-reduced-motion'] : []),
+            '--dump-dom',
+            fixture
+          ],
+          { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
+        );
+        assert.equal(result.status, 0, String(result.error ?? result.stderr));
+        const encoded = /<pre id="evidence">([^<]+)<\/pre>/.exec(result.stdout)?.[1];
+        assert.ok(encoded, 'Chromium did not return TipCard geometry');
+        const { observations, pageOverflow, legacy, forced: highContrast, reduced } = JSON.parse(encoded);
+        const { white: light, failed, rail } = observations;
+        context.diagnostic(JSON.stringify({ register, forced, light, failed, rail }));
+        assert.equal(highContrast, forced);
+        assert.equal(reduced, forced);
+        assert.equal(pageOverflow, false);
+        assert.equal(legacy[0], 'absolute');
+        if (!forced) {
+          assert.equal(legacy[1], true);
+        }
+        for (const [id, sample] of Object.entries(observations)) {
+          const label = register + ' / ' + id + (forced ? ' / forced colors' : '');
+          assert.ok(Math.abs(sample.ratio - 2 / 3) < 0.001, label + ': keeps 2:3');
+          assert.deepEqual(sample.image.slice(0, 2), ['none', 'cover'], label + ': unfiltered cover');
+          assert.deepEqual(sample.passive, ['none', '1', 'none'], label + ': no legacy motion or dimming');
+          assert.equal(sample.fontSize, register === 'pulso' ? '14px' : '11.2px', label);
+          if (id === 'default') {
+            assert.ok(sample.overlap <= 0 && !sample.opaque, label + ': unpainted below-cover caption');
+            continue;
+          }
+          assert.ok(
+            sample.overlap > 0 && sample.overlap < sample.dimensions[1] && sample.stacked,
+            `${label}: caption paints over the lower edge ${JSON.stringify(sample)}`
+          );
+          assert.deepEqual(sample.well, ['isolate', 'hidden'], label);
+          assert.deepEqual(sample.cap, ['relative', 'none', 'none'], label + ': no gradient or filter');
+          assert.ok(sample.opaque && sample.textInside, label + ': text remains within the backing and well');
+          assert.equal(sample.background, sample.stageBackground, label + ': well-toned backing');
+          assert.ok(sample.text >= 4.5 && (sample.badge === null || sample.badge >= 4.5), label + ': contrast');
+          assert.equal(sample.image[2], id === 'failed' ? 0 : 100, label + ': loaded or deliberately broken');
+          if (id === 'failed' || id === 'rail') {
+            assert.ok(sample.spill > 0 && sample.lines > 2, label + ': long title grows past the image');
+          } else {
+            assert.ok(Math.abs(sample.spill) < 1 && sample.lines === 1, label + ': short caption meets the lower edge');
+            assert.equal(sample.sameRow, id === 'black' ? null : true, label + ': badge and title share the row');
+          }
+          if (id === 'rail') {
+            assert.ok(sample.rail.focus && sample.rail.centered && sample.rail.room > 4, label);
+            if (forced) {
+              assert.equal(sample.rail.outline, 'solid', label);
+            } else {
+              assert.equal(sample.rail.shadow, sample.rail.expected, label);
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('TipCard shows the actual variant select in built Storybook Docs (#618)', {
+  skip: !process.env.EGDEV_CAROUSEL_CHROME || process.env.EGDEV_TIPCARD_STORYBOOK !== '1'
+}, async (context) => {
+  const { execFile } = await import('node:child_process');
+  const { once } = await import('node:events');
+  const { createReadStream, mkdtempSync, realpathSync, rmSync } = await import('node:fs');
+  const { createServer } = await import('node:http');
+  const { tmpdir } = await import('node:os');
+  const { extname, sep } = await import('node:path');
+  const { promisify } = await import('node:util');
+  const { JSDOM } = await import('jsdom');
+  const built = realpathSync(resolve(root, 'storybook-static'));
+  const mime = {
+    '.js': 'text/javascript',
+    '.css': 'text/css',
+    '.html': 'text/html',
+    '.json': 'application/json',
+    '.svg': 'image/svg+xml'
+  };
+  const selector = 'select[id$="--default-variant"]';
+  // dump-dom serializes attributes, not the live selectedIndex of a controlled select.
+  const recordSelection = `<script>
+    const observer = new MutationObserver(() => {
+      const control = document.querySelector(${JSON.stringify(selector)});
+      if (control?.options.length === 3) {
+        control.dataset.observedSelectedIndex = control.selectedIndex;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  </script>`;
+  const server = createServer((request, response) => {
+    const file = resolve(built, `.${new URL(request.url, 'http://127.0.0.1').pathname}`);
+    const type = mime[extname(file)];
+    if (!type || !file.startsWith(built + sep) || !existsSync(file) || !realpathSync(file).startsWith(built + sep)) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': type });
+    if (file === resolve(built, 'iframe.html')) {
+      response.end(readFileSync(file, 'utf8').replace('</body>', `${recordSelection}</body>`));
+      return;
+    }
+    createReadStream(file).pipe(response);
+  });
+  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-tip-card-storybook-'));
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const { stdout } = await promisify(execFile)(
+      process.env.EGDEV_CAROUSEL_CHROME,
+      [
+        '--headless',
+        '--disable-background-networking',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+        '--virtual-time-budget=8000',
+        `--user-data-dir=${scratch}`,
+        '--dump-dom',
+        `http://127.0.0.1:${server.address().port}/iframe.html?id=molecules-tipcard--docs&viewMode=docs`
+      ],
+      { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
+    );
+    const dom = new JSDOM(stdout);
+    try {
+      const { document } = dom.window;
+      const select = document.querySelector(selector);
+      const controls = [...document.querySelectorAll('select')].map((control) => [control.id, control.name]);
+      assert.ok(
+        select,
+        `Built Docs renders a native select for variant. Page: ${document.title}. Selects: ${JSON.stringify(controls)}`
+      );
+      const options = [...select.options].map((option) => option.textContent);
+      assert.deepEqual(options.slice(1).sort(), ['default', 'overlay']);
+      assert.equal(select.dataset.observedSelectedIndex, '0', 'The Default story does not inject a variant arg');
+      const cells = [...(select.closest('tr')?.cells ?? [])];
+      assert.ok(
+        cells.some((cell) => /^"?default"?$/.test(cell.textContent.trim())),
+        'Docs shows the runtime default'
+      );
+      context.diagnostic(`TipCard Docs select order: ${options.join(' → ')}`);
+    } finally {
+      dom.window.close();
+    }
+  } finally {
+    server.close();
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });
 
 test('SectionHeader emits every local CVA utility and its exact static breakpoint without a stylesheet', () => {

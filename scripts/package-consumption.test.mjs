@@ -2240,14 +2240,17 @@ const tipCardBase: TipCardProps = {
   className: 'col-span-full'
 };
 const tipCardRank: TipCardLevel = 6;
-export function TipCardSamples({ badge = 'Tip', level = 3 }: { badge?: string; level?: TipCardLevel }) {
+export function TipCardSamples({ badge = 'Tip', level = 3, variant }: Pick<TipCardProps, 'badge' | 'level' | 'variant'>) {
   return createElement(TipCard, {
     ...tipCardBase,
     badge,
     level,
+    variant,
     title: level === tipCardRank ? 'Packed tip six' : tipCardBase.title
   });
 }
+// @ts-expect-error Only the documented caption treatments are public.
+const unsupportedTipCard: TipCardProps = { ...tipCardBase, variant: 'scrim' };
 // @ts-expect-error The generated heading owns the article name.
 const relabelledTipCard: TipCardProps = { ...tipCardBase, 'aria-label': 'Other' };
 // @ts-expect-error Passive articles have no root tab stop API.
@@ -8341,11 +8344,13 @@ try {
   actionsDocument.window.close();
 }
 import { TipCardSamples } from './consumer.ts';
-for (const [tipBadge, tipLevel, tipTitle] of [
-  ['Tip', 3, 'Packed tip'],
-  ['   ', 6, 'Packed tip six']
+for (const [tipBadge, tipLevel, tipTitle, variant] of [
+  ['Tip', 3, 'Packed tip', undefined],
+  ['   ', 6, 'Packed tip six', 'default'],
+  ['Tip', 3, 'Packed tip', 'overlay'],
+  ['   ', 6, 'Packed tip six', 'overlay']
 ]) {
-  const tipDocument = new JSDOM(renderToString(createElement(TipCardSamples, { badge: tipBadge, level: tipLevel })));
+  const tipDocument = new JSDOM(renderToString(createElement(TipCardSamples, { badge: tipBadge, level: tipLevel, variant })));
   try {
     const document = tipDocument.window.document;
     const card = document.getElementById('packed-tip');
@@ -8364,7 +8369,11 @@ for (const [tipBadge, tipLevel, tipTitle] of [
     assert.equal(figure.getAttribute('data-ratio'), String(2 / 3));
     assert.equal(figure.querySelector('img').getAttribute('alt'), 'Cover of the packed tip');
     assert.ok(figure.querySelector('img').className.includes('object-left'), 'The focal point reaches the crop');
-    assert.equal(card.querySelector('.eg-tip-card__cap').contains(figure), false, 'The caption row stays below the cover');
+    const caption = card.querySelector('.eg-tip-card__cap');
+    assert.equal(caption, figure.nextElementSibling);
+    assert.equal(caption.classList.contains('bg-surface-0'), variant === 'overlay');
+    assert.equal(figure.parentElement === card, variant !== 'overlay');
+    assert.equal(card.hasAttribute('variant'), false);
     const badge = card.querySelector('.eg-badge');
     if (tipBadge === 'Tip') {
       assert.equal(badge.textContent, 'Tip');
@@ -9915,6 +9924,19 @@ const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, Bu
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
+  const { TipCardSamples } = await import('./consumer.ts');
+  for (const variant of [undefined, 'overlay', 'default']) {
+    await act(async () => root.render(createElement(TipCardSamples, { variant })));
+    const tip = document.querySelector('#packed-tip');
+    const figure = tip.querySelector('figure');
+    const caption = tip.querySelector('.eg-tip-card__cap');
+    assert.equal(figure.nextElementSibling, caption);
+    assert.equal(figure.parentElement === tip, variant !== 'overlay');
+    assert.equal(caption.classList.contains('bg-surface-0'), variant === 'overlay');
+    assert.equal(tip.getAttribute('aria-labelledby'), caption.querySelector('h3').id);
+    assert.equal(tip.hasAttribute('variant'), false);
+    assert.equal(tip.querySelector('a, button, [tabindex]'), null);
+  }
   // Grid client render: both parts mount without a wrapper, and a rerender swaps the utility of a changed prop.
   const { GridSamples } = await import('./consumer.ts');
   const { Grid, GridItem } = await import('@egdev/ui');
