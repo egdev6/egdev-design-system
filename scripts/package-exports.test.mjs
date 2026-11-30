@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -246,6 +247,10 @@ test('SectionShell opt-in emits a real utility reset without moving the legacy r
   assert.match(cssBlock(utilities, /\.pt-8\s*\{/), /padding-top:\s*var\(--space-8\)/);
 });
 
+const CHROMIUM_STARTUP_TIMEOUT = 60_000;
+const CHROMIUM_STARTUP_ATTEMPTS = 2;
+class ChromiumCommandTimeout extends Error {}
+
 // Use Chromium's DevTools pipe so this fixture needs no server, browser driver or Tailwind compiler.
 function chromeCommands(browser) {
   const [, , , commands, replies] = browser.stdio;
@@ -264,11 +269,13 @@ function chromeCommands(browser) {
       }
     }
   });
-  // Timed commands surface a closed pipe even when the browser never responds.
   commands.on('error', (error) => receive?.({ error }));
-  return (method, params = {}, sessionId) =>
+  return (method, params = {}, sessionId, timeout = 5_000) =>
     new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`Chromium did not respond to ${method}`)), 5000);
+      const timer = setTimeout(() => {
+        receive = undefined;
+        reject(new ChromiumCommandTimeout(`Chromium did not respond to ${method}`));
+      }, timeout);
       receive = ({ result, error }) => {
         clearTimeout(timer);
         receive = undefined;
@@ -378,40 +385,149 @@ function sectionShellScenes(SectionShell, createElement, renderToString) {
   );
 }
 
+async function startSectionShellBrowser(scratch, context, spawnChrome = spawn) {
+  for (let attempt = 1; attempt <= CHROMIUM_STARTUP_ATTEMPTS; attempt++) {
+    const browser = spawnChrome(
+      'google-chrome',
+      [
+        '--headless',
+        '--no-first-run',
+        '--disable-gpu',
+        '--disable-dev-shm-usage',
+        '--disable-background-networking',
+        '--disable-component-update',
+        `--user-data-dir=${join(scratch, `chrome-${attempt}`)}`,
+        '--remote-debugging-pipe',
+        'about:blank'
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+    );
+    let errors = '';
+    browser.stderr.on('data', (chunk) => {
+      errors = (errors + chunk).slice(-3000);
+    });
+    const exited = new Promise((resolve) => browser.once('close', resolve));
+    const stop = async () => {
+      browser.kill();
+      await exited;
+    };
+    try {
+      await once(browser, 'spawn');
+      const command = chromeCommands(browser);
+      const startup = (method, params) => command(method, params, undefined, CHROMIUM_STARTUP_TIMEOUT);
+      const { product } = await startup('Browser.getVersion');
+      const { targetId } = await startup('Target.createTarget', { url: 'about:blank' });
+      return { command, product, targetId, stop, stderr: () => errors };
+    } catch (error) {
+      await stop();
+      if (attempt === 1 && error.code === 'ENOENT') {
+        context.skip('google-chrome unavailable; real-browser evidence is pending');
+        return;
+      }
+      if (errors && error instanceof ChromiumCommandTimeout) {
+        context.diagnostic(errors);
+      }
+      if (!(error instanceof ChromiumCommandTimeout) || attempt === CHROMIUM_STARTUP_ATTEMPTS) {
+        throw error;
+      }
+      context.diagnostic(`${error.message}; retrying with a fresh Chromium profile`);
+    }
+  }
+}
+
+test('SectionShell Chromium startup tolerates slow probes and retries at most once', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const simulate = (delay) => {
+    const launches = [];
+    const stopped = [];
+    const diagnostics = [];
+    const startupContext = {
+      diagnostic: (message) => diagnostics.push(message),
+      skip: (message) => assert.fail(message)
+    };
+    const spawnChrome = (_file, args) => {
+      const attempt = launches.push(args);
+      const commands = new PassThrough();
+      const replies = new PassThrough();
+      const stderr = new PassThrough();
+      const browser = Object.assign(new EventEmitter(), {
+        stdio: [null, null, stderr, commands, replies],
+        stderr,
+        kill() {
+          stopped.push(attempt);
+          this.emit('close');
+        }
+      });
+      commands.on('data', (message) => {
+        const { id, method } = JSON.parse(message.toString().slice(0, -1));
+        context.mock.timers.tick(delay(attempt, method));
+        const result = method === 'Browser.getVersion' ? { product: 'Chrome/test' } : { targetId: 'fixture' };
+        replies.write(`${JSON.stringify({ id, result })}\0`);
+      });
+      queueMicrotask(() => browser.emit('spawn'));
+      return browser;
+    };
+    return {
+      launches,
+      stopped,
+      diagnostics,
+      start: () => startSectionShellBrowser(tmpdir(), startupContext, spawnChrome)
+    };
+  };
+
+  const slow = simulate((attempt, method) => {
+    if (attempt === 2) {
+      return 6_000;
+    }
+    return method === 'Target.createTarget' ? 60_000 : 0;
+  });
+  const browser = await slow.start();
+  try {
+    assert.deepEqual([browser.product, browser.targetId], ['Chrome/test', 'fixture']);
+    assert.deepEqual(slow.stopped, [1]);
+    const profiles = slow.launches.map((args) => {
+      assert.ok(args.includes('--disable-gpu'));
+      assert.ok(args.includes('--disable-dev-shm-usage'));
+      const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+      assert.ok(profile);
+      return profile;
+    });
+    assert.equal(profiles.length, 2);
+    assert.notEqual(profiles[0], profiles[1]);
+    await assert.rejects(browser.command('Target.createTarget', { url: 'about:blank' }), {
+      message: 'Chromium did not respond to Target.createTarget'
+    });
+    assert.equal(slow.launches.length, 2);
+  } finally {
+    await browser.stop();
+  }
+  assert.deepEqual(slow.stopped, [1, 2]);
+  assert.deepEqual(slow.diagnostics, [
+    'Chromium did not respond to Target.createTarget; retrying with a fresh Chromium profile'
+  ]);
+
+  const stalled = simulate(() => 60_000);
+  await assert.rejects(stalled.start(), { message: 'Chromium did not respond to Browser.getVersion' });
+  assert.equal(stalled.launches.length, 2);
+  assert.deepEqual(stalled.stopped, [1, 2]);
+  assert.deepEqual(stalled.diagnostics, [
+    'Chromium did not respond to Browser.getVersion; retrying with a fresh Chromium profile'
+  ]);
+});
+
 test('SectionShell packed CSS preserves viewport layout and fits the archive in a real browser (SS2-01–03)', {
-  timeout: 60_000
+  // Allow both startup probes per launch without consuming the fixture's original budget.
+  timeout: 2 * CHROMIUM_STARTUP_TIMEOUT * CHROMIUM_STARTUP_ATTEMPTS + 60_000
 }, async (context) => {
   const { SectionShell } = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const scenes = sectionShellScenes(SectionShell, createElement, renderToString);
   const scratch = mkdtempSync(join(tmpdir(), 'egdev-section-shell-browser-'));
-  const browser = spawn(
-    'google-chrome',
-    [
-      '--headless',
-      '--no-first-run',
-      '--disable-background-networking',
-      '--disable-component-update',
-      `--user-data-dir=${join(scratch, 'chrome')}`,
-      '--remote-debugging-pipe',
-      'about:blank'
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
-  );
-  let errors = '';
-  browser.stderr.on('data', (chunk) => {
-    errors = (errors + chunk).slice(-3000);
-  });
-  const exited = new Promise((resolve) => browser.once('close', resolve));
+  let browser;
   try {
-    try {
-      await once(browser, 'spawn');
-    } catch (error) {
-      if (error.code !== 'ENOENT') {
-        throw error;
-      }
-      context.skip('google-chrome unavailable; real-browser evidence is pending');
+    browser = await startSectionShellBrowser(scratch, context);
+    if (!browser) {
       return;
     }
     const packed = packReleaseSet({
@@ -431,15 +547,16 @@ test('SectionShell packed CSS preserves viewport layout and fits the archive in 
     packedFile('ui', ui.exports['.'].import);
     const tokenCSS = packedFile('tokens', tokens.exports['./tokens.css']).toString('utf8');
     const uiCSS = packedFile('ui', ui.exports['./styles.css']).toString('utf8');
-    const command = chromeCommands(browser);
-    context.diagnostic((await command('Browser.getVersion')).product);
+    const { command, product } = browser;
+    context.diagnostic(product);
     context.diagnostic(packed.map(({ name, version }) => `${name}@${version}`).join(', '));
-    for (const [width, height] of [
+    for (const [index, [width, height]] of [
       [390, 700],
       [1280, 900]
-    ]) {
+    ].entries()) {
       // A fresh page prevents the previous viewport's fragment from selecting the initial tab position.
-      const { targetId } = await command('Target.createTarget', { url: 'about:blank' });
+      const targetId =
+        index === 0 ? browser.targetId : (await command('Target.createTarget', { url: 'about:blank' })).targetId;
       const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
       const send = (method, params) => command(method, params, sessionId);
       const evaluate = async (expression) => {
@@ -534,13 +651,13 @@ nav { position: fixed; inset: 0 0 auto; z-index: 1; height: var(--nav-height); b
       await command('Target.closeTarget', { targetId });
     }
   } catch (error) {
-    if (errors && error.message.startsWith('Chromium did not respond')) {
+    const errors = browser?.stderr();
+    if (errors && error instanceof ChromiumCommandTimeout) {
       context.diagnostic(errors);
     }
     throw error;
   } finally {
-    browser.kill();
-    await exited;
+    await browser?.stop();
     rmSync(scratch, { recursive: true, force: true });
   }
 });
