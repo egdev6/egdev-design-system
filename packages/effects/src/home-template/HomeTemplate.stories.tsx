@@ -1,6 +1,9 @@
 import { Button, ChapterBreak, Closing, Hero } from '@egdev/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { action } from 'storybook/actions';
+import { ReadingSections, readingZones } from '../../examples/reading-atmosphere';
+import '../../examples/reading-atmosphere.css';
 import { HomeTemplate } from './HomeTemplate';
 import { HomeTemplateAnchor } from './HomeTemplateAnchor';
 import type { HomeTemplateZone } from './types';
@@ -72,6 +75,36 @@ export const Default: Story = {};
 
 /** Scroll between the read and live profiles and the 3D ownership handoffs. */
 export const ProfilesAndHandoff: Story = {};
+
+function PulsoReadingDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return children;
+}
+
+/** Scroll to the reading scene for a host-owned accent; HomeTemplate reuses its existing vignette. */
+export const ReadingAtmosphere: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [
+    (Story) => (
+      <PulsoReadingDocument>
+        <Story />
+      </PulsoReadingDocument>
+    )
+  ],
+  args: { zoneTable: readingZones, children: <ReadingSections /> }
+};
 
 /** Delivered scenes host two adjacent measured boxes; the consumer owns the section heights that give the band room to travel. */
 export const TwoAnchorTravel: Story = {

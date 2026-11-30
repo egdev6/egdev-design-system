@@ -56,3 +56,13 @@ Size each `HomeTemplateAnchor` using consumer geometry utilities and provide a d
 Unfit transition bands fail open: effects stop, the active identity is removed, content and fallbacks remain visible, and valid remeasurement recovers automatically. No JavaScript or unavailable WebGL also leaves content and decorative fallbacks visible. Reduced motion snaps to static targets rather than running continuous animation.
 
 Root `className` supports outer placement such as margins and self-alignment; Anchor additionally accepts box geometry: `width`, `height`, their minimum and maximum constraints, the logical sizes (`inline-size`, `block-size`) and `aspect-ratio`. That geometry is published as the `@classNameAllows` tag of `HomeTemplateAnchorProps`, and `egdev-ds doctor` (DS046) honors it from `@egdev/cli` 0.5.0. Appearance overrides are unsupported and invariant classes take precedence. Safe native attributes are forwarded; `style`, `role`, `dangerouslySetInnerHTML`, public refs and `asChild` are not supported.
+
+### Pulso reading atmosphere
+
+Set `data-eg-register="pulso"` on the initial `<html>` and paint the body with `--color-bg-canvas`. Keep the reading frame transparent with `SectionShell register="pro"` from `@egdev/ui`, and use the existing `read` profile in `zoneTable`. HomeTemplate already paints the vignette below content, even without JavaScript. Do not add a second veil or grain.
+
+If the current streaks do not give the reading scene a steady accent, use one local, decorative SVG as in [the host example](examples/reading-atmosphere.tsx). Only supply it in the chosen reading section (About on Pulso). The section's isolation contains the SVG beneath content; clip the SVG, not the section. The hairline uses `--color-alpha-red-22` and `--border-width`; neither it nor its visibility communicates a state.
+
+Compile the [example utilities](examples/reading-atmosphere.css) in the host. A native consumer can serve that compiled host stylesheet alongside the published token, UI and effects CSS; the accent and its styles are not package exports. The SVG stays still with reduced motion and works in server-rendered markup without hydration. It is omitted from paint off the Pulso document root, in forced colors, when transparency is reduced or its preference cannot be detected, and when its paint tokens are missing.
+
+See **Templates / HomeTemplate / Reading Atmosphere** in its own Storybook preview. The example is not website adoption; placement, visual balance and comparison against the real About section remain for the owner Storybook gate.
