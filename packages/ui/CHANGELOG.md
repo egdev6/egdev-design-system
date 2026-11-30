@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Fixed
+
+- A Button rendered `asChild` through Link keeps its start or end icon still on hover. Link's own arrow and
+  standalone Link motion are unchanged. Icon sizing and hover ink are outside this fix. (Refs #607)
+
 ## 0.13.0
 
 ### Changed
