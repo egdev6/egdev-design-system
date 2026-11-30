@@ -10593,6 +10593,20 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
   }
 });
 
+test('ISO7-01/02 HomeTemplate ships the Pulso canvas filter and both scoped preference overrides', () => {
+  const css = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
+  assert.ok(/^\s*filter:\s*drop-shadow\(var\(--shadow-pulso-glow\)\);/m.test(css), 'Missing emitted Pulso drop-shadow');
+  const scope = '[:root[data-eg-register=pulso]_&]:';
+  for (const recipe of [
+    '[filter:drop-shadow(var(--shadow-pulso-glow))]',
+    'forced-colors:[filter:none]',
+    '[@media(prefers-reduced-transparency:reduce)]:[filter:none]'
+  ]) {
+    const selector = '.' + (scope + recipe).replace(/[^\w-]/g, '\\$&');
+    assert.ok(css.includes(selector), 'Missing emitted scoped rule ' + recipe);
+  }
+});
+
 test('ScrollReveal ships public SSR composition, own recipe classes and private implementation boundaries', async () => {
   const effectsModule = await import(artifact('effects', effects.exports['.'].import));
   assert.ok(effectsModule.ScrollReveal, 'Missing public ScrollReveal');
