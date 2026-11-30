@@ -1069,6 +1069,33 @@ test('EmptyState publishes its five own props, the static unpainted part recipes
   );
 });
 
+test('Countdown publishes its optional action, passive timer contract and static footer recipes (#622)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const countdown = artifact.components.find(({ name }) => name === 'Countdown');
+  assert.equal(countdown.source, 'packages/ui/src/atoms/countdown/types.ts');
+  const prop = (name) => countdown.props.find((item) => item.name === name);
+  assert.equal(countdown.props.length, 11);
+  assert.match(prop('actions').type, /ReactElement.*\| null/);
+  assert.equal(prop('actions').required, false);
+  assert.equal(prop('actions').default, null);
+  assert.match(prop('actions').description, /One caller-owned Button or Link/);
+  assert.equal(prop('deadline').required, true);
+  assert.equal(prop('deadlineText').required, true);
+  assert.equal(prop('label').default, 'Next event in');
+  const recipe = (name) => countdown.variants.find((item) => item.name === name)?.classes;
+  assert.deepEqual(recipe('countdownDateVariants'), ['mt-3 block font-sans text-body-default']);
+  assert.deepEqual(recipe('countdownFooterVariants'), ['mt-3 flex flex-wrap items-center gap-x-3 gap-y-2']);
+  assert.deepEqual(recipe('countdownFooterDateVariants'), ['mt-0 ms-auto min-w-0 wrap-anywhere text-end']);
+  assert.deepEqual(countdown.parts, []);
+  assert.deepEqual(countdown.composedOf, []);
+  assert.deepEqual(countdown.surfaceUsage, []);
+  assert.equal(artifact.catalog.find(({ name }) => name === 'Countdown')?.level, 'atom');
+  const entry = artifact.propNaming.find(({ id }) => id === 'trailing-actions');
+  assert.equal(entry.name, 'actions');
+  assert.equal(entry.status, 'approved');
+  assert.ok(entry.components.includes('Countdown'));
+});
+
 test('Breadcrumb publishes its three own props, the six static part recipes, the entry type and the reused conventions (#570)', () => {
   const artifact = read('packages/system/design-system.json');
   const breadcrumb = artifact.components.find(({ name }) => name === 'Breadcrumb');

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The artifact and system reference document Countdown's optional `actions` slot, its layout utilities and its use of
+  the existing `trailing-actions` convention. (#622)
+
 ## 0.15.3
 
 ### Changed

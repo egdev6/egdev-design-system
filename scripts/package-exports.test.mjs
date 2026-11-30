@@ -5929,6 +5929,10 @@ test('UI ships the Countdown digit, spacing and label token utilities without a 
   assert.match(rule('.mt-3'), /margin-top:\s*var\(--space-3\)\s*;/);
   assert.match(rule('.min-w-0'), /min-width:\s*var\(--space-0\)\s*;/);
   assert.match(rule('.flex-wrap'), /flex-wrap:\s*wrap\s*;/);
+  assert.match(rule('.gap-x-3'), /column-gap:\s*var\(--space-3\)\s*;/);
+  assert.match(rule('.ms-auto'), /margin-inline-start:\s*auto\s*;/);
+  assert.match(rule('.text-end'), /text-align:\s*end\s*;/);
+  assert.match(rule('.wrap-anywhere'), /overflow-wrap:\s*anywhere\s*;/);
   assert.match(rule('.tabular-nums'), /font-variant-numeric:[^;]*--tw-numeric-spacing/);
   assert.match(rule('.not-italic'), /font-style:\s*normal\s*;/);
   assert.match(rule('.text-inherit'), /color:\s*inherit\s*;/);
@@ -9302,6 +9306,26 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   assert.match(invalidCountdownHtml, /data-state="unavailable"/);
   assert.match(invalidCountdownHtml, />Time unavailable<\/p><\/div>$/);
   assert.doesNotMatch(invalidCountdownHtml, /<time/);
+  const launch = { deadline: 0, deadlineText: 'Jan 1, 1970 UTC' };
+  assert.equal(
+    renderToString(createElement(exported.Countdown, { ...launch, actions: null })),
+    renderToString(createElement(exported.Countdown, launch))
+  );
+  const footerHtml = renderToString(
+    createElement(exported.Countdown, {
+      ...launch,
+      id: 'with-action',
+      actions: createElement(exported.Link, { href: '#event', arrow: false }, 'Event details')
+    })
+  );
+  assert.match(
+    footerHtml,
+    /^<div id="with-action" data-state="initializing" class="eg-countdown [^"]*"><div role="timer"/
+  );
+  assert.match(footerHtml, /Calculating time remaining<\/p><\/div><div[^>]*><a[^>]*>Event details<\/a><time\b/);
+  assert.equal((footerHtml.match(/<time\b/g) ?? []).length, 1);
+  assert.match(footerHtml, /dateTime="1970-01-01T00:00:00.000Z"[^>]*>Jan 1, 1970 UTC<\/time>/i);
+  assert.doesNotMatch(footerHtml, /\bactions=|<footer\b/);
   const statHtml = renderToString(
     createElement(exported.Stat, { label: 'Subs', value: 4, delta: '+1 10 s ago', highlighted: true, id: 'subs' })
   );

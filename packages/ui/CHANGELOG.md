@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `Countdown` accepts one caller-owned Button or Link in `actions`, beside its existing date and outside the quiet
+  timer. Omit the slot or pass `null` to keep the original readout. (#622)
+
 ## 0.13.0
 
 ### Changed

@@ -1972,6 +1972,9 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - countdownDateVariants base: font-sans → --font-sans
     - countdownDateVariants base: text-body-default → --text-body-default
+    - countdownFooterDateVariants base: text-end → unresolved
+    - countdownFooterVariants base: gap-x-3 → --spacing-3
+    - countdownFooterVariants base: gap-y-2 → --spacing-2
     - countdownLabelVariants base: font-display → --font-display
     - countdownLabelVariants base: text-label-eyebrow → --text-label-eyebrow
     - countdownNameVariants base: font-display → --font-display
@@ -1985,6 +1988,7 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
     - countdownValueVariants size=md: text-countdown-md → --text-countdown-md
     - countdownValueVariants size=sm: text-countdown-sm → --text-countdown-sm
     - countdownValueVariants tone=inherit: text-inherit → unresolved
+  - actions: ReactElement<unknown, string \| JSXElementConstructor<any>> \| null; One caller-owned Button or Link beside the date, outside the timer. Countdown still owns the date. Omit or pass null to keep the original layout. Non-element values are ignored. (components[] · packages/ui/src/atoms/countdown/types.ts)
   - deadline: number; Target instant in Unix epoch milliseconds: a safe integer whose UTC year is 1–9999. Zero and negative values are valid past instants. Strings, Date objects, fractions and non-finite or out-of-range numbers are never coerced: the timer shows unavailableText and runs no clock. (components[] · packages/ui/src/atoms/countdown/types.ts)
   - deadlineText: string; Human-readable date, time and timezone of the deadline, rendered in a native time element. The caller owns its localization and accuracy. A blank value warns and falls back to the deterministic UTC ISO string of the deadline. Omitted for an invalid deadline. (components[] · packages/ui/src/atoms/countdown/types.ts)
   - expiredText: string; Non-live explanation shown beside the zero readout once the deadline is reached. A blank value warns and uses the default. (components[] · packages/ui/src/atoms/countdown/types.ts)
@@ -3876,7 +3880,7 @@ Not exported:
 - tooltip-content: content; approved; Tooltip, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-content-width: contentWidth; approved; TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-initial-background: initialBackground; approved; TopBar (propNaming[] · skills/_shared/prop-naming.json)
-- trailing-actions: actions; approved; AlertDialogContent, CollapsibleHeader, DialogContent, EmptyState, ModuleCard, Notice, PageHeader, PreviewFrame, Toast, WebSection (propNaming[] · skills/_shared/prop-naming.json)
+- trailing-actions: actions; approved; AlertDialogContent, CollapsibleHeader, Countdown, DialogContent, EmptyState, ModuleCard, Notice, PageHeader, PreviewFrame, Toast, WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-arrow: arrow; approved; Link (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-text-accent: accent; approved; ChapterBreak, Closing, Heading, Hero, LabStage, PullQuote, SectionHeader, Text (propNaming[] · skills/_shared/prop-naming.json)
 - transient-feedback-reset-key: resetKey; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)

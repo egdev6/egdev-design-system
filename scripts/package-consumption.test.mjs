@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,6 +27,157 @@ function run(cwd, command, args, timeout) {
     process.stderr.write(result.stderr);
   }
   return result.stdout.trim();
+}
+
+// The local native fixture needs a real layout engine and trusted key events, not jsdom geometry.
+async function checkCountdownBrowser(context, fixture) {
+  const executable = process.env.EGDEV_CHROME_BIN ?? 'google-chrome';
+  const version = spawnSync(executable, ['--version'], { encoding: 'utf8', timeout: 5000 });
+  if (version.error?.code === 'ENOENT' && !process.env.EGDEV_CHROME_BIN) {
+    context.skip('Chrome unavailable for the native Countdown layout check (set EGDEV_CHROME_BIN)');
+    return;
+  }
+  assert.equal(version.status, 0, `Chrome version check failed: ${version.error ?? version.stderr}`);
+  const profile = join(fixture, 'chrome');
+  const env = { ...process.env };
+  env.XDG_CONFIG_HOME = profile;
+  env.XDG_CACHE_HOME = profile;
+  const chrome = spawn(
+    executable,
+    [
+      '--headless=new',
+      '--remote-debugging-pipe',
+      '--no-first-run',
+      '--disable-background-networking',
+      '--disable-component-update',
+      `--user-data-dir=${profile}`,
+      'about:blank'
+    ],
+    { env, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+  );
+  const errors = [];
+  chrome.stderr.setEncoding('utf8').on('data', (chunk) => errors.push(chunk));
+  const exited = once(chrome, 'exit');
+  const commands = chrome.stdio[3];
+  commands.on('error', (error) => errors.push(error.message));
+  const replies = chrome.stdio[4];
+  const responses = replies.setEncoding('utf8')[Symbol.asyncIterator]();
+  let buffer = '';
+  let id = 0;
+  let sessionId;
+  let pendingMethod;
+  let timeout;
+  const deadline = new Promise((_, reject) => {
+    timeout = setTimeout(
+      () => reject(new Error(`Chrome did not answer ${pendingMethod}:\n${errors.join('').slice(-2000)}`)),
+      15_000
+    );
+  });
+  async function send(method, params = {}) {
+    pendingMethod = method;
+    commands.write(`${JSON.stringify({ id: ++id, method, params, sessionId })}\0`);
+    for (;;) {
+      const boundary = buffer.indexOf('\0');
+      if (boundary < 0) {
+        const chunk = await Promise.race([responses.next(), deadline]);
+        assert.ok(!chunk.done, `Chrome closed the CDP pipe before ${method}:\n${errors.join('')}`);
+        buffer += chunk.value;
+        continue;
+      }
+      const response = JSON.parse(buffer.slice(0, boundary));
+      buffer = buffer.slice(boundary + 1);
+      if (response.id === id) {
+        assert.equal(response.error, undefined, `${method}: ${JSON.stringify(response.error)}`);
+        return response.result;
+      }
+    }
+  }
+  async function evaluate(expression) {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+    assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.exception?.description);
+    return result.result.value;
+  }
+  async function press(key, windowsVirtualKeyCode) {
+    const event = { key, code: key, windowsVirtualKeyCode };
+    // Enter carries a carriage return in Chromium, which triggers the button's native activation.
+    const text = key === 'Enter' ? '\r' : undefined;
+    await send('Input.dispatchKeyEvent', { ...event, type: text ? 'keyDown' : 'rawKeyDown', text });
+    await send('Input.dispatchKeyEvent', { ...event, type: 'keyUp' });
+  }
+  try {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }));
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const { frameTree } = await send('Page.getFrameTree');
+    await send('Page.setDocumentContent', {
+      frameId: frameTree.frame.id,
+      html: readFileSync(join(fixture, 'countdown-native.html'), 'utf8')
+    });
+    const layout = await evaluate(`(() => {
+      const verify = (ok, message) => { if (!ok) throw new Error(message); };
+      const pixel = document.createElement('canvas').getContext('2d');
+      const luminance = (color) => {
+        pixel.fillStyle = color;
+        pixel.fillRect(0, 0, 1, 1);
+        return Array.from(pixel.getImageData(0, 0, 1, 1).data).slice(0, 3).reduce((sum, value, index) => {
+          const channel = value / 255;
+          const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          return sum + linear * [0.2126, 0.7152, 0.0722][index];
+        }, 0);
+      };
+      const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      return Array.from(document.querySelectorAll('[data-layout]'), (host) => {
+        const kind = host.dataset.layout;
+        const timer = host.querySelector('[role=timer]');
+        const action = host.querySelector('button');
+        const date = host.querySelector('time');
+        verify(action && date && host.querySelectorAll('time').length === 1, kind + ': expected one action and one date');
+        const row = action.parentElement;
+        verify(timer.nextElementSibling === row && action.nextElementSibling === date, kind + ': action/date order');
+        const box = row.getBoundingClientRect();
+        const button = action.getBoundingClientRect();
+        const time = date.getBoundingClientRect();
+        verify(Math.abs(button.left - box.left) < 1 && Math.abs(time.right - box.right) < 1, kind + ': logical edges');
+        verify(kind === 'wide' ? button.right < time.left && time.top < button.bottom : time.top > button.bottom, kind + ': incorrect wrap');
+        const range = document.createRange();
+        range.selectNodeContents(date);
+        const lines = Array.from(range.getClientRects());
+        verify(lines.every((line) => line.left >= box.left - 1 && line.right <= box.right + 1) && row.scrollWidth <= row.clientWidth, kind + ': date overflow');
+        verify(kind !== 'long' || lines.length > 1, 'Long date must wrap its text');
+        const dateContrast = contrast(luminance(getComputedStyle(date).color), luminance(getComputedStyle(host).backgroundColor));
+        const buttonContrast = contrast(luminance(getComputedStyle(action).color), luminance(getComputedStyle(action).backgroundColor));
+        verify(dateContrast >= 4.5 && buttonContrast >= 4.5, kind + ': insufficient text contrast');
+        return { kind, width: box.width, lines: lines.length, dateContrast, buttonContrast };
+      });
+    })()`);
+    assert.equal(layout.length, 3);
+    const restingShadow = await evaluate(`getComputedStyle(document.getElementById('wide-action')).boxShadow`);
+    await evaluate(
+      `document.getElementById('wide-action').addEventListener('click', (event) => { document.body.dataset.activated = String(event.isTrusted); })`
+    );
+    await press('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'before');
+    await press('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'wide-action');
+    assert.equal(await evaluate(`document.activeElement.matches(':focus-visible')`), true);
+    assert.notEqual(
+      await evaluate('getComputedStyle(document.activeElement).boxShadow'),
+      restingShadow,
+      'Focus ring must paint'
+    );
+    await press('Enter', 13);
+    assert.equal(await evaluate('document.body.dataset.activated'), 'true');
+    await press('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'narrow-action', 'No extra timer or date stop');
+    context.diagnostic(JSON.stringify({ chrome: version.stdout.trim(), layout, keyboardFocusAndActivation: true }));
+  } finally {
+    clearTimeout(timeout);
+    chrome.kill('SIGKILL');
+    commands.destroy();
+    replies.destroy();
+    chrome.stderr.destroy();
+    await exited;
+  }
 }
 
 const consumer = `
@@ -1796,7 +1948,7 @@ const interceptedAttachmentPaste: AttachmentFieldProps = { label: 'Attachments',
 const referencedAttachmentField: AttachmentFieldProps = { label: 'Attachments', ref: createRef<HTMLDivElement>() };
 // @ts-expect-error No asChild composition API.
 const composedAttachmentField: AttachmentFieldProps = { label: 'Attachments', asChild: true };
-// Countdown stays outside App: it owns a client clock and adds no focusable parts.
+// Countdown stays outside App: it owns a client clock, and the caller owns the optional action.
 export const countdownExpirations: number[] = [];
 export const countdownUnits: CountdownUnits = ['días', 'horas', 'min', 's'];
 const countdownSize: CountdownSize = 'sm';
@@ -1811,6 +1963,21 @@ export function CountdownSamples({ deadline = countdownProps.deadline }: { deadl
     createElement('p', { id: 'launch-hint' }, 'Times are UTC.'),
     createElement(Countdown, { ...countdownProps, deadline }));
 }
+export function CountdownActionSample({
+  deadline = countdownProps.deadline, deadlineText = countdownProps.deadlineText, id = 'with-action'
+}: { deadline?: number; deadlineText?: string; id?: string } = {}) {
+  return createElement(Countdown, {
+    deadline, deadlineText, id, size: 'sm',
+    actions: createElement(Button, { id: id + '-action', variant: 'dark', size: 'sm', children: 'Event details' })
+  });
+}
+const countdownWithoutAction: CountdownProps = { ...countdownProps, actions: null };
+// @ts-expect-error A string is not an action element.
+const stringCountdownAction: CountdownProps = { ...countdownProps, actions: 'Event details' };
+// @ts-expect-error A list is not a single element.
+const listCountdownActions: CountdownProps = { ...countdownProps, actions: [createElement('button')] };
+// @ts-expect-error Booleans are not elements or null.
+const booleanCountdownAction: CountdownProps = { ...countdownProps, actions: false };
 // @ts-expect-error deadline and deadlineText are required.
 const missingDeadline: CountdownProps = { deadlineText: 'Soon' };
 // @ts-expect-error No ISO-string coercion: the deadline is Unix epoch milliseconds.
@@ -4892,6 +5059,10 @@ function assertCountdownCSS(css) {
     '.text-countdown-sm',
     '.gap-x-countdown-column',
     '.min-w-countdown-unit',
+    '.gap-x-3',
+    '.ms-auto',
+    '.text-end',
+    '.wrap-anywhere',
     '.tabular-nums',
     '.not-italic',
     '.text-inherit',
@@ -9876,7 +10047,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 stage('setup:complete');
 const { act, createElement, createRef } = await import('react');
 const { Avatar, Badge, Button, Icon, Label, Link, SearchTrigger, Slot, Slottable } = await import('@egdev/ui');
-const { createRoot } = await import('react-dom/client');
+const { createRoot, hydrateRoot } = await import('react-dom/client');
+const { renderToString } = await import('react-dom/server');
+const { CountdownActionSample } = await import('./consumer.ts');
 const { ToastSamples, packedToast, packedToastOptions, toastActions } = await import('./consumer.ts');
 const { PageHeaderSamples } = await import('./consumer.ts');
 const { photoFrameNumericSamples, photoFrameSamples } = await import('./consumer.ts');
@@ -11031,6 +11204,33 @@ try {
   assert.equal(countdownTimer.querySelector('time'), null);
   assert.deepEqual(countdownExpirations, [pastDeadline]);
   await act(async () => root.render(null));
+  const footerHost = document.createElement('div');
+  const footerView = (deadline) => createElement(CountdownActionSample, { deadline });
+  const validDeadline = Date.UTC(2030, 0, 2, 1, 1, 1);
+  footerHost.innerHTML = renderToString(footerView(validDeadline));
+  document.body.append(footerHost);
+  let hydrated;
+  try {
+    const shell = footerHost.firstElementChild;
+    const action = shell.querySelector('button');
+    const date = shell.querySelector('time');
+    assert.equal(shell.querySelector('[role=timer]').getAttribute('aria-live'), 'off');
+    assert.ok(action && action.nextElementSibling === date, 'SSR action precedes the owned date');
+    const errors = [];
+    action.focus();
+    await act(async () => { hydrated = hydrateRoot(footerHost, footerView(validDeadline), { onRecoverableError: (e) => errors.push(e) }); });
+    assert.deepEqual(errors, []);
+    assert.equal(shell.querySelector('time'), date);
+    for (const deadline of [Number.NaN, validDeadline]) {
+      await act(async () => hydrated.render(footerView(deadline)));
+      assert.equal(document.activeElement, action, 'The action keeps focus across deadline changes');
+      assert.equal(shell.querySelector('button'), action);
+      assert.equal(shell.querySelector('time')?.id, Number.isNaN(deadline) ? undefined : date.id);
+    }
+  } finally {
+    if (hydrated) await act(async () => hydrated.unmount());
+    footerHost.remove();
+  }
   stage('countdown:clock:complete');
   stage('module-card:start');
   await act(async () => root.render(createElement(ModuleCardSamples, { status: 'error' })));
@@ -11778,10 +11978,13 @@ const tailwindClasses = [
 
 const css = `
 import assert from 'node:assert/strict';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { build, version } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
+import { CountdownActionSample } from './consumer.ts';
 const instances = { react: new Set(), 'react-dom': new Set() };
 const result = await build({ configFile: false, logLevel: 'error', build: { cssMinify: false }, plugins: [{
   name: 'consumer-react-instances',
@@ -11796,6 +11999,16 @@ const assets = [result].flat().flatMap((bundle) => bundle.output).filter((asset)
 const emitted = assets.map((asset) => String(asset.source)).join('\\n');
 assert.ok(assets.length > 0, 'Vite must emit consumer CSS');
 assert.ok(!emitted.includes('@theme'), 'Native consumption must not need Tailwind to interpret @theme');
+const countdownHosts = [
+  ['wide', 620, 'Jan 2, 2030, 01:01:01 UTC'],
+  ['narrow', 160, 'Jan 2, 2030, 01:01:01 UTC'],
+  ['long', 160, 'Wednesday, January 2, 2030 at 01:01:01 CoordinatedUniversalTimeWithAnUnbrokenTextSegment']
+].map(([id, width, deadlineText]) =>
+  '<div data-layout="' + id + '" class="bg-bg-flood text-fg-on-flood" style="width:' + width + 'px">' +
+  renderToString(createElement(CountdownActionSample, { deadlineText, id })) + '</div>'
+).join('');
+writeFileSync('countdown-native.html', '<!doctype html><meta charset="utf-8"><style>' + emitted +
+  '</style><button id="before">Before</button>' + countdownHosts);
 for (const ambientValue of ['--eg-ambient-opacity', '--color-ambient-bg', 'forced-colors']) {
   assert.ok(emitted.includes(ambientValue), 'Native consumer is missing ambient CSS: ' + ambientValue);
 }
@@ -12157,7 +12370,14 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         expectedPnpmVersion,
         'Fixture pnpm must match the root packageManager pin before installing dependencies'
       );
-      const install = ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies'];
+      const install = [
+        'install',
+        '--ignore-scripts',
+        '--no-frozen-lockfile',
+        '--strict-peer-dependencies',
+        '--store-dir',
+        join(temporary, 'store')
+      ];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
       }
@@ -12175,6 +12395,9 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
           context.diagnostic(output || 'Strict public types compiled, including negative prop checks');
         });
       }
+      await context.test('Countdown footer in Chrome with native packed CSS', async (browser) => {
+        await checkCountdownBrowser(browser, fixture);
+      });
     } finally {
       // Only remove the unique directory owned by this invocation, including on failure.
       rmSync(temporary, { recursive: true, force: true });
