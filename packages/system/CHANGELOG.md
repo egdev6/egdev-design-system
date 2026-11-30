@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Publish the optional `ArticleFeatureCover.coverMark` prop, its marked layout recipes and the approved
+  `decorative-cover-mark` naming convention. (#619)
+
 ## 0.15.3
 
 ### Changed

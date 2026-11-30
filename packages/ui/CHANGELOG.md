@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `ArticleFeatureCover` accepts an optional decorative `coverMark` beside a nonblank generative word. It is hidden
+  from assistive technology, ignored when media is supplied and does not change unmarked covers. (#619)
+
 ## 0.13.0
 
 ### Changed

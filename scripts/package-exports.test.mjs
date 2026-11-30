@@ -7772,6 +7772,17 @@ test('ArticleFeature ships one whole-card anchor SSR with reserved cover and pai
   assert.ok(html.includes('Read article'), 'The paint-only action label renders');
   assert.equal((html.match(/<a\b/g) ?? []).length, 1, 'The whole card is a single anchor');
   assert.doesNotMatch(html, /<button\b|tabindex=/);
+  // Only the marked cover adds a hidden sibling after the existing decorative word.
+  const logo = createElement(exported.Logo, { variant: 'mark', size: 'lg', label: 'Editorial mark' });
+  const renderCover = (props) => renderToStaticMarkup(createElement(exported.ArticleFeatureCover, props));
+  const wordOnly = renderCover({ coverWord: '/src' });
+  const marked = renderCover({ coverWord: '/src', coverMark: logo });
+  assert.match(
+    marked,
+    /aria-hidden="true"[^>]*>\/src<\/span><span aria-hidden="true"[^>]*><span[^>]*aria-label="Editorial mark"/
+  );
+  assert.equal(renderCover({ coverWord: '/src', coverMark: null }), wordOnly);
+  assert.doesNotMatch(marked, /coverMark=|eg-article-feature__mark/);
   // Media branch: the supplied auto PhotoFrame fills the same reserved region.
   const media = renderToStaticMarkup(
     createElement(exported.ArticleFeature, {
@@ -7807,6 +7818,7 @@ test('ArticleFeature ships one whole-card anchor SSR with reserved cover and pai
     'articleFeatureCoverVariants',
     'articleFeaturePlateVariants',
     'articleFeatureWordVariants',
+    'articleFeatureMarkVariants',
     'articleFeatureBadgeVariants',
     'articleFeatureMetaVariants',
     'articleFeatureEyebrowVariants',
@@ -7898,6 +7910,11 @@ test('ArticleFeature ships scanned token utilities without a new stylesheet', ()
     assert.ok(utilities.includes(selector), `Missing ArticleFeature utility ${selector}`);
   }
   // Token rules keep their var() arguments; fallbacks may accompany the token reference.
+  assert.match(cssBlock(utilities, /\.gap-2\s*\{/), /gap:\s*var\(--space-2/);
+  assert.match(cssBlock(utilities, /\.whitespace-nowrap\s*\{/), /white-space:\s*nowrap/);
+  assert.match(cssBlock(utilities, /\.overflow-hidden\s*\{/), /overflow:\s*hidden/);
+  assert.match(cssBlock(utilities, /\.flex-1\s*\{/), /flex:\s*1/);
+  assert.match(cssBlock(utilities, /\.shrink-0\s*\{/), /flex-shrink:\s*0/);
   const heading = cssBlock(utilities, /\.text-heading-small[^{]*\{/);
   assert.match(heading, /font-size:\s*var\(--text-heading-small/);
   const ghost = cssBlock(utilities, /\.text-alpha-white-07[^{]*\{/);

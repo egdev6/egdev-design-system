@@ -806,6 +806,50 @@ test('Text truncation is optional, defaults false and does not widen Heading or 
   assert.ok(naming.components.includes('Text'));
 });
 
+test('ArticleFeature publishes the optional decorative slot, marked layout and naming only on its cover (#619)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const card = artifact.components.find(({ name }) => name === 'ArticleFeature');
+  const cover = artifact.components.find(({ name }) => name === 'ArticleFeatureCover');
+  assert.ok(card && cover);
+  assert.deepEqual(
+    card.parts.map(({ name }) => name),
+    ['ArticleFeatureCover']
+  );
+  assert.ok(!card.props.some(({ name }) => name === 'coverMark'));
+  assert.deepEqual(
+    cover.props.map(({ name }) => name),
+    ['badge', 'children', 'className', 'coverMark', 'coverWord']
+  );
+  const prop = cover.props.find(({ name }) => name === 'coverMark');
+  // The artifact expands ReactElement's default generic arguments from the installed React types.
+  assert.equal(prop.type, 'ReactElement<unknown, string | JSXElementConstructor<any>> | null');
+  assert.equal(prop.required, false);
+  assert.equal(prop.default, null);
+  assert.match(prop.description, /nonblank generative cover word/);
+  assert.match(prop.description, /ignored when a media child is supplied/);
+  for (const [name, classes] of [
+    ['articleFeaturePlateVariants', ['flex h-full items-end min-w-0 overflow-hidden', 'gap-2 px-4']],
+    [
+      'articleFeatureWordVariants',
+      [
+        'block px-4 text-title-display uppercase text-alpha-white-07 leading-none',
+        'flex-1 min-w-0 overflow-hidden whitespace-nowrap px-0'
+      ]
+    ],
+    ['articleFeatureMarkVariants', ['shrink-0']]
+  ]) {
+    assert.deepEqual(cover.variants.find((variant) => variant.name === name)?.classes, classes, name);
+    assert.ok(
+      cover.anatomy.some((part) => part.name === name),
+      name
+    );
+  }
+  const convention = artifact.propNaming.find(({ id }) => id === 'decorative-cover-mark');
+  assert.equal(convention?.name, 'coverMark');
+  assert.equal(convention?.status, 'approved');
+  assert.deepEqual(convention?.components, ['ArticleFeatureCover']);
+});
+
 test('ProjectCard statusBadge is an optional source-derived slot with three private layout recipes', () => {
   const artifact = read('packages/system/design-system.json');
   const card = artifact.components.find(({ name }) => name === 'ProjectCard');
