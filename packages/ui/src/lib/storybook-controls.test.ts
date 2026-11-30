@@ -97,6 +97,7 @@ const components = [
   ['TerminalCardList', 'molecules/terminal-card'],
   ['CommunityCard', 'molecules/community-card'],
   ['CommunityCardMark', 'molecules/community-card'],
+  ['CommunityCardMarkImage', 'molecules/community-card'],
   ['CommunityCardAction', 'molecules/community-card'],
   ['PhotoFrame', 'atoms/photo-frame'],
   ['Table', 'molecules/table'],
@@ -427,6 +428,7 @@ const expected: Record<string, Record<string, string | false>> = {
     className: 'text'
   },
   communitycardmark: { children: false, className: 'text' },
+  communitycardmarkimage: { src: 'text', alt: 'text', width: 'number', height: 'number' },
   communitycardaction: { children: false, className: 'text' },
   tipcard: {
     title: 'text',
@@ -859,6 +861,7 @@ const ownPropCounts: Record<string, number> = {
   projectcardfooter: 2,
   communitycard: 5,
   communitycardmark: 2,
+  communitycardmarkimage: 4,
   communitycardaction: 2,
   tipcard: 7,
   timeline: 7,
@@ -1239,6 +1242,19 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(action.argTypes.className?.control).toEqual({ type: 'text' });
     for (const composed of [card, mark, action]) {
       expect(composed.args).toEqual({});
+    }
+  });
+
+  it('exposes four required CommunityCardMarkImage controls without defaults', () => {
+    const { argTypes } = story('CommunityCardMarkImage');
+    expect(Object.keys(argTypes).sort()).toEqual(['alt', 'height', 'src', 'width']);
+    for (const [prop, control] of Object.entries(expected.communitycardmarkimage ?? {})) {
+      expect(argTypes[prop]?.control, prop).toEqual({ type: control });
+      expect(argTypes[prop]?.type, prop).toMatchObject({
+        name: control === 'text' ? 'string' : 'number',
+        required: true
+      });
+      expect(argTypes[prop]?.table?.defaultValue, prop).toBeUndefined();
     }
   });
 

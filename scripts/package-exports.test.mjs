@@ -7684,6 +7684,32 @@ test('CommunityCard ships named banded article SSR with the consumer mark and on
   assert.match(titleOnly, /<h3[^>]*>Title only<\/h3>/);
 });
 
+test('CommunityCardMarkImage ships native SSR markup and no markup for an invalid source', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { CommunityCard, CommunityCardMark, CommunityCardMarkImage } = await import(
+    artifact('ui', ui.exports['.'].import)
+  );
+  assert.equal(typeof CommunityCardMarkImage, 'function');
+  const props = { src: '/diagnostic.svg', alt: 'Diagnostic mark', width: 96, height: 48 };
+  const html = renderToStaticMarkup(
+    createElement(
+      CommunityCard,
+      { title: 'Packed community' },
+      createElement(CommunityCardMark, { children: createElement(CommunityCardMarkImage, props) })
+    )
+  );
+  assert.match(html, /<div class="eg-community-card__mark [^"]*"><img[^>]*\/><\/div>/);
+  const images = html.match(/<img[^>]*>/g) ?? [];
+  assert.equal(images.length, 1);
+  for (const [name, value] of Object.entries(props)) {
+    assert.ok(images[0].includes(`${name}="${value}"`));
+  }
+  assert.match(images[0], /eg-community-card__mark-image/);
+  assert.doesNotMatch(images[0], /tabindex=|style=|role=/);
+  assert.equal(renderToStaticMarkup(createElement(CommunityCardMarkImage, { ...props, src: ' ' })), '');
+});
+
 test('CommunityCard ships scanned band, typography and mark-image utilities without a stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -7732,6 +7758,20 @@ test('CommunityCard ships scanned band, typography and mark-image utilities with
   // Supplied mark image CSS emission: the consumer image keeps its aspect inside the token cap.
   assert.match(rule(String.raw`.\[\&\>img\]\:object-contain`), /object-fit:\s*contain/);
   assert.match(rule('.max-h-16'), /max-height:\s*var\(--space-16\)/);
+  assert.match(
+    rule(String.raw`.max-w-\[calc\(var\(--space-24\)\*2\)\]`),
+    /max-width:\s*calc\(var\(--space-24\)\s*\*\s*2\)/
+  );
+  for (const [selector, declaration] of [
+    ['.w-auto', /width:\s*auto/],
+    ['.h-auto', /height:\s*auto/],
+    ['.min-w-0', /min-width:\s*(?:var\(--space-0\)|0)/],
+    ['.max-w-full', /max-width:\s*100%/],
+    ['.object-contain', /object-fit:\s*contain/],
+    ['.shrink', /flex-shrink:\s*1/]
+  ]) {
+    assert.match(rule(selector), declaration);
+  }
   assert.match(rule('.backdrop-filter-none'), /backdrop-filter:\s*none/);
   // The authorized local breakpoint must emit a real media query at 48rem (no default md exists).
   const mediumMedia = cssBlock(utilities, /@media \(width\s*>?=\s*48rem\)/);
@@ -8088,6 +8128,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'CommunityCard',
       'CommunityCardAction',
       'CommunityCardMark',
+      'CommunityCardMarkImage',
       'Countdown',
       'DetailHeader',
       'Dialog',
@@ -8457,6 +8498,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'Countdown',
@@ -8923,11 +8966,13 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   for (const name of [
     'useCommunityCard',
     'useCommunityCardMark',
+    'useCommunityCardMarkImage',
     'useCommunityCardAction',
     'communityCardVariants',
     'communityCardBandVariants',
     'communityCardTopRowVariants',
     'communityCardMarkVariants',
+    'communityCardMarkImageVariants',
     'communityCardTitleVariants',
     'communityCardBodyVariants',
     'communityCardActionVariants',
@@ -9212,6 +9257,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'LayoutAlignItems',
