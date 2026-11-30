@@ -2,6 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Isotipo3D } from '../atoms/isotipo3d';
 import { isotipoCreateScene, isotipoPose } from '../atoms/isotipo3d/isotipoScene';
 import { HomeTemplate } from './HomeTemplate';
 import { HomeTemplateAnchor } from './HomeTemplateAnchor';
@@ -51,6 +52,19 @@ const tokens: Record<string, string> = {
   '--color-primitive-red-neon': '#abc',
   '--color-primitive-red-light': '#abcdef'
 };
+const registerHost = (register?: string, nested = false) => {
+  const host = document.implementation.createHTMLDocument();
+  // The detached preview uses this fixture's mocked browser services but has its own document element.
+  Object.defineProperty(host, 'defaultView', { value: window });
+  const container = host.body.appendChild(host.createElement('div'));
+  if (register !== undefined) {
+    host.documentElement.setAttribute('data-eg-register', register);
+  }
+  if (nested) {
+    container.setAttribute('data-eg-register', 'pulso');
+  }
+  return { container };
+};
 let valid = true;
 let webgl = true;
 beforeEach(() => {
@@ -85,7 +99,7 @@ beforeEach(() => {
   const original = window.getComputedStyle;
   vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
     const style = original(element, pseudo);
-    if (element.classList.contains('eg-home-template')) {
+    if (element.matches('.eg-home-template, .eg-isotipo-3d')) {
       const get = style.getPropertyValue.bind(style);
       vi.spyOn(style, 'getPropertyValue').mockImplementation((name) =>
         name in tokens ? (valid ? (tokens[name] ?? '') : 'invalid') : get(name)
@@ -101,26 +115,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('creates one scene from root tokens and leaves opacity and fallback unchanged', async () => {
-  const created = scene();
-  vi.mocked(isotipoCreateScene).mockResolvedValue(created);
-  const view = render(page());
-  await act(async () => {
-    /* Flush initialization. */
-  });
-  const canvas = view.container.querySelectorAll('canvas')[1];
-  expect(isotipoCreateScene).toHaveBeenCalledOnce();
-  expect(isotipoCreateScene).toHaveBeenCalledWith(
-    canvas,
-    { light: '#123', shade: '#123456', neon: '#abc', redLight: '#abcdef' },
-    expect.any(AbortSignal)
-  );
-  expect(canvas?.style.getPropertyValue('--eg-home-isotipo-opacity')).toBe('0');
-  expect(view.getByText('Fallback')).toBeVisible();
-  expect(created.render).not.toHaveBeenCalled();
-  view.unmount();
-  expect(created.dispose).toHaveBeenCalledOnce();
-});
+it.each([
+  ['default', undefined, false],
+  ['unknown register', 'future', false],
+  ['nested register', undefined, true]
+] as const)(
+  'ISO7-03 keeps the original scene arguments, opacity and fallback (%s)',
+  async (_label, register, nested) => {
+    const created = scene();
+    vi.mocked(isotipoCreateScene).mockResolvedValue(created);
+    const view = render(page(), registerHost(register, nested));
+    await act(async () => {
+      /* Flush initialization. */
+    });
+    const canvas = view.container.querySelectorAll('canvas')[1];
+    expect(isotipoCreateScene).toHaveBeenCalledOnce();
+    expect(isotipoCreateScene).toHaveBeenCalledWith(
+      canvas,
+      { light: '#123', shade: '#123456', neon: '#abc', redLight: '#abcdef' },
+      expect.any(AbortSignal)
+    );
+    expect(canvas?.style.getPropertyValue('--eg-home-isotipo-opacity')).toBe('0');
+    expect(view.getByText('Fallback')).toBeVisible();
+    expect(created.render).not.toHaveBeenCalled();
+    view.unmount();
+    expect(created.dispose).toHaveBeenCalledOnce();
+  }
+);
 
 it('preserves ambient-only behavior and rejects invalid colors or unavailable WebGL', async () => {
   const view = render(page(table.map(({ id }) => ({ id }))));
@@ -242,6 +263,91 @@ const travelFixture = (reduced = false) => {
     }
   };
 };
+
+it('ISO7-01 selects the new finish only on the visible projected canvas in its own Pulso document', async () => {
+  const fixture = travelFixture();
+  const created = scene();
+  vi.mocked(isotipoCreateScene).mockResolvedValue(created);
+  const view = render(travelPage(), registerHost('pulso'));
+  await act(async () => {
+    /* Resolve the scene. */
+  });
+  fixture.tick();
+
+  const [ambientCanvas, projected] = view.container.querySelectorAll('canvas');
+  expect(projected?.className).toContain('--shadow-pulso-glow');
+  expect(ambientCanvas?.className).not.toContain('--shadow-pulso-glow');
+  expect(view.getByText('A fallback').closest('.eg-home-template-anchor')?.className).not.toContain(
+    '--shadow-pulso-glow'
+  );
+  expect(vi.mocked(created.render).mock.lastCall?.[4]?.anchor).toEqual({
+    left: 100,
+    top: 100,
+    width: 200,
+    height: 200
+  });
+  expect(projected?.style.getPropertyValue('--eg-home-isotipo-opacity')).not.toBe('0');
+  expect(view.getByText('A fallback')).toHaveAttribute('data-state', 'painted');
+});
+
+it('ISO7-02 renders a static bare mark without a glow token and keeps zero-target and failure fallback', async () => {
+  const fixture = travelFixture(true);
+  const created = scene();
+  vi.mocked(isotipoCreateScene).mockResolvedValue(created);
+  const view = render(
+    travelPage([{ id: 'a', isotipo: true, scene: 'chapter' }, { id: 'b' }, { id: 'c' }]),
+    registerHost('pulso')
+  );
+  const canvas = view.container.querySelectorAll('canvas')[1] as HTMLCanvasElement;
+  const fallback = view.getByText('A fallback');
+  expect(fallback).not.toHaveAttribute('data-state');
+  await act(async () => {
+    /* Resolve the scene. */
+  });
+
+  expect(isotipoCreateScene).toHaveBeenCalledWith(
+    canvas,
+    { light: '#123', shade: '#123456', neon: '#abc', redLight: '#abcdef' },
+    expect.any(AbortSignal),
+    { legacyHalo: false }
+  );
+  fixture.tick();
+  expect(created.render).toHaveBeenCalledOnce();
+  expect(vi.mocked(created.render).mock.lastCall?.slice(2, 4)).toEqual([true, { time: 0, intro: 1 }]);
+  expect(fallback).toHaveAttribute('data-state', 'painted');
+  fixture.scrollTo(1800);
+  expect(canvas.style.getPropertyValue('--eg-home-isotipo-opacity')).toBe('0');
+  expect(created.render).toHaveBeenCalledOnce();
+  expect(fallback).not.toHaveAttribute('data-state');
+  fireEvent(canvas, new Event('webglcontextlost', { cancelable: true }));
+  expect(created.dispose).toHaveBeenCalledOnce();
+  expect(fallback).toBeVisible();
+  expect(fallback).not.toHaveAttribute('data-state');
+  expect(canvas.style.getPropertyValue('--eg-home-isotipo-opacity')).toBe('0');
+});
+
+it('ISO7-03 leaves standalone Isotipo3D on the legacy route even in the Pulso document', async () => {
+  travelFixture(true);
+  const created = scene();
+  vi.mocked(isotipoCreateScene).mockResolvedValue(created);
+  const view = render(<Isotipo3D interactive={true} label='Brand mark' />, registerHost('pulso'));
+  await act(async () => {
+    /* Resolve the scene. */
+  });
+  const image = view.getByRole('img', { name: 'Brand mark' });
+  const canvas = image.querySelector('canvas');
+  expect(isotipoCreateScene).toHaveBeenCalledExactlyOnceWith(
+    canvas,
+    { light: '#123', shade: '#123456', neon: '#abc', redLight: '#abcdef' },
+    expect.any(AbortSignal)
+  );
+  expect(canvas?.className).not.toContain('--shadow-pulso-glow');
+  expect(image).toHaveClass('eg-isotipo-3d');
+  expect(image).toHaveAttribute('tabindex', '0');
+  expect(created.render).toHaveBeenCalledWith('hero', 0, true, { time: 0, intro: 1 });
+  view.unmount();
+  expect(created.dispose).toHaveBeenCalledOnce();
+});
 
 it('travels between two 3D anchors with interpolated projection and pose', async () => {
   const fixture = travelFixture();
@@ -651,9 +757,13 @@ const layoutReads = () => ({
   style: vi.mocked(window.getComputedStyle)
 });
 const lastAnchor = (created: Scene) => vi.mocked(created.render).mock.lastCall?.[4]?.anchor;
-const settle = async (created: Scene, fixture: ReturnType<typeof travelFixture>) => {
+const settle = async (
+  created: Scene,
+  fixture: ReturnType<typeof travelFixture>,
+  host?: ReturnType<typeof registerHost>
+) => {
   vi.mocked(isotipoCreateScene).mockResolvedValue(created);
-  const view = render(travelPage());
+  const view = render(travelPage(), host);
   await act(async () => {
     /* Resolve the scene. */
   });
@@ -667,20 +777,30 @@ const idle = (fixture: ReturnType<typeof travelFixture>, frames: number) => {
   }
 };
 
-it('reads no layout inside the frame loop: idle frames reuse the measured anchors', async () => {
-  const fixture = travelFixture();
-  const created = scene();
-  await settle(created, fixture);
-  const { rect, style } = layoutReads();
-  rect.mockClear();
-  style.mockClear();
-  const rendered = vi.mocked(created.render).mock.calls.length;
-  idle(fixture, 12);
-  expect(vi.mocked(created.render).mock.calls.length - rendered).toBeGreaterThanOrEqual(12);
-  expect(rect).not.toHaveBeenCalled();
-  expect(style).not.toHaveBeenCalled();
-  expect(lastAnchor(created)).toEqual({ left: 100, top: 100, width: 200, height: 200 });
-});
+it.each([undefined, 'pulso'])(
+  'ISO7-04 idle frames reuse measured anchors and do not read the register (%s)',
+  async (register) => {
+    const fixture = travelFixture();
+    const created = scene();
+    const host = registerHost(register);
+    const scope = vi.spyOn(host.container.ownerDocument.documentElement, 'getAttribute');
+    await settle(created, fixture, host);
+    if (register === 'pulso') {
+      expect(scope.mock.calls.filter(([name]) => name === 'data-eg-register')).toHaveLength(1);
+    }
+    scope.mockClear();
+    const { rect, style } = layoutReads();
+    rect.mockClear();
+    style.mockClear();
+    const rendered = vi.mocked(created.render).mock.calls.length;
+    idle(fixture, 12);
+    expect(vi.mocked(created.render).mock.calls.length - rendered).toBeGreaterThanOrEqual(12);
+    expect(rect).not.toHaveBeenCalled();
+    expect(style).not.toHaveBeenCalled();
+    expect(scope).not.toHaveBeenCalledWith('data-eg-register');
+    expect(lastAnchor(created)).toEqual({ left: 100, top: 100, width: 200, height: 200 });
+  }
+);
 
 it.each([
   ['scroll', () => fireEvent.scroll(window)],

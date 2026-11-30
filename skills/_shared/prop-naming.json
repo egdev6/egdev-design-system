@@ -75,7 +75,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.zoneTable",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:bc94c317ec6455f3e8ff6eeae4fe4038a216593b845b7f7a5ca4ee3a9e02290b"
         }
       }
     ]
@@ -102,7 +102,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateAnchorProps.zone",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:bc94c317ec6455f3e8ff6eeae4fe4038a216593b845b7f7a5ca4ee3a9e02290b"
         }
       }
     ]
@@ -129,7 +129,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.onZoneChange",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:bc94c317ec6455f3e8ff6eeae4fe4038a216593b845b7f7a5ca4ee3a9e02290b"
         }
       }
     ]
