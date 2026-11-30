@@ -11929,7 +11929,17 @@ const inventory = (css, selector) => [...new Set(extractTokenDeclarations(css)
   .filter((entry) => entry.selector === selector).map(({ name }) => name))].sort();
 const names = inventory(shipped, null);
 const scoped = inventory(shipped, PULSO_SELECTOR);
-assert.equal(scoped.length, 11, 'Packed native artifact must expose 11 Pulso roles');
+assert.equal(scoped.length, 34, 'Packed native artifact must expose 34 Pulso roles');
+const typeOverrides = (css) => extractTokenDeclarations(css)
+  .filter(({ name, selector }) => selector === PULSO_SELECTOR && (name === '--content-max' || name.startsWith('--text-')))
+  .map(({ name, value, conditions }) => [name, value.replace(/\\s+/g, ''), conditions])
+  .sort(([first], [second]) => first.localeCompare(second));
+const scopedType = typeOverrides(shipped);
+assert.equal(scopedType.length, 23);
+assert.ok(scopedType.every(([, , conditions]) => conditions.length === 0));
+assert.deepEqual(scopedType.find(([name]) => name === '--content-max'), ['--content-max', '1200px', []]);
+assert.deepEqual(scopedType.find(([name]) => name === '--text-title-section'), ['--text-title-section', 'clamp(40px,5.6vw,64px)', []]);
+assert.deepEqual(typeOverrides(emitted), scopedType, 'native consumption must retain approved scoped sizes');
 assert.deepEqual(scoped.filter((name) => !names.includes(name)), ['--color-surface-pulso-card', '--shadow-pulso-glow']);
 const typography = ${JSON.stringify(typographyNames)};
 const partialTypography = ${JSON.stringify(partialTypography)};
@@ -11976,6 +11986,14 @@ const twCss = twAssets.map((asset) => String(asset.source)).join(' ');
 assert.ok(twAssets.length > 0, 'Tailwind build must emit CSS');
 assert.deepEqual(inventory(emitted, PULSO_SELECTOR), scoped, 'native consumption must retain scoped roles');
 assert.deepEqual(inventory(twCss, PULSO_SELECTOR), scoped, 'Tailwind consumption must retain scoped roles');
+assert.deepEqual(typeOverrides(twCss), scopedType, 'Tailwind consumption must retain approved scoped sizes');
+for (const [mode, css] of [['native', emitted], ['Tailwind', twCss]]) {
+  const references = (name) => [',', ')'].some((ending) => css.includes('var(' + name + ending));
+  for (const recipe of ['body-default', 'title-section', 'quote-display', 'countdown-md']) {
+    assert.ok(references('--text-' + recipe), mode + ': missing ' + recipe + ' variable reference');
+    assert.ok(references('--text-' + recipe + '--line-height'), mode + ': missing ' + recipe + ' companion reference');
+  }
+}
 assert.deepEqual(inventory(twCss, null).filter((name) => scoped.includes(name) && !names.includes(name)), []);
 assertCheckboxCSS(twCss);
 assertButtonCSS(twCss);
