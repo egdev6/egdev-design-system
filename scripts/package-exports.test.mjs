@@ -374,6 +374,70 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
   assert.match(reduced, /background-color:\s*var\(--color-surface-2[,)]/);
   assert.match(utilities, /var\(--color-surface-overlay[,)]/);
   assert.match(utilities, /var\(--color-surface-2[,)]/);
+
+  // Match shipped selectors to real markup; jsdom does not measure layout or evaluate glass paint.
+  const scoped = new JSDOM(html);
+  try {
+    const { document } = scoped.window;
+    const header = document.querySelector('header.eg-topbar');
+    const row = header.querySelector('nav').parentElement;
+    const recipe = (node, suffix, prefix = '') => {
+      const token = [...node.classList].find(
+        (name) => name.includes('data-eg-register=pulso') && name.startsWith(prefix) && name.endsWith(suffix)
+      );
+      assert.ok(token, `Missing scoped ${suffix} on packed TopBar`);
+      const declaration = rule(token);
+      const position = utilities.indexOf(declaration);
+      const start = Math.max(utilities.lastIndexOf('{', position), utilities.lastIndexOf('}', position)) + 1;
+      const selector = utilities.slice(start, position + declaration.indexOf('{')).trim();
+      const escapedClass = '.' + token.replace(/[^\w-]/g, '\\$&');
+      // Match the exact class through DOMTokenList; jsdom does not match these long escaped classes reliably.
+      assert.ok(selector.includes(escapedClass));
+      const context = selector.replace(escapedClass, '*');
+      return {
+        declaration,
+        matches: () => node.classList.contains(token) && node.matches(context),
+        conditions: enclosingBlocks(utilities, position)
+      };
+    };
+    const cap = recipe(row, ':max-w-[calc(var(--content-max)+2*var(--gutter))]');
+    assert.match(cap.declaration, /max-width:\s*calc\(var\(--content-max\) \+ 2 \* var\(--gutter\)\)/);
+    const alpha = recipe(header, ':bg-bg-canvas/90');
+    assert.match(alpha.declaration, /background-color:\s*color-mix\([^;]+var\(--color-bg-canvas[,)].*90%, transparent/);
+    const support =
+      /^@supports(?: not)?\s+.*color:color-mix\(in oklab,black,transparent\).*backdrop-filter:blur.*or.*-webkit-backdrop-filter:blur/;
+    assert.ok(alpha.conditions.some((condition) => support.test(condition) && !condition.startsWith('@supports not')));
+    const edge = recipe(header, ':border-b-border-brand');
+    assert.match(edge.declaration, /border-bottom-color:\s*var\(--color-border-brand[,)]/);
+    for (const [prefix, condition] of [
+      ['[@supports_not_', support],
+      ['[@media', /^@media\s*\(prefers-reduced-transparency:\s*reduce\)/]
+    ]) {
+      const opaque = recipe(header, ':bg-surface-2', prefix);
+      assert.ok(opaque.conditions.some((value) => condition.test(value)));
+      assert.match(opaque.declaration, /background-color:\s*var\(--color-surface-2[,)]/);
+      const unblurred = recipe(header, ':backdrop-filter-none', prefix);
+      assert.ok(unblurred.conditions.some((value) => condition.test(value)));
+      assert.match(unblurred.declaration, /-webkit-backdrop-filter:\s*none;\s*backdrop-filter:\s*none;/);
+    }
+    const matchesPaint = () => [alpha.matches(), edge.matches()];
+    header.dataset.state = 'glass';
+    assert.deepEqual([cap.matches(), ...matchesPaint()], [false, false, false]);
+    // An ordinary ancestor cannot opt in and an unrecognized document register is still an app.
+    document.body.dataset.egRegister = 'pulso';
+    for (const register of [null, 'unknown', 'pulso']) {
+      if (register !== null) {
+        document.documentElement.dataset.egRegister = register;
+      }
+      const inPulso = register === 'pulso';
+      assert.equal(cap.matches(), inPulso);
+      assert.deepEqual(matchesPaint(), [inPulso, inPulso]);
+    }
+    header.dataset.state = 'transparent';
+    assert.deepEqual(matchesPaint(), [false, false]);
+  } finally {
+    scoped.window.close();
+  }
   assert.doesNotMatch(utilities, /\.eg-topbar(?:__[\w-]+)?\s*[{,]/);
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-topbar/);
 });

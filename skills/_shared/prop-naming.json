@@ -2205,7 +2205,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       },
       {
@@ -2215,7 +2215,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       },
       {
@@ -4281,7 +4281,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       },
       {
@@ -5392,7 +5392,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       },
       {
@@ -5466,7 +5466,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       },
       {
@@ -7293,7 +7293,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       },
       {
@@ -8814,7 +8814,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       }
     ]
@@ -8841,7 +8841,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       }
     ]
@@ -8868,7 +8868,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       }
     ]
@@ -8895,7 +8895,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:d7a1ccf7925e0e3cb1c678659a200ba9627243126e2b88afd60925cdd6fd1000"
+          "revision": "sha256:7ef201ada36b9edd890a7b771e56f3a949f2c6ed34ac7bfa3e3336fa980dc566"
         }
       }
     ]

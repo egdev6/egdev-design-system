@@ -1189,7 +1189,10 @@ const compactNavigation: TopBarMobileNavigation = {
   label: 'Open packed navigation', title: 'Packed site menu', dismissLabel: 'Close packed menu', endPlacement: 'sheet'
 };
 export function TopBarMobileSamples() {
-  return createElement(TopBar, { ...topBarProps, mobileNavigation: compactNavigation, children: [
+  return createElement(TopBar, { ...topBarProps, contentWidth: 'content', mobileNavigation: compactNavigation, items: [
+    { id: 'home', label: 'Home', href: '#home' },
+    { id: 'about', label: 'About', href: '#about', 'aria-current': 'page' }
+  ], children: [
     createElement(TopBarBrand, { key: 'brand', ...topBarPart }),
     createElement(TopBarEnd, { key: 'end', children: createElement('button', null, 'Preferences') })
   ] });
@@ -1214,7 +1217,9 @@ const topBarRole: TopBarProps = { ...topBarProps, role: 'navigation' };
 const topBarBackground: TopBarProps = { ...topBarProps, initialBackground: 'overlay' };
 // @ts-expect-error Only approved row widths are supported.
 const topBarWidth: TopBarProps = { ...topBarProps, contentWidth: 'narrow' };
-export type TopBarNegatives = [typeof topBarMissingLabel, typeof topBarMissingItems, typeof topBarInvalidState, typeof topBarRole, typeof topBarBackground, typeof topBarWidth];
+// @ts-expect-error The document opts into Pulso, not a component prop.
+const topBarRegister: TopBarProps = { ...topBarProps, register: 'pulso' };
+export type TopBarNegatives = [typeof topBarMissingLabel, typeof topBarMissingItems, typeof topBarInvalidState, typeof topBarRole, typeof topBarBackground, typeof topBarWidth, typeof topBarRegister];
 
 // Keep PageHeader samples outside App so the existing button-count/focus harness stays unchanged.
 const pageHeaderLevel: PageHeaderLevel = 2;
@@ -6591,6 +6596,24 @@ function assertTopBarConsumerCSS(css) {
   assert.match(css.slice(0, start), /\.eg-topbar/);
 }
 
+function assertPulsoTopBarCSS(css) {
+  for (const [selector, declaration] of [
+    [
+      String.raw`\[\:root\[data-eg-register\=pulso\]_\&\]\:max-w-\[calc\(var\(--content-max\)\+2\*var\(--gutter\)\)\]`,
+      /max-width:\s*calc\(var\(--content-max\) \+ 2 \* var\(--gutter\)\)/
+    ],
+    [
+      String.raw`\:data-\[state\=glass\]\:bg-bg-canvas\/90`,
+      /background-color:\s*color-mix\([^;]+var\(--color-bg-canvas[,)].*90%, transparent/
+    ],
+    [String.raw`\:data-\[state\=glass\]\:border-b-border-brand`, /border-bottom-color:\s*var\(--color-border-brand[,)]/]
+  ]) {
+    const offset = css.indexOf(selector);
+    assert.ok(offset >= 0, 'Missing packed Pulso TopBar selector ' + selector);
+    assert.match(css.slice(offset, css.indexOf('}', offset)), declaration);
+  }
+}
+
 function assertSectionShellConsumerCSS(css) {
   for (const selector of [
     String.raw`.min-h-\[var\(--section-min-height\)\]`,
@@ -7841,10 +7864,15 @@ try {
   assert.ok(header.classList.contains('bg-surface-1'));
   assert.ok(!nav.parentElement.classList.contains('max-w-[var(--content-max)]'));
 } finally { topBarDOM.window.close(); }
-const mobileTopBarDOM = new JSDOM(renderToString(createElement(TopBarMobileSamples)));
+const mobileTopBarHTML = renderToString(createElement(TopBarMobileSamples));
+const mobileTopBarDOM = new JSDOM('<!doctype html><html data-eg-register="pulso"><body>' + mobileTopBarHTML + '</body></html>');
 try {
   const doc = mobileTopBarDOM.window.document;
-  const launcher = doc.querySelector('header.eg-topbar button[aria-haspopup="dialog"]');
+  const header = doc.querySelector('header.eg-topbar');
+  assert.equal(header.getAttribute('data-state'), 'glass');
+  assert.ok([...header.classList].some((name) => name.endsWith(':bg-bg-canvas/90')));
+  assert.ok([...header.querySelector('nav').parentElement.classList].some((name) => name.endsWith(':max-w-[calc(var(--content-max)+2*var(--gutter))]')));
+  const launcher = header.querySelector('button[aria-haspopup="dialog"]');
   assert.equal(launcher.textContent, 'Open packed navigation');
   assert.equal(launcher.getAttribute('aria-expanded'), 'false');
   assert.ok(launcher.parentElement.classList.contains('[@container_(width=900px)]:block'));
@@ -7852,6 +7880,7 @@ try {
   assert.ok(end.parentElement.parentElement.classList.contains('[@container_(width=900px)]:hidden'));
   assert.equal(doc.querySelector('[role="dialog"], [mobilenavigation]'), null);
 } finally { mobileTopBarDOM.window.close(); }
+writeFileSync(new URL('./top-bar-hydration.html', import.meta.url), mobileTopBarHTML);
 const { SectionShellSamples } = await import('./consumer.ts');
 {
   const sectionDocument = new JSDOM(renderToString(createElement(SectionShellSamples)));
@@ -9891,6 +9920,7 @@ console.log(JSON.stringify({ ssr: ['Gauge finite, bounded and unavailable', 'dec
 
 const csr = `
 import assert from 'node:assert/strict';
+import { readFileSync as readWaveFile } from 'node:fs';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 const stage = (csrStage) => console.log(JSON.stringify({ csrStage }));
 stage('setup:start');
@@ -9910,7 +9940,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 stage('setup:complete');
 const { act, createElement, createRef } = await import('react');
 const { Avatar, Badge, Button, Icon, Label, Link, SearchTrigger, Slot, Slottable } = await import('@egdev/ui');
-const { createRoot } = await import('react-dom/client');
+const { createRoot, hydrateRoot } = await import('react-dom/client');
 const { ToastSamples, packedToast, packedToastOptions, toastActions } = await import('./consumer.ts');
 const { PageHeaderSamples } = await import('./consumer.ts');
 const { photoFrameNumericSamples, photoFrameSamples } = await import('./consumer.ts');
@@ -9942,16 +9972,31 @@ try {
   await act(async () => root.render(null));
   // Real Radix with a deterministic container observer; jsdom is not a layout engine.
   const { TopBarMobileSamples } = await import('./consumer.ts');
+  const packedTopBarHost = document.createElement('div');
+  packedTopBarHost.innerHTML = readWaveFile(new URL('./top-bar-hydration.html', import.meta.url), 'utf8');
+  const header = packedTopBarHost.querySelector('header.eg-topbar');
+  document.documentElement.setAttribute('data-eg-register', 'pulso');
+  document.body.append(packedTopBarHost);
   const Observer = globalThis.ResizeObserver;
   let resized;
+  let observed;
   globalThis.ResizeObserver = class {
     constructor(callback) { resized = callback; }
-    observe() {}
+    observe(target) { observed = target; }
     disconnect() {}
   };
+  let hydratedTopBar;
   try {
-    await act(async () => root.render(createElement(TopBarMobileSamples)));
-    const launcher = document.querySelector('header.eg-topbar button[aria-haspopup="dialog"]');
+    const recoveries = [];
+    await act(async () => {
+      hydratedTopBar = hydrateRoot(packedTopBarHost, createElement(TopBarMobileSamples), {
+        onRecoverableError: (error) => recoveries.push(error)
+      });
+    });
+    assert.deepEqual(recoveries, []);
+    assert.equal(packedTopBarHost.querySelector('header.eg-topbar'), header);
+    assert.equal(observed, header.firstElementChild);
+    const launcher = header.querySelector('button[aria-haspopup="dialog"]');
     assert.equal(launcher.textContent, 'Open packed navigation');
     const measure = (width) => act(async () => resized([{ contentRect: { width } }]));
     await measure(900);
@@ -9959,8 +10004,11 @@ try {
     await act(async () => launcher.click());
     const sheet = document.getElementById(launcher.getAttribute('aria-controls'));
     assert.equal(sheet.querySelector('h2').textContent, 'Packed site menu');
-    assert.equal(sheet.querySelector('nav a').getAttribute('aria-current'), 'page');
+    assert.equal(sheet.querySelector('nav a[aria-current="page"]').textContent, 'About');
     assert.equal(document.activeElement, sheet.querySelector('nav a'));
+    assert.equal(header.contains(sheet), false);
+    assert.equal(header.getAttribute('data-state'), 'glass');
+    assert.equal(sheet.getAttribute('data-state') === 'glass', false);
     assert.equal(sheet.querySelector('nav button'), null);
     assert.ok([...sheet.querySelectorAll('button')].some((button) => button.textContent === 'Preferences'));
     const close = [...sheet.querySelectorAll('button')].find((button) => button.textContent === 'Close packed menu');
@@ -9971,12 +10019,14 @@ try {
     await measure(900.5);
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     assert.equal(document.querySelector('[role="dialog"]'), null);
-    assert.equal(document.activeElement, document.querySelector('header.eg-topbar nav a'));
+    assert.equal(document.activeElement, header.querySelector('nav a[aria-current="page"]'));
     assert.equal(document.body.hasAttribute('data-scroll-locked'), false);
     assert.equal(document.querySelector('[mobilenavigation]'), null);
   } finally {
-    await act(async () => root.render(null));
+    await act(async () => hydratedTopBar?.unmount());
     globalThis.ResizeObserver = Observer;
+    packedTopBarHost.remove();
+    document.documentElement.removeAttribute('data-eg-register');
   }
 
   const { Dialog, DialogTrigger, DialogContent, DialogClose } = await import('@egdev/ui');
@@ -10076,8 +10126,6 @@ try {
   await act(async () => root.render(null));
   assert.equal(textTruncatedChildRef.current, null);
   const { IndicatorConsumerSamples, indicatorConsumerChanges } = await import('./consumer.ts');
-  const { readFileSync: readWaveFile } = await import('node:fs');
-  const { hydrateRoot } = await import('react-dom/client');
   const { ScrollRevealSamples, scrollRevealRef } = await import('./consumer.ts');
   const revealHost = document.createElement('section');
   revealHost.innerHTML = readWaveFile(new URL('./scroll-reveal-hydration.html', import.meta.url), 'utf8');
@@ -12059,6 +12107,9 @@ const tailwind = await build({ configFile: false, logLevel: 'error', plugins: [t
 const twAssets = [tailwind].flat().flatMap((bundle) => bundle.output).filter((asset) => asset.type === 'asset' && asset.fileName.endsWith('.css'));
 const twCss = twAssets.map((asset) => String(asset.source)).join(' ');
 assert.ok(twAssets.length > 0, 'Tailwind build must emit CSS');
+${assertPulsoTopBarCSS.toString()}
+assertPulsoTopBarCSS(emitted);
+assertPulsoTopBarCSS(twCss);
 assert.deepEqual(inventory(emitted, PULSO_SELECTOR), scoped, 'native consumption must retain scoped roles');
 assert.deepEqual(inventory(twCss, PULSO_SELECTOR), scoped, 'Tailwind consumption must retain scoped roles');
 assert.deepEqual(typeOverrides(twCss), scopedType, 'Tailwind consumption must retain approved scoped sizes');
@@ -12234,7 +12285,10 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       for (const [name, source] of Object.entries({ entries, ssr, csr, css })) {
         write(`${name}.mjs`, source);
       }
-      write('index.html', '<div id="app"></div><script type="module" src="/main.ts"></script>');
+      write(
+        'index.html',
+        '<!doctype html><html data-eg-register="pulso"><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>'
+      );
       write('tailwind.classes.html', `<div class="${tailwindClasses}"></div>`);
       write(
         'tailwind.css',
@@ -12242,7 +12296,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples)));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(TopBarMobileSamples)));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];
