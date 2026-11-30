@@ -2205,7 +2205,17 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
+        }
+      },
+      {
+        "component": "TopBarMobileNavigation",
+        "type": "string (required compact trigger name)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
         }
       },
       {
@@ -4271,7 +4281,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
         }
       },
       {
@@ -5382,7 +5392,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
         }
       },
       {
@@ -5449,6 +5459,16 @@
       "contentHash": "sha256:3b7c8409a2f43bbc296608d65ee61e78aebbe31118f1f65e955ff65078e8c2d3"
     },
     "usages": [
+      {
+        "component": "TopBarMobileNavigation",
+        "type": "string (required visible sheet title)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
+        }
+      },
       {
         "component": "Hero",
         "type": "string (required)",
@@ -7267,6 +7287,16 @@
     },
     "usages": [
       {
+        "component": "TopBarMobileNavigation",
+        "type": "string (required dismiss name)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
+        }
+      },
+      {
         "component": "CommandPalette",
         "type": "string (default Close)",
         "status": "existing",
@@ -8784,7 +8814,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
         }
       }
     ]
@@ -8811,7 +8841,61 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
+        }
+      }
+    ]
+  },
+  {
+    "id": "top-bar-mobile-navigation",
+    "name": "mobileNavigation",
+    "meaning": "Opt-in configuration for TopBar's own compact destination navigation.",
+    "whenToUse": "Configure the built-in sheet using the header's existing destination items and localized names.",
+    "avoid": "Do not use for an already composed navigation region or a generic localized messages object.",
+    "status": "approved",
+    "aliases": [],
+    "exceptions": [],
+    "approval": {
+      "reference": "docs/components/top-bar/v0.4/prop-naming-approval.json",
+      "scope": "convention:top-bar-mobile-navigation",
+      "contentHash": "sha256:a60d178018e47ca27b6d0a317096e43f6b74f20cabfec07041731082ec64243c"
+    },
+    "usages": [
+      {
+        "component": "TopBar",
+        "type": "TopBarMobileNavigation",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarProps",
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
+        }
+      }
+    ]
+  },
+  {
+    "id": "top-bar-end-mobile-placement",
+    "name": "endPlacement",
+    "meaning": "Placement of TopBar's existing End content in the compact branch.",
+    "whenToUse": "Keep End in the compact bar or place it after the destinations in the open built-in sheet.",
+    "avoid": "Do not use for the wide header, for Dialog's own actions, or for a collection of trailing actions.",
+    "status": "approved",
+    "aliases": [],
+    "exceptions": [],
+    "approval": {
+      "reference": "docs/components/top-bar/v0.4/prop-naming-approval.json",
+      "scope": "convention:top-bar-end-mobile-placement",
+      "contentHash": "sha256:d9d40b975025d6ab4fd68cb80c963b5373ee2742b956f54e8aba027e6332d9be"
+    },
+    "usages": [
+      {
+        "component": "TopBarMobileNavigation",
+        "type": "'bar' | 'sheet' (default bar)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/top-bar/types.ts",
+          "symbol": "TopBarMobileNavigation",
+          "revision": "sha256:7451dcd43e7711e30b1ffe7b5bd400b9ae63ace07270d8b17935df155700b563"
         }
       }
     ]

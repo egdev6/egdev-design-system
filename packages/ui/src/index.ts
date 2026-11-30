@@ -191,7 +191,7 @@ export type { SectionNavItem, SectionNavProps } from './organisms/section-nav';
 export { SectionNav } from './organisms/section-nav';
 export * from './organisms/sidebar';
 export * from './organisms/tab-bar';
-export type { TopBarItem, TopBarPartProps, TopBarProps } from './organisms/top-bar';
+export type { TopBarItem, TopBarMobileNavigation, TopBarPartProps, TopBarProps } from './organisms/top-bar';
 export {
   TopBar,
   TopBarBrand,

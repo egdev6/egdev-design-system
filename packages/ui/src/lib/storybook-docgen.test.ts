@@ -1422,17 +1422,34 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     expect(publicAPI.Footer).toBeDefined();
   });
-  it('extracts TopBar inputs, parts and native header rows (TB-09)', { timeout: heavyDocgenTimeoutMs }, () => {
+  it('extracts TopBar inputs, parts and native header rows (TB-09, TB-AC07)', { timeout: heavyDocgenTimeoutMs }, () => {
+    const topBarTypes = ast(source('organisms/top-bar/types.ts'));
+    expect(
+      ownProps(topBarTypes, ['TopBarMobileNavigation']).map((prop) => [
+        prop.name.getText(topBarTypes),
+        Boolean(prop.questionToken),
+        ts.getJSDocTags(prop).find(({ tagName }) => tagName.text === 'control')?.comment
+      ])
+    ).toEqual([
+      ['label', false, 'text'],
+      ['title', false, 'text'],
+      ['dismissLabel', false, 'text'],
+      ['endPlacement', true, 'select']
+    ]);
     const extracted = parser.parse(source('organisms/top-bar/TopBar.tsx'));
     const props = extracted.find(({ displayName }) => displayName === 'TopBar')?.props ?? {};
     for (const [name, control, required] of [
       ['label', 'text', true],
       ['items', 'false', true],
       ['onNavigate', 'false', false],
+      ['mobileNavigation', 'false', false],
       ['children', 'false', true]
     ] as const) {
       expect(props[name], name).toMatchObject({ required, defaultValue: null, tags: { control } });
     }
+    expect(props.mobileNavigation?.tags).toMatchObject({
+      controlReason: expect.stringMatching(/BuiltInMobileNavigation/)
+    });
     for (const [name, value, options] of [
       ['initialBackground', 'transparent', ['transparent', 'solid']],
       ['contentWidth', 'content', ['content', 'full']]

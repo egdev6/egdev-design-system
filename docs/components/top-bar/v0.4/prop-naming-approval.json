@@ -2,14 +2,14 @@
   "kind": "human-approval-record",
   "nativeReviewApproval": false,
   "authority": "assistant-recorded-forwarded-owner-approval",
-  "decision": "Amend close-auto-focus to include the equivalent DialogContent close lifecycle for the approved #390 focus fallback.",
+  "decision": "Record the approved TopBar compact navigation names and the equivalent DialogContent close lifecycle for #390.",
   "evidence": {
     "channel": "odd/tasks/website-backlog-v2.md#log",
     "logEntry": "L9",
     "ownerChoice": "Aprobar todos, con los nombres",
     "date": "2026-11-30",
     "plan": "docs/components/top-bar/v0.4/implementation-plan.md",
-    "interpretation": "The owner approved the TopBar v0.4 implementation plan and proposed prop names. This entry records the DialogContent prerequisite only; it does not broaden Popover or authorize other Radix lifecycle hooks."
+    "interpretation": "The owner approved the TopBar v0.4 implementation plan and proposed prop names. This receipt records the two TopBar-specific names and the DialogContent prerequisite. It does not broaden Popover or authorize other Radix lifecycle hooks."
   },
   "priorReceipts": [
     {
@@ -36,6 +36,34 @@
         "meaning": "Callback invoked before Popover or DialogContent returns focus on close.",
         "whenToUse": "For Popover, allow focus return to be prevented after real navigation moves focus to a destination. For DialogContent, prevent it only when the return target is missing or hidden, or navigation has already moved focus to a destination.",
         "avoid": "Do not suppress Popover focus return after Escape or outside interaction. For DialogContent, keep ordinary Escape and outside restoration when the return target is still appropriate. Do not generalize to other Radix events.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    },
+    {
+      "scope": "convention:top-bar-mobile-navigation",
+      "contentHash": "sha256:a60d178018e47ca27b6d0a317096e43f6b74f20cabfec07041731082ec64243c",
+      "convention": {
+        "id": "top-bar-mobile-navigation",
+        "name": "mobileNavigation",
+        "meaning": "Opt-in configuration for TopBar's own compact destination navigation.",
+        "whenToUse": "Configure the built-in sheet using the header's existing destination items and localized names.",
+        "avoid": "Do not use for an already composed navigation region or a generic localized messages object.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    },
+    {
+      "scope": "convention:top-bar-end-mobile-placement",
+      "contentHash": "sha256:d9d40b975025d6ab4fd68cb80c963b5373ee2742b956f54e8aba027e6332d9be",
+      "convention": {
+        "id": "top-bar-end-mobile-placement",
+        "name": "endPlacement",
+        "meaning": "Placement of TopBar's existing End content in the compact branch.",
+        "whenToUse": "Keep End in the compact bar or place it after the destinations in the open built-in sheet.",
+        "avoid": "Do not use for the wide header, for Dialog's own actions, or for a collection of trailing actions.",
         "status": "approved",
         "aliases": [],
         "exceptions": []

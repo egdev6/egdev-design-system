@@ -812,6 +812,10 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/organisms/top-bar/types.ts#TopBarProps'
   })),
+  ...['accessible-name', 'heading-title', 'dismiss-label'].map((conventionId) => ({
+    conventionId,
+    source: 'packages/ui/src/organisms/top-bar/types.ts#TopBarMobileNavigation'
+  })),
   // CommunityCard T13 adds usages only; existing receipts bind convention content, not usages.
   ...['heading-title', 'heading-level', 'heading-eyebrow'].map((conventionId) => ({
     conventionId,
@@ -930,6 +934,8 @@ const postReceiptProposals = [
   'page-top-bar-slot',
   'top-bar-initial-background',
   'top-bar-content-width',
+  'top-bar-mobile-navigation',
+  'top-bar-end-mobile-placement',
   // Tabs and Carousel v0.2 conventions were approved after the historical receipts.
   'tab-list-full-width',
   'control-label-wrap',
@@ -1802,6 +1808,41 @@ test('DialogContent binds the narrow close auto-focus amendment without rewritin
   const changed = structuredClone(registry);
   changed.find(({ id }) => id === entry.id).meaning += ' Changed.';
   assert.throws(() => validate(changed), /approval/i);
+  validate(registry);
+});
+
+test('TopBar binds the two L9 conventions without rewriting naming history', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/components/top-bar/v0.4/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const path = 'packages/ui/src/organisms/top-bar/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  assert.equal(receipt.evidence.logEntry, 'L9');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  for (const [id, name, component, symbol, type] of [
+    ['top-bar-mobile-navigation', 'mobileNavigation', 'TopBar', 'TopBarProps', 'TopBarMobileNavigation'],
+    [
+      'top-bar-end-mobile-placement',
+      'endPlacement',
+      'TopBarMobileNavigation',
+      'TopBarMobileNavigation',
+      "'bar' | 'sheet' (default bar)"
+    ]
+  ]) {
+    const entry = registry.find((candidate) => candidate.id === id);
+    const { approval, usages, ...convention } = entry;
+    const scope = `convention:${id}`;
+    const contentHash = props.conventionHash(entry);
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.deepEqual(
+      receipt.entries.find((binding) => binding.scope === scope),
+      { scope, contentHash, convention }
+    );
+    assert.deepEqual(approval, { reference, scope, contentHash });
+    assert.deepEqual(usages, [{ component, type, status: 'existing', source: { path, symbol, revision } }]);
+    assert.deepEqual(historicalRegistry([entry]), []);
+  }
   validate(registry);
 });
 
@@ -3597,16 +3638,21 @@ test('Footer records only its four approved navigation usages and the two approv
       .sort(sort)
   );
 });
-test('TopBar records its three navigation usages and two approved v0.3 usages', () => {
+test('TopBar records only its reviewed v0.3 and v0.4 prop usages', () => {
   const actual = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const path = 'packages/ui/src/organisms/top-bar/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, path)));
   const expected = [
     ['accessible-name', 'string (required navigation landmark name)'],
+    ['accessible-name', 'string (required compact trigger name)', 'TopBarMobileNavigation'],
     ['collection-items', 'TopBarItem[] (required ordered destinations)'],
+    ['dismiss-label', 'string (required dismiss name)', 'TopBarMobileNavigation'],
+    ['heading-title', 'string (required visible sheet title)', 'TopBarMobileNavigation'],
     ['navigation-intent', '(item: TopBarItem, event: MouseEvent<HTMLAnchorElement>) => void'],
     ['top-bar-initial-background', "'transparent' | 'solid' (default transparent)"],
-    ['top-bar-content-width', "'content' | 'full' (default content)"]
+    ['top-bar-content-width', "'content' | 'full' (default content)"],
+    ['top-bar-mobile-navigation', 'TopBarMobileNavigation'],
+    ['top-bar-end-mobile-placement', "'bar' | 'sheet' (default bar)", 'TopBarMobileNavigation']
   ];
   assert.deepEqual(
     actual
@@ -3617,13 +3663,13 @@ test('TopBar records its three navigation usages and two approved v0.3 usages', 
       )
       .sort(([a], [b]) => a.localeCompare(b)),
     expected
-      .map(([id, type]) => [
+      .map(([id, type, component = 'TopBar']) => [
         id,
         {
-          component: 'TopBar',
+          component,
           type,
           status: 'existing',
-          source: { path, symbol: 'TopBarProps', revision }
+          source: { path, symbol: component === 'TopBar' ? 'TopBarProps' : component, revision }
         }
       ])
       .sort(([a], [b]) => a.localeCompare(b))
@@ -3675,8 +3721,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
-  assert.equal(actual.length, 197);
-  assert.equal(beforeIndicatorConventions(actual).length, 194);
+  // TopBar v0.4 adds two approved compact navigation conventions.
+  assert.equal(actual.length, 199);
+  assert.equal(beforeIndicatorConventions(actual).length, 196);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
