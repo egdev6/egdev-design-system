@@ -326,7 +326,7 @@ const expected: Record<string, Record<string, string | false>> = {
   footernavigation: { label: 'text', level: 'select', items: false },
   footersocial: { children: false },
   footerlegal: { children: false },
-  sectionshell: { register: 'select', wrap: 'boolean', children: false },
+  sectionshell: { height: 'select', register: 'select', wrap: 'boolean', children: false },
   topbar: {
     label: 'text',
     items: false,
@@ -824,7 +824,7 @@ const ownPropCounts: Record<string, number> = {
   footersocial: 1,
   footerlegal: 1,
   table: 16,
-  sectionshell: 3,
+  sectionshell: 4,
   topbar: 6,
   topbarbrand: 1,
   topbarend: 1,
@@ -1637,6 +1637,14 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
+  it('offers SectionShell height as an unset optional dropdown in extractor order (SS2-04)', () => {
+    const { argTypes, args } = story('SectionShell');
+    expect(argTypes.height?.control).toEqual({ type: 'select' });
+    expect(argTypes.height?.options).toEqual(['content', 'viewport']);
+    expect(argTypes.height?.type?.required).not.toBe(true);
+    expect(args).not.toHaveProperty('height');
+  });
+
   it('exposes Panel fill as an optional boolean control with a false default and only on Panel', () => {
     const { argTypes, args } = story('Panel');
     expect(argTypes.fill?.control).toEqual({ type: 'boolean' });
@@ -1705,7 +1713,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     ['Pixel', { state: '"idle"' }],
     ['StepMeter', { steps: '4' }],
     ['Embed', { ratio: '16 / 9', loading: '"lazy"' }],
-    ['SectionShell', { register: '"pro"', wrap: 'true' }],
+    ['SectionShell', { height: '"viewport"', register: '"pro"', wrap: 'true' }],
     ['TipCard', { level: '3', focalPoint: '"center"' }],
     ['Collapsible', { defaultOpen: 'false', disabled: 'false' }],
     ['Gauge', { state: '"normal"', size: 'md', unavailableText: '"Data unavailable"' }],

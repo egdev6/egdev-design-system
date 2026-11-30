@@ -835,6 +835,28 @@ describe('Storybook preview CSS', () => {
     expect(preview).toContain('@source "../packages/ui/src/templates/app-shell/AppShell.stories.tsx";');
   });
 
+  it('emits the SectionShell height and gutter utilities above the retained legacy section rule (SS2-02)', () => {
+    const componentsLayer = css.indexOf('@layer components {');
+    const utilityLayer = css.indexOf('@layer utilities {');
+    expect(componentsLayer).toBeGreaterThanOrEqual(0);
+    expect(utilityLayer).toBeGreaterThan(componentsLayer);
+    expect(rule('.eg-section', css.slice(componentsLayer, utilityLayer))).toMatch(
+      /min-height:\s*var\(--section-min-height\)/
+    );
+    const utilities = css.slice(utilityLayer);
+    for (const [token, declaration] of [
+      ['min-h-[var(--section-min-height)]', /min-height:\s*var\(--section-min-height\)/],
+      ['pt-[calc(var(--nav-height)+var(--space-8))]', /padding-top:\s*calc\(var\(--nav-height\) \+ var\(--space-8\)\)/],
+      ['min-h-0', /min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/],
+      ['pt-8', /padding-top:\s*var\(--space-8\)/],
+      ['pb-8', /padding-bottom:\s*var\(--space-8\)/],
+      ['max-w-[var(--content-max)]', /max-width:\s*var\(--content-max\)/],
+      ['px-[var(--gutter)]', /padding-inline:\s*var\(--gutter\)/]
+    ] as const) {
+      expect(rule(classSelector(token), utilities)).toMatch(declaration);
+    }
+  });
+
   it('emits the AppShell literal viewport threshold and docking utilities from the template scan', () => {
     // #130 D3–D5: the approved threshold is a literal arbitrary media variant, so a missing
     // at-rule must fail loudly instead of silently producing no CSS.

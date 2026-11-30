@@ -1507,7 +1507,7 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     expect(doc?.props.children).toBeUndefined();
   });
-  it('extracts SectionShell own metadata and native section rows (SS-07)', () => {
+  it('extracts SectionShell own metadata and native section rows (SS2-04)', () => {
     const doc = parser
       .parse(source('templates/section-shell/SectionShell.tsx'))
       .find((item) => item.displayName === 'SectionShell');
@@ -1531,6 +1531,16 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(doc?.props[name], name).toBeUndefined();
     }
     expect(publicAPI.SectionShell).toBeDefined();
+    expect(doc?.props.height).toMatchObject({
+      required: false,
+      tags: { control: 'select' },
+      defaultValue: { value: 'viewport' },
+      type: { name: 'enum' }
+    });
+    expect(doc?.props.height?.type.value.map(({ value }: { value: string }) => normalize(value))).toEqual([
+      'content',
+      'viewport'
+    ]);
   });
   it('extracts GaugeGroup required inputs and bounded controls', () => {
     const doc = parser
