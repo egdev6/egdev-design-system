@@ -2,12 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buttonVariants } from '../atoms/button/types';
 import { gaugeCircleVariants } from '../atoms/gauge/types';
 import { selectContentVariants } from '../atoms/select/types';
 import { tooltipVariants } from '../atoms/tooltip/types';
+import * as publicAPI from '../index';
 import {
   breadcrumbCurrentVariants,
   breadcrumbLinkVariants,
@@ -326,6 +329,25 @@ function gridCollapseCascadeProblems(source: string): string[] {
 }
 
 describe('Storybook preview CSS', () => {
+  it('emits the public CommunityCard mark image containment and intrinsic sizing utilities', () => {
+    const Image = publicAPI.CommunityCardMarkImage;
+    expect(Image).toBeTypeOf('function');
+    const html = renderToStaticMarkup(createElement(Image, { src: '/diagnostic.svg', alt: '', width: 96, height: 48 }));
+    const classes = /<img[^>]+class="([^"]+)"/.exec(html)?.[1]?.split(' ');
+    for (const [utility, declaration] of [
+      ['w-auto', /width:\s*auto/],
+      ['h-auto', /height:\s*auto/],
+      ['min-w-0', /min-width:\s*(?:var\(--space-0\)|0)/],
+      ['max-w-full', /max-width:\s*100%/],
+      ['max-h-16', /max-height:\s*var\(--space-16\)/],
+      ['shrink', /flex-shrink:\s*1/],
+      ['object-contain', /object-fit:\s*contain/]
+    ] as const) {
+      expect(classes).toContain(utility);
+      expect(rule(`.${utility}`)).toMatch(declaration);
+    }
+  });
+
   it('emits marker-free sheet opt-in utilities from the production Dialog recipes', () => {
     expect(rule('.line-clamp-2')).toMatch(/-webkit-line-clamp:\s*2/);
     expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);

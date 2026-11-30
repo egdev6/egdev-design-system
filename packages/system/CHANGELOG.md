@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- The artifact and generated reference describe the `CommunityCardMarkImage` part, its four required inputs and its
+  contained image recipe. (#397)
 - Describe the optional Pulso token scope separately from the unchanged default token rows.
 - Add the Pulso typography and usable content cap overrides to the artifact and Markdown reference (#612).
 

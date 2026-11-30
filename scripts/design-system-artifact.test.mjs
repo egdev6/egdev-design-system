@@ -2582,6 +2582,29 @@ test('Surface anatomy retains compound conditions and source-proven composition'
   assert.ok(card.surfaceUsage.some(({ arguments: args }) => args.includes("tone: 'surface-1'")));
 });
 
+test('CommunityCard publishes the scoped image part, four required inputs and fit recipe', () => {
+  const { components } = read('packages/system/design-system.json');
+  const card = components.find(({ name }) => name === 'CommunityCard');
+  const mark = components.find(({ name }) => name === 'CommunityCardMark');
+  const image = components.find(({ name }) => name === 'CommunityCardMarkImage');
+  assert.ok(image);
+  assert.equal(image.source, card.source);
+  assert.ok(mark.parts.some(({ name }) => name === image.name));
+  assert.deepEqual(
+    image.props.map(({ name, type, required, default: value }) => [name, type, required, value]),
+    [
+      ['alt', 'string', true, null],
+      ['height', 'number', true, null],
+      ['src', 'string', true, null],
+      ['width', 'number', true, null]
+    ]
+  );
+  const fit = image.variants.find(({ name }) => name === 'communityCardMarkImageVariants')?.classes[0].split(' ');
+  for (const utility of ['eg-community-card__mark-image', 'max-h-16', 'max-w-full', 'object-contain', 'shrink']) {
+    assert.ok(fit?.includes(utility), utility);
+  }
+});
+
 test('--check detects Button radius source drift without changing files', () => {
   const result = spawnSync(
     process.execPath,

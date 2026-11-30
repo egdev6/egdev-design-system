@@ -6,6 +6,11 @@ a local tarball from `pnpm release:pack`.
 
 ## Unreleased
 
+### Added
+
+- `CommunityCardMarkImage` renders a contained native image in the existing `CommunityCardMark` slot. Supply `src`,
+  explicit `alt` and positive integer intrinsic `width` and `height`; invalid inputs render no image. Raw images,
+  custom wordmarks and the fixed header band are unchanged. (#397)
 - Use a solid overlay with no filter for Pulso when color mixing or backdrop blur is unavailable.
 
 ## 0.13.0
