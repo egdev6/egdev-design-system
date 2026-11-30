@@ -75,7 +75,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.zoneTable",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
         }
       }
     ]
@@ -102,7 +102,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateAnchorProps.zone",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
         }
       }
     ]
@@ -129,7 +129,34 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.onZoneChange",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
+        }
+      }
+    ]
+  },
+  {
+    "id": "isotipo-placement",
+    "name": "isotipoPlacement",
+    "meaning": "Select whether HomeTemplate travels between measured isotipo slots or keeps the mark in the selected slot with a scroll-independent base pose.",
+    "whenToUse": "Opt into slot-relative projection instead of scroll-driven travel and pose.",
+    "avoid": "Viewport pinning, changing section layout, or choosing the scene pose family.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/home-template/v0.3/prop-naming-approval.json",
+      "scope": "convention:isotipo-placement",
+      "contentHash": "sha256:3357fdb021a3803a534c7d0d99425ac4758124746e2bd6f5a9a691171a0065f5"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "HomeTemplate",
+        "type": "'travel' | 'fixed'",
+        "status": "existing",
+        "source": {
+          "path": "packages/effects/src/home-template/types.ts",
+          "symbol": "HomeTemplateProps.isotipoPlacement",
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
         }
       }
     ]

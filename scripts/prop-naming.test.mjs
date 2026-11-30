@@ -972,7 +972,9 @@ const postReceiptProposals = [
   'grid-columns',
   'layout-collapse-below',
   'grid-item-span',
-  'grid-item-row-span'
+  'grid-item-row-span',
+  // HomeTemplate v0.3 has its own #641 naming approval.
+  'isotipo-placement'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -1027,6 +1029,33 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
       };
     });
 }
+
+test('HomeTemplate v0.3 binds the approved placement convention to the reviewed public prop', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const entry = registry.find(({ id }) => id === 'isotipo-placement');
+  assert.ok(entry);
+  const { approval, usages, ...convention } = entry;
+  const reference = 'docs/components/home-template/v0.3/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const scope = 'convention:isotipo-placement';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  const path = 'packages/effects/src/home-template/types.ts';
+  assert.deepEqual(usages, [
+    {
+      component: 'HomeTemplate',
+      type: "'travel' | 'fixed'",
+      status: 'existing',
+      source: {
+        path,
+        symbol: 'HomeTemplateProps.isotipoPlacement',
+        revision: digest(fs.readFileSync(resolve(root, path)))
+      }
+    }
+  ]);
+  assert.deepEqual(historicalRegistry([entry]), []);
+});
 
 test('AttachmentField resetKey binds its approved convention and every reviewed source revision', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
@@ -3625,8 +3654,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
-  assert.equal(actual.length, 197);
-  assert.equal(beforeIndicatorConventions(actual).length, 194);
+  // HomeTemplate v0.3 adds the approved isotipo placement convention.
+  assert.equal(actual.length, 198);
+  assert.equal(beforeIndicatorConventions(actual).length, 195);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
