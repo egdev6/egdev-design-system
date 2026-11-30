@@ -41,6 +41,33 @@ describe('CommunityCard public contract', () => {
     expect(article).toHaveAttribute('aria-labelledby', heading.id);
   });
 
+  it('keeps the default native output when the document opts into Pulso (CC4-01/04)', () => {
+    const card = <CommunityCard title='Open Studio' />;
+    const { rerender } = render(card);
+    const article = screen.getByRole('article', { name: 'Open Studio' });
+    const heading = within(article).getByRole('heading', { name: 'Open Studio', level: 3 });
+    expect(article.getAttributeNames().sort()).toEqual(['aria-labelledby', 'class', 'data-level']);
+    expect(article).toHaveClass('eg-community-card', 'bg-surface-1');
+    expect(article.firstElementChild).toHaveClass('eg-community-card__band', 'bg-surface-2', 'border-b');
+    expect(article.firstElementChild).toBeEmptyDOMElement();
+    expect(heading).toHaveClass('text-title-section', 'wrap-anywhere');
+    expect(heading.id).toBe(article.getAttribute('aria-labelledby'));
+    const defaultOutput = article.outerHTML;
+    const root = document.documentElement;
+    const register = root.getAttribute('data-eg-register');
+    root.setAttribute('data-eg-register', 'pulso');
+    try {
+      rerender(<CommunityCard title='Open Studio' />);
+      expect(article.outerHTML).toBe(defaultOutput);
+    } finally {
+      if (register === null) {
+        root.removeAttribute('data-eg-register');
+      } else {
+        root.setAttribute('data-eg-register', register);
+      }
+    }
+  });
+
   it.each([2, 4, 5, 6] as const)('renders the heading as h%s when level=%s (CC-01)', (level) => {
     render(
       <CommunityCard title='Pulso' level={level}>
