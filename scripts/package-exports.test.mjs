@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -7788,6 +7792,60 @@ test('CommunityCard ships scanned band, typography and mark-image utilities with
   assert.doesNotMatch(utilities, /\.eg-community-card[^{}]*\{/);
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/community-card/community-card.css')));
 });
+test('pilot Chrome retries only a startup timeout with a fresh profile and keeps the page timeout', async (t) => {
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-chrome-retry-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  // Exercise the real CDP handshake and timers without a browser process or a wall-clock wait.
+  const timeouts = [];
+  const schedule = setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (callback, timeout) => {
+    timeouts.push(timeout);
+    return schedule(callback, 0);
+  });
+  const profiles = [];
+  let closed = 0;
+  const spawn = t.mock.method(childProcess, 'spawn', (_command, args) => {
+    assert.equal(closed, profiles.length, 'the previous Chrome process is closed');
+    const attempt = profiles.push(args.find((arg) => arg.startsWith('--user-data-dir=')));
+    assert.ok(attempt <= 4, 'at most two launches per call');
+    const chrome = new EventEmitter();
+    chrome.stdio = [null, null, new PassThrough(), new PassThrough(), new PassThrough()];
+    chrome.kill = () => {
+      closed++;
+      chrome.emit('close');
+    };
+    chrome.stdio[3].on('data', (data) => {
+      const { id, method } = JSON.parse(String(data).slice(0, -1));
+      const result = {
+        'Browser.getVersion': { product: 'Fixture Chrome' },
+        'Target.createTarget': attempt === 2 ? { targetId: 'target' } : undefined,
+        'Target.attachToTarget': { sessionId: 'session' }
+      }[method];
+      if (result) {
+        chrome.stdio[4].write(`${JSON.stringify({ id, result })}\0`);
+      }
+    });
+    return chrome;
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    spawn.mock.restore();
+    syncBuiltinESMExports();
+  });
+  const run = t.mock.fn(({ page }) => page('Page.getFrameTree'));
+  await assert.rejects(withPilotBrowser(scratch, run), /Page\.getFrameTree timed out/);
+  assert.equal(run.mock.callCount(), 1);
+  assert.equal(closed, 2);
+  assert.equal(new Set(profiles).size, 2);
+  assert.deepEqual(timeouts.splice(0), [60_000, 60_000, 60_000, 60_000, 15_000, 15_000]);
+
+  await assert.rejects(withPilotBrowser(scratch, run), /Target\.createTarget timed out/);
+  assert.equal(run.mock.callCount(), 1);
+  assert.equal(closed, 4);
+  assert.equal(new Set(profiles).size, 4);
+  assert.deepEqual(timeouts, [60_000, 60_000, 60_000, 60_000]);
+});
+
 test('CommunityCard paints and reflows using its exported native CSS', { skip: !existsSync(chromePath) }, async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), 'egdev-community-card-'));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -7809,7 +7867,7 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
   );
 
   await withPilotBrowser(scratch, async ({ page, evaluate, product }) => {
-    t.diagnostic(`${product}; offline Arial Narrow fallback uses Liberation Sans Narrow when available`);
+    t.diagnostic(product);
     const { frameTree } = await page('Page.getFrameTree');
     const measure = () =>
       evaluate(`(async () => {
@@ -7852,7 +7910,8 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       nested = false,
       mark = true,
       title = name,
-      scale = 1
+      scale = 1,
+      columnWidth = 'calc((var(--content-max) - var(--space-6)) / 2)'
     } = {}) {
       await page('Emulation.setDeviceMetricsOverride', {
         width,
@@ -7878,8 +7937,7 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
         frameId: frameTree.frame.id,
         html: `<!doctype html>
         <html ${register ? `data-eg-register="${register}"` : ''}><head><style>${sheets}
-        @font-face { font-family: 'Arial Narrow'; src: local('Liberation Sans Narrow Bold'), local('Ubuntu Condensed'); font-weight: 800 }
-        main { margin: var(--space-8) auto; width: min(calc(100% - 2 * var(--space-6)), calc((var(--content-max) - var(--space-6)) / 2)); }
+        main { margin: var(--space-8) auto; width: min(calc(100% - 2 * var(--space-6)), ${columnWidth}); }
         #quiet { margin-top: var(--space-8); }</style></head><body>${html}</body></html>`
       });
       return measure();
@@ -7928,11 +7986,36 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       await page('Emulation.setEmulatedMedia', { features: [] });
     });
     await t.test('CC4-03: the native name fits the wide column and reflows in narrow and zoomed views', async (row) => {
-      const wide = await load();
-      row.diagnostic(`wide card ${wide.cardWidth}px; heading content ${wide.titleWidth}px; ${wide.lines} line(s)`);
-      assert.deepEqual(wide.type, ['40px', '48px', 'uppercase']);
+      const column = await load();
+      // Probe the same styled text without wrapping; do not assume any local condensed font exists.
+      const textWidth = await evaluate(`(() => {
+        const heading = document.querySelector('article h3');
+        const probe = heading.cloneNode(true);
+        probe.removeAttribute('id');
+        Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap' });
+        heading.after(probe);
+        const range = document.createRange();
+        range.selectNodeContents(probe);
+        const width = range.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+      })()`);
+      row.diagnostic(
+        `wide card ${column.cardWidth}px; heading content ${column.titleWidth}px; unwrapped text ${textWidth}px; ${column.lines} line(s)`
+      );
+      assert.ok(textWidth > 0);
+      const fitsColumn = textWidth <= column.titleWidth;
+      assert.equal(column.lines === 1, fitsColumn);
+      // Keep the comparable two-column fixture above, and prove one-line fit even on a wider fallback face.
+      const wide = fitsColumn
+        ? column
+        : await load({ columnWidth: `${Math.ceil(textWidth + column.cardWidth - column.titleWidth) + 1}px` });
+      assert.ok(wide.titleWidth >= textWidth);
       assert.equal(wide.lines, 1);
-      assert.ok(wide.named && wide.text === name && !wide.overflows);
+      for (const card of [column, wide]) {
+        assert.deepEqual(card.type, ['40px', '48px', 'uppercase']);
+        assert.ok(card.named && card.text === name && !card.overflows);
+      }
       for (const fixture of [
         { width: 390 },
         { width: 320, title: longName },
