@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 export type Component = { name: string; package: string; source: string; props: unknown[]; variants: unknown[] };
 export type CatalogEntry = { name: string; package: string; level: string; available: boolean; [key: string]: unknown };
 export type Token = { name: string; value: string; group: string };
+export type TokenScope = { selector: string; overrides: Pick<Token, 'name' | 'value'>[] };
 export type Recipe = { id: string; semantics: string; tokens: string[] };
 export type Artifact = {
   name: string;
@@ -12,9 +13,20 @@ export type Artifact = {
   components: Component[];
   types: unknown[];
   tokens: Token[];
+  tokenScopes?: TokenScope[];
   materialRecipes: Recipe[];
   propNaming: unknown[];
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isScope = (scope: unknown): boolean =>
+  isRecord(scope) &&
+  typeof scope.selector === 'string' &&
+  Array.isArray(scope.overrides) &&
+  scope.overrides.every(
+    (row: unknown) => isRecord(row) && typeof row.name === 'string' && typeof row.value === 'string'
+  );
 
 export function loadArtifact(
   path: string | URL,
@@ -35,6 +47,12 @@ export function loadArtifact(
       if (!Array.isArray(record[key])) {
         throw new Error(`missing or invalid ${key}`);
       }
+    }
+    if (
+      record.tokenScopes !== undefined &&
+      (!Array.isArray(record.tokenScopes) || !record.tokenScopes.every(isScope))
+    ) {
+      throw new Error('missing or invalid tokenScopes');
     }
     return data as Artifact;
   } catch (error) {
