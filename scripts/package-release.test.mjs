@@ -81,10 +81,10 @@ function packedEntry(name) {
 }
 
 test('pnpm release:pack writes the versioned release set', async (t) => {
-  assert.ok(members.length > 0, 'The workspace must contain at least one release-set package');
-  assert.ok(
-    members.every((member) => RELEASE_SET.includes(member.name)),
-    'Every packed package must belong to the release set'
+  assert.deepEqual(
+    members.map(({ name }) => name),
+    RELEASE_SET,
+    'All six release-set members must be present'
   );
   const run = packedRelease();
   const expected = members.map((member) => tarballName(member.name, member.version)).sort();
@@ -175,6 +175,22 @@ test('pnpm release:pack writes the versioned release set', async (t) => {
   await t.test('packed effects keeps the exact three peer', () => {
     const effects = readPackedManifest(join(releaseDir, tarballName('@egdev/effects', manifestVersion('effects'))));
     assert.equal(effects.peerDependencies.three, '0.160.0', 'three must stay an exact peer in the tarball');
+  });
+
+  await t.test('effects packs the combined export exactly once without removing its split export', () => {
+    const effects = packedEntry('@egdev/effects');
+    const manifest = readPackedManifest(effects.path);
+    assert.equal(manifest.exports['./styles.css'], './dist/styles.css');
+    assert.equal(manifest.exports['./combined.css'], './dist/combined.css');
+    const combined = [...packedFiles(effects.path)].filter(({ name }) => name === 'package/dist/combined.css');
+    assert.equal(combined.length, 1);
+    assert.equal(combined[0].content, readFileSync(join(effects.directory, 'dist/combined.css'), 'utf8'));
+    assert.match(combined[0].content, /@layer theme, base, components, utilities;/);
+    assert.ok(/@container\s*\(width\s*=\s*900px\)/.test(combined[0].content), 'The inclusive TopBar query is packed');
+    assert.doesNotMatch(combined[0].content, /@layer base\s*\{|--color-primitive-red-neon\s*:/);
+    for (const name of ['ui', 'effects']) {
+      assert.ok(readPackedFile(packedEntry(`@egdev/${name}`).path, 'package/dist/styles.css'));
+    }
   });
 
   await t.test('packed React peers match the tested matrix', () => {
@@ -325,8 +341,8 @@ function sha256Of(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
-// Reads one entry from a packed tarball with the same gunzip + 512-byte header walk as the lib.
-function readPackedFile(tarball, entry) {
+// Enumerate archive entries to detect duplicates, using the same header format as the lib.
+function* packedFiles(tarball) {
   const archive = gunzipSync(readFileSync(tarball));
   for (let offset = 0; offset + 512 <= archive.length; ) {
     const header = archive.subarray(offset, offset + 512);
@@ -336,10 +352,16 @@ function readPackedFile(tarball, entry) {
     const name = header.subarray(0, 100).toString('utf8').split('\0')[0].replace(/^\.\//, '');
     const size = Number.parseInt(header.subarray(124, 136).toString('utf8').replace(/\0.*$/, '').trim() || '0', 8);
     const start = offset + 512;
-    if (name === entry) {
-      return archive.subarray(start, start + size).toString('utf8');
-    }
+    yield { name, content: archive.subarray(start, start + size).toString('utf8') };
     offset = start + Math.ceil(size / 512) * 512;
+  }
+}
+
+function readPackedFile(tarball, entry) {
+  for (const { name, content } of packedFiles(tarball)) {
+    if (name === entry) {
+      return content;
+    }
   }
   return undefined;
 }
@@ -666,7 +688,29 @@ test('the install guide runs verbatim in a clean directory', { timeout: 600_000 
       assert.ok(statSync(css).size > 0, `The ${mode} stylesheet must not be empty`);
     }
 
+    for (const [entry, imports] of [
+      ['with-tailwind', ['tailwindcss', '@egdev/tokens/theme.css', '@egdev/effects/combined.css']],
+      ['without-tailwind', ['@egdev/tokens/tokens.css', '@egdev/effects/combined.css']]
+    ]) {
+      const source = readFileSync(join(clean, 'src', `${entry}.css`), 'utf8');
+      assert.deepEqual(
+        [...source.matchAll(/^@import "([^"]+)";$/gm)].map((match) => match[1]),
+        imports,
+        entry
+      );
+    }
+
+    const record = JSON.parse(readFileSync(join(releaseDir, 'release.json'), 'utf8'));
+    const consumer = JSON.parse(readFileSync(join(clean, 'package.json'), 'utf8'));
+    const overrides = readFileSync(join(clean, 'pnpm-workspace.yaml'), 'utf8');
     for (const name of ['tokens', 'ui', 'effects']) {
+      const entry = record.packages.find((item) => item.name === `@egdev/${name}`);
+      const file = `vendor/egdev/egdev-${name}-${entry.version}-${record.commit.slice(0, 7)}.tgz`;
+      assert.equal(consumer.dependencies[entry.name], `file:./${file}`);
+      assert.equal(sha256Of(join(clean, file)), entry.sha256);
+      if (name !== 'effects') {
+        assert.ok(overrides.includes(`'${entry.name}': 'file:./${file}'`));
+      }
       const installed = join(clean, 'node_modules', '@egdev', name);
       assert.ok(existsSync(installed), `The guide must install @egdev/${name} from its tarball`);
       const target = realpathSync(installed);

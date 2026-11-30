@@ -6697,6 +6697,12 @@ assert.doesNotMatch(shippedStyles, /\\.eg-terminal-card__?[a-z]*\\s*[{,]/, 'Term
 assert.ok(readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8').includes('eg-community-card'), 'Packed JS must retain the CommunityCard marker');
 ${assertTopBarConsumerCSS.toString()}
 assertTopBarConsumerCSS(shippedStyles);
+const combinedPath = fileURLToPath(import.meta.resolve('@egdev/effects/combined.css'));
+assert.equal(ambientManifest.exports['./combined.css'], './dist/combined.css');
+assert.equal(realpathSync(combinedPath), resolve(dirname(ambientEntry), 'combined.css'));
+const combined = readFileSync(combinedPath, 'utf8');
+assertTopBarConsumerCSS(combined);
+assert.ok(combined.includes('--eg-ambient-opacity') && combined.includes('--eg-iso3d-opacity'));
 ${assertCommunityCardConsumerCSS.toString()}
 assertCommunityCardConsumerCSS(shippedStyles);
 ${assertFooterConsumerCSS.toString()}
@@ -12081,7 +12087,21 @@ assert.ok(twCss.includes('calc(var(--space-1) * 9)'), 'Unlisted spacing steps mu
 assert.ok(twCss.includes('--color-ambient-bg:'), 'Static theme must emit unused variables');
 assert.ok(!twCss.includes('--color-red-500'), 'Color reset must remove the default palette');
 assert.ok(twCss.includes('@layer'), 'Tailwind cascade layers must be present');
-console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: emitted.length, nativeTokens: names.length, tailwindAssets: twAssets.length, bundleInstances: { react: 1, 'react-dom': 1 } }));
+${assertTopBarConsumerCSS.toString()}
+for (const mode of ['native', 'tailwind']) {
+  const bundle = await build({
+    configFile: false,
+    logLevel: 'error',
+    plugins: mode === 'tailwind' ? [tailwindcss({ optimize: false })] : [],
+    build: { write: false, cssMinify: false, rolldownOptions: { input: 'combined-' + mode + '.css' } }
+  });
+  const output = [bundle].flat().flatMap(({ output }) => output).find((asset) => asset.type === 'asset' && asset.fileName.endsWith('.css'));
+  assert.ok(output, 'Combined CSS asset for ' + mode);
+  const combined = String(output.source);
+  assertTopBarConsumerCSS(combined);
+  assert.ok(combined.includes('--eg-iso3d-opacity') && combined.includes('--color-ambient-bg'));
+}
+console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: emitted.length, nativeTokens: names.length, tailwindAssets: twAssets.length, combinedModes: ['native', 'tailwind'], bundleInstances: { react: 1, 'react-dom': 1 } }));
 `;
 
 for (const [react, [types, domTypes]] of Object.entries(versions)) {
@@ -12144,6 +12164,11 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       write(
         'tailwind.css',
         '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n@import "@egdev/effects/styles.css";\n@source "./tailwind.classes.html";\n'
+      );
+      write('combined-native.css', '@import "@egdev/tokens/tokens.css";\n@import "@egdev/effects/combined.css";\n');
+      write(
+        'combined-tailwind.css',
+        '@import "tailwindcss" source(none);\n@import "@egdev/tokens/theme.css";\n@import "@egdev/effects/combined.css";\n'
       );
       write(
         'main.ts',
