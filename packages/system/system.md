@@ -3717,7 +3717,7 @@ Not exported:
 - choice-options: options; approved; ChipGroup, ColorSwatchGroup, RadioGroup, Select, SelectTile (propNaming[] · skills/_shared/prop-naming.json)
 - choreography-zone-table: zoneTable; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - clock-initialization-message: initializingText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
-- close-auto-focus: onCloseAutoFocus; approved; PopoverContent (propNaming[] · skills/_shared/prop-naming.json)
+- close-auto-focus: onCloseAutoFocus; approved; DialogContent, PopoverContent (propNaming[] · skills/_shared/prop-naming.json)
 - collection-filtering: filtering; approved; CommandPalette (propNaming[] · skills/_shared/prop-naming.json)
 - collection-items: items; approved; Breadcrumb, CalendarGrid, Carousel, CommandPalette, FooterNavigation, GaugeGroup, Menu, MenuSubmenuItem, ModuleRail, NavList, ProjectCardCode, ProjectCardTags, SectionNav, SocialLinks, TabBar, Tabs, TerminalCardList, Timeline, TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - committed-value-change: onValueCommit; approved; Slider (propNaming[] · skills/_shared/prop-naming.json)

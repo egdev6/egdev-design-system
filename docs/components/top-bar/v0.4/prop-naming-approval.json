@@ -1,0 +1,45 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Amend close-auto-focus to include the equivalent DialogContent close lifecycle for the approved #390 focus fallback.",
+  "evidence": {
+    "channel": "odd/tasks/website-backlog-v2.md#log",
+    "logEntry": "L9",
+    "ownerChoice": "Aprobar todos, con los nombres",
+    "date": "2026-11-30",
+    "plan": "docs/components/top-bar/v0.4/implementation-plan.md",
+    "interpretation": "The owner approved the TopBar v0.4 implementation plan and proposed prop names. This entry records the DialogContent prerequisite only; it does not broaden Popover or authorize other Radix lifecycle hooks."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/components/popover/v0.1/prop-naming-approval.json",
+      "wholeFileSHA256": "sha256:33e49b751be3c87d5cfef76d2ecc3ff13ab0a2dcc0738b28b5363c7d51c60b05"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "close-auto-focus",
+      "previousReference": "docs/components/popover/v0.1/prop-naming-approval.json",
+      "previousContentHash": "sha256:b9f602240d7a29f2c2425602a42b6969ad05a5069bd0f4dd2c2f912496272f60",
+      "changedFields": ["meaning", "whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:close-auto-focus",
+      "contentHash": "sha256:3e1791b4420ef24e0e1409a5edd8d1cb11c7af78d361744534d697a453cdf35b",
+      "convention": {
+        "id": "close-auto-focus",
+        "name": "onCloseAutoFocus",
+        "meaning": "Callback invoked before Popover or DialogContent returns focus on close.",
+        "whenToUse": "For Popover, allow focus return to be prevented after real navigation moves focus to a destination. For DialogContent, prevent it only when the return target is missing or hidden, or navigation has already moved focus to a destination.",
+        "avoid": "Do not suppress Popover focus return after Escape or outside interaction. For DialogContent, keep ordinary Escape and outside restoration when the return target is still appropriate. Do not generalize to other Radix events.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

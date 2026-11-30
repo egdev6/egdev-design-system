@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The artifact and reference document the optional `DialogContent.onCloseAutoFocus` callback and its scoped
+  naming convention. Dialog defaults and the other modal APIs are unchanged. (#390)
+
 ## 0.15.3
 
 ### Changed

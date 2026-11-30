@@ -2055,6 +2055,7 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
       'description',
       'dismissLabel',
       'headerLayout',
+      'onCloseAutoFocus',
       'overlayScope',
       'size',
       'statusText',
@@ -2062,6 +2063,20 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
       'titleOverflow',
       'variant'
     ].sort()
+  );
+  const closeAutoFocus = dialog.props.find(({ name }) => name === 'onCloseAutoFocus');
+  assert.equal(closeAutoFocus.type, '((event: Event) => void)');
+  assert.equal(closeAutoFocus.required, false);
+  assert.equal(closeAutoFocus.default, null);
+  assert.match(closeAutoFocus.description, /missing or hidden/);
+  assert.deepEqual(
+    artifact.propNaming.find(({ id }) => id === 'close-auto-focus'),
+    {
+      id: 'close-auto-focus',
+      name: 'onCloseAutoFocus',
+      status: 'approved',
+      components: ['DialogContent', 'PopoverContent']
+    }
   );
   for (const [name, value] of [
     ['actionsPlacement', 'footer'],
@@ -2085,6 +2100,9 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
   }
   for (const sibling of ['AlertDialogContent', 'CommandPalette']) {
     assert.ok(!component(sibling).props.some(({ name }) => ['titleOverflow', 'actionsPlacement'].includes(name)));
+  }
+  for (const sibling of ['Dialog', 'DialogClose', 'DialogTrigger', 'AlertDialogContent', 'CommandPalette']) {
+    assert.ok(!component(sibling).props.some(({ name }) => name === 'onCloseAutoFocus'), sibling);
   }
 });
 

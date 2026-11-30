@@ -1009,7 +1009,7 @@
     "radix": "Dialog",
     "compone": "Surface, IconButton, Icon; consumer actions",
     "accion": "mantener",
-    "notas": "Working-tree implementation under the approved v0.1 contract (#119) and v0.2 container and compact-body amendment (#409, #421): positioned host or viewport overlay and body padding presets. Radix modality remains document-wide; Surface owns panel paint. Browser, visual and packed-consumer verification remain pending."
+    "notas": "Working-tree implementation under the approved v0.1 contract (#119) and v0.2 container and compact-body amendment (#409, #421): positioned host or viewport overlay and body padding presets. Radix modality remains document-wide; Surface owns panel paint. [#390](components/top-bar/v0.4/implementation-plan.md) adds a Content-only close autofocus callback for a missing or hidden return target or already focused navigation destination; defaults are unchanged. Browser, visual and packed-consumer verification remain pending."
   },
   {
     "actual": "—",

@@ -223,9 +223,10 @@ describe('Dialog sheet layout metadata', () => {
       statusText: 'text',
       children: 'false',
       actions: 'false',
-      dismissLabel: 'text'
+      dismissLabel: 'text',
+      onCloseAutoFocus: 'false'
     };
-    expect(declarations).toHaveLength(20);
+    expect(declarations).toHaveLength(21);
     expect([...new Set(declarations.map((prop) => prop.name.getText(file)))].sort()).toEqual(
       Object.keys(controls).sort()
     );
@@ -277,9 +278,15 @@ describe('Dialog sheet layout metadata', () => {
     }
   });
 
-  it('documents distinct full sheet, title, header actions and combined examples', () => {
+  it('documents distinct sheet layout and missing return target examples', () => {
     expect(exportedStoryNames(ast(source('molecules/dialog/Dialog.stories.tsx')))).toEqual(
-      expect.arrayContaining(['FullSheet', 'ClampedSheetTitle', 'HeaderActions', 'RecadoSheet'])
+      expect.arrayContaining([
+        'FullSheet',
+        'ClampedSheetTitle',
+        'HeaderActions',
+        'RecadoSheet',
+        'CloseAutoFocusFallback'
+      ])
     );
   });
 });

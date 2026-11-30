@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `DialogContent` accepts `onCloseAutoFocus` for a missing or hidden return target or a destination already focused
+  after navigation. Omitting the callback or leaving the event unprevented preserves Radix focus restoration. (#390)
+
 ## 0.13.0
 
 ### Changed

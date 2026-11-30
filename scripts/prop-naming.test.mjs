@@ -55,8 +55,13 @@ function indicatorProposalHash(entry) {
     ) + '\n'
   );
 }
+const dialogCloseAutoFocusUsage = {
+  conventionId: 'close-auto-focus',
+  source: 'packages/ui/src/molecules/dialog/types.ts#DialogContentProps'
+};
 // Reviewed implementation usages added after the immutable naming receipts.
 const postReceiptUsages = [
+  dialogCloseAutoFocusUsage,
   // AttachmentField v0.1 reuses five existing conventions after the frozen receipts.
   ...[
     'accessible-name',
@@ -992,7 +997,8 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
         'trailing-actions': 'docs/decisions/prop-naming-molecule-specs-approval.json',
         'panel-footer': 'docs/decisions/prop-naming-molecule-specs-approval.json',
         'tooltip-content': 'docs/decisions/prop-naming-atom-specs-approval.json',
-        'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json'
+        'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json',
+        'close-auto-focus': 'docs/components/popover/v0.1/prop-naming-approval.json'
       };
       if (Object.hasOwn(amendments, entry.id)) {
         const reference = amendments[entry.id];
@@ -1726,7 +1732,8 @@ test('Popover binds the approved close auto-focus convention and reviewed usage'
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const reference = 'docs/components/popover/v0.1/prop-naming-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-  const entry = registry.find(({ id }) => id === 'close-auto-focus');
+  const current = registry.find(({ id }) => id === 'close-auto-focus');
+  const [entry] = historicalRegistry([current], [dialogCloseAutoFocusUsage]);
   const { approval, usages, ...convention } = entry;
   assert.equal(receipt.evidence.ownerChoice, 'Enmienda acotada de Popover: exponer onCloseAutoFocus (Recomendado)');
   assert.deepEqual(receipt.entries, [
@@ -1749,6 +1756,49 @@ test('Popover binds the approved close auto-focus convention and reviewed usage'
   for (const prior of receipt.priorReceipts) {
     assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
   }
+  validate(registry);
+});
+
+test('DialogContent binds the narrow close auto-focus amendment without rewriting Popover history', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/components/top-bar/v0.4/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  assert.equal(receipt.evidence.channel, 'odd/tasks/website-backlog-v2.md#log');
+  const [prior] = receipt.priorReceipts;
+  assert.equal(prior.path, 'docs/components/popover/v0.1/prop-naming-approval.json');
+  assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
+  const previous = JSON.parse(fs.readFileSync(resolve(root, prior.path), 'utf8')).entries[0];
+  assert.deepEqual(receipt.semanticAmendments, [
+    {
+      id: 'close-auto-focus',
+      previousReference: prior.path,
+      previousContentHash: previous.contentHash,
+      changedFields: ['meaning', 'whenToUse', 'avoid']
+    }
+  ]);
+  const entry = registry.find(({ id }) => id === 'close-auto-focus');
+  const { approval, usages, ...convention } = entry;
+  const scope = 'convention:close-auto-focus';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  assert.deepEqual(
+    receipt.entries.find((binding) => binding.scope === scope),
+    { scope, contentHash, convention }
+  );
+  const [path, symbol] = dialogCloseAutoFocusUsage.source.split('#');
+  assert.deepEqual(
+    usages.filter(({ component }) => component !== 'PopoverContent'),
+    [
+      {
+        component: 'DialogContent',
+        type: '(event: Event) => void',
+        status: 'existing',
+        source: { path, symbol, revision: digest(fs.readFileSync(resolve(root, path))) }
+      }
+    ]
+  );
   const changed = structuredClone(registry);
   changed.find(({ id }) => id === entry.id).meaning += ' Changed.';
   assert.throws(() => validate(changed), /approval/i);
@@ -1760,7 +1810,7 @@ test('Dialog sheet concepts remain proposed and bind every reviewed source revis
   const path = 'packages/ui/src/molecules/dialog/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, path)));
   const usages = registry.flatMap((entry) => entry.usages.filter((usage) => usage.source.path === path));
-  assert.equal(usages.length, 19);
+  assert.equal(usages.length, 20);
   for (const usage of usages) {
     assert.equal(usage.source.revision, revision);
   }
