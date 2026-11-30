@@ -272,7 +272,7 @@
     "radix": "—",
     "compone": "— (consumer-supplied decorative icon)",
     "accion": "fusionar",
-    "notas": "Implemented in @egdev/ui: passive span label with six tone families, soft/solid treatments, a decorative ReactNode icon slot and the label-default pill recipe. No automatic Icon dependency, ref, asChild or stylesheet. Legacy `.eg-tag` and `.eg-status` remain unchanged. Contract: [#52](https://github.com/egdev6/egdev-design-system/issues/52), v0.1 D7."
+    "notas": "Implemented in @egdev/ui: passive span label with six tone families, soft/solid treatments, a decorative ReactNode icon slot and the label-default pill recipe. No automatic Icon dependency, ref, asChild or stylesheet. Legacy `.eg-tag` and `.eg-status` remain unchanged. Contract: [#52](https://github.com/egdev6/egdev-design-system/issues/52), v0.1 D7. UI package integration only: see the [Next.js App Router client entry](distribution/install.md#nextjs-app-router); Badge's contract and level are unchanged."
   },
   {
     "actual": "Avatar corner badge",

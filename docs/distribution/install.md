@@ -182,6 +182,36 @@ tokens and remove any separate effects stylesheet import. Do not mix the combine
 of a complete legacy split pair. That compatibility check does not guarantee split cascade parity.
 DS031 still enforces the Tailwind token import rule.
 
+## Next.js App Router
+
+When rendering `@egdev/ui` from a Server Component, import through a client entry in your app.
+Re-export only the UI symbols the route needs:
+
+```tsx
+// src/app/ui-client.ts
+'use client';
+
+export { Badge } from '@egdev/ui';
+```
+
+```tsx
+// src/app/page.tsx — a Server Component
+import { Badge } from './ui-client';
+
+export default function Page() {
+  return <Badge>Available</Badge>;
+}
+```
+
+Alternatively, import `@egdev/ui` inside an app-local Client Component wrapper. Pass supported
+serializable props from the server route; keep callbacks and client state inside the wrapper.
+Keep global [stylesheet imports](#component-stylesheets) in the app layout's shared CSS entry
+(for example, `src/app/globals.css`).
+
+`Badge` is a Client Component in this setup and can still render in the initial server HTML.
+The client entry does not disable SSR or require `dynamic(..., { ssr: false })`. Direct imports
+from `@egdev/ui` in Server Components remain unsupported, even for passive widgets.
+
 ## Manual fallback
 
 Run this from an empty folder. `EGDEV_RELEASE_DIR` must point at the folder written by
@@ -300,7 +330,7 @@ EGDEV_CSS_MODE=native pnpm exec vite build
 `scripts/package-release.test.mjs` runs that block verbatim, from an empty temporary folder,
 against the tarballs produced by a real `pnpm release:pack` into a temporary output folder, and
 asserts that the install and both builds succeed. The guide is therefore executable evidence, not
-prose. It is the only `sh` block in this file; every other example is `text`.
+prose. It is the only `sh` block in this file.
 
 ### Why each step is required
 

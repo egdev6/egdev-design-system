@@ -97,11 +97,11 @@ const scratch = mkdtempSync(join(tmpdir(), 'egdev-cli-consumer-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
 // Release A is the real pack; release B is the same tarballs under another commit.
-function packReleases() {
+function packReleases(work = scratch) {
   for (const built of ['packages/ui/dist', 'packages/tokens/dist', 'packages/mcp/dist/index.js']) {
     assert.ok(existsSync(join(root, built)), `Missing ${built}: run pnpm build before this test.`);
   }
-  const releaseA = join(scratch, 'release-a');
+  const releaseA = join(work, 'release-a');
   const lines = [];
   const exitCode = runReleasePack({
     root,
@@ -116,7 +116,7 @@ function packReleases() {
     record.packages.map(({ name }) => name),
     ['@egdev/tokens', '@egdev/ui', '@egdev/effects', '@egdev/system', '@egdev/mcp', '@egdev/cli']
   );
-  const releaseB = join(scratch, 'release-b');
+  const releaseB = join(work, 'release-b');
   mkdirSync(releaseB);
   for (const name of readdirSync(releaseA).filter((file) => file.endsWith('.tgz'))) {
     copyFileSync(join(releaseA, name), join(releaseB, name));
@@ -130,6 +130,7 @@ function packReleases() {
     shortA: record.commit.slice(0, 7),
     shortB: commitB.slice(0, 7),
     cliTarball: join(releaseA, cli.file),
+    record,
     // A local pack of a work-in-progress tree is dirty; CI packs a clean checkout.
     dirty: record.dirty ? ['--allow-dirty'] : []
   };
@@ -192,8 +193,8 @@ function npmViteConsumer(work, name, mode) {
   return project;
 }
 
-// JSX keeps Next from setting up TypeScript. Native has no Tailwind dependency or PostCSS plugin.
-function pnpmNextConsumer(work, name, mode) {
+// The cascade fixture stays in JSX; App Router guide examples are checked with the workspace's type pins.
+function pnpmNextConsumer(work, name, mode, { typed = false } = {}) {
   const project = join(work, name);
   const tailwind = mode === 'tailwind';
   write(
@@ -208,10 +209,20 @@ function pnpmNextConsumer(work, name, mode) {
       devDependencies: {
         postcss: versions.postcss,
         typescript: versions.typescript,
-        ...(tailwind ? { '@tailwindcss/postcss': versions.tailwindcss, tailwindcss: versions.tailwindcss } : {})
+        ...(tailwind ? { '@tailwindcss/postcss': versions.tailwindcss, tailwindcss: versions.tailwindcss } : {}),
+        ...(typed
+          ? {
+              '@types/node': devDependencies['@types/node'],
+              '@types/react': devDependencies['@types/react'],
+              '@types/react-dom': devDependencies['@types/react-dom']
+            }
+          : {})
       }
     })
   );
+  if (typed) {
+    write(join(project, 'tsconfig.json'), json({ compilerOptions: { strict: true, moduleResolution: 'bundler' } }));
+  }
   if (tailwind) {
     write(join(project, 'postcss.config.mjs'), "export default { plugins: { '@tailwindcss/postcss': {} } };\n");
   }
@@ -282,16 +293,20 @@ createRoot(document.getElementById('root')).render(createElement(Specimen));
 }
 
 // Only processes and files owned by this scratch fixture participate in browser verification.
-async function withProcess(command, args, options, callback) {
+async function withProcess(command, args, options, callback, onExit) {
   const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let output = '';
   let error;
+  const logs = { stdout: '', stderr: '' };
   child.on('error', (failure) => {
     error = failure;
   });
-  for (const stream of [child.stdout, child.stderr]) {
-    stream.on('data', (chunk) => {
+  for (const channel of ['stdout', 'stderr']) {
+    child[channel].on('data', (chunk) => {
       output = (output + chunk).slice(-8000);
+      if (onExit) {
+        logs[channel] += chunk;
+      }
     });
   }
   const alive = () => {
@@ -301,10 +316,11 @@ async function withProcess(command, args, options, callback) {
     return await callback(alive);
   } finally {
     if (child.pid && child.exitCode === null && !child.signalCode) {
-      const exited = once(child, 'exit');
+      const closed = once(child, 'close');
       process.kill(-child.pid, 'SIGTERM');
-      await exited;
+      await closed;
     }
+    onExit?.({ status: child.exitCode, signal: child.signalCode, error, ...logs });
   }
 }
 
@@ -391,7 +407,7 @@ async function withBrowser(callback) {
         });
       };
       try {
-        await callback(send);
+        await callback(send, socket);
       } finally {
         socket.close();
       }
@@ -399,9 +415,18 @@ async function withBrowser(callback) {
   );
 }
 
-async function withProduction(project, framework, callback) {
+function reportCommand(t, command, { status, signal, error, stdout, stderr }) {
+  t.diagnostic(`${command} (${error ?? signal ?? `exit ${status}`})\nstdout:\n${stdout}\nstderr:\n${stderr}`);
+}
+
+async function withProduction(project, framework, callback, t) {
   const next = framework === 'next';
-  ok(run(project, 'pnpm', ['exec', next ? 'next' : 'vite', 'build'], 600_000), `${framework} production build`);
+  const buildArgs = ['exec', next ? 'next' : 'vite', 'build'];
+  const build = run(project, 'pnpm', buildArgs, 600_000);
+  if (t) {
+    reportCommand(t, `pnpm ${buildArgs.join(' ')}`, build);
+  }
+  ok(build, `${framework} production build`);
   const reservation = createServer();
   reservation.listen(0, '127.0.0.1');
   await once(reservation, 'listening');
@@ -412,11 +437,21 @@ async function withProduction(project, framework, callback) {
   const args = next
     ? ['exec', 'next', 'start', '--hostname', '127.0.0.1', '--port', String(port)]
     : ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'];
-  await withProcess('pnpm', args, { cwd: project, env: childEnv }, async (alive) => {
-    const response = await until(() => fetchLocal(url), `${framework} production server`, alive);
-    assert.match(await response.text(), next ? /\/_next\/static\// : /\/assets\//, 'Only production HTML/assets count');
-    await callback(url);
-  });
+  await withProcess(
+    'pnpm',
+    args,
+    { cwd: project, env: childEnv },
+    async (alive) => {
+      const response = await until(() => fetchLocal(url), `${framework} production server`, alive);
+      assert.match(
+        await response.text(),
+        next ? /\/_next\/static\// : /\/assets\//,
+        'Only production HTML/assets count'
+      );
+      await callback(url);
+    },
+    t && ((result) => reportCommand(t, `pnpm ${args.join(' ')}`, result))
+  );
 }
 
 async function evaluate(send, expression) {
@@ -570,7 +605,206 @@ async function assertCascade(t, send, url, setup, hasEffects) {
   assertTopBar(await measureTopBar(send, 901), false);
 }
 
+function readAppExample(doc, file) {
+  const markdown = readFileSync(join(root, doc), 'utf8');
+  for (const [, code] of markdown.matchAll(/^```tsx\n([\s\S]*?)^```$/gm)) {
+    const [comment] = code.split('\n', 1);
+    if (comment === `// ${file}` || comment.startsWith(`// ${file} — `)) {
+      return code;
+    }
+  }
+  assert.fail(`${doc} is missing the TSX example for ${file}`);
+}
+
+function writeTabsRoute(project) {
+  write(
+    join(project, 'src/app/tabs/page.tsx'),
+    `import { ClientTabs } from './client-tabs';
+
+export default function Page() {
+  return <ClientTabs label="Post views" initialValue="queue" items={[
+    { value: 'queue', label: 'Queue', content: 'Queued posts' },
+    { value: 'drafts', label: 'Drafts', content: 'Draft posts' }
+  ]} />;
+}
+`
+  );
+  write(
+    join(project, 'src/app/tabs/client-tabs.tsx'),
+    `'use client';
+
+import { Tabs } from '@egdev/ui';
+import { useEffect, useState } from 'react';
+
+type ClientTabsProps = {
+  label: string;
+  initialValue: string;
+  items: { value: string; label: string; content: string }[];
+};
+
+export function ClientTabs({ label, initialValue, items }: ClientTabsProps) {
+  const [value, setValue] = useState(initialValue);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  return <main data-hydrated={hydrated}>
+    <Tabs label={label} items={items} value={value} onValueChange={setValue} />
+  </main>;
+}
+`
+  );
+}
+
+async function assertHydratedTabs(t, send, socket, url) {
+  const errors = [];
+  socket.addEventListener('message', ({ data }) => {
+    const { method, params } = JSON.parse(data);
+    if (method === 'Runtime.exceptionThrown') {
+      errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
+    }
+    if (method === 'Runtime.consoleAPICalled') {
+      const message = params.args.map(({ value, description }) => description ?? value).join(' ');
+      if (params.type === 'error' || (params.type === 'warning' && /hydrat|React error/i.test(message))) {
+        errors.push(message);
+      }
+    }
+  });
+  await send('Runtime.enable');
+  await send('Page.navigate', { url: `${url}/tabs` });
+  await until(
+    () =>
+      evaluate(
+        send,
+        `document.readyState === 'complete' && Boolean(document.querySelector('main[data-hydrated="true"]'))`
+      ),
+    'controlled Tabs hydration'
+  );
+  const state = () =>
+    evaluate(
+      send,
+      `({
+    tabs: [...document.querySelectorAll('[role="tablist"][aria-label="Post views"] [role="tab"]')]
+      .map(node => [node.textContent.trim(), node.getAttribute('aria-selected')]),
+    panels: [...document.querySelectorAll('[role="tabpanel"]')]
+      .filter(node => !node.hidden && node.getClientRects().length && getComputedStyle(node).visibility === 'visible')
+      .map(node => node.textContent.trim()),
+    focused: document.activeElement?.getAttribute('role') === 'tab' ? document.activeElement.textContent.trim() : null
+  })`
+    );
+  const before = await state();
+  assert.deepEqual(before.tabs, [
+    ['Queue', 'true'],
+    ['Drafts', 'false']
+  ]);
+  assert.deepEqual(before.panels, ['Queued posts']);
+  await evaluate(send, `document.querySelector('[role="tab"][aria-selected="true"]').focus()`);
+  for (const type of ['rawKeyDown', 'keyUp']) {
+    await send('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+  }
+  const after = await until(async () => {
+    const current = await state();
+    return current.panels.includes('Draft posts') && current;
+  }, 'Drafts panel after ArrowRight');
+  assert.deepEqual(after, {
+    tabs: [
+      ['Queue', 'false'],
+      ['Drafts', 'true']
+    ],
+    panels: ['Draft posts'],
+    focused: 'Drafts'
+  });
+  assert.deepEqual(errors, [], 'No console hydration or runtime errors before or after selection');
+  t.diagnostic(JSON.stringify({ route: '/tabs', key: 'ArrowRight', before, after, errors }));
+}
+
 const skip = await skipReason();
+
+test('Website #389: packed App Router boundary', { skip, timeout: 1_080_000 }, async (t) => {
+  const proposal = 'docs/proposals/website-i/389-react-server-components.md';
+  const guide = 'docs/distribution/install.md';
+  const pageFile = 'src/app/page.tsx';
+  const entryFile = 'src/app/ui-client.ts';
+  const approvedPage = readAppExample(proposal, pageFile);
+  const work = join(scratch, 'website-389');
+  const release = packReleases(work);
+  t.diagnostic(
+    JSON.stringify({
+      node: process.version,
+      next: versions.next,
+      react: versions.react,
+      mode: 'native',
+      commit: release.record.commit,
+      dirty: release.record.dirty,
+      packages: release.record.packages
+    })
+  );
+  const install = (project, name) => {
+    const args = ['init', name, '--from', release.releaseA, ...release.dirty];
+    const output = ok(run(work, process.execPath, [bin, ...args]), 'egdev-ds init');
+    assert.match(output, new RegExp(`Initialized at ${release.shortA}; 5 vendored integrities verified\\.`));
+    assert.equal(readFileSync(join(project, 'src/app/globals.css'), 'utf8'), importLines('native', [split[0]]));
+  };
+
+  await t.test('direct server import fails at the packed React context boundary', (t) => {
+    const project = pnpmNextConsumer(work, 'direct', 'native', { typed: true });
+    write(join(project, pageFile), approvedPage.replace("from './ui-client'", "from '@egdev/ui'"));
+    install(project, 'direct');
+    // Next's prerender stack points to the route and elides the bundle frames. Resolve the
+    // installed barrel and its React server condition separately instead of matching a minified alias.
+    const probe = run(project, process.execPath, [
+      '--conditions=react-server',
+      '--input-type=module',
+      '--eval',
+      `import * as React from 'react';
+console.log(JSON.stringify({ ui: import.meta.resolve('@egdev/ui'), version: React.version, context: typeof React.createContext }));`
+    ]);
+    const { ui, version, context } = JSON.parse(ok(probe, 'packed React server condition'));
+    assert.ok(fileURLToPath(ui).startsWith(join(project, 'node_modules/')));
+    const barrel = readFileSync(new URL(ui), 'utf8');
+    assert.doesNotMatch(barrel, /^\s*['"]use client['"]/);
+    assert.match(barrel, /\bimport\s*\{[^}]*\bcreateContext\b[^}]*\}\s*from\s*['"]react['"]/);
+    assert.deepEqual({ version, context }, { version: versions.react, context: 'undefined' });
+    t.diagnostic(`Installed UI barrel imports createContext; react-server (${version}) provides ${context}`);
+    const build = run(project, 'pnpm', ['exec', 'next', 'build'], 600_000);
+    reportCommand(t, 'pnpm exec next build', build);
+    assert.ifError(build.error);
+    assert.equal(build.status, 1, `${build.stdout}\n${build.stderr}`);
+    assert.match(build.stdout, /Finished TypeScript[\s\S]*Collecting page data/);
+    assert.match(build.stderr, /TypeError: [^\n]*\bcreateContext\) is not a function/);
+    assert.match(build.stderr, /Failed to collect page data for \//);
+  });
+
+  await t.test('guide client entry renders initial Badge HTML and hydrates controlled Tabs', async (t) => {
+    const entry = readAppExample(guide, entryFile);
+    const page = readAppExample(guide, pageFile);
+    assert.equal(entry, readAppExample(proposal, entryFile));
+    assert.equal(page, approvedPage);
+    assert.equal(entry.split('\n')[1], "'use client';");
+    assert.match(page, /^import \{ Badge \} from '\.\/ui-client';$/m);
+    const project = pnpmNextConsumer(work, 'client-entry', 'native', { typed: true });
+    write(join(project, entryFile), entry);
+    write(join(project, pageFile), page);
+    writeTabsRoute(project);
+    install(project, 'client-entry');
+    await withProduction(
+      project,
+      'next',
+      async (url) => {
+        const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+        assert.equal(response.status, 200);
+        const markup = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+        const badgeTag = /<span\b[^>]*\sclass="(?:[^"\n]*\s)?eg-badge(?:\s[^"\n]*)?"[^>]*>Available<\/span>/;
+        const badge = markup.match(badgeTag)?.[0];
+        assert.ok(badge, 'The initial HTML must contain the Badge element, not just its flight payload');
+        t.diagnostic(`GET / → ${response.status}: ${badge}`);
+        await withBrowser(async (send, socket) => {
+          t.diagnostic((await send('Browser.getVersion')).product);
+          await assertHydratedTabs(t, send, socket, url);
+        });
+      },
+      t
+    );
+  });
+});
 
 test('AC19 real consumers: init → install → ds:doctor → build → upgrade → ds:doctor', {
   skip,
