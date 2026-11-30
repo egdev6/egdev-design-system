@@ -13,6 +13,8 @@ a local tarball from `pnpm release:pack`.
 - `Carousel` accepts one named trailing `actions` element after the controls, even in an empty collection. Omit it,
   or pass `null` or `false`, to keep the original header. The action keeps its native activation and focus behavior.
   (#617)
+- `TipCard variant="overlay"` places the category and full title over the lower edge of the 2:3 poster on an
+  opaque Material backing. Long captions can grow below it; the default below-cover caption is unchanged. (#618)
 
 ## 0.13.0
 

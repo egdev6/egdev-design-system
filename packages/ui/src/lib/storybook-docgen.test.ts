@@ -1998,7 +1998,7 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(stories.getText()).toMatch(/title: 'Molecules\/ProjectCard'/);
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
   });
-  it('extracts every TipCard union declaration and native article boundaries (TP-08)', () => {
+  it('extracts every TipCard declaration, caption variant and native article boundaries (TP-08, TC-05)', () => {
     const extracted = parser.parse(source('molecules/tip-card/TipCard.tsx'));
     const doc = extracted.find(({ displayName }) => displayName === 'TipCard');
     expect(doc).toBeDefined();
@@ -2010,10 +2010,11 @@ describe('Storybook TypeScript docgen contract', () => {
       src: 'text',
       alt: 'text',
       focalPoint: 'select',
+      variant: 'select',
       className: 'text'
     };
     const own = ownProps(ast(source('molecules/tip-card/types.ts')), ['TipCardProps']);
-    expect(own).toHaveLength(7);
+    expect(own).toHaveLength(8);
     for (const declaration of own) {
       const name = declaration.name.getText();
       const tags = ts.getJSDocTags(declaration);
@@ -2030,7 +2031,12 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(props.src?.required).toBe(true);
     expect(props.alt?.required).toBe(true);
     expect(props.badge?.required).toBe(false);
-    for (const [name, value] of Object.entries({ level: '3', focalPoint: 'center' })) {
+    expect(props.variant?.required).toBe(false);
+    const tags = props.variant?.tags as Record<string, string> | undefined;
+    expect(tags?.default).toBe('default');
+    const variantOptions = props.variant?.type.value.map(({ value }: { value: string }) => normalize(value));
+    expect(variantOptions?.sort()).toEqual(['default', 'overlay']);
+    for (const [name, value] of Object.entries({ level: '3', focalPoint: 'center', variant: 'default' })) {
       expect(normalize(props[name]?.defaultValue?.value), name).toBe(value);
     }
     for (const [name, values] of Object.entries({
@@ -2068,7 +2074,10 @@ describe('Storybook TypeScript docgen contract', () => {
       'Ratios',
       'FocalPoints',
       'LongLabel',
-      'Widths'
+      'Widths',
+      'Overlay',
+      'OverlayLongLabel',
+      'OverlayRail'
     ]);
     expect(stories.getText()).toMatch(/title: 'Molecules\/TipCard'/);
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);

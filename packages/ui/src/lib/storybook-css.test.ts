@@ -379,6 +379,17 @@ describe('Storybook preview CSS', () => {
     expect(dialogScrimVariants()).not.toContain('eg-');
   });
 
+  it('emits the TipCard overlap track and solid system-color caption backing (TC-02/03)', () => {
+    expect(rule(classSelector('grid-rows-[auto_var(--space-16)_auto]'))).toMatch(
+      /grid-template-rows:\s*auto var\(--space-16\) auto/
+    );
+    expect(rule('.bg-surface-0')).toMatch(/background-color:\s*var\(--color-surface-0[,)]/);
+    expect(rule('.bg-none')).toMatch(/background-image:\s*none/);
+    const forced = mediaBlocks('(forced-colors: active)').join('\n');
+    expect(rule(classSelector('forced-colors:bg-[color:Canvas]'), forced)).toMatch(/background-color:\s*canvas/i);
+    expect(rule(classSelector('forced-colors:text-[color:CanvasText]'), forced)).toMatch(/color:\s*canvastext/i);
+  });
+
   it('compiles compact Heading metrics and display family from existing tokens', () => {
     const compact = rule('.text-heading-small');
     for (const [property, token] of [
