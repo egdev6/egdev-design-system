@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useLayoutEffect } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Dialog,
   DialogContent,
@@ -483,7 +483,115 @@ describe('TopBar compact navigation', () => {
   });
 });
 
+describe('TopBar under the Pulso document root', () => {
+  beforeEach(() => document.documentElement.setAttribute('data-eg-register', 'pulso'));
+  afterEach(() => document.documentElement.removeAttribute('data-eg-register'));
+
+  it.each(['transparent', 'solid'] as const)(
+    'TB5-01/04 connects the scoped paint to resolved glass over the %s initial backing',
+    (initialBackground) => {
+      const scroll = scrollDriver(32);
+      const { rerender } = render(mobileBar({ initialBackground }));
+      const header = screen.getByRole('banner');
+      expect(header).toHaveAttribute('data-state', 'glass');
+      expect(header).not.toHaveAttribute('data-eg-register');
+      expect([...header.classList]).toEqual(
+        expect.arrayContaining([expect.stringMatching(/:data-\[state=glass\]:bg-bg-canvas\/90$/)])
+      );
+      expect([...header.classList]).toEqual(
+        expect.arrayContaining([expect.stringMatching(/:data-\[state=glass\]:border-b-border-brand$/)])
+      );
+      rerender(mobileBar({ initialBackground, 'data-state': 'transparent' }));
+      expect(header).toHaveAttribute('data-state', 'transparent');
+      scroll.move(0);
+      scroll.flush();
+      rerender(mobileBar({ initialBackground, 'data-state': 'glass' }));
+      expect(header).toHaveAttribute('data-state', 'glass');
+      rerender(mobileBar({ initialBackground }));
+      expect(header).not.toHaveAttribute('data-state');
+      expect(header).toHaveClass(initialBackground === 'solid' ? 'bg-surface-1' : 'bg-transparent');
+      scroll.move(1);
+      scroll.flush();
+      expect(header).toHaveAttribute('data-state', 'glass');
+      scroll.move(0);
+      scroll.flush();
+      expect(header).not.toHaveAttribute('data-state');
+    }
+  );
+
+  it('TB5-02 adds both gutters to the scoped content cap on the row, not the query container', () => {
+    const cap = '[:root[data-eg-register=pulso]_&]:max-w-[calc(var(--content-max)+2*var(--gutter))]';
+    const { rerender } = render(mobileBar({ dir: 'rtl' }));
+    const header = screen.getByRole('banner');
+    const row = screen.getByRole('navigation', { name: 'Main' }).parentElement;
+    const container = row?.parentElement;
+    expect(header).toHaveAttribute('dir', 'rtl');
+    expect(header).toHaveClass('w-full', 'border-b');
+    expect(header).not.toHaveClass(cap);
+    expect(container).toHaveClass('@container', 'w-full');
+    expect(container).not.toHaveClass(cap);
+    expect(row).toHaveClass('box-border', 'w-full', 'px-[var(--gutter)]', 'h-[var(--nav-height)]', cap);
+    rerender(mobileBar({ dir: 'rtl', contentWidth: 'full' }));
+    expect(row).toHaveClass('w-full', 'px-[var(--gutter)]', 'h-[var(--nav-height)]');
+    expect(row).not.toHaveClass(cap);
+    expect(row).not.toHaveClass('max-w-[var(--content-max)]');
+  });
+
+  it('TB5-03 keeps glass and the v0.4 compact focus path separate', async () => {
+    const driver = resizeDriver();
+    scrollDriver(20);
+    render(
+      mobileBar({
+        mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' },
+        children: (
+          <>
+            {brand}
+            {end}
+          </>
+        )
+      })
+    );
+    const header = screen.getByRole('banner');
+    const user = userEvent.setup();
+    driver.set(900);
+    expect(screen.queryByRole('button', { name: 'Utilities' })).not.toBeInTheDocument();
+    await user.click(launcher());
+    const dialog = sheet();
+    expect(header).not.toContainElement(dialog);
+    expect(header).toHaveAttribute('data-state', 'glass');
+    expect(dialog).not.toHaveAttribute('data-state', 'glass');
+    expect(sheetLinks()[0]).toHaveFocus();
+    expect(sheetLinks()[1]).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('button', { name: 'Utilities' })).toHaveLength(1);
+    driver.set(900.5);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body).not.toHaveAttribute('data-scroll-locked');
+    await waitFor(() => expect(screen.getByRole('link', { name: 'About' })).toHaveFocus());
+    expect(header).toHaveAttribute('data-state', 'glass');
+    expect(screen.getAllByRole('button', { name: 'Utilities' })).toHaveLength(1);
+  });
+});
+
 describe('TopBar', () => {
+  it('TB5-04 preserves the unregistered v0.4 default output', () => {
+    scrollDriver();
+    render(
+      <TopBar label='Main' items={[home, currentAbout]}>
+        {brand}
+      </TopBar>
+    );
+    const header = screen.getByRole('banner');
+    const nav = within(header).getByRole('navigation', { name: 'Main' });
+    expect(document.documentElement).not.toHaveAttribute('data-eg-register');
+    expect(header).not.toHaveAttribute('data-state');
+    expect(header).toHaveClass('eg-topbar', 'fixed', 'w-full', 'bg-transparent', 'border-transparent', 'shadow-none');
+    expect(nav.parentElement).toHaveClass('max-w-[var(--content-max)]', 'px-[var(--gutter)]', 'h-[var(--nav-height)]');
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '#home');
+    expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+    expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('partitions reordered and fragment-wrapped known parts into DOM order', () => {
     render(
       <TopBar label='Main' items={[home]}>

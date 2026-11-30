@@ -65,6 +65,7 @@ export type TopBarProps = Omit<
   initialBackground?: 'transparent' | 'solid';
   /**
    * Width of the inner row; the background remains full width in both modes.
+   * In Pulso, content caps the usable width inside the gutters; full stays uncapped.
    * @control select
    * @default content
    */
@@ -95,8 +96,13 @@ export const topBarVariants = cva(
     'data-[state=glass]:bg-none data-[state=glass]:bg-surface-overlay data-[state=glass]:border-border-hairline-strong data-[state=glass]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)]',
     'data-[state=glass]:[backdrop-filter:blur(var(--blur-overlay))_saturate(150%)] data-[state=glass]:[-webkit-backdrop-filter:blur(var(--blur-overlay))_saturate(150%)]',
     '[@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:bg-surface-2 [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[backdrop-filter:none] [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[-webkit-backdrop-filter:none] motion-reduce:transition-none',
-    '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-surface-2',
-    '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:backdrop-filter-none'
+    '[:root[data-eg-register=pulso]_&]:data-[state=glass]:border-b-border-brand',
+    // Test the opacity utility's color space. :where lets the fallback outrank alpha, which outranks shared glass.
+    '[@supports_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:where(:root)[data-eg-register=pulso]_&]:data-[state=glass]:bg-bg-canvas/90',
+    '[@media(prefers-reduced-transparency:reduce)]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-surface-2',
+    '[@media(prefers-reduced-transparency:reduce)]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:backdrop-filter-none',
+    '[@supports_not_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-surface-2',
+    '[@supports_not_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:backdrop-filter-none'
   ],
   {
     variants: {
@@ -112,7 +118,13 @@ export const topBarContainerVariants = cva('@container w-full');
 export const topBarRowVariants = cva(
   'box-border mx-auto flex h-[var(--nav-height)] w-full items-center gap-4 px-[var(--gutter)]',
   {
-    variants: { contentWidth: { content: 'max-w-[var(--content-max)]', full: '' } },
+    variants: {
+      contentWidth: {
+        content:
+          'max-w-[var(--content-max)] [:root[data-eg-register=pulso]_&]:max-w-[calc(var(--content-max)+2*var(--gutter))]',
+        full: ''
+      }
+    },
     defaultVariants: { contentWidth: 'content' }
   }
 );

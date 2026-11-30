@@ -624,15 +624,50 @@ describe('Storybook preview CSS', () => {
     ).toContain('--text-label-default--font-weight');
   });
 
+  it('TB5-02 emits a Pulso row cap that adds both logical gutters to the usable width', () => {
+    const cap = '[:root[data-eg-register=pulso]_&]:max-w-[calc(var(--content-max)+2*var(--gutter))]';
+    const normalized = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+    expect(emitted(`:root[data-eg-register=pulso] ${classSelector(cap)}`, normalized)).toMatch(
+      /max-width:\s*calc\(var\(--content-max\)\s*\+\s*(?:2\s*\*\s*var\(--gutter\)|var\(--gutter\)\s*\*\s*2)\)/
+    );
+    expect(rule(classSelector('max-w-[var(--content-max)]'))).toMatch(/max-width:\s*var\(--content-max\)/);
+    expect(rule(classSelector('px-[var(--gutter)]'))).toMatch(/padding-inline:\s*var\(--gutter\)/);
+    expect(rule(classSelector('h-[var(--nav-height)]'))).toMatch(/height:\s*var\(--nav-height\)/);
+  });
+
+  it('TB5-01/04 emits scoped glass paint and a higher-specificity reduced-transparency fallback', () => {
+    const support =
+      '[@supports_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]';
+    const alphaScope = ':where(:root)[data-eg-register=pulso]';
+    const rootScope = ':root[data-eg-register=pulso]';
+    const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+    const glassRule = (variants: string[], scope: string, value: string, source: string) => {
+      const token = [...variants, `[${scope}_&]`, 'data-[state=glass]', value].join(':');
+      const normalized = source.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+      return emitted(`${scope} ${classSelector(token)}[data-state="glass"]`, normalized);
+    };
+    // The alpha selector outranks shared glass. Only the fallback keeps :root specificity.
+    expect(glassRule([support], alphaScope, 'bg-bg-canvas/90', css)).toMatch(
+      /background-color:\s*color-mix\([^;]*var\(--color-bg-canvas[,)]\s*[^;]*90%[^;]*transparent/
+    );
+    expect(glassRule([], rootScope, 'border-b-border-brand', css)).toMatch(
+      /border-bottom-color:\s*var\(--color-border-brand[,)]/
+    );
+    const media = mediaBlocks('(prefers-reduced-transparency: reduce)').join('\n');
+    expect(glassRule([reduced], rootScope, 'bg-surface-2', media)).toMatch(
+      /background-color:\s*var\(--color-surface-2[,)]/
+    );
+    expect(glassRule([reduced], rootScope, 'backdrop-filter-none', media)).toMatch(/backdrop-filter:\s*none/);
+  });
+
   it('compiles solid/no-filter guards for Pulso overlay recipes only', () => {
-    const prefix =
-      '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';
-    for (const [recipe, state] of [
-      [surfaceVariants({ tone: 'overlay' }), ''],
-      [selectContentVariants(), ''],
-      [tooltipVariants(), ''],
-      [topBarVariants(), 'data-[state=glass]:']
+    for (const [recipe, state, space] of [
+      [surfaceVariants({ tone: 'overlay' }), '', 'srgb'],
+      [selectContentVariants(), '', 'srgb'],
+      [tooltipVariants(), '', 'srgb'],
+      [topBarVariants(), 'data-[state=glass]:', 'oklab']
     ] as const) {
+      const prefix = `[@supports_not_((color:color-mix(in_${space},black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:`;
       expect(recipe.split(/\s+/)).toEqual(
         expect.arrayContaining([`${prefix}${state}bg-surface-2`, `${prefix}${state}backdrop-filter-none`])
       );
