@@ -18,9 +18,20 @@ Como referencia histórica, `reference/` guarda el código aprobado tal cual sal
 
 Reglas del port: respetar la API y los valores de configuración y parar el bucle con `prefers-reduced-motion` y cuando la capa está a opacidad 0. Cualquier dependencia nueva sigue requiriendo confirmación.
 
+## Stylesheet exports
+
+When using UI and effects together, import only `@egdev/effects/combined.css` after the applicable
+token stylesheet. For Tailwind, load `tailwindcss` and `@egdev/tokens/theme.css` first. For native
+CSS, load `@egdev/tokens/tokens.css` first, with no Tailwind compiler. The combined stylesheet is
+one compiled utility stream; it does not bundle tokens or preflight.
+
+The existing `@egdev/effects/styles.css` export still works for effects-only and legacy split
+consumers. UI-only apps continue to use `@egdev/ui/styles.css`. Do not add either split stylesheet
+alongside combined. See the [installation and migration guide](../../docs/distribution/install.md#component-stylesheets).
+
 ## HomeTemplate
 
-`HomeTemplate` coordinates an ambient canvas and one traveling 3D isotipo across consumer-defined page sections. Install `@egdev/effects`, `@egdev/tokens`, React and the package's peer dependencies, including `three`, then load both stylesheets:
+`HomeTemplate` coordinates an ambient canvas and one traveling 3D isotipo across consumer-defined page sections. Install `@egdev/effects`, `@egdev/tokens`, React and the package's peer dependencies, including `three`. The following example uses only effects and the native tokens:
 
 ```tsx
 import '@egdev/tokens/tokens.css';
