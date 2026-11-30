@@ -791,7 +791,12 @@ console.log(JSON.stringify({ ui: import.meta.resolve('@egdev/ui'), version: Reac
       async (url) => {
         const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
         assert.equal(response.status, 200);
-        const markup = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+        let markup = await response.text();
+        let previousMarkup;
+        do {
+          previousMarkup = markup;
+          markup = markup.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+        } while (markup !== previousMarkup);
         const badgeTag = /<span\b[^>]*\sclass="(?:[^"\n]*\s)?eg-badge(?:\s[^"\n]*)?"[^>]*>Available<\/span>/;
         const badge = markup.match(badgeTag)?.[0];
         assert.ok(badge, 'The initial HTML must contain the Badge element, not just its flight payload');
