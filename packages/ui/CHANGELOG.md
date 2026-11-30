@@ -4,6 +4,16 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `Carousel` can opt into `trackLayout="rail"` for centered, equal-width posters with visible neighbors where space
+  permits. `current-emphasis` still highlights only the accepted slide, and remains inactive on `full-width`. (#617)
+- `Carousel` accepts one named trailing `actions` element after the controls, even in an empty collection. Omit it,
+  or pass `null` or `false`, to keep the original header. The action keeps its native activation and focus behavior.
+  (#617)
+
 ## 0.13.0
 
 ### Changed

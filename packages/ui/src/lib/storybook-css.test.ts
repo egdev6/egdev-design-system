@@ -1603,6 +1603,45 @@ describe('Storybook preview CSS', () => {
     expect(rule('.w-full')).toMatch(/width:\s*100%/);
   });
 
+  it('emits centered rail geometry from one token-backed basis and logical, non-empty bookends', () => {
+    const track = carouselTrackVariants({ trackLayout: 'rail', variant: 'current-emphasis' }).split(/\s+/);
+    const utility = (prefix: string) => {
+      const match = track.find((name) => name.startsWith(prefix));
+      expect(match, prefix).toBeDefined();
+      return `.${match?.replace(/[^\w-]/g, '\\$&')}`;
+    };
+    const basis = rule(utility('[--eg-carousel-rail-basis:'));
+    expect(basis).toMatch(/--eg-carousel-rail-basis:\s*min\(/);
+    expect(basis).toContain('var(--space-20)');
+    expect(basis).toContain('var(--space-24)');
+    for (const edge of ['before', 'after']) {
+      const selector = utility(`not-empty:${edge}:flex-`);
+      const start = css.indexOf(selector);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      const fragment = css.slice(start + selector.length, start + selector.length + 350);
+      expect(fragment).toMatch(new RegExp(`^:not\\(\\*?:empty\\)::?${edge}`));
+      const declaration = fragment.slice(fragment.indexOf('{'), fragment.indexOf('}'));
+      expect(declaration).toMatch(/content:\s*var\(--tw-content\)/);
+      expect(declaration).toMatch(/flex:\s*0 0 calc\([^;]*var\(--eg-carousel-rail-basis\)/);
+    }
+    const siblingGap = utility('[&>*+*]:ms-7');
+    expect(emitted(`${siblingGap} > * + *`).replace(/\s/g, '')).toContain('margin-inline-start:var(--space-7)');
+    expect(rule(String.raw`.basis-\(--eg-carousel-rail-basis\)`)).toMatch(
+      /flex-basis:\s*var\(--eg-carousel-rail-basis\)/
+    );
+  });
+
+  it('emits a distinct rail focus cue in forced colors without forcing color adjustment', () => {
+    const source = mediaBlocks('(forced-colors: active)').join('\n');
+    const focus = String.raw`.forced-colors\:focus-visible\:outline-offset-\(--focus-width\):focus-visible`;
+    const currentFocus = String.raw`.forced-colors\:aria-\[current\=true\]\:focus-visible\:outline-\[color\:CanvasText\][aria-current="true"]:focus-visible`;
+    expect(emitted(focus, source)).toMatch(/outline-offset:\s*var\(--focus-width\)/);
+    expect(emitted(currentFocus, source)).toMatch(/outline-color:\s*canvastext/i);
+    const slide = carouselSlideVariants({ trackLayout: 'rail', variant: 'current-emphasis' });
+    expect(slide).toContain('forced-colors:aria-[current=true]:focus-visible:outline-[color:CanvasText]');
+    expect(slide).not.toContain('forced-color-adjust');
+  });
+
   it('keeps the Carousel focus ring above the glow by specificity, not by source order', () => {
     const plain = String.raw`.focus-visible\:shadow-\[var\(--shadow-focus\)\]:focus-visible`;
     const glowOnly = String.raw`.aria-\[current\=true\]\:shadow-\[var\(--shadow-glow-base\)\][aria-current="true"]`;

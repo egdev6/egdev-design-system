@@ -474,6 +474,7 @@ const expected: Record<string, Record<string, string | false>> = {
   },
   carousel: {
     items: false,
+    actions: false,
     label: 'text',
     value: 'text',
     defaultValue: 'text',
@@ -863,7 +864,7 @@ const ownPropCounts: Record<string, number> = {
   tipcard: 7,
   timeline: 7,
   selecttile: 12,
-  carousel: 8,
+  carousel: 9,
   appicon: 4,
   avatar: 4,
   button: 8,
@@ -1341,9 +1342,16 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
     const { argTypes, args } = story('Carousel');
     expect(argTypes.trackLayout?.control).toEqual({ type: 'select' });
-    expect(argTypes.trackLayout?.options).toEqual(['default', 'full-width']);
+    expect(argTypes.trackLayout?.options).toEqual(['default', 'full-width', 'rail']);
     expect(argTypes.trackLayout?.type?.required).not.toBe(true);
     expect(argTypes.trackLayout?.table?.defaultValue?.summary).toBe('"default"');
+    expect(args).toEqual({});
+  });
+  it('documents the Carousel action slot without a widget or an injected default', () => {
+    const { argTypes, args } = story('Carousel');
+    expect(argTypes.actions?.control).toBe(false);
+    expect(argTypes.actions?.table?.disable).not.toBe(true);
+    expect(argTypes.actions?.table?.defaultValue?.summary).toBeUndefined();
     expect(args).toEqual({});
   });
   it('maps Carousel variant as an optional select without injecting an argument', () => {
