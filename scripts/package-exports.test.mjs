@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
+import { chromePath, withPilotBrowser } from './lib/pilot-browser.mjs';
 
-// Build first: these checks verify exported artifacts, not CSS consumption or React compatibility.
+// Build first: these checks use the built package exports. The packed consumer matrix lives separately.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
@@ -7784,6 +7787,192 @@ test('CommunityCard ships scanned band, typography and mark-image utilities with
   }
   assert.doesNotMatch(utilities, /\.eg-community-card[^{}]*\{/);
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/community-card/community-card.css')));
+});
+test('CommunityCard paints and reflows using its exported native CSS', { skip: !existsSync(chromePath) }, async (t) => {
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-community-card-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const { createElement: h } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { Button, CommunityCard, CommunityCardAction, CommunityCardMark, CommunityCardMarkImage, Surface } =
+    await import(artifact('ui', ui.exports['.'].import));
+  const sheets = [
+    readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8'),
+    readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8')
+  ].join('\n');
+  const name = 'Gentleman Programming';
+  const longName = 'CommunityWithoutSpaces'.repeat(4);
+  const src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="120" height="80"/%3E';
+  const imageMark = h(
+    CommunityCardMark,
+    null,
+    h(CommunityCardMarkImage, { src, alt: 'Circle badge', width: 120, height: 80 })
+  );
+
+  await withPilotBrowser(scratch, async ({ page, evaluate, product }) => {
+    t.diagnostic(`${product}; offline Arial Narrow fallback uses Liberation Sans Narrow when available`);
+    const { frameTree } = await page('Page.getFrameTree');
+    const measure = () =>
+      evaluate(`(async () => {
+      await document.fonts.ready;
+      const card = document.querySelector('article');
+      const [band, body] = card.children;
+      const heading = body.querySelector('h3');
+      const action = body.querySelector('button');
+      const img = band.querySelector('img');
+      const eyebrow = band.querySelector('span span');
+      if (img) await img.decode();
+      const style = getComputedStyle;
+      const box = (el) => el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const rects = [...range.getClientRects()];
+      return {
+        fills: [style(card).backgroundColor, style(band).backgroundColor],
+        ink: [style(body).color, style(eyebrow).color],
+        border: style(card).borderBottomWidth, divider: style(band).borderBottomWidth,
+        bandHeight: box(band).height, cardWidth: box(card).width, titleWidth: box(heading).width,
+        shadow: style(card).boxShadow, quiet: style(document.getElementById('quiet')).boxShadow,
+        bandShadow: style(band).boxShadow, titleShadow: style(heading).textShadow,
+        text: heading.textContent, named: card.getAttribute('aria-labelledby') === heading.id,
+        type: [style(heading).fontSize, style(heading).lineHeight, style(heading).textTransform],
+        lines: rects.length, overflows: document.documentElement.scrollWidth > innerWidth ||
+          rects.some((r) => r.left < box(heading).left - 1 || r.right > box(heading).right + 1),
+        image: img && [img.alt, img.width, img.height, style(img).objectFit],
+        markInsideBand: !img || box(img).bottom <= box(band).bottom,
+        eyebrowInsideBand: box(eyebrow).bottom <= box(band).bottom,
+        pinned: Math.abs(box(body).bottom - box(action).bottom - parseFloat(style(body).paddingBottom)) < 1,
+        target: box(action).height,
+        clearance: Math.min(box(action).left - box(card).left, box(card).right - box(action).right,
+          box(action).top - box(card).top, box(card).bottom - box(action).bottom)
+      };
+    })()`);
+    async function load({
+      width = 1440,
+      register = 'pulso',
+      nested = false,
+      mark = true,
+      title = name,
+      scale = 1
+    } = {}) {
+      await page('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 900 / scale,
+        deviceScaleFactor: scale,
+        mobile: false
+      });
+      const html = renderToStaticMarkup(
+        h(
+          'main',
+          nested ? { 'data-eg-register': 'pulso' } : null,
+          h(
+            CommunityCard,
+            { title, eyebrow: 'An open community for people who build the web together' },
+            mark && imageMark,
+            h('p', null, 'Learn and share work together.'),
+            h(CommunityCardAction, null, h(Button, { size: 'lg', variant: 'neutral' }, 'Join'))
+          ),
+          h(Surface, { id: 'quiet', elevation: 1 }, 'Quiet peer')
+        )
+      );
+      await page('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: `<!doctype html>
+        <html ${register ? `data-eg-register="${register}"` : ''}><head><style>${sheets}
+        @font-face { font-family: 'Arial Narrow'; src: local('Liberation Sans Narrow Bold'), local('Ubuntu Condensed'); font-weight: 800 }
+        main { margin: var(--space-8) auto; width: min(calc(100% - 2 * var(--space-6)), calc((var(--content-max) - var(--space-6)) / 2)); }
+        #quiet { margin-top: var(--space-8); }</style></head><body>${html}</body></html>`
+      });
+      return measure();
+    }
+
+    await t.test('CC4-01: tint and fixed-height band without an inner rule', async () => {
+      const rgb = (color) => color.match(/\d+/g).map((channel) => Number(channel) / 255);
+      for (const [width, height] of [
+        [767, 76.8],
+        [768, 83.2]
+      ]) {
+        const withMark = await load({ width });
+        const noMark = await load({ width, mark: false });
+        for (const card of [withMark, noMark]) {
+          assert.deepEqual(card.fills, ['rgb(32, 12, 18)', 'rgb(44, 17, 25)']);
+          assert.equal(card.border, '1px');
+          assert.equal(card.divider, '0px');
+          assert.ok(Math.abs(card.bandHeight - height) < 0.1);
+          card.ink.forEach((ink, i) =>
+            assert.ok(contrast(rgb(ink), composite('#ffffff', 0.045, rgb(card.fills[i]))) >= 4.5)
+          );
+        }
+      }
+    });
+    await t.test('CC4-02: only the signature gains one layer and fallbacks keep the base shadow', async (row) => {
+      const card = await load();
+      row.diagnostic(`signature: ${card.shadow}; quiet: ${card.quiet}`);
+      const visibleShadows = (shadow) =>
+        shadow.split(/,(?![^(]*\))/).filter((layer) => !layer.trim().startsWith('rgba(0, 0, 0, 0)'));
+      assert.ok(card.shadow.startsWith(`${card.quiet}, `));
+      assert.equal(visibleShadows(card.shadow).length, visibleShadows(card.quiet).length + 1);
+      assert.equal(visibleShadows(card.bandShadow).length, 1);
+      assert.equal(card.titleShadow, 'none');
+      await evaluate("document.documentElement.style.setProperty('--shadow-pulso-glow', 'initial')");
+      assert.equal((await measure()).shadow, card.quiet);
+      await evaluate("document.documentElement.style.removeProperty('--shadow-pulso-glow')");
+      for (const [feature, value] of [
+        ['prefers-reduced-transparency', 'reduce'],
+        ['forced-colors', 'active']
+      ]) {
+        await page('Emulation.setEmulatedMedia', { features: [{ name: feature, value }] });
+        assert.equal(await evaluate(`matchMedia('(${feature}: ${value})').matches`), true);
+        const reduced = await measure();
+        assert.equal(reduced.shadow, reduced.quiet);
+      }
+      await page('Emulation.setEmulatedMedia', { features: [] });
+    });
+    await t.test('CC4-03: the native name fits the wide column and reflows in narrow and zoomed views', async (row) => {
+      const wide = await load();
+      row.diagnostic(`wide card ${wide.cardWidth}px; heading content ${wide.titleWidth}px; ${wide.lines} line(s)`);
+      assert.deepEqual(wide.type, ['40px', '48px', 'uppercase']);
+      assert.equal(wide.lines, 1);
+      assert.ok(wide.named && wide.text === name && !wide.overflows);
+      for (const fixture of [
+        { width: 390 },
+        { width: 320, title: longName },
+        { width: 720, scale: 2, title: longName }
+      ]) {
+        const narrow = await load(fixture);
+        assert.ok(narrow.lines > 1 && !narrow.overflows);
+        assert.ok(narrow.named && narrow.text === (fixture.title ?? name));
+      }
+    });
+    await t.test('CC4-04: mark fit, eyebrow, pinned target and keyboard order are preserved', async () => {
+      await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      const card = await load({ width: 320 });
+      assert.deepEqual(card.image?.slice(0, 1), ['Circle badge']);
+      assert.equal(card.image?.[3], 'contain');
+      assert.ok(Math.abs(card.image[1] / card.image[2] - 1.5) < 0.05);
+      assert.ok(card.markInsideBand && card.eyebrowInsideBand && card.pinned);
+      assert.ok(card.target >= 44 && card.clearance > 4);
+      const tab = async () => {
+        for (const type of ['keyDown', 'keyUp']) {
+          await page('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        }
+      };
+      await tab();
+      assert.equal(await evaluate("document.activeElement.matches('article button:focus-visible')"), true);
+      assert.notEqual(await evaluate('getComputedStyle(document.activeElement).boxShadow'), 'none');
+      await tab();
+      assert.equal(await evaluate("document.activeElement.matches('body')"), true);
+      await page('Emulation.setEmulatedMedia', { features: [] });
+    });
+    await t.test('preserves Grafito and ignores unknown or descendant-only registers', async () => {
+      const app = await load({ register: '' });
+      assert.deepEqual(app.fills, ['rgb(27, 28, 32)', 'rgb(35, 36, 40)']);
+      assert.deepEqual(app.type, ['51.2px', '46.08px', 'uppercase']);
+      assert.equal(app.divider, '1px');
+      assert.equal(app.shadow, app.quiet);
+      assert.deepEqual(await load({ register: 'unknown' }), app);
+      assert.deepEqual(await load({ register: '', nested: true }), app);
+    });
+  });
 });
 test('ArticleFeature ships one whole-card anchor SSR with reserved cover and paint-only action', async () => {
   const { createElement } = await import('react');

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useLayoutEffect, useRef } from 'react';
 import { Button } from '../../atoms/button';
 import { Link } from '../../atoms/link';
 import { CommunityCard, CommunityCardAction, CommunityCardMark, CommunityCardMarkImage } from './CommunityCard';
+import type { CommunityCardProps } from './types';
 
 /**
  * ## Description
@@ -24,6 +26,8 @@ import { CommunityCard, CommunityCardAction, CommunityCardMark, CommunityCardMar
  * repeats the heading. A supplied raw image or wordmark is still supported; non-image marks must
  * fit within 153.6 × 51.2 CSS pixels without distortion. The card neither paints nor clips the wordmark.
  * Card width and equal-height stretching are consumer layout; the pinned action aligns across stretched cards.
+ * Pulso is selected on the document root, not through a card prop. Use the glowing card as the sole
+ * signature in the view, without another CommunityCard or a featured ProjectCard competing with it.
  */
 const meta: Meta<typeof CommunityCard> = {
   title: 'Molecules/CommunityCard',
@@ -340,6 +344,74 @@ export const Widths: Story = {
           <Button>Join the Discord</Button>
         </CommunityCardAction>
       </CommunityCard>
+    </div>
+  )
+};
+
+const signatureArgs = {
+  title: 'Gentleman Programming',
+  eyebrow: 'An open community for people who build the web together',
+  children: (
+    <>
+      <CommunityCardMark>
+        <CommunityCardMarkImage {...diagnosticMark(120, 80)} alt='Circle badge' />
+      </CommunityCardMark>
+      <p>Learn and share work together.</p>
+      <CommunityCardAction>
+        <Button size='lg' variant='neutral'>
+          Join
+        </Button>
+      </CommunityCardAction>
+    </>
+  )
+} satisfies CommunityCardProps;
+
+const wideColumn = 'mx-auto my-8 w-full max-w-[calc((var(--content-max)-var(--space-6))/2)]';
+
+function PulsoCanvas({ narrow, args }: { narrow?: boolean; args: CommunityCardProps }) {
+  const host = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Canvas and non-inline Docs use their own preview document. Restore it on story exit.
+    const root = host.current?.ownerDocument.documentElement;
+    if (!root) {
+      return;
+    }
+    const previous = root.getAttribute('data-eg-register');
+    root.setAttribute('data-eg-register', 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute('data-eg-register');
+      } else {
+        root.setAttribute('data-eg-register', previous);
+      }
+    };
+  }, []);
+  return (
+    <div ref={host} className={narrow ? 'mx-auto my-8 w-full max-w-72' : wideColumn}>
+      <CommunityCard {...args} />
+    </div>
+  );
+}
+
+/** One signature in a comparable desktop column. Emulate reduced transparency or forced colors to check the fallback. */
+export const PulsoCommunity: Story = {
+  args: signatureArgs,
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => <PulsoCanvas args={args} />
+};
+
+/** The same content in a narrow column wraps without clamping the name or changing the mark. */
+export const PulsoCommunityNarrow: Story = {
+  ...PulsoCommunity,
+  render: (args) => <PulsoCanvas narrow={true} args={args} />
+};
+
+/** Matched app fallback: Grafito keeps the inner divider, fluid title and ordinary raised shadow. */
+export const GrafitoCommunity: Story = {
+  args: signatureArgs,
+  render: (args) => (
+    <div className={wideColumn}>
+      <CommunityCard {...args} />
     </div>
   )
 };
