@@ -1,8 +1,9 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, type FormEvent } from 'react';
+import { createRef, type FormEvent, type MouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Icon } from '../icon';
+import { Link } from '../link';
 import { Button } from './Button';
 import { useButton } from './useButton';
 
@@ -549,6 +550,94 @@ describe('Button label wrapping', () => {
     await user.keyboard('{Enter}');
     expect(rootClick).toHaveBeenCalledTimes(2);
     expect(childClick).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Button composed with Link (#607)', () => {
+  it.each(['start', 'end'] as const)('keeps one external link with a %s icon', async (iconPosition) => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLAnchorElement>();
+    const activate = vi.fn((event: MouseEvent<HTMLAnchorElement>) => event.preventDefault());
+    const href = 'https://example.com/guide';
+    const { container } = render(
+      <>
+        <Button asChild={true} icon={<Icon name='arrow-right' />} iconPosition={iconPosition}>
+          <Link
+            ref={ref}
+            href={href}
+            external={true}
+            arrow={false}
+            rel='author author noopener'
+            newTabText='(new window)'
+            onClick={activate}
+          >
+            <span>Read guide</span>
+          </Link>
+        </Button>
+        <button type='button'>Next</button>
+      </>
+    );
+    const link = screen.getByRole('link', { name: 'Read guide (new window)' });
+    expect(container.querySelectorAll('a')).toHaveLength(1);
+    expect(ref.current).toBe(link);
+    expect(link).toHaveClass('eg-btn', 'eg-link');
+    expect(link).toHaveAttribute('href', href);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'author noopener noreferrer');
+    expect(link).not.toHaveAttribute('role');
+    const slot = link.querySelector(':scope > .eg-btn__icon');
+    expect(slot).toHaveAttribute('aria-hidden', 'true');
+    const icon = slot?.querySelector('svg.eg-icon');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon).toHaveAttribute('focusable', 'false');
+    expect(link.querySelectorAll('svg')).toHaveLength(1);
+    const label = screen.getByText('Read guide');
+    expect(iconPosition === 'start' ? label.previousElementSibling : label.nextElementSibling).toBe(slot);
+
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(link).toHaveFocus();
+    await user.keyboard(' ');
+    expect(activate).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(activate).toHaveBeenCalledTimes(1);
+    await user.click(link);
+    expect(activate).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['disabled', 'loading'] as const)('preserves the %s activation guard and tab order', async (state) => {
+    const user = userEvent.setup();
+    const buttonClick = vi.fn();
+    const linkClick = vi.fn();
+    render(
+      <>
+        <Button asChild={true} disabled={state === 'disabled'} loading={state === 'loading'} onClick={buttonClick}>
+          <Link href='#guide' arrow={false} onClick={linkClick}>
+            Read guide
+          </Link>
+        </Button>
+        <button type='button'>Next</button>
+      </>
+    );
+    const link = screen.getByRole('link', { name: 'Read guide' });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('disabled');
+    await user.tab();
+    if (state === 'disabled') {
+      expect(link).toHaveAttribute('tabindex', '-1');
+      expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+      link.focus();
+    } else {
+      expect(link).toHaveAttribute('aria-busy', 'true');
+      expect(link).toHaveFocus();
+    }
+    await user.keyboard('{Enter}');
+    expect(fireEvent.click(link)).toBe(false);
+    expect(buttonClick).not.toHaveBeenCalled();
+    expect(linkClick).not.toHaveBeenCalled();
   });
 });
 
