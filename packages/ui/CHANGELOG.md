@@ -4,6 +4,10 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+- Use a solid overlay with no filter for Pulso when color mixing or backdrop blur is unavailable.
+
 ## 0.13.0
 
 ### Changed

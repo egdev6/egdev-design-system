@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Expose the Pulso scope in `get_design_system_md`; `get_tokens` still queries default rows.
+
 ## 0.4.18
 
 - No code changes. Depend on `@egdev/system` 0.15.3 so every tool serves the current artifact.

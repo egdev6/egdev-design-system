@@ -11782,6 +11782,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, version } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
+import { extractTokenDeclarations, PULSO_SELECTOR } from './token-css.mjs';
 const instances = { react: new Set(), 'react-dom': new Set() };
 const result = await build({ configFile: false, logLevel: 'error', build: { cssMinify: false }, plugins: [{
   name: 'consumer-react-instances',
@@ -11924,18 +11925,12 @@ ${assertIndicatorConsumerCSS.toString()}
 assertIndicatorConsumerCSS(emitted);
 for (const selector of ['.eg-gauge-arc', '.eg-gauge-center']) assert.ok(emitted.includes(selector), 'Missing shipped selector ' + selector);
 const shipped = readFileSync(new URL('./node_modules/@egdev/tokens/dist/tokens.css', import.meta.url), 'utf8');
-const names = [
-  ...new Set(
-    shipped
-      .split(String.fromCharCode(10))
-      .flatMap((line) => {
-        const at = line.indexOf('--');
-        if (at === -1) return [];
-        const name = line.slice(at).split(':')[0].trim();
-        return name.startsWith('--') ? [name] : [];
-      })
-  )
-];
+const inventory = (css, selector) => [...new Set(extractTokenDeclarations(css)
+  .filter((entry) => entry.selector === selector).map(({ name }) => name))].sort();
+const names = inventory(shipped, null);
+const scoped = inventory(shipped, PULSO_SELECTOR);
+assert.equal(scoped.length, 11, 'Packed native artifact must expose 11 Pulso roles');
+assert.deepEqual(scoped.filter((name) => !names.includes(name)), ['--color-surface-pulso-card', '--shadow-pulso-glow']);
 const typography = ${JSON.stringify(typographyNames)};
 const partialTypography = ${JSON.stringify(partialTypography)};
 // #70 Stat adds --text-display-stat and --text-display-stat-sm with three companions each: 255 + 8 = 263.
@@ -11979,6 +11974,9 @@ const tailwind = await build({ configFile: false, logLevel: 'error', plugins: [t
 const twAssets = [tailwind].flat().flatMap((bundle) => bundle.output).filter((asset) => asset.type === 'asset' && asset.fileName.endsWith('.css'));
 const twCss = twAssets.map((asset) => String(asset.source)).join(' ');
 assert.ok(twAssets.length > 0, 'Tailwind build must emit CSS');
+assert.deepEqual(inventory(emitted, PULSO_SELECTOR), scoped, 'native consumption must retain scoped roles');
+assert.deepEqual(inventory(twCss, PULSO_SELECTOR), scoped, 'Tailwind consumption must retain scoped roles');
+assert.deepEqual(inventory(twCss, null).filter((name) => scoped.includes(name) && !names.includes(name)), []);
 assertCheckboxCSS(twCss);
 assertButtonCSS(twCss);
 assertBadgeCSS(twCss);
@@ -12136,6 +12134,10 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         include: ['consumer.ts']
       });
       write('consumer.ts', consumer);
+      write(
+        'token-css.mjs',
+        readFileSync(new URL('../packages/tokens/scripts/token-css.mjs', import.meta.url), 'utf8')
+      );
       for (const [name, source] of Object.entries({ entries, ssr, csr, css })) {
         write(`${name}.mjs`, source);
       }
@@ -12157,7 +12159,15 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         expectedPnpmVersion,
         'Fixture pnpm must match the root packageManager pin before installing dependencies'
       );
-      const install = ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies'];
+      const install = [
+        'install',
+        '--ignore-scripts',
+        '--no-frozen-lockfile',
+        '--strict-peer-dependencies',
+        '--store-dir',
+        join(temporary, 'store'),
+        `--config.cache-dir=${join(temporary, 'cache')}`
+      ];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
       }

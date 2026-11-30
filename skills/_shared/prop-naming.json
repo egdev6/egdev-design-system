@@ -434,7 +434,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:871e3ee90b814ee284e748ea3c8b48133afdfc87397d425cdfbc279eb3e52838"
+          "revision": "sha256:099121a4b3d9e85097529be9834e6ce5d90433246f0d30359c41e64667b1bd20"
         }
       },
       {
@@ -591,7 +591,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:871e3ee90b814ee284e748ea3c8b48133afdfc87397d425cdfbc279eb3e52838"
+          "revision": "sha256:099121a4b3d9e85097529be9834e6ce5d90433246f0d30359c41e64667b1bd20"
         }
       },
       {
@@ -708,7 +708,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:871e3ee90b814ee284e748ea3c8b48133afdfc87397d425cdfbc279eb3e52838"
+          "revision": "sha256:099121a4b3d9e85097529be9834e6ce5d90433246f0d30359c41e64667b1bd20"
         }
       },
       {
@@ -925,7 +925,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:871e3ee90b814ee284e748ea3c8b48133afdfc87397d425cdfbc279eb3e52838"
+          "revision": "sha256:099121a4b3d9e85097529be9834e6ce5d90433246f0d30359c41e64667b1bd20"
         }
       },
       {
@@ -1530,7 +1530,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:26d0726b5034dceb74e0067c1c0df5108d351e948205bbf22b5e187b92d9c0b6"
+          "revision": "sha256:f48bb5f8f1d7087639149b6031198f8ddd9bf40855b6949d0c67b79e33381358"
         }
       },
       {
@@ -1647,7 +1647,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:26d0726b5034dceb74e0067c1c0df5108d351e948205bbf22b5e187b92d9c0b6"
+          "revision": "sha256:f48bb5f8f1d7087639149b6031198f8ddd9bf40855b6949d0c67b79e33381358"
         }
       }
     ]
@@ -2195,7 +2195,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
         }
       },
       {
@@ -3090,7 +3090,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:26d0726b5034dceb74e0067c1c0df5108d351e948205bbf22b5e187b92d9c0b6"
+          "revision": "sha256:f48bb5f8f1d7087639149b6031198f8ddd9bf40855b6949d0c67b79e33381358"
         }
       },
       {
@@ -3721,7 +3721,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:871e3ee90b814ee284e748ea3c8b48133afdfc87397d425cdfbc279eb3e52838"
+          "revision": "sha256:099121a4b3d9e85097529be9834e6ce5d90433246f0d30359c41e64667b1bd20"
         }
       }
     ]
@@ -3785,7 +3785,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:871e3ee90b814ee284e748ea3c8b48133afdfc87397d425cdfbc279eb3e52838"
+          "revision": "sha256:099121a4b3d9e85097529be9834e6ce5d90433246f0d30359c41e64667b1bd20"
         }
       }
     ]
@@ -3950,7 +3950,7 @@
         "source": {
           "path": "packages/ui/src/atoms/tooltip/types.ts",
           "symbol": "TooltipProps",
-          "revision": "sha256:ceeb8d9d26860fa35de0e75f7a2979709d8bdd7195c58a389d2cccc5d6965eaf"
+          "revision": "sha256:c518233a218f2f1f753d5636d111520cf70939580f9bbdc2c35fff93c715ff58"
         }
       }
     ]
@@ -3987,7 +3987,7 @@
         "source": {
           "path": "packages/ui/src/atoms/tooltip/types.ts",
           "symbol": "TooltipProps",
-          "revision": "sha256:ceeb8d9d26860fa35de0e75f7a2979709d8bdd7195c58a389d2cccc5d6965eaf"
+          "revision": "sha256:c518233a218f2f1f753d5636d111520cf70939580f9bbdc2c35fff93c715ff58"
         }
       },
       {
@@ -4261,7 +4261,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
         }
       },
       {
@@ -5372,7 +5372,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
         }
       },
       {
@@ -7118,7 +7118,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:26d0726b5034dceb74e0067c1c0df5108d351e948205bbf22b5e187b92d9c0b6"
+          "revision": "sha256:f48bb5f8f1d7087639149b6031198f8ddd9bf40855b6949d0c67b79e33381358"
         }
       },
       {
@@ -7209,7 +7209,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:26d0726b5034dceb74e0067c1c0df5108d351e948205bbf22b5e187b92d9c0b6"
+          "revision": "sha256:f48bb5f8f1d7087639149b6031198f8ddd9bf40855b6949d0c67b79e33381358"
         }
       }
     ]
@@ -8774,7 +8774,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
         }
       }
     ]
@@ -8801,7 +8801,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:dac427123c08723af7978d2fa7ed288381347aab1c6caeaa5c7f8dccb879456d"
+          "revision": "sha256:6c76fcf45347c159df2f09f79d3fb5b6584e1705e653f6d4b717a46bc0975d88"
         }
       }
     ]

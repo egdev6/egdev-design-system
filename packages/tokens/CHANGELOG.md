@@ -4,6 +4,10 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+- Add the opt-in Pulso document register to both CSS exports. Grafito remains the default.
+
 ## 0.7.0
 
 - Add `--container-prose` (`65ch`), a reading measure for long-form text, relative to the font metrics of the element

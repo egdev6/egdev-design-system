@@ -6,6 +6,8 @@ import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buttonVariants } from '../atoms/button/types';
 import { gaugeCircleVariants } from '../atoms/gauge/types';
+import { selectContentVariants } from '../atoms/select/types';
+import { tooltipVariants } from '../atoms/tooltip/types';
 import {
   breadcrumbCurrentVariants,
   breadcrumbLinkVariants,
@@ -52,8 +54,10 @@ import {
   paginationPlaceholderVariants,
   paginationVariants
 } from '../molecules/pagination/types';
+import { topBarVariants } from '../organisms/top-bar/types';
 import { gridItemVariants, gridVariants } from '../primitives/grid/types';
 import { proseVariants } from '../primitives/prose/types';
+import { surfaceVariants } from '../primitives/surface/types';
 import { textBodyVariants, textVariants } from '../primitives/text/types';
 
 let css: string;
@@ -618,6 +622,32 @@ describe('Storybook preview CSS', () => {
     expect(
       declarationAfter(String.raw`.aria-\[current\=page\]\:font-\[var\(--text-label-default--font-weight\)\]`)
     ).toContain('--text-label-default--font-weight');
+  });
+
+  it('compiles solid/no-filter guards for Pulso overlay recipes only', () => {
+    const prefix =
+      '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';
+    for (const [recipe, state] of [
+      [surfaceVariants({ tone: 'overlay' }), ''],
+      [selectContentVariants(), ''],
+      [tooltipVariants(), ''],
+      [topBarVariants(), 'data-[state=glass]:']
+    ] as const) {
+      expect(recipe.split(/\s+/)).toEqual(
+        expect.arrayContaining([`${prefix}${state}bg-surface-2`, `${prefix}${state}backdrop-filter-none`])
+      );
+      const optimized = css
+        .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+        .replaceAll('data-state=glass', 'data-state="glass"');
+      const compiled = (value: string) =>
+        emitted(
+          `:root[data-eg-register=pulso] ${classSelector(prefix + state + value)}${state ? '[data-state="glass"]' : ''}`,
+          optimized
+        );
+      expect(compiled('bg-surface-2')).toContain('var(--color-surface-2');
+      expect(compiled('backdrop-filter-none')).toMatch(/backdrop-filter:\s*none/);
+    }
+    expect(css).toMatch(/@supports not[^{]+color-mix[^{]+-webkit-backdrop-filter/);
   });
 
   it('compiles Toast floating elevation, viewport sizing, swipe and reduced-motion utilities', () => {

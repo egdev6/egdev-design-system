@@ -602,3 +602,28 @@
   /* --spacing-24 — Tailwind step bound to --space-24 (76.8px, #218). */
   --spacing-24: var(--space-24);
 }
+
+:root[data-eg-register="pulso"] {
+  --color-bg-canvas: var(--color-primitive-black);
+  --color-ambient-bg: var(--color-bg-canvas);
+  --color-surface-0: #13070A;
+  --color-surface-1: #200C12;
+  --color-surface-2: #2C1119;
+  --color-surface-3: #381822;
+  --color-fg-brand-raised: var(--color-primitive-red-200);
+  --shadow-focus: 0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring);
+}
+
+@supports (color: color-mix(in srgb, black, transparent)) {
+  :root[data-eg-register="pulso"] {
+    --color-surface-overlay: color-mix(in srgb, var(--color-surface-2) 90%, transparent);
+    --color-surface-pulso-card: color-mix(in srgb, var(--color-surface-1) 92%, transparent);
+    --shadow-pulso-glow: 0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent);
+  }
+}
+
+@supports not (color: color-mix(in srgb, black, transparent)) {
+  :root[data-eg-register="pulso"] {
+    --color-surface-overlay: var(--color-surface-2);
+  }
+}

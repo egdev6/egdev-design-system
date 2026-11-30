@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Describe the optional Pulso token scope separately from the unchanged default token rows.
+
 ## 0.15.3
 
 ### Changed
