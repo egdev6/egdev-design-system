@@ -800,7 +800,7 @@
     "radix": "AspectRatio",
     "compone": "Surface",
     "accion": "mantener",
-    "notas": "Implemented passive framed image with native figure and caption; approved v0.2 contract and v0.3 plan. Visual review pending. v0.4 ([#95](https://github.com/egdev6/egdev-design-system/issues/95)): `ratio='auto'` fills the host height, numeric ratios delegate to AspectRatio, and `focalPoint` has nine static positions; exact-percentage crops stay deferred."
+    "notas": "Implemented passive framed image with native figure and caption; approved v0.2 contract and v0.3 plan. Visual review pending. v0.4 ([#95](https://github.com/egdev6/egdev-design-system/issues/95)): `ratio='auto'` fills the host height, numeric ratios delegate to AspectRatio, and `focalPoint` has nine static positions; exact-percentage crops stay deferred. [v0.6](components/photo-frame/v0.6/spec.md) adds an optional solid-backed caption overlay with below fallback and a level, Pulso-only accented rim and halo; the existing framed lean is unchanged."
   },
   {
     "actual": "PullQuote",

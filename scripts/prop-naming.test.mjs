@@ -945,6 +945,8 @@ const postReceiptProposals = [
   'host-fill',
   // PhotoFrame fit adds one approved convention with its own approval record (docs/decisions/prop-naming-photo-frame-fit-approval.json).
   'image-fit',
+  // PhotoFrame v0.6 separately approves placement for the existing native image caption.
+  'image-caption-placement',
   // AttachmentField v0.2 adds its independently approved reset token after the frozen receipts.
   'transient-feedback-reset-key',
   // Text v0.3 and AlertDialog v0.2 record separately approved conventions after the frozen receipts.
@@ -3615,7 +3617,7 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Dialog adds overlay scope and header layout; Collapsible adds two approved conventions; Panel adds one proposal.
   // AttachmentField adds four approved file-intake conventions.
   // Panel and Tabs fill add one approved shared convention (host-fill).
-  // PhotoFrame fit adds one approved convention (image-fit).
+  // PhotoFrame adds image-fit in v0.5 and image-caption-placement in v0.6.
   // AttachmentField v0.2 adds the approved reset token; Text v0.3 adds truncation.
   // AlertDialog v0.2 adds its independently approved pending convention; Dialog v0.4 proposes two more.
   // StepMeter v0.1 proposes the step total.
@@ -3625,8 +3627,8 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
-  assert.equal(actual.length, 197);
-  assert.equal(beforeIndicatorConventions(actual).length, 194);
+  assert.equal(actual.length, 198);
+  assert.equal(beforeIndicatorConventions(actual).length, 195);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

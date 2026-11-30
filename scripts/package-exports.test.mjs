@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
+import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
 
-// Build first: these checks verify exported artifacts, not CSS consumption or React compatibility.
+// Build first: these checks use exported artifacts; the packed consumer suite covers React compatibility.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
@@ -5468,7 +5471,8 @@ test('UI ships PhotoFrame declarations and native utility resets', async () => {
     'PhotoFrameRatio',
     'PhotoFrameVariant',
     'PhotoFrameFocalPoint',
-    'PhotoFrameFit'
+    'PhotoFrameFit',
+    'PhotoFrameCaptionPlacement'
   ]) {
     assert.match(declarations, new RegExp(`export (?:declare )?type ${name}\\b`));
   }
@@ -5492,6 +5496,218 @@ test('UI ships PhotoFrame declarations and native utility resets', async () => {
     assert.ok(utilities.includes(selector), `Missing PhotoFrame utility ${selector}`);
   }
   assert.ok(css.indexOf('.eg-photo{') < css.indexOf('@layer utilities'));
+});
+
+const chromeMissing = !existsSync(chromePath) && 'Chrome not installed';
+
+test('PhotoFrame native CSS layout and paint', { skip: chromeMissing }, async (context) => {
+  const { PhotoFrame } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const tokenCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  const swatch = (fill) =>
+    `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="40"><rect width="20" height="40" fill="${fill}"/></svg>`
+    )}`;
+  const sampleProps = { src: swatch('white'), loading: 'eager', imageCaption: 'Studio', captionPlacement: 'overlay' };
+  const photo = (id, props) =>
+    renderToStaticMarkup(createElement(PhotoFrame, { ...sampleProps, id, alt: id, ...props }));
+  const markup = [
+    photo('short'),
+    photo('below', { captionPlacement: 'below' }),
+    photo('framed', { src: swatch('black'), variant: 'framed', fit: 'contain' }),
+    photo('portrait', { variant: 'accented', ratio: 'portrait' }),
+    photo('neutral', { ratio: 'portrait' }),
+    photo('thin', { ratio: 20 }),
+    photo('long', {
+      dir: 'rtl',
+      lang: 'en-GB',
+      fit: 'contain',
+      focalPoint: 'top',
+      src: 'data:image/png,invalid',
+      imageCaption: 'The colour workshop photograph shows the studio and its neighbourhood gallery. '.repeat(5)
+    }),
+    photo('rtl', { dir: 'rtl' }),
+    '<figure class="eg-photo eg-photo--square"><img class="eg-photo__img" alt="Legacy"></figure>'
+  ].join('');
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-photo-frame-browser-'));
+  try {
+    await withPilotBrowser(temporary, async ({ page, evaluate, product }) => {
+      context.diagnostic(product);
+      const viewport = (width, height) =>
+        page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(1440, 900);
+      const { frameTree } = await page('Page.getFrameTree');
+      const host = `<main data-eg-register="pulso" style="max-width:320px">${markup}</main>`;
+      await page('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: `<!doctype html><style>${tokenCss}</style><style>${css}</style>${host}`
+      });
+      const read = (id) =>
+        evaluate(`(() => {
+        const figure = document.getElementById(${JSON.stringify(id)});
+        const media = figure.firstElementChild, image = figure.querySelector('img');
+        const caption = figure.lastElementChild, label = caption.firstElementChild;
+        const rect = (node) => node.getBoundingClientRect().toJSON();
+        const paint = (node) => getComputedStyle(node);
+        const rim = getComputedStyle(media, '::after');
+        const { backgroundColor, backgroundImage, borderColor, boxShadow, rotate } = paint(media);
+        return {
+          figure: rect(figure), image: rect(image), label: rect(label),
+          frame: [backgroundColor, backgroundImage, borderColor, boxShadow, rotate],
+          rim: [rim.content, rim.display, rim.boxShadow, rim.borderColor, rim.pointerEvents],
+          filter: paint(image).filter, fit: paint(image).objectFit, focalPoint: paint(image).objectPosition,
+          text: [paint(label).color, paint(label).backgroundColor, paint(label).backgroundImage],
+          captionRotate: paint(caption).rotate, selection: paint(label).userSelect,
+          uncut: label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight,
+          loaded: image.complete && image.naturalWidth > 0, failed: image.complete && image.naturalWidth === 0
+        };
+      })()`);
+      const channels = (color) => color.match(/[\d.]+/g).map((value) => Number(value) / 255);
+      const assertContrast = ({ text: [ink, fill, sheen] }) => {
+        assert.match(fill, /^rgb\(/, 'label fill must be opaque');
+        const gradient = sheen.match(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/);
+        const backing = gradient
+          ? composite(
+              gradient.slice(1, 4).map((value) => Number(value) / 255),
+              Number(gradient[4]),
+              channels(fill)
+            )
+          : channels(fill);
+        assert.ok(contrast(channels(ink), backing) >= 4.5, `${ink} on ${fill} / ${sheen}`);
+      };
+      const assertNeutral = async (sample) => {
+        assert.deepEqual(sample.frame, (await read('neutral')).frame);
+        assert.equal(sample.filter, 'none');
+        assert.match(sample.frame[3], /inset/);
+        const layers = (sample.frame[3].match(/rgba?\([^)]*\)/g) ?? []).filter((color) => !color.endsWith(', 0)'));
+        assert.equal(layers.length, 3, 'light edge plus two visible shadows');
+        assert.equal(sample.frame[4], 'none');
+      };
+      const register = (value) => evaluate(`document.documentElement.dataset.egRegister = '${value}'`);
+      const preferences = (...names) =>
+        page('Emulation.setEmulatedMedia', {
+          features: names.map((name) => ({ name, value: name === 'forced-colors' ? 'active' : 'reduce' }))
+        });
+      await context.test('PF6-02: short and RTL overlay, shallow fallback and zoomed long reflow', async () => {
+        const short = await read('short');
+        const below = await read('below');
+        assert.ok(short.label.bottom <= short.image.bottom && short.label.top > short.image.top);
+        assert.equal(short.image.height, below.image.height);
+        assert.ok(short.figure.bottom >= short.image.bottom);
+        assert.ok((await read('rtl')).label.left > short.image.left + short.image.width / 2);
+        const thin = await read('thin');
+        assert.ok(thin.label.top > thin.image.bottom);
+        await viewport(390, 844);
+        for (const zoom of [2, 4]) {
+          await evaluate(`document.body.style.zoom = ${zoom}`);
+          const long = await read('long');
+          assert.ok(long.label.top > long.image.top && long.label.bottom > long.image.bottom);
+          assert.ok(long.uncut && long.label.right <= long.figure.right && long.figure.bottom >= long.label.bottom);
+          assert.ok(Math.abs(long.image.height / long.image.width - 0.75) < 0.01);
+          assert.deepEqual([long.fit, long.focalPoint], ['contain', '50% 0%']);
+        }
+      });
+      await evaluate("document.body.style.zoom = ''; window.scrollTo(0, 0)");
+      await context.test('PF6-03: Pulso-only additive rim/glow with legacy and missing token fallbacks', async () => {
+        for (const value of ['', 'unknown']) {
+          await register(value);
+          const sample = await read('portrait');
+          await assertNeutral(sample);
+          assert.equal(sample.rim[0], 'none');
+        }
+        await register('pulso');
+        const pulso = await read('portrait');
+        assert.equal(pulso.rim[0], '""');
+        assert.notEqual(pulso.rim[2], 'none');
+        await assertNeutral(pulso);
+        assert.equal(pulso.rim[3], 'rgba(255, 0, 54, 0.22)');
+        assert.equal(pulso.rim[4], 'none');
+        assert.equal((await read('neutral')).rim[0], 'none');
+        assert.notEqual(
+          await evaluate("getComputedStyle(document.querySelector('.eg-photo--square img')).filter"),
+          'none'
+        );
+        await evaluate("document.documentElement.style.setProperty('--shadow-pulso-glow', 'initial')");
+        const missing = await read('portrait');
+        assert.equal(missing.rim[2], 'none');
+        await assertNeutral(missing);
+        await evaluate("document.documentElement.style.removeProperty('--shadow-pulso-glow')");
+      });
+      await context.test('PF6-04: framed pose, contrast and preferences', async () => {
+        await register('pulso');
+        const framed = await read('framed');
+        assert.equal(framed.frame[4], '2deg');
+        assert.equal(framed.captionRotate, 'none');
+        assert.notEqual(framed.selection, 'none');
+        await evaluate("document.querySelector('#framed').scrollIntoView()");
+        const point = await evaluate(`(() => {
+          const r = document.querySelector('#framed img').getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        })()`);
+        await page('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+        assert.equal(await evaluate("document.querySelector('#framed > div').matches(':hover')"), true);
+        assert.equal((await read('framed')).frame[4], '2deg');
+        for (const value of ['', 'pulso']) {
+          await register(value);
+          for (const id of ['short', 'framed', 'long']) {
+            const sample = await read(id);
+            assert.equal(id === 'long' ? sample.failed : sample.loaded, true, id);
+            assertContrast(sample);
+          }
+        }
+        await preferences('prefers-reduced-motion', 'prefers-reduced-transparency');
+        assert.equal((await read('framed')).frame[4], 'none');
+        const reduced = await read('portrait');
+        assert.equal(reduced.rim[1], 'none');
+        await assertNeutral(reduced);
+        assertContrast(reduced);
+        await preferences('forced-colors');
+        const forced = await read('portrait');
+        assert.equal(forced.rim[1], 'none');
+        assertContrast(forced);
+      });
+    });
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
+
+const storybook = resolve(root, 'storybook-static');
+const storybookMissing = !existsSync(join(storybook, 'index.html')) && 'Run pnpm storybook-build first';
+
+test('PhotoFrame live Storybook controls (PF6-05)', { skip: chromeMissing || storybookMissing }, async (context) => {
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-photo-frame-controls-'));
+  try {
+    await withBuiltDocs(storybook, (origin) =>
+      withPilotBrowser(temporary, async ({ page, evaluate, product }) => {
+        context.diagnostic(product);
+        await page('Page.navigate', { url: `${origin}/index.html?path=/story/atoms-photoframe--default` });
+        const selects = await evaluate(`new Promise((resolve) => {
+          const inspect = () => ['captionPlacement', 'variant'].map((name) => {
+            const select = document.querySelector('select#control-' + name);
+            return select ? [...select.options].filter((option) => !option.disabled).map((option) => option.text) : null;
+          });
+          const timer = setInterval(() => {
+            const rows = inspect();
+            if (rows.every(Boolean)) { clearInterval(timer); resolve(rows); }
+          }, 50);
+          setTimeout(() => { clearInterval(timer); resolve(inspect()); }, 8000);
+        })`);
+        context.diagnostic(`Extracted widget options: ${JSON.stringify(selects)}`);
+        assert.deepEqual(
+          selects.map((options) => options?.sort()),
+          [
+            ['below', 'overlay'],
+            ['accented', 'default', 'framed']
+          ]
+        );
+      })
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 });
 
 test('UI ships PullQuote quote recipes, logical filet and measure without preflight', () => {
@@ -8668,6 +8884,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'PanelTone',
     'PanelVariant',
     'PhotoFrame',
+    'PhotoFrameCaptionPlacement',
     'PhotoFrameFit',
     'PhotoFrameFocalPoint',
     'PhotoFrameProps',
@@ -9134,6 +9351,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'ProgressBarVariant',
     'progressBarVariants',
     'PhotoFrame',
+    'PhotoFrameCaptionPlacement',
     'PhotoFrameFit',
     'PhotoFrameFocalPoint',
     'PhotoFrameProps',
