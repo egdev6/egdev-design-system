@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 import { packReleaseSet } from './lib/pack-packages.mjs';
@@ -11818,6 +11820,213 @@ console.log(renderToStaticMarkup(h('main', null,
     cover({ badge: 'Featured', children: media })))));
 `;
 
+class ChromeCommandTimeout extends Error {}
+
+function launchArticleFeatureChrome(executable, profile, spawnBrowser) {
+  const chrome = spawnBrowser(
+    executable,
+    [
+      '--headless',
+      '--no-first-run',
+      '--disable-background-networking',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--remote-debugging-pipe',
+      '--window-size=900,900',
+      '--user-data-dir=' + profile
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+  );
+  const closed = new Promise((resolve) => chrome.once('close', resolve));
+  let stderr = '';
+  chrome.stderr.setEncoding('utf8').on('data', (chunk) => {
+    stderr = (stderr + chunk).slice(-4_000);
+  });
+  let id = 0;
+  const actions = new Map();
+  const fail = (error) => {
+    for (const { reject } of actions.values()) {
+      reject(error);
+    }
+  };
+  chrome.on('error', fail);
+  chrome.stdio[3].on('error', fail);
+  chrome.on('close', (code) => fail(new Error(`Chrome exited (${code}): ${stderr}`)));
+  let buffer = '';
+  chrome.stdio[4].setEncoding('utf8').on('data', (chunk) => {
+    const messages = (buffer + chunk).split('\0');
+    buffer = messages.pop();
+    for (const message of messages) {
+      const { id, error, result } = JSON.parse(message);
+      const action = actions.get(id);
+      if (action) {
+        if (error) {
+          action.reject(new Error(error.message));
+        } else {
+          action.resolve(result);
+        }
+      }
+    }
+  });
+  const send = async (method, params = {}, { sessionId, timeout = 10_000 } = {}) => {
+    const requestId = ++id;
+    let timer;
+    const response = new Promise((resolve, reject) => {
+      actions.set(requestId, { resolve, reject });
+      timer = setTimeout(() => reject(new ChromeCommandTimeout(`Chrome ${method} timed out: ${stderr}`)), timeout);
+      chrome.stdio[3].write(JSON.stringify({ id: requestId, sessionId, method, params }) + '\0');
+    });
+    try {
+      return await response;
+    } finally {
+      clearTimeout(timer);
+      actions.delete(requestId);
+    }
+  };
+  const close = async (signal) => {
+    chrome.kill(signal);
+    if (signal === 'SIGKILL') {
+      // A subprocess can still hold an inherited pipe open after the browser exits.
+      for (const stream of chrome.stdio.slice(2)) {
+        stream.destroy();
+      }
+    }
+    // The temp profile must no longer be in use when the fixture's teardown removes it.
+    await closed;
+  };
+  return { send, close };
+}
+
+async function startArticleFeatureChrome(executable, temporary, spawnBrowser = spawn) {
+  for (let attempt = 1; ; attempt++) {
+    const chrome = launchArticleFeatureChrome(executable, join(temporary, `chrome-${attempt}`), spawnBrowser);
+    try {
+      // The first CDP response includes Chrome's cold startup latency on CI runners.
+      const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank' }, { timeout: 60_000 });
+      return { ...chrome, targetId };
+    } catch (error) {
+      const timedOut = error instanceof ChromeCommandTimeout;
+      // Don't wait for a stalled startup to handle graceful termination before retrying.
+      await chrome.close(timedOut ? 'SIGKILL' : undefined);
+      if (!timedOut || attempt === 2) {
+        throw error;
+      }
+    }
+  }
+}
+
+function emulateChrome(reply) {
+  const launches = [];
+  return {
+    launches,
+    spawnBrowser(_executable, args) {
+      assert.ok(
+        launches.every(({ closed }) => closed),
+        'Wait for Chrome to close before relaunching it'
+      );
+      const attempt = launches.length + 1;
+      const launch = { args, closed: false };
+      launches.push(launch);
+      const chrome = new EventEmitter();
+      const input = new PassThrough();
+      const output = new PassThrough();
+      chrome.stderr = new PassThrough();
+      chrome.stdio = [null, null, chrome.stderr, input, output];
+      chrome.kill = (signal) => {
+        queueMicrotask(() => {
+          // Simulate subprocesses retaining the write ends after the main process is killed.
+          if (signal === 'SIGKILL' && chrome.stdio.slice(2).some((stream) => !stream.destroyed)) {
+            return;
+          }
+          launch.closed = true;
+          chrome.emit('close', null);
+        });
+      };
+      input.setEncoding('utf8').on('data', (message) => {
+        const { id, method } = JSON.parse(message.slice(0, -1));
+        const answer = reply(attempt, method);
+        if (answer) {
+          output.write(JSON.stringify({ id, ...answer }) + '\0');
+        }
+      });
+      return chrome;
+    }
+  };
+}
+
+test('ArticleFeature Chrome gives the first target 60s and retries with a fresh profile', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { launches, spawnBrowser } = emulateChrome((attempt, method) =>
+    attempt === 2 && method === 'Target.createTarget' ? { result: { targetId: 'target' } } : undefined
+  );
+  const opening = startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser);
+  // Observe rejection even while advancing the simulated clock.
+  const outcome = opening.then(
+    (chrome) => ({ chrome }),
+    (error) => ({ error })
+  );
+  context.mock.timers.tick(59_999);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [false],
+    'Chrome must have 60s to create its first target'
+  );
+  context.mock.timers.tick(1);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true, false]
+  );
+  const { chrome, error } = await outcome;
+  assert.ifError(error);
+  try {
+    assert.equal(chrome.targetId, 'target');
+    const profiles = launches.map(({ args }) => {
+      assert.ok(args.includes('--disable-gpu'));
+      assert.ok(args.includes('--disable-dev-shm-usage'));
+      const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+      assert.ok(profile);
+      return profile;
+    });
+    assert.notEqual(profiles[0], profiles[1]);
+    const attach = assert.rejects(chrome.send('Target.attachToTarget', { targetId: chrome.targetId, flatten: true }), {
+      message: 'Chrome Target.attachToTarget timed out: '
+    });
+    context.mock.timers.tick(10_000);
+    await attach;
+    assert.equal(launches.length, 2);
+  } finally {
+    await chrome.close();
+  }
+});
+
+test('ArticleFeature Chrome stops after the second startup timeout', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { launches, spawnBrowser } = emulateChrome(() => undefined);
+  const outcome = startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser).catch((error) => error);
+  context.mock.timers.tick(60_000);
+  await nextTurn();
+  context.mock.timers.tick(60_000);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true, true]
+  );
+  assert.equal((await outcome).message, 'Chrome Target.createTarget timed out: ');
+});
+
+test('ArticleFeature Chrome does not retry a DevTools error', async () => {
+  const { launches, spawnBrowser } = emulateChrome(() => ({ error: { message: 'Cannot create target' } }));
+  await assert.rejects(startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser), {
+    message: 'Cannot create target'
+  });
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true]
+  );
+});
+
 // Exercise the prebuilt CSS and server markup in the native browser (no consumer compiler).
 async function checkArticleFeatureBrowser(context, fixture, temporary) {
   const executable = 'google-chrome';
@@ -11847,78 +12056,20 @@ async function checkArticleFeatureBrowser(context, fixture, temporary) {
   const listening = once(server, 'listening');
   server.listen(0, '127.0.0.1');
   await listening;
-  const chrome = spawn(
-    executable,
-    [
-      '--headless',
-      '--no-first-run',
-      '--disable-background-networking',
-      '--remote-debugging-pipe',
-      '--window-size=900,900',
-      '--user-data-dir=' + join(temporary, 'chrome')
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
-  );
-  const closed = new Promise((resolve) => chrome.once('close', resolve));
-  let stderr = '';
-  chrome.stderr.setEncoding('utf8').on('data', (chunk) => {
-    stderr = (stderr + chunk).slice(-4_000);
-  });
-  let id = 0;
-  let sessionId;
-  const actions = new Map();
-  const fail = (error) => {
-    for (const { reject } of actions.values()) {
-      reject(error);
-    }
-  };
-  chrome.on('error', fail);
-  chrome.stdio[3].on('error', fail);
-  chrome.on('close', (code) => fail(new Error(`Chrome exited (${code}): ${stderr}`)));
-  let buffer = '';
-  chrome.stdio[4].setEncoding('utf8').on('data', (chunk) => {
-    const messages = (buffer + chunk).split('\0');
-    buffer = messages.pop();
-    for (const message of messages) {
-      const { id, error, result } = JSON.parse(message);
-      const action = actions.get(id);
-      if (action) {
-        if (error) {
-          action.reject(new Error(error.message));
-        } else {
-          action.resolve(result);
-        }
-      }
-    }
-  });
-  const send = async (method, params = {}) => {
-    const requestId = ++id;
-    const timeout = AbortSignal.timeout(10_000);
-    const response = new Promise((resolve, reject) => {
-      actions.set(requestId, { resolve, reject });
-      timeout.addEventListener('abort', () => reject(new Error(`Chrome ${method} timed out: ${stderr}`)), {
-        once: true
-      });
-      chrome.stdio[3].write(JSON.stringify({ id: requestId, sessionId, method, params }) + '\0');
-    });
-    try {
-      return await response;
-    } finally {
-      actions.delete(requestId);
-    }
-  };
-  const evaluate = async (expression) => {
-    const { result, exceptionDetails } = await send('Runtime.evaluate', {
-      expression,
-      returnByValue: true,
-      awaitPromise: true
-    });
-    assert.equal(exceptionDetails, undefined, result.description);
-    return result.value;
-  };
+  let chrome;
   try {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
-    ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }));
+    chrome = await startArticleFeatureChrome(executable, temporary);
+    const { sessionId } = await chrome.send('Target.attachToTarget', { targetId: chrome.targetId, flatten: true });
+    const send = (method, params) => chrome.send(method, params, { sessionId });
+    const evaluate = async (expression) => {
+      const { result, exceptionDetails } = await send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise: true
+      });
+      assert.equal(exceptionDetails, undefined, result.description);
+      return result.value;
+    };
     await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
     await evaluate(`new Promise(resolve => document.readyState === 'complete'
       ? resolve() : addEventListener('load', () => resolve(), { once: true }))`);
@@ -12024,10 +12175,11 @@ async function checkArticleFeatureBrowser(context, fixture, temporary) {
       `${version.stdout.trim()}: ${narrow.width}px / ${wide.width}px wells, no overlap or overflow; exact AX names, native focus/Enter and ≥${Math.min(...ratios).toFixed(2)}:1 ring contrast`
     );
   } finally {
-    chrome.kill();
-    // The temp profile must no longer be in use when the fixture's teardown removes it.
-    await closed;
-    await new Promise((resolve) => server.close(resolve));
+    try {
+      await chrome?.close();
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   }
 }
 
