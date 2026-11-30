@@ -415,10 +415,12 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
     - sectionShellVariants base: flex →
     - sectionShellVariants base: flex-col →
     - sectionShellVariants base: justify-center →
-    - sectionShellVariants base: min-h-[var(--section-min-height)] → --section-min-height
-    - sectionShellVariants base: pt-[calc(var(--nav-height)+var(--space-8))] → --nav-height, --space-8
     - sectionShellVariants base: pb-8 → --spacing-8
     - sectionShellVariants base: shadow-none → unresolved
+    - sectionShellVariants height=viewport: min-h-[var(--section-min-height)] → --section-min-height
+    - sectionShellVariants height=viewport: pt-[calc(var(--nav-height)+var(--space-8))] → --nav-height, --space-8
+    - sectionShellVariants height=content: min-h-0 →
+    - sectionShellVariants height=content: pt-8 → --spacing-8
     - sectionShellVariants register=pro: bg-transparent →
     - sectionShellVariants register=pro: bg-none →
     - sectionShellVariants register=show: bg-transparent →
@@ -436,8 +438,8 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
     - sectionShellWrapVariants base: max-w-[var(--content-max)] → --content-max
     - sectionShellWrapVariants base: mx-auto →
     - sectionShellWrapVariants base: px-[var(--gutter)] → --gutter
-    - Layout source: `cn(sectionShellVariants({ register, wrap }), className)` · packages/ui/src/templates/section-shell/useSectionShell.ts
-    - Layout packages/ui/src/templates/section-shell/useSectionShell.ts: sectionShellVariants({ register, wrap }) → unresolved
+    - Layout source: `cn(sectionShellVariants({ height: sizing, register, wrap }), className)` · packages/ui/src/templates/section-shell/useSectionShell.ts
+    - Layout packages/ui/src/templates/section-shell/useSectionShell.ts: sectionShellVariants({ height: sizing, register, wrap }) → unresolved
     - Layout packages/ui/src/templates/section-shell/useSectionShell.ts: className → unresolved
     - Layout source: `cn(sectionShellWrapVariants())` · packages/ui/src/templates/section-shell/useSectionShell.ts
     - Layout packages/ui/src/templates/section-shell/useSectionShell.ts: sectionShellWrapVariants() → unresolved
@@ -446,6 +448,7 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
     - Layout packages/ui/src/templates/section-shell/SectionShell.tsx: s.wrapClass → unresolved
     - Layout source: `{s.children}` · packages/ui/src/templates/section-shell/SectionShell.tsx
   - children: ReactNode; Host-supplied content in reading order. (components[] · packages/ui/src/templates/section-shell/types.ts)
+  - height: enum; Select the viewport minimum with its nav reserve, or fit the content with ordinary section padding. Unrecognized runtime values use the viewport layout. (components[] · packages/ui/src/templates/section-shell/types.ts)
   - register: enum; Coordinated visual register for this section. (components[] · packages/ui/src/templates/section-shell/types.ts)
   - wrap: boolean; Supply a centered content wrapper with page gutters; disable for self-wrapped content. (components[] · packages/ui/src/templates/section-shell/types.ts)
 ### WebTemplate
@@ -3852,6 +3855,7 @@ Not exported:
 - scene-social: social; approved; Hero, WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - search-query-change: onQueryChange; approved; CommandPalette (propNaming[] · skills/_shared/prop-naming.json)
 - section-content-wrap: wrap; approved; Footer, SectionShell (propNaming[] · skills/_shared/prop-naming.json)
+- section-height: height; approved; SectionShell (propNaming[] · skills/_shared/prop-naming.json)
 - section-lede: lede; approved; ChapterBreak, Closing, DetailHeader, Hero, LabStage, PageHeader, SectionHeader (propNaming[] · skills/_shared/prop-naming.json)
 - section-register: register; approved; Footer, SectionShell (propNaming[] · skills/_shared/prop-naming.json)
 - selection-cardinality: type; approved; ChipGroup, SelectTile (propNaming[] · skills/_shared/prop-naming.json)

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The artifact and reference document the `SectionShell` height prop and sizing recipes, including the viewport
+  default and the approved `section-height` naming convention. (#621)
+
 ## 0.15.3
 
 ### Changed

@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- `SectionShell` accepts `height="content"` for a natural-height section with ordinary padding and no viewport floor
+  or extra nav reserve. Existing calls keep the viewport layout, registers and wrapper behavior. (#621)
+
 ## 0.13.0
 
 ### Changed
