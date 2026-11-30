@@ -1138,10 +1138,10 @@
     "nombre": "TopBar",
     "nivel": "organism",
     "destino": "ui",
-    "radix": "— (native navigation links)",
-    "compone": "Consumer-supplied brand, search, end, user and mobile parts; Surface recipe",
+    "radix": "Dialog (opt-in sheet); native navigation links",
+    "compone": "Dialog, DialogContent, DialogTrigger, IconButton, Icon; consumer-supplied parts; Surface recipe",
     "accion": "mover",
-    "notas": "Working-tree React organism under the [approved v0.3 amendment](components/top-bar/v0.3/spec-amendment.md): fixed native navigation with a free end slot, automatic scroll glass with host override, optional solid initial backing and content/full row widths. The inclusive 900px container switch and solid reduced-transparency fallback remain; no NavigationMenu, MobileMenu or UserMenu export. Browser and packed-consumer verification remain pending."
+    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. The separate MobileMenu composition remains a recipe, not a standalone export. Browser and owner Storybook verification remain pending."
   },
   {
     "actual": "MobileMenu",
