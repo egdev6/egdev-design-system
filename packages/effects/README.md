@@ -20,7 +20,7 @@ Reglas del port: respetar la API y los valores de configuración y parar el bucl
 
 ## HomeTemplate
 
-`HomeTemplate` coordinates an ambient canvas and one traveling 3D isotipo across consumer-defined page sections. Install `@egdev/effects`, `@egdev/tokens`, React and the package's peer dependencies, including `three`, then load both stylesheets:
+`HomeTemplate` coordinates an ambient canvas and one 3D isotipo across consumer-defined page sections. Install `@egdev/effects`, `@egdev/tokens`, React and the package's peer dependencies, including `three`, then load both stylesheets:
 
 ```tsx
 import '@egdev/tokens/tokens.css';
@@ -50,6 +50,12 @@ export function Page() {
 ```
 
 `zoneTable` is required and ordered; `children` supplies the page. Each zone has an `id` matching `data-zone`, optional `isotipo` (default false), `scene` (`hero`, `chapter`, `lab`, `outro`; required for 3D), `ambient` (clamped 0–1, defaults to 0 for 3D and 1 otherwise), `profile` (`base`, `read`, `live`; default `base`) and `mobileIsotipo` (default true). `onZoneChange` receives `{ zone, previous }` for the first valid identity and subsequent identity changes, not per-frame progress. `previous` is initially null. The first matching section and first live anchor for a zone win.
+
+`isotipoPlacement` defaults to `travel`: scroll drives the pose, hero parallax and interpolation between 3D anchors.
+Set `isotipoPlacement="fixed"` on `HomeTemplate` to keep the mark in the selected anchor's measured media slot. The
+slot still scrolls with the page; the mark does not travel between slots or take its pose from scroll. When two 3D
+zones meet, the active slot switches at the band midpoint. Only a visible, painted slot hides its fallback. Fixed
+placement keeps the existing local intro and idle animation; reduced motion uses the scene's static pose.
 
 Size each `HomeTemplateAnchor` using consumer geometry utilities and provide a decorative, non-interactive fallback. It remains visible until eligible 3D paint and returns if rendering fails. The consumer owns headings, landmarks, navigation, section heights, sticky layout and any scroll padding for fixed navigation. No scene automatically supplies sticky behavior. Avoid transformed, filtered or contained ancestors that make fixed layers use a non-viewport containing block.
 
