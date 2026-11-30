@@ -454,7 +454,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -464,7 +464,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselItem",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -601,7 +601,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -718,7 +718,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -1367,12 +1367,12 @@
       },
       {
         "component": "Carousel",
-        "type": "'default' | 'current-emphasis' (default 'default'); trackLayout 'full-width' accepts 'default' only",
+        "type": "'default' | 'current-emphasis' (default 'default'); current-emphasis applies to 'default' and 'rail' tracks, resolves to 'default' on 'full-width'",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       }
     ]
@@ -2075,7 +2075,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -2085,7 +2085,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselItem",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -4151,7 +4151,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -4348,7 +4348,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       },
       {
@@ -5922,6 +5922,16 @@
           "path": "packages/ui/src/molecules/empty-state/types.ts",
           "symbol": "EmptyStateProps",
           "revision": "sha256:7faf367da5ed3560fe01135f2d43a4aff9d01b110d8d7a399c460d76d497bc31"
+        }
+      },
+      {
+        "component": "Carousel",
+        "type": "ReactElement | null | false (optional; one named Link or Button)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/carousel/types.ts",
+          "symbol": "CarouselProps",
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       }
     ]
@@ -8874,25 +8884,25 @@
     "id": "carousel-track-layout",
     "name": "trackLayout",
     "meaning": "Layout and scrollbar presentation of a carousel scrolling track.",
-    "whenToUse": "Choose the default padded track or a full-width track with a visually hidden scrollbar while retaining native scrolling.",
+    "whenToUse": "Choose a padded default track, a full-width track with a visually hidden scrollbar, or a centered multi-item rail, while retaining native scrolling.",
     "avoid": "Do not use for arbitrary element width, visual treatment or a non-scrolling content row.",
     "status": "approved",
     "approval": {
-      "reference": "docs/components/carousel/v0.2/prop-naming-approval.json",
+      "reference": "docs/components/carousel/v0.5/prop-naming-approval.json",
       "scope": "convention:carousel-track-layout",
-      "contentHash": "sha256:928d0d597a14134b2a8e66f0dcec2296a45fd2c1768df948ae1ef4fa07c5504c"
+      "contentHash": "sha256:daa5e687ff45105b11b1deb14034b7f9bd0c8b028bc6dc158ec304585ed797eb"
     },
     "aliases": [],
     "exceptions": [],
     "usages": [
       {
         "component": "Carousel",
-        "type": "'default' | 'full-width' (default 'default')",
+        "type": "'default' | 'full-width' | 'rail' (default 'default')",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:b5d8a17ca366b1f34f28e8f92f21277728ee123bbda84af6d8314857863a1a9e"
+          "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
       }
     ]

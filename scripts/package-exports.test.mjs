@@ -10213,6 +10213,237 @@ test('Carousel ships static layout, snap, drag, focus and token geometry without
   assert.equal(existsSync(resolve(root, 'packages/ui/src/molecules/carousel/carousel.css')), false);
 });
 
+// Optional local browser evidence from the shipped artifacts. No browser dependency, Tailwind compiler or server.
+// Set EGDEV_CAROUSEL_CHROME to an installed Chromium executable and run pnpm test:package-exports.
+test('Carousel measures real centering and endpoint range in its shipped CSS (#617)', {
+  skip: !process.env.EGDEV_CAROUSEL_CHROME
+}, async (context) => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { Button, Carousel, TipCard } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const styles = [artifact('tokens', tokens.exports['./tokens.css']), artifact('ui', ui.exports['./styles.css'])]
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n');
+  const posters = ['Alpha', 'Beta', 'Gamma'].map((label) => ({
+    value: label,
+    label,
+    children: createElement(TipCard, { title: label, badge: 'Tip', src: 'data:,', alt: `${label} cover` })
+  }));
+  const cases = [
+    ['default', 'default', 320, 'ltr', 1],
+    ['default', 'current-emphasis', 320, 'ltr', 1],
+    ['full-width', 'default', 320, 'ltr', 1],
+    ['full-width', 'current-emphasis', 320, 'ltr', 1],
+    ['rail', 'current-emphasis', 960, 'ltr', 1],
+    ['rail', 'current-emphasis', 320, 'ltr', 1],
+    ['rail', 'current-emphasis', 320.5, 'rtl', 1],
+    ['rail', 'current-emphasis', 320, 'rtl', 2]
+  ];
+  const actions = createElement(
+    Button,
+    { asChild: true, size: 'lg', labelWrap: true, className: 'max-w-full' },
+    createElement('a', { href: '#archive' }, 'Browse the complete archive of read-only poster cards')
+  );
+  const markup = cases
+    .map(([trackLayout, variant, width, dir, zoom]) => {
+      const carousel = createElement(Carousel, {
+        label: 'Field notes',
+        items: posters,
+        value: 'Beta',
+        trackLayout,
+        variant,
+        dir,
+        actions: trackLayout === 'rail' ? actions : undefined
+      });
+      return renderToStaticMarkup(createElement('div', { className: 'fixture', style: { width, zoom } }, carousel));
+    })
+    .join('');
+  const measure = () => {
+    const observations = [...document.querySelectorAll('.fixture')].map((host) => {
+      const slides = [...host.querySelectorAll('[aria-roledescription="slide"]')];
+      const track = slides[0].parentElement;
+      const computed = getComputedStyle(track);
+      const sample = (index) => {
+        const bounds = track.getBoundingClientRect();
+        const box = slides[index].getBoundingClientRect();
+        return {
+          drift: Math.abs((box.left + box.right - bounds.left - bounds.right) / 2),
+          width: box.width,
+          scroll: Math.abs(track.scrollLeft)
+        };
+      };
+      track.scrollLeft = 0;
+      const start = sample(0);
+      slides[1].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      const middle = sample(1);
+      const bounds = track.getBoundingClientRect();
+      const visible = slides.map((slide) => {
+        const box = slide.getBoundingClientRect();
+        return Math.max(0, Math.min(box.right, bounds.right) - Math.max(box.left, bounds.left));
+      });
+      const selected = slides[1];
+      const part = getComputedStyle(selected);
+      const property = (name) => part.getPropertyValue(name).replace(/\s/g, '');
+      const glow = property('--tw-shadow') === property('--shadow-glow-base');
+      const outline = () => `${part.outlineStyle} ${part.outlineColor} ${part.outlineOffset}`;
+      const idleOutline = outline();
+      const motion = part.transitionProperty;
+      const box = selected.getBoundingClientRect();
+      const room = Math.min(
+        box.left - bounds.left,
+        bounds.right - box.right,
+        box.top - bounds.top,
+        bounds.bottom - box.bottom
+      );
+      selected.focus({ preventScroll: true });
+      const focused = property('--tw-shadow') === `${property('--shadow-focus')},${property('--shadow-glow-base')}`;
+      const focusedOutline = outline();
+      const boxShadow = part.boxShadow;
+      const zoom = Number(host.style.zoom);
+      const action = host.querySelector('a')?.getBoundingClientRect();
+      const target = action && {
+        height: action.height / zoom,
+        inside: action.left >= bounds.left - 1 && action.right <= bounds.right + 1,
+        separated: [...host.querySelectorAll('button')].every((button) => {
+          const box = button.getBoundingClientRect();
+          const size = parseFloat(getComputedStyle(button, '::after').width) * zoom;
+          const x = (box.left + box.right) / 2;
+          const y = (box.top + box.bottom) / 2;
+          return (
+            action.bottom <= y - size / 2 ||
+            action.top >= y + size / 2 ||
+            action.right <= x - size / 2 ||
+            action.left >= x + size / 2
+          );
+        })
+      };
+      track.scrollLeft = computed.direction === 'rtl' ? -track.scrollWidth : track.scrollWidth;
+      return {
+        start,
+        middle,
+        end: sample(2),
+        visible,
+        glow,
+        focused,
+        idleOutline,
+        focusedOutline,
+        boxShadow,
+        motion,
+        room: room / zoom,
+        target,
+        width: bounds.width,
+        range: track.scrollWidth - track.clientWidth,
+        padding: computed.paddingInlineStart,
+        gap: computed.columnGap,
+        scrollbar: computed.scrollbarWidth,
+        overflow: computed.overflowX
+      };
+    });
+    document.querySelector('#evidence').textContent = JSON.stringify({
+      observations,
+      pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      forcedColors: matchMedia('(forced-colors: active)').matches,
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches
+    });
+  };
+  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-carousel-browser-'));
+  try {
+    const fixture = resolve(scratch, 'rail.html');
+    writeFileSync(
+      fixture,
+      `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><style>${styles}</style>${markup}<pre id="evidence"></pre><script>(${measure.toString()})();</script>`
+    );
+    const probe = (flags = []) => {
+      const result = spawnSync(
+        process.env.EGDEV_CAROUSEL_CHROME,
+        [
+          '--headless',
+          '--disable-background-networking',
+          '--no-first-run',
+          '--no-default-browser-check',
+          '--window-size=1280,900',
+          `--user-data-dir=${resolve(scratch, 'profile')}`,
+          ...flags,
+          '--dump-dom',
+          fixture
+        ],
+        { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
+      );
+      assert.equal(result.status, 0, String(result.error ?? result.stderr));
+      const encoded = /<pre id="evidence">([^<]+)<\/pre>/.exec(result.stdout)?.[1];
+      assert.ok(encoded, 'Chromium did not return geometry evidence');
+      return JSON.parse(encoded);
+    };
+    const { observations, pageOverflow } = probe();
+    assert.equal(pageOverflow, false);
+    const old = observations.slice(0, 4).map(({ padding, gap, scrollbar, overflow, middle }) => ({
+      padding,
+      gap,
+      scrollbar,
+      overflow,
+      width: middle.width
+    }));
+    context.diagnostic(`Legacy computed geometry: ${JSON.stringify(old)}`);
+    assert.deepEqual(
+      old.map(({ width, ...geometry }) => ({ ...geometry, width: Math.round(width * 10) / 10 })),
+      [
+        { padding: '6.4px', gap: '22.4px', scrollbar: 'auto', overflow: 'auto', width: 307.2 },
+        { padding: '19.2px', gap: '22.4px', scrollbar: 'auto', overflow: 'auto', width: 281.6 },
+        { padding: '0px', gap: '0px', scrollbar: 'none', overflow: 'auto', width: 320 },
+        { padding: '0px', gap: '0px', scrollbar: 'none', overflow: 'auto', width: 320 }
+      ]
+    );
+    for (const [index, rail] of observations.slice(4).entries()) {
+      context.diagnostic(`Rail ${cases[index + 4].slice(2).join(' / ')}: ${JSON.stringify(rail)}`);
+      assert.equal(rail.scrollbar, 'auto');
+      for (const frame of [rail.start, rail.middle, rail.end]) {
+        assert.ok(frame.drift < 1, 'Real slides stay centered at both endpoints and in the middle');
+        assert.equal(frame.width, rail.middle.width);
+      }
+      assert.ok(Math.abs(rail.end.scroll - rail.range) < 1);
+      assert.ok(rail.range > 0);
+      assert.ok(rail.glow, 'The accepted rail poster has the glow');
+      assert.ok(rail.focused, 'The focus ring paints above the accepted glow');
+      assert.ok(rail.room > 4, 'There is room for the whole focus ring within the scrollport');
+      assert.ok(rail.target.height >= 44 && rail.target.inside && rail.target.separated);
+      if (index === 0) {
+        assert.ok(rail.visible.every((width) => width >= rail.middle.width - 1));
+      } else {
+        assert.ok(rail.visible[0] > 0 && rail.visible[0] < rail.middle.width);
+      }
+    }
+    const forced = probe(['--force-high-contrast', '--force-prefers-reduced-motion']);
+    assert.ok(forced.forcedColors && forced.reducedMotion);
+    for (const { boxShadow, focusedOutline, idleOutline, motion } of forced.observations.slice(4)) {
+      assert.equal(boxShadow, 'none');
+      assert.equal(motion, 'none');
+      assert.match(focusedOutline, /^solid .+ 2px$/);
+      assert.notEqual(focusedOutline, idleOutline);
+    }
+    context.diagnostic('Chromium forced colors: distinct focus outline and no shadow; reduced motion: no transition.');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('Carousel ships centering, logical bookends and a forced-color rail focus cue (#617)', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.ok(/--eg-carousel-rail-basis:\s*min\([^;]+var\(--space-20\)[^;]+var\(--space-24\)/.test(css));
+  assert.ok(/flex-basis:\s*var\(--eg-carousel-rail-basis\)/.test(css));
+  for (const edge of ['before', 'after']) {
+    const index = css.indexOf(String.raw`.not-empty\:${edge}\:flex-`);
+    assert.ok(index >= 0, `Missing rail ${edge} bookend`);
+    const rule = css.slice(index, index + 350);
+    assert.match(rule, /:not\(\*?:empty\)/);
+    assert.match(rule, /flex:\s*0 0 calc\([^;]+var\(--eg-carousel-rail-basis\)/);
+  }
+  assert.ok(css.includes(String.raw`.\[\&\>\*\+\*\]\:ms-7`));
+  assert.ok(css.includes(String.raw`.forced-colors\:focus-visible\:outline-offset-\(--focus-width\)`));
+});
+
 test('Carousel ships the current-slide emphasis utilities, painted only under aria-current (#557)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const block = (selector) => cssBlock(css, new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{`));
@@ -10318,6 +10549,12 @@ test('Carousel public exports preserve deterministic named groups and composed a
   const emphasised = render({ variant: 'current-emphasis', 'data-example': 'retained', defaultValue: 'beta' });
   const fullWidthEmphasis = render({ variant: 'current-emphasis', trackLayout: 'full-width' });
   const fullWidthPlain = render({ trackLayout: 'full-width' });
+  const rail = render({
+    trackLayout: 'rail',
+    variant: 'current-emphasis',
+    defaultValue: 'beta',
+    actions: createElement('a', { href: '#archive' }, 'Browse archive')
+  });
   try {
     const parts = (dom) => {
       const document = dom.window.document;
@@ -10369,8 +10606,21 @@ test('Carousel public exports preserve deterministic named groups and composed a
       parts(fullWidthEmphasis).slides.map((slide) => slide.className),
       parts(fullWidthPlain).slides.map((slide) => slide.className)
     );
+    const poster = parts(rail);
+    const link = poster.group.querySelector('a[href="#archive"]');
+    assert.equal(link?.textContent, 'Browse archive');
+    assert.equal(poster.track.contains(link), false);
+    for (const attr of ['tracklayout', 'variant', 'actions']) {
+      assert.equal(poster.group.hasAttribute(attr), false);
+    }
+    assert.equal(poster.slides.length, 3);
+    assert.equal(poster.slides[1].getAttribute('aria-current'), 'true');
+    for (const slide of poster.slides) {
+      assert.ok(slide.classList.contains('basis-(--eg-carousel-rail-basis)'));
+      assert.ok(slide.classList.contains('aria-[current=true]:shadow-[var(--shadow-glow-base)]'));
+    }
   } finally {
-    for (const dom of [plain, emphasised, fullWidthEmphasis, fullWidthPlain]) {
+    for (const dom of [plain, emphasised, fullWidthEmphasis, fullWidthPlain, rail]) {
       dom.window.close();
     }
   }

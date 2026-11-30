@@ -1000,9 +1000,10 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native scroll an
     - carouselLabelVariants base: text-label-eyebrow → --text-label-eyebrow
     - carouselSlideVariants base: rounded-lg → --radius-lg
     - carouselSlideVariants trackLayout=default: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
-    - carouselSlideVariants {"trackLayout":"default","variant":"current-emphasis"}: rounded-xl → --radius-xl
-    - carouselSlideVariants {"trackLayout":"default","variant":"current-emphasis"}: aria-[current=true]:shadow-[var(--shadow-glow-base)] → --shadow-glow-base
-    - carouselSlideVariants {"trackLayout":"default","variant":"current-emphasis"}: aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)] → --shadow-focus, --shadow-glow-base
+    - carouselSlideVariants trackLayout=rail: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: rounded-xl → --radius-xl
+    - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: aria-[current=true]:shadow-[var(--shadow-glow-base)] → --shadow-glow-base
+    - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)] → --shadow-focus, --shadow-glow-base
     - carouselTrackVariants trackLayout=default: gap-7 → --spacing-7
     - carouselTrackVariants trackLayout=full-width: gap-0 → --spacing-0
     - carouselTrackVariants trackLayout=full-width: p-0 → --spacing-0
@@ -1010,16 +1011,20 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native scroll an
     - carouselTrackVariants {"trackLayout":"default","variant":"current-emphasis"}: px-6 → --spacing-6
     - carouselTrackVariants {"trackLayout":"default","variant":"current-emphasis"}: pt-5 → --spacing-5
     - carouselTrackVariants {"trackLayout":"default","variant":"current-emphasis"}: pb-7 → --spacing-7
+    - carouselTrackVariants {"trackLayout":"rail","variant":"default"}: py-4 → --spacing-4
+    - carouselTrackVariants {"trackLayout":"rail","variant":"current-emphasis"}: pt-6 → --spacing-6
+    - carouselTrackVariants {"trackLayout":"rail","variant":"current-emphasis"}: pb-8 → --spacing-8
     - carouselVariants base: gap-4 → --spacing-4
     - carouselVariants base: font-sans → --font-sans
+  - actions: false \| ReactElement<unknown, string \| JSXElementConstructor<any>> \| null; One named Link or Button after the controls, available with any layout even when empty. Omit it or pass `null` or `false` for no slot. The consumer owns activation and focus if it disappears or becomes disabled. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - defaultValue: string; Initial uncontrolled identity; absence or an unknown identity resolves to the first item. Later changes do not reset the current item. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - items: CarouselItem[]; Ordered slides with non-empty unique values and names. Invalid collections render safely empty. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - label: string; Non-empty visible and accessible collection name, without repeating its role description. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - messages: Partial<CarouselMessages>; Partial localizable dictionary. Each omitted or blank text falls back independently to English. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - onValueChange: ((value: string) => void); One request for a changed identity per user navigation or settled scroll; never for prop updates. (components[] · packages/ui/src/molecules/carousel/types.ts)
-  - trackLayout: enum; Track spacing and scrollbar presentation. Full-width keeps native scrolling and inset focus. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - trackLayout: enum; Track spacing and scrollbar presentation. `rail` centers the current item and can reveal neighbors without hiding the platform scrollbar. `full-width` hides the scrollbar visually while keeping native scrolling and inset focus. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - value: string; Controlled accepted identity. Missing or unknown identities resolve to the first available item. (components[] · packages/ui/src/molecules/carousel/types.ts)
-  - variant: enum; Visual treatment of the slides. `current-emphasis` frames only the current slide with a brand border and glow and leaves its neighbours unchanged; it reserves a transparent border on every slide and adds token padding around the track for the glow. It applies to the default track layout; with `full-width` it resolves to `default`. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - variant: enum; Visual treatment of the slides. `current-emphasis` frames only the current slide with a brand border and glow and leaves its neighbors unchanged; it reserves a transparent border on every slide and adds token padding around the track for the glow. It applies to `default` and `rail`; with `full-width` it resolves to `default`. (components[] · packages/ui/src/molecules/carousel/types.ts)
 ### ChipGroup
 catalog[] · docs/catalog.json · @egdev/ui · molecule · ToggleGroup
 - ChipGroup (components[] · packages/ui/src/molecules/chip-group/types.ts)
@@ -3876,7 +3881,7 @@ Not exported:
 - tooltip-content: content; approved; Tooltip, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-content-width: contentWidth; approved; TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-initial-background: initialBackground; approved; TopBar (propNaming[] · skills/_shared/prop-naming.json)
-- trailing-actions: actions; approved; AlertDialogContent, CollapsibleHeader, DialogContent, EmptyState, ModuleCard, Notice, PageHeader, PreviewFrame, Toast, WebSection (propNaming[] · skills/_shared/prop-naming.json)
+- trailing-actions: actions; approved; AlertDialogContent, Carousel, CollapsibleHeader, DialogContent, EmptyState, ModuleCard, Notice, PageHeader, PreviewFrame, Toast, WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-arrow: arrow; approved; Link (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-text-accent: accent; approved; ChapterBreak, Closing, Heading, Hero, LabStage, PullQuote, SectionHeader, Text (propNaming[] · skills/_shared/prop-naming.json)
 - transient-feedback-reset-key: resetKey; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
