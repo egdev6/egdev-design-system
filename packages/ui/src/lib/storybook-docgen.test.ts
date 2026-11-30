@@ -6763,8 +6763,10 @@ describe('ArticleFeature metadata contract', () => {
     children: 'false',
     className: 'text',
     coverWord: 'text',
+    coverMark: 'false',
     badge: 'text'
   };
+  const coverOnly = ['coverWord', 'coverMark', 'badge'];
   const afDefaults: Record<string, string> = { asChild: 'false', level: '3' };
 
   it('annotates every own prop on both union branches and the cover with one control and only constant defaults', () => {
@@ -6825,7 +6827,7 @@ describe('ArticleFeature metadata contract', () => {
     ).toEqual(['2', '3', '4', '5', '6']);
     expect(normalize(props.level?.defaultValue?.value), 'ArticleFeature.level default').toBe('3');
     for (const [name, control] of Object.entries(afControls)) {
-      if (name === 'coverWord' || name === 'badge') {
+      if (coverOnly.includes(name)) {
         // Cover-only fields stay on the cover part; the root row must not exist.
         expect(props[name], name).toBeUndefined();
         continue;
@@ -6856,7 +6858,7 @@ describe('ArticleFeature metadata contract', () => {
     }
     expect(Object.keys(props).sort()).toEqual(
       [
-        ...Object.keys(afControls).filter((name) => name !== 'coverWord' && name !== 'badge'),
+        ...Object.keys(afControls).filter((name) => !coverOnly.includes(name)),
         'id',
         'dir',
         'lang',
@@ -6877,7 +6879,12 @@ describe('ArticleFeature metadata contract', () => {
       throw new Error('Missing docgen for ArticleFeatureCover');
     }
     const { props } = cover;
-    expect(Object.keys(props).sort()).toEqual(['badge', 'children', 'className', 'coverWord']);
+    expect(Object.keys(props).sort()).toEqual(['badge', 'children', 'className', 'coverMark', 'coverWord']);
+    expect(props.coverMark).toMatchObject({
+      required: false,
+      defaultValue: null,
+      tags: { control: 'false', controlReason: expect.stringContaining('GenerativeCoverWithMark') }
+    });
     expect((props.coverWord?.tags as Record<string, string> | undefined)?.control).toBe('text');
     expect((props.badge?.tags as Record<string, string> | undefined)?.control).toBe('text');
     expect((props.children?.tags as Record<string, string> | undefined)?.control).toBe('false');
@@ -6893,6 +6900,7 @@ describe('ArticleFeature metadata contract', () => {
       'Default',
       'AsChildLink',
       'GenerativeCover',
+      'GenerativeCoverWithMark',
       'MediaCover',
       'ContextRow',
       'DetailOnly',
