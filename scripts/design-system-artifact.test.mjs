@@ -251,7 +251,7 @@ test('Footer publishes wrap and register, the register recipe axis and the wrapp
   }
 });
 
-test('SectionNav keeps its ten props, documents the zero-padded numbers and publishes the number and label recipes (#563)', () => {
+test('SectionNav keeps its ten props and publishes app and Pulso recipes (#563, #615)', () => {
   const artifact = read('packages/system/design-system.json');
   const nav = artifact.components.find(({ name }) => name === 'SectionNav');
   assert.ok(nav);
@@ -271,6 +271,8 @@ test('SectionNav keeps its ten props, documents the zero-padded numbers and publ
     ]
   );
   assert.match(nav.props.find(({ name }) => name === 'items').description, /zero-padded/);
+  assert.match(nav.props.find(({ name }) => name === 'disclosureLabel').description, /Pulso.*padded number/s);
+  assert.match(nav.props.find(({ name }) => name === 'nextLabel').description, /wraps to the first item/);
   const classes = (recipeName) => {
     const recipe = nav.variants.find(({ name }) => name === recipeName);
     assert.ok(recipe, `SectionNav must publish ${recipeName}`);
@@ -294,10 +296,11 @@ test('SectionNav keeps its ten props, documents the zero-padded numbers and publ
       `SectionNav anatomy must include ${name}`
     );
   }
-  const expressions = nav.layout.map(({ expression }) => expression);
-  for (const expression of ['cn(sectionNavNumberVariants())', 'cn(sectionNavLabelVariants())']) {
-    assert.ok(expressions.includes(expression), `SectionNav layout must include ${expression}`);
-  }
+  const scope = '[:root[data-eg-register=pulso]_&]:';
+  assert.ok(classes('sectionNavDockTextVariants').includes(scope + 'text-body-large'));
+  assert.ok(classes('sectionNavRowNumberVariants').includes(scope + 'sr-only'));
+  assert.ok(classes('sectionNavPillVariants').includes(scope + 'border-alpha-red-22'));
+  assert.ok(classes('sectionNavArrowVariants').includes(scope + 'rotate-180'));
 });
 
 test('Prose publishes its three own props, the static descendant recipe, the measure token and the reused conventions (#569)', () => {
