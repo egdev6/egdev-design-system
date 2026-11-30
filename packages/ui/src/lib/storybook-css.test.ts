@@ -624,6 +624,41 @@ describe('Storybook preview CSS', () => {
     ).toContain('--text-label-default--font-weight');
   });
 
+  const pulsoScope = '[:root[data-eg-register=pulso]_&]:';
+  const pulsoRule = (utility: string, source = css, leadingVariants = '') =>
+    emitted(
+      `:root[data-eg-register=pulso] ${classSelector(leadingVariants + pulsoScope + utility)}`,
+      source.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+    );
+
+  it('emits document-scoped anatomy and direction without requiring nav ancestry (SN4-01–03)', () => {
+    expect(pulsoRule('hidden')).toMatch(/display:\s*none/);
+    expect(pulsoRule('sr-only')).toMatch(/position:\s*absolute/);
+    expect(pulsoRule('normal-case')).toMatch(/text-transform:\s*none/);
+    expect(pulsoRule('rotate-180')).toMatch(/rotate:\s*180deg/);
+  });
+
+  it('emits the compact type and hit areas at the inclusive boundary (SN4-04)', () => {
+    expect(pulsoRule('text-body-large')).toContain('var(--text-body-large');
+    expect(pulsoRule('min-h-16')).toContain('var(--space-16');
+    const compact = mediaBlocks('(max-width: 520px)').join('\n');
+    expect(pulsoRule('text-body-default', compact, '[@media(width<=520px)]:')).toContain('var(--text-body-default');
+    expect(pulsoRule('min-h-14', compact, '[@media(width<=520px)]:')).toContain('var(--space-14');
+    expect(pulsoRule('min-w-14')).toContain('var(--space-14');
+    expect(pulsoRule('wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it('emits the Pulso border and motion-safe token-timed name entry (SN4-05)', () => {
+    expect(pulsoRule('border-alpha-red-22')).toContain('var(--color-alpha-red-22');
+    const motion = mediaBlocks('(prefers-reduced-motion: no-preference)').join('\n');
+    expect(pulsoRule('motion-safe:transition-[opacity,translate]', motion)).toContain('opacity');
+    expect(pulsoRule('motion-safe:duration-[var(--duration-base)]', motion)).toContain('var(--duration-base');
+    expect(pulsoRule('motion-safe:ease-[var(--ease-out)]', motion)).toContain('var(--ease-out');
+    expect(pulsoRule('motion-safe:starting:opacity-0', motion)).toMatch(/opacity:\s*0/);
+    expect(pulsoRule('motion-safe:starting:translate-y-1', motion)).toContain('var(--space-1');
+    expect(motion).toContain('@starting-style');
+  });
+
   it('compiles solid/no-filter guards for Pulso overlay recipes only', () => {
     const prefix =
       '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';
