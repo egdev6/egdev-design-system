@@ -4,6 +4,12 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+- In the Pulso website register, `HomeTemplate` uses the scoped soft glow on its projected mark instead of
+  the halo sprite. The mark is bare when glow is unavailable or suppressed. Fallbacks, standalone
+  `Isotipo3D`, and the default register are unchanged. (#642)
+
 ## 0.2.17
 
 - No code changes. Peer ranges follow `@egdev/ui` 0.13.0 so the effects tarball matches the current release set.
