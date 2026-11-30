@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as tokenCss from '../scripts/token-css.mjs';
 import {
   compareParity,
   extractDeclarations,
@@ -56,7 +58,7 @@ test('theme.css declares exactly 231 utility variables, 16 inline aliases, and 6
   assert.equal(extractDeclarations(themeBlock).length, 231, 'utility namespace declaration count');
   assert.equal(extractDeclarations(inlineBlock).length, 16, 'inline spacing alias count');
   assert.equal(extractDeclarations(rootBlock).length, 67, 'root declaration count');
-  assert.equal(extractDeclarations(themeSource).length, 314, 'total declaration count');
+  assert.equal(tokenCss.extractGroupedDeclarations(themeSource).length, 314, 'default declaration count');
 });
 
 test('theme.css declares the owner-approved spectrum gradient for the custom color control (#465)', () => {
@@ -115,8 +117,8 @@ test('theme.css declares the indeterminate spin animation token with its keyfram
 
 // #291 --gradient-section-show references --color-alpha-red-12: 53 + 1 = 54 aliases.
 // #425 adds 14 aliases, for 68 references in total.
-test('theme.css preserves all 68 aliases and has no duplicates, missing targets, or cycles', () => {
-  const declarations = extractDeclarations(themeSource);
+test('theme.css preserves all 68 default aliases and has no default duplicates, missing targets, or cycles', () => {
+  const declarations = tokenCss.extractGroupedDeclarations(themeSource);
   assert.equal(declarations.filter(({ value }) => value.includes('var(')).length, 68, 'alias count');
   assert.deepEqual(findDuplicates(declarations), [], 'duplicate declarations');
   assert.deepEqual(findUnresolvedAliases(declarations), [], 'unresolved aliases');
@@ -158,7 +160,10 @@ test('compiled dist/tokens.css exposes the 314 manual variables and preserves th
   assert.equal(compiled.size, 314, 'compiled artifact must expose 314 variables');
   assert.match(artifact, /@keyframes\s+pulse\s*\{/, 'compiled artifact must ship the pulse keyframes');
   assert.match(artifact, /@keyframes\s+spin\s*\{/, 'compiled artifact must ship the spin keyframes');
-  const parity = compareParity(artifact, themeSource);
+  // Tailwind emits a resolved fallback followed by the authored status color in this branch.
+  const parity = compareParity(artifact, themeSource, {
+    conditions: ['@supports (color: color-mix(in lab, red, red))']
+  });
   assert.deepEqual(parity.missing, [], 'compiled artifact dropped tokens');
   assert.deepEqual(parity.extra, [], 'compiled artifact invented tokens');
   assert.deepEqual(parity.changed, [], 'compiled artifact changed token values');
@@ -202,6 +207,118 @@ test('compiled dist/tokens.css exposes the 314 manual variables and preserves th
       `compiled artifact must preserve the original value of ${name}`
     );
   }
+});
+
+const pulso = ':root[data-eg-register="pulso"]';
+const fallback = '@supports not (color: color-mix(in srgb, black, transparent))';
+const syntheticDefaults = [
+  ['--base', '1px'],
+  ['--alias', 'var(--base)']
+];
+
+test('default lookups exclude overrides, branch fallbacks, utility declarations and non-document registers', () => {
+  const css = `@layer theme { :root,:host { --base: 1px; --alias: var(--base); } }
+    ${pulso} { --base: 2px; --exclusive: var(--alias); }
+    ${fallback} { :root[data-eg-register=pulso] { --base: 3px } }
+    :root[data-eg-register="unknown"] { --base: 4px; }
+    :root[data-eg-register="pulso"] .descendant { --base: 5px; }
+    .utility[data-eg-register="pulso"] { --base: 6px; }`;
+  assert.deepEqual([...toDeclarationMap(css)], syntheticDefaults);
+  assert.equal(toDeclarationMap(css, { selector: pulso }).get('--base'), '2px');
+  assert.equal(toDeclarationMap(css, { selector: pulso }).get('--exclusive'), 'var(--alias)');
+  assert.equal(toDeclarationMap(css, { selector: pulso, conditions: [fallback] }).get('--base'), '3px');
+  assert.deepEqual(findDuplicates(tokenCss.extractTokenDeclarations(css)), []);
+  assert.deepEqual(tokenCss.extractTokenDeclarations(css).at(-1)?.conditions, [fallback]);
+});
+
+test('duplicates, missing required references and cross-scope cycles are checked in their effective branches', () => {
+  const css = `@theme static { --base: 1px; --alias: var(--base); }
+    ${pulso} { --base: var(--alias); --exclusive: var(--missing); --exclusive: var(--missing); }
+    ${fallback} { ${pulso} { --base: 2px; } }`;
+  assert.deepEqual([...toDeclarationMap(css)], syntheticDefaults);
+  const declarations = tokenCss.extractTokenDeclarations(css);
+  assert.deepEqual(findDuplicates(declarations), ['--exclusive']);
+  const defaults = tokenCss.effectiveDeclarations(declarations);
+  assert.deepEqual(findUnresolvedAliases(defaults), []);
+  assert.deepEqual(findAliasCycles(defaults), []);
+  const scoped = tokenCss.effectiveDeclarations(declarations, { selector: pulso });
+  assert.deepEqual(findUnresolvedAliases(scoped), ['--exclusive -> --missing']);
+  assert.deepEqual(findAliasCycles(scoped), ['--base -> --alias -> --base']);
+  const solid = tokenCss.effectiveDeclarations(declarations, { selector: pulso, conditions: [fallback] });
+  assert.deepEqual(findUnresolvedAliases(solid), ['--exclusive -> --missing']);
+  assert.deepEqual(findAliasCycles(solid), []);
+});
+
+test('WR-01/06: the exact scoped roles and solid fallback survive native compilation without leaking into Grafito', () => {
+  const native = readFileSync(at('../dist/tokens.css'), 'utf8');
+  const authored = {
+    '--color-bg-canvas': 'var(--color-primitive-black)',
+    '--color-ambient-bg': 'var(--color-bg-canvas)',
+    '--color-surface-0': '#13070A',
+    '--color-surface-1': '#200C12',
+    '--color-surface-2': '#2C1119',
+    '--color-surface-3': '#381822',
+    '--color-surface-overlay': 'color-mix(in srgb, var(--color-surface-2) 90%, transparent)',
+    '--color-fg-brand-raised': 'var(--color-primitive-red-200)',
+    '--shadow-focus':
+      '0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)',
+    '--color-surface-pulso-card': 'color-mix(in srgb, var(--color-surface-1) 92%, transparent)',
+    '--shadow-pulso-glow': '0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent)'
+  };
+  for (const css of [themeSource, native]) {
+    const entries = tokenCss.extractTokenDeclarations(css);
+    const scoped = entries.filter(({ selector }) => selector === pulso);
+    const modern = tokenCss.COLOR_MIX_SUPPORT;
+    assert.equal(scoped.length, 12, 'eleven authored roles and one runtime fallback');
+    assert.deepEqual(
+      Object.fromEntries(
+        scoped.filter(({ conditions }) => !conditions.includes(fallback)).map(({ name, value }) => [name, value])
+      ),
+      authored
+    );
+    for (const { name, value, conditions } of scoped) {
+      assert.deepEqual(
+        conditions,
+        value.includes('color-mix(') ? [modern] : value === authored[name] ? [] : [fallback]
+      );
+      if (conditions.includes(fallback)) {
+        assert.equal(name, '--color-surface-overlay');
+        assert.equal(value, 'var(--color-surface-2)');
+      }
+    }
+    assert.deepEqual(findDuplicates(entries), []);
+    for (const conditions of [[modern], [fallback]]) {
+      const effective = tokenCss.effectiveDeclarations(entries, { selector: pulso, conditions });
+      assert.deepEqual(findUnresolvedAliases(effective), []);
+      assert.deepEqual(findAliasCycles(effective), []);
+    }
+    const solid = toDeclarationMap(css, { selector: pulso, conditions: [fallback] });
+    assert.equal(solid.get('--color-surface-overlay'), 'var(--color-surface-2)');
+    assert.equal(solid.has('--color-surface-pulso-card'), false);
+    assert.equal(solid.has('--shadow-pulso-glow'), false);
+    const defaults = toDeclarationMap(css);
+    assert.equal(defaults.get('--color-bg-canvas'), 'var(--color-primitive-graphite-950)');
+    assert.equal(defaults.get('--focus-offset'), '2px');
+    assert.equal(defaults.get('--focus-width'), '2px');
+    assert.equal(defaults.get('--text-body-default'), '12.8px');
+    assert.equal(defaults.has('--color-surface-pulso-card'), false);
+    assert.equal(defaults.has('--shadow-pulso-glow'), false);
+    assert.deepEqual(toDeclarationMap(css, { selector: ':root[data-eg-register="unknown"]' }), defaults);
+  }
+});
+
+test('unscoped source and native CSS retain the origin/main byte baseline', () => {
+  // Built from origin/main 1677c0c with the pinned toolchain, before adding the register.
+  // Remove only the approved block and its feature fallback, not normalized or reprinted CSS.
+  const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
+  const mixBranch = `@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\) \\{\\s*${scopeBlock}\\s*\\}`;
+  const withoutPulso = (css) => css.replace(new RegExp(`\\n(?:\\n)?(?:${scopeBlock}|${mixBranch})(?=\\n)`, 'g'), '');
+  const sha = (css) => createHash('sha256').update(withoutPulso(css)).digest('hex');
+  assert.equal(sha(themeSource), '2ba17e32736996e47b666d59a7997ecf584d0ab230f9ed8775f221f4774376c9');
+  assert.equal(
+    sha(readFileSync(at('../dist/tokens.css'), 'utf8')),
+    '2ed5ff8f8ac03eb61ff412746247b592a3b114f1ab9224d70f7f53cf273fdbc0'
+  );
 });
 
 test('reset guard catches a global theme reset without rejecting the color reset', () => {
