@@ -1460,7 +1460,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListTag",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
         }
       },
       {
@@ -1825,7 +1825,27 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
+        }
+      },
+      {
+        "component": "LanguageSwitcher",
+        "type": "string (required nonblank group name)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/language-switcher/types.ts",
+          "symbol": "LanguageSwitcherProps.label",
+          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
+        }
+      },
+      {
+        "component": "LanguageSwitcherItem",
+        "type": "string (required full visible locale name and accessible name)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/language-switcher/types.ts",
+          "symbol": "LanguageSwitcherItem.label",
+          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
         }
       },
       {
@@ -2769,7 +2789,17 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListLink",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
+        }
+      },
+      {
+        "component": "LanguageSwitcherItem",
+        "type": "ReactNode (optional noninteractive leading artwork)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/language-switcher/types.ts",
+          "symbol": "LanguageSwitcherItem.icon",
+          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
         }
       },
       {
@@ -4151,7 +4181,17 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
+        }
+      },
+      {
+        "component": "LanguageSwitcher",
+        "type": "readonly [LanguageSwitcherItem, LanguageSwitcherItem] (required ordered destination pair)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/language-switcher/types.ts",
+          "symbol": "LanguageSwitcherProps.items",
+          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
         }
       },
       {
@@ -4950,7 +4990,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
         }
       },
       {
@@ -5047,7 +5087,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
         }
       },
       {
@@ -5144,7 +5184,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
         }
       },
       {
@@ -5248,7 +5288,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListEntry",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
         }
       },
       {
@@ -5352,7 +5392,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:fe91e935beaa07a39f43cea29b4b1211bfe6c3196ed7c3dad6a0d263c5cd91b3"
+          "revision": "sha256:f1c76d8f5268dd95a31df08ae6774f01d40f2759087afe61427f315ad8a77d7e"
         }
       },
       {

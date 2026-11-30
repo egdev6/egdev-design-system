@@ -1422,6 +1422,66 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     expect(publicAPI.Footer).toBeDefined();
   });
+  it('LS-AC07 extracts required switcher inputs, native boundaries and item metadata', {
+    timeout: heavyDocgenTimeoutMs
+  }, () => {
+    const path = 'molecules/language-switcher';
+    expect(publicAPI.LanguageSwitcher).toBeDefined();
+    const doc = parser
+      .parse(source(`${path}/LanguageSwitcher.tsx`))
+      .find((part) => part.displayName === 'LanguageSwitcher');
+    expect(doc?.props.label).toMatchObject({ required: true, defaultValue: null, tags: { control: 'text' } });
+    expect(doc?.props.items).toMatchObject({ required: true, defaultValue: null, tags: { control: 'false' } });
+    // The installed filter documents own inputs; runtime and packed type tests cover native passthrough.
+    for (const name of [
+      'role',
+      'aria-label',
+      'aria-labelledby',
+      'children',
+      'tabIndex',
+      'style',
+      'contentEditable',
+      'dangerouslySetInnerHTML',
+      'ref',
+      'asChild',
+      'onChange',
+      'defaultValue'
+    ]) {
+      expect(doc?.props[name], name).toBeUndefined();
+    }
+    const types = ast(source(`${path}/types.ts`));
+    const props = ownProps(types, ['LanguageSwitcherItem', 'LanguageSwitcherProps']);
+    expect(props.map((prop) => prop.name.getText(types))).toEqual([
+      'href',
+      'label',
+      'lang',
+      'hrefLang',
+      'icon',
+      "'aria-current'",
+      'label',
+      'items'
+    ]);
+    for (const prop of props) {
+      const tags = ts.getJSDocTags(prop);
+      const control = tags.filter((tag) => tag.tagName.text === 'control');
+      expect(control, prop.name.getText(types)).toHaveLength(1);
+      const directive = ts.getTextOfJSDocComment(control[0]?.comment);
+      expect(['text', 'select', 'false']).toContain(directive);
+      expect(tags.some((tag) => tag.tagName.text === 'default')).toBe(false);
+      if (directive === 'false') {
+        expect(ts.getTextOfJSDocComment(tags.find((tag) => tag.tagName.text === 'controlReason')?.comment)).toMatch(
+          /see Bilingual/
+        );
+      }
+    }
+    expect(exportedStoryNames(ast(source(`${path}/LanguageSwitcher.stories.tsx`)))).toEqual([
+      'Bilingual',
+      'DistinctLabelAndTargetLanguage',
+      'TextOnly',
+      'InTopBar'
+    ]);
+  });
+
   it('extracts TopBar inputs, parts and native header rows (TB-09, TB-AC07)', { timeout: heavyDocgenTimeoutMs }, () => {
     const topBarTypes = ast(source('organisms/top-bar/types.ts'));
     expect(
@@ -2661,6 +2721,7 @@ describe('Storybook TypeScript docgen contract', () => {
       './molecules/empty-state',
       './molecules/field',
       './molecules/gauge-group',
+      './molecules/language-switcher',
       './molecules/list-item',
       './molecules/menu',
       './molecules/meter-row',
@@ -2786,6 +2847,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'Kbd',
       'LabStage',
       'Label',
+      'LanguageSwitcher',
       'Link',
       'ListItem',
       'ListItemActions',

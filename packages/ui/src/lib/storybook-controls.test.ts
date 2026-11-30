@@ -18,6 +18,7 @@ const components = [
   ['Timeline', 'molecules/timeline'],
   ['Avatar', 'atoms/avatar'],
   ['NavList', 'molecules/nav-list'],
+  ['LanguageSwitcher', 'molecules/language-switcher'],
   ['Pagination', 'molecules/pagination'],
   ['Button', 'atoms/button'],
   ['Carousel', 'molecules/carousel'],
@@ -497,6 +498,7 @@ const expected: Record<string, Record<string, string | false>> = {
   appicon: { monogram: 'text', src: 'text', label: 'text', size: 'select' },
   avatar: { src: 'text', label: 'text', size: 'select', paused: 'boolean' },
   navlist: { label: 'text', items: false, onNavigate: false },
+  languageswitcher: { label: 'text', items: false },
   breadcrumb: { label: 'text', items: false, onNavigate: false },
   embed: { label: 'text', ratio: 'number', src: 'text', children: false, fallback: false, loading: 'select' },
   pagination: {
@@ -897,6 +899,7 @@ const ownPropCounts: Record<string, number> = {
   radiogroup: 9,
   searchtrigger: 3,
   navlist: 3,
+  languageswitcher: 2,
   breadcrumb: 3,
   embed: 6,
   pagination: 6,
@@ -1171,6 +1174,18 @@ describe('Dialog header-layout Controls', () => {
 });
 
 describe('registered JSDoc Controls through installed Storybook extraction and inference', () => {
+  it('LS-AC07 maps the group name and pair without enabling object controls or inventing defaults', () => {
+    const { argTypes, args } = story('LanguageSwitcher');
+    expect(argTypes.label).toMatchObject({ control: { type: 'text' }, type: { required: true } });
+    expect(argTypes.items).toMatchObject({ control: false, type: { required: true } });
+    for (const name of ['label', 'items']) {
+      expect(argTypes[name]?.table?.disable).not.toBe(true);
+      expect(argTypes[name]?.table?.defaultValue).toBeUndefined();
+    }
+    expect(mapJSDocControls(argTypes, component('LanguageSwitcher')).diagnostics).toEqual([]);
+    expect(args).toEqual({});
+  });
+
   it('retains TopBar required inputs, native rows and parts without defaults', () => {
     const card = story('TopBar');
     const mobile = card.argTypes.mobileNavigation;
