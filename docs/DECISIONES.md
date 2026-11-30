@@ -99,6 +99,15 @@ Registro de lo que se aprobó, se descartó o sigue pendiente mientras se diseñ
 - **Grano fuera:** la web quitó la capa de grano (estaba en Descartado); HomeTemplate ya no la incluye.
 - **Directo:** los miércoles a las 19:00 (Madrid), no a las 18:00. Cambia la cuenta atrás del director y los textos por defecto de LiveBand y NowCard.
 
+### Web and app registers (30 November 2026)
+
+Recorded in this repository by the owner while triaging the egdev-website requests #607–#622; it does not come from the EGDEV Foundation artifact.
+
+- **Two coexisting registers, not a replacement.** Apps keep Grafito (above) and the global ×0.8 type scale (#218). The website (egdev.es, the Pulso reference) gets its own register: black canvas, red-tinted surfaces and the full, unscaled type scale.
+- **Website canvas and surfaces:** black canvas with red-tinted surfaces (#608). This supersedes the grey reading sections of *Pulso en Grafito* on the website only; apps are unchanged.
+- **Website type scale:** the large display and section steps and the wider content row of the reference (#612, #616) apply to the website only; apps keep ×0.8.
+- **Still to decide in each spec:** how a product selects its register, the token values (new tokens need owner confirmation in `packages/tokens/src/theme.css`), the Material v2 recipe for a red-tinted tonal surface (none exists today), and which approved non-goals reopen (SectionNav v0.3, Hero v0.2, NowCard v0.4, Carousel v0.4). Grain stays discarded unless a request reopens it (#610).
+
 ## Descartado
 
 - El degradado del CTA (#FF1A4B → #CC0030): da 3.82:1 con texto blanco. (Material v2 sí usa un degradado, #FF2D57 → #FF0036 → #EE0031, porque el texto es negro: ≥4,7:1 en todo el botón.)
