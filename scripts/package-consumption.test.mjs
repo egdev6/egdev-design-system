@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
+import { checkHomeAtmosphere, stageHomeAtmosphere } from './lib/home-atmosphere-probe.mjs';
 import { packReleaseSet } from './lib/pack-packages.mjs';
+import { chromePath } from './lib/pilot-browser.mjs';
 
 // Build first. Network installs are isolated; allow up to six minutes per React version.
 // No workspace links, source aliases, skipped declaration checks, or permanent dependencies.
@@ -12129,6 +12131,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
           target: 'ES2022',
           module: 'ESNext',
           moduleResolution: 'Bundler',
+          jsx: 'react-jsx',
           types: ['react', 'react-dom']
         },
         include: ['consumer.ts']
@@ -12184,6 +12187,17 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
               : run(fixture, process.execPath, [`${name}.mjs`], timeout);
           context.diagnostic(output || 'Strict public types compiled, including negative prop checks');
         });
+      }
+      if (react === manifest.devDependencies.react) {
+        await context.test(
+          'compare packed reading atmosphere in both CSS modes',
+          { skip: !existsSync(chromePath) && 'Chrome not installed' },
+          async (browser) => {
+            stageHomeAtmosphere(fixture);
+            run(fixture, process.execPath, ['home-atmosphere.mjs'], 45_000);
+            await checkHomeAtmosphere(browser, temporary, fixture);
+          }
+        );
       }
     } finally {
       // Only remove the unique directory owned by this invocation, including on failure.

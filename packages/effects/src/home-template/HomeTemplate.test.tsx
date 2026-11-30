@@ -28,6 +28,7 @@ it('renders the inert layers in order with their own static recipes and visible 
     HTMLElement
   ];
   expect(root.children).toHaveLength(4);
+  expect(root.querySelector('svg')).toBeNull();
   expect([ambient.tagName, vignette.tagName, isotipo.tagName, content.tagName]).toEqual([
     'CANVAS',
     'DIV',
