@@ -624,6 +624,37 @@ describe('Storybook preview CSS', () => {
     ).toContain('--text-label-default--font-weight');
   });
 
+  it('HE3-01 compiles only the Pulso direct Heading font-size cap', () => {
+    const cap =
+      '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]';
+    const compiled = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+    const selector = `:root[data-eg-register=pulso] ${classSelector(cap)} > .eg-heading`;
+    expect(rule(selector, compiled).replace(/\s+/g, '')).toBe(
+      'font-size:min(var(--text-title-show),var(--text-display-show));'
+    );
+    expect(specificity(selector)).toBeGreaterThan(specificity('.text-title-show'));
+    const show = rule('.text-title-show');
+    expect(show).toMatch(/font-size:\s*var\(--text-title-show[,)]/);
+    for (const companion of ['line-height', 'letter-spacing', 'font-weight']) {
+      expect(show).toContain(`var(--text-title-show--${companion}`);
+    }
+  });
+
+  it('HE3-02 compiles logical copy alignment only above the existing 860px threshold in Pulso', () => {
+    const start = '[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:[align-self:start]';
+    const selector = `:root[data-eg-register=pulso] ${classSelector(start)}`;
+    const queries = [...css.matchAll(/@media ([^{}]*\b860[^{}]*?)\s*\{/g)].map(([, query]) => query ?? '');
+    const split = queries.find((query) =>
+      /^(?:\(width>860px\)|\(860px<width\)|notalland\((?:width<=|max-width:)860px\))$/.test(query.replace(/\s+/g, ''))
+    );
+    expect(split, `Emitted queries around 860px: ${queries.join('; ')}`).toBeDefined();
+    const wide = mediaBlocks(split ?? '')
+      .join('\n')
+      .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+    expect(rule(selector, wide).trim()).toBe('align-self: start;');
+    expect(rule('.items-center')).toContain('align-items: center');
+  });
+
   it('compiles solid/no-filter guards for Pulso overlay recipes only', () => {
     const prefix =
       '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';

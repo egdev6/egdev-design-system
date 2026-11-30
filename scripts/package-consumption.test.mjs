@@ -15,6 +15,11 @@ const versions = {
   '18.3.1': ['18.3.12', '18.3.1'],
   '19.3.0': [manifest.devDependencies['@types/react'], manifest.devDependencies['@types/react-dom']]
 };
+const pulsoSelector = (utility) => `:root[data-eg-register=pulso] .${utility.replace(/[^\w-]/g, '\\$&')}`;
+const heroCapSelector = `${pulsoSelector(
+  '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]'
+)} > .eg-heading`;
+const heroStartSelector = pulsoSelector('[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:[align-self:start]');
 function run(cwd, command, args, timeout) {
   const result = spawnSync(command, args, { cwd, encoding: 'utf8', timeout, maxBuffer: 8 * 1024 * 1024 });
   assert.equal(
@@ -1070,6 +1075,15 @@ export function HeroSamples({ empty = false }: { empty?: boolean }) { return cre
 export const heroShow: HeroProps = { ...heroProps, titleVariant: 'show' };
 export const heroHero: HeroProps = { ...heroProps, titleVariant: 'hero' };
 export function HeroTitleSamples({ titleVariant }: { titleVariant: 'show' | 'hero' }) { return createElement(Hero, titleVariant === 'show' ? heroShow : heroHero); }
+export function HeroWebsiteSample({ titleVariant = 'show', media = true, long = false }: { titleVariant?: 'show' | 'hero'; media?: boolean; long?: boolean } = {}) {
+  return createElement(SectionShell, { register: 'show', 'aria-labelledby': 'intro', children: createElement(Hero, {
+    ...heroProps, title: 'Build ', accent: 'more', titleVariant, media: media ? heroProps.media : undefined,
+    lede: long ? 'More copy to make the introduction taller than the media. '.repeat(24) : heroProps.lede,
+    social: createElement(SocialLinks, { label: 'Project profiles', caption: 'Follow along', size: 'lg', variant: 'outline', inline: true,
+      items: Array.from({ length: 6 }, (_, index) => ({ id: String(index), href: 'https://example.org/profile/' + index, label: 'Profile ' + index, icon: createElement(Icon, { name: 'github' }) })) }),
+    children: [createElement(Button, { key: 'explore', children: 'Explore' }), createElement(Link, { key: 'more', href: '#more', children: 'Read more' })]
+  }) });
+}
 // @ts-expect-error Only the hero and show title recipes are supported.
 const heroTitleVariant: HeroProps = { ...heroProps, titleVariant: 'display' };
 // @ts-expect-error Role is protected.
@@ -6774,7 +6788,10 @@ const emphasisSelector = '.' + emphasisClass.replace(/[^a-zA-Z0-9_-]/g, (char) =
 const emphasisIndex = shippedStyles.indexOf(emphasisSelector);
 assert.ok(emphasisIndex >= 0, 'Packed CSS must retain the escaped strong selector');
 assert.ok(shippedStyles.slice(emphasisIndex, emphasisIndex + 400).includes('font-weight: var(--text-heading-small--font-weight)'), 'Packed strong weight must use the token');
-assert.doesNotMatch(shippedStyles, /\\.eg-(?:text|heading)\\s*[,{]/, 'Text/Heading markers must not become shipped CSS rules');
+const uncomposed = shippedStyles
+  .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+  .replace(${JSON.stringify(heroCapSelector + ' {')}, '');
+assert.doesNotMatch(uncomposed, /\\.eg-(?:text|heading)\\s*[,{]/, 'Text/Heading markers must not become shipped CSS rules');
 ${assertSurfaceCSS.toString()}
 assertSurfaceCSS(shippedStyles);
 ${assertColorSwatchGroupCSS.toString()}
@@ -9885,6 +9902,19 @@ const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, Bu
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
+  const { HeroWebsiteSample } = await import('./consumer.ts');
+  document.documentElement.setAttribute('data-eg-register', 'pulso');
+  await act(async () => root.render(createElement(HeroWebsiteSample)));
+  const heroHeading = document.querySelector('h2#intro');
+  assert.equal(heroHeading.textContent, 'Build more');
+  const heroProfiles = [...document.querySelectorAll('ul[aria-label="Project profiles"] > li > a')];
+  assert.deepEqual(heroProfiles.map((anchor) => anchor.href), Array.from({ length: 6 }, (_, n) => 'https://example.org/profile/' + n));
+  heroProfiles[0].focus();
+  await act(async () => root.render(createElement(HeroWebsiteSample, { titleVariant: 'hero' })));
+  assert.equal(document.querySelector('h2#intro'), heroHeading);
+  assert.equal(document.activeElement, heroProfiles[0]);
+  await act(async () => root.render(null));
+  document.documentElement.removeAttribute('data-eg-register');
   // Grid client render: both parts mount without a wrapper, and a rerender swaps the utility of a changed prop.
   const { GridSamples } = await import('./consumer.ts');
   const { Grid, GridItem } = await import('@egdev/ui');
@@ -11776,9 +11806,221 @@ const tailwindClasses = [
   ...spacingClasses
 ].join(' ');
 
+// Runs in a real browser against the installed package's emitted CSS. A register belongs to each iframe's root.
+function measureHero(styles, scenes) {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  frame.style.border = '0';
+  const rect = (element) => element?.getBoundingClientRect();
+  const results = scenes.map(({ name, width, height, register, markup }) => {
+    frame.width = width;
+    frame.height = height;
+    const doc = frame.contentDocument;
+    const view = frame.contentWindow;
+    doc.open();
+    doc.write(
+      `<!doctype html><html ${register ? `data-eg-register="${register}"` : ''}><head><style>body{margin:0}html{overflow:hidden}${styles}</style></head><body>${markup}</body></html>`
+    );
+    doc.close();
+    const hero = doc.querySelector('.eg-hero');
+    const host = hero.closest('section');
+    if (name === 'wrapped') {
+      host.style.inlineSize = '240px';
+    }
+    const [copy, media] = hero.children;
+    const heading = doc.querySelector('#intro');
+    const computed = view.getComputedStyle(heading);
+    const size = parseFloat(computed.fontSize);
+    const ratio = parseFloat(computed.lineHeight) / size;
+    const peers = [
+      ...doc.querySelectorAll(
+        'body > .eg-chapter-break .eg-heading, body > .eg-lab .eg-heading, body > .eg-closing .eg-heading'
+      )
+    ];
+    const peerSizes = peers.map((peer) => parseFloat(view.getComputedStyle(peer).fontSize));
+    const align = view.getComputedStyle(copy).alignSelf;
+    const offset = () => rect(copy).y - rect(hero).y;
+    const geometry = () => JSON.stringify([rect(host), rect(hero), rect(copy).width, rect(media)]);
+    const initialOffset = offset();
+    const initialGeometry = geometry();
+    const mediaFirst = media && rect(media).y < rect(copy).y;
+    const fits =
+      copy.scrollWidth <= copy.clientWidth + 1 &&
+      rect(hero).top >= rect(host).top + parseFloat(view.getComputedStyle(host).paddingTop) - 0.05;
+    // Recover the centered baseline without changing title size, host, width or content.
+    const start = [...copy.classList].find((utility) => utility.endsWith(':[align-self:start]'));
+    if (start) {
+      copy.classList.remove(start);
+    }
+    const centeredOffset = offset();
+    const stableGeometry = initialGeometry === geometry();
+    const social = doc.querySelector('ul[aria-label="Project profiles"]');
+    social.scrollIntoView({ block: 'center' });
+    const gap = parseFloat(view.getComputedStyle(social).columnGap);
+    const links = [...social.querySelectorAll('li > a')];
+    const rows = new Set(links.map((link) => rect(link).y)).size;
+    const targets = links.every((link) => {
+      const box = rect(link);
+      const after = view.getComputedStyle(link, '::after');
+      const radius = parseFloat(view.getComputedStyle(link).borderRadius);
+      return (
+        box.width === box.height &&
+        radius >= box.width / 2 &&
+        parseFloat(after.width) >= 44.79 &&
+        parseFloat(after.height) >= 44.79 &&
+        [-22, 22].every(
+          (delta) => doc.elementFromPoint(box.x + box.width / 2 + delta, box.y + box.height / 2)?.closest('a') === link
+        )
+      );
+    });
+    return {
+      name,
+      width,
+      size,
+      ratio,
+      peerSizes,
+      align,
+      initialOffset,
+      centeredOffset,
+      stableGeometry,
+      mediaFirst,
+      fits,
+      gap,
+      rows,
+      targets
+    };
+  });
+  frame.remove();
+  return results;
+}
+
+// Provide EGDEV_CONSUMER_CHROME to enable layout probes with an existing Chromium binary, without a new dependency.
+async function assertHeroBrowser(styles, mode) {
+  const browser = process.env.EGDEV_CONSUMER_CHROME;
+  if (!browser) {
+    return;
+  }
+  const { createElement: h } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { HeroWebsiteSample, ChapterBreakTitleSamples, LabStageTitleSamples, ClosingTitleSamples } = await import(
+    './consumer.ts'
+  );
+  const scenes = [
+    ['wide', 1440, 900],
+    ['narrow', 390, 844],
+    ['wrapped', 320, 844],
+    ...[859, 860, 861, 960, 961, 962].map((width) => ['boundary', width, 844]),
+    ['wider', 1920, 900],
+    ['short', 1440, 520],
+    ['long', 1440, 900],
+    ['no-media', 1440, 900],
+    ['hero', 1440, 900],
+    ['app', 1440, 900, null],
+    ['app-hero', 1440, 900, null],
+    ['unknown', 1440, 900, 'unknown'],
+    ['nested', 1440, 900, null]
+  ].map(([name, width, height, register = 'pulso']) => {
+    const titleVariant = name.endsWith('hero') ? 'hero' : 'show';
+    const scene = h(HeroWebsiteSample, {
+      key: 'scene',
+      titleVariant,
+      media: name !== 'no-media',
+      long: name === 'long'
+    });
+    const peers = [ChapterBreakTitleSamples, LabStageTitleSamples, ClosingTitleSamples];
+    return {
+      name,
+      width,
+      height,
+      register,
+      titleVariant,
+      markup: renderToStaticMarkup([
+        name === 'nested' ? h('div', { key: 'nested', 'data-eg-register': 'pulso' }, scene) : scene,
+        ...peers.map((Peer, key) => h(Peer, { titleVariant, key }))
+      ])
+    };
+  });
+  const file = new URL('./hero-layout.html', import.meta.url);
+  const inputs = JSON.stringify([styles, scenes]).replaceAll('<', '\\u003c');
+  writeFileSync(
+    file,
+    `<!doctype html><meta charset="utf-8"><pre></pre><script>
+    try { document.querySelector('pre').textContent = JSON.stringify((${measureHero.toString()})(...${inputs})); }
+    catch (error) { document.querySelector('pre').textContent = JSON.stringify({ error: error.message }); }
+    document.currentScript.remove();
+    </script>`
+  );
+  const profile = fileURLToPath(new URL('./hero-chrome/', import.meta.url));
+  const env = { ...process.env };
+  env.HOME = profile;
+  env.XDG_CACHE_HOME = profile;
+  env.XDG_CONFIG_HOME = profile;
+  const { status, error, stdout, stderr } = spawnSync(
+    browser,
+    [
+      '--headless',
+      '--disable-gpu',
+      '--disable-background-networking',
+      '--disable-extensions',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--host-resolver-rules=MAP * ~NOTFOUND',
+      '--window-size=2200,1100',
+      `--user-data-dir=${profile}`,
+      '--dump-dom',
+      file.href
+    ],
+    { encoding: 'utf8', timeout: 20_000, env }
+  );
+  assert.equal(status, 0, `Packed ${mode} Chrome: ${error ?? stderr}`);
+  const rows = JSON.parse(stdout.match(/<pre>([^<]*)<\/pre>/)?.[1] ?? 'null');
+  assert.ok(Array.isArray(rows), `Packed ${mode} layout probe did not finish: ${JSON.stringify(rows)}`);
+  assert.equal(rows.length, scenes.length);
+  const problems = [];
+  const near = (a, b) => Math.abs(a - b) < 0.05;
+  for (const [index, row] of rows.entries()) {
+    const { name, width, register, titleVariant } = scenes[index];
+    const pulso = register === 'pulso';
+    const hero = titleVariant === 'hero';
+    const full = hero ? (pulso ? 129.6 : 103.68) : pulso ? Math.max(56, Math.min(132, width * 0.082)) : 94.464;
+    const expected = pulso && !hero ? Math.min(96, full) : full;
+    const split = width > 860 && name !== 'no-media';
+    const starts = pulso && split;
+    const report = (rule, pass) => {
+      if (!pass) {
+        problems.push(`${rule}: ${JSON.stringify(row)}`);
+      }
+    };
+    report('HE3-01 computed size and line height', near(row.size, expected) && near(row.ratio, 0.86));
+    report('HE3-04 full sibling steps', row.peerSizes.length === 3 && row.peerSizes.every((size) => near(size, full)));
+    report(
+      'HE3-02 scoped alignment and unchanged geometry',
+      row.align === (starts ? 'start' : 'auto') && row.stableGeometry && row.initialOffset >= 0 && row.fits
+    );
+    if (name === 'wide') {
+      report('HE3-02 earlier start than the same centered scene', row.initialOffset === 0 && row.centeredOffset > 0);
+    }
+    if (name === 'long') {
+      report('HE3-02 taller copy does not shift', row.initialOffset === 0 && row.centeredOffset === 0);
+    }
+    if (!split && name !== 'no-media') {
+      report('HE3-02 narrow media remains visually first', row.mediaFirst);
+    }
+    if (name === 'wide' || name === 'wrapped') {
+      report(
+        'HE3-03 round independent hit targets and wrap',
+        near(row.gap, 9.6) && row.targets && (name === 'wide' ? row.rows === 1 : row.rows > 1)
+      );
+    }
+  }
+  const wide = rows[0];
+  console.log(JSON.stringify({ mode, hero: wide, layoutCases: rows.length, wrappedRows: rows[2].rows }));
+  assert.equal(problems.length, 0, `Packed ${mode} Hero layout:\n${problems.join('\n')}`);
+}
+
 const css = `
 import assert from 'node:assert/strict';
-import { readFileSync, realpathSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, version } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
@@ -12097,6 +12339,20 @@ assert.ok(twCss.includes('calc(var(--space-1) * 9)'), 'Unlisted spacing steps mu
 assert.ok(twCss.includes('--color-ambient-bg:'), 'Static theme must emit unused variables');
 assert.ok(!twCss.includes('--color-red-500'), 'Color reset must remove the default palette');
 assert.ok(twCss.includes('@layer'), 'Tailwind cascade layers must be present');
+${measureHero.toString()}
+${assertHeroBrowser.toString()}
+for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
+  await assertHeroBrowser(stylesheet, mode);
+  const scopedCss = stylesheet.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+  for (const [selector, declaration] of [
+    [${JSON.stringify(heroCapSelector)}, /font-size:\\s*min\\(var\\(--text-title-show\\),\\s*var\\(--text-display-show\\)\\)/],
+    [${JSON.stringify(heroStartSelector)}, /align-self:\\s*start/]
+  ]) {
+    const index = scopedCss.indexOf(selector + ' {');
+    assert.ok(index >= 0, mode + ': missing scoped Hero utility ' + selector);
+    assert.match(scopedCss.slice(index, scopedCss.indexOf('}', index)), declaration, mode + ': incorrect Hero declaration');
+  }
+}
 console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: emitted.length, nativeTokens: names.length, tailwindAssets: twAssets.length, bundleInstances: { react: 1, 'react-dom': 1 } }));
 `;
 

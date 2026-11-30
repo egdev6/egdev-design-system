@@ -7,6 +7,9 @@ a local tarball from `pnpm release:pack`.
 ## Unreleased
 
 - Use a solid overlay with no filter for Pulso when color mixing or backdrop blur is unavailable.
+- Opt in on `<html data-eg-register="pulso">` and choose `Hero titleVariant="show"` for a fluid heading capped at 96px.
+  Split copy aligns to the row start beside media above 860px. The existing `social` slot can host round
+  `SocialLinks variant="outline" size="lg" inline`. The default app register is unchanged. (#613)
 
 ## 0.13.0
 

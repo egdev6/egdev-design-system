@@ -1823,8 +1823,10 @@ test('Embed publishes its six own props, the four static recipes, the Surface we
   );
 });
 
-test('The four scenes publish titleVariant with its default and gain no recipe axis, and its convention lists them (#560)', () => {
+test('The four scenes publish titleVariant and only Hero adds a scoped size rule (#560, #613)', () => {
   const artifact = read('packages/system/design-system.json');
+  const heroCap =
+    '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]';
   // The own props of each scene before #560, plus the one new prop, in the artifact's alphabetical order.
   const scenes = [
     ['Hero', ['accent', 'children', 'eyebrow', 'id', 'lede', 'level', 'media', 'social', 'title']],
@@ -1847,10 +1849,22 @@ test('The four scenes publish titleVariant with its default and gain no recipe a
     assert.equal(prop.deprecated, false, name);
     assert.match(prop.description, /hero/, name);
     assert.match(prop.description, /show/, name);
-    // The choice is Heading's static recipe map: no scene recipe gains an axis or a title class string.
+    if (name === 'Hero') {
+      assert.match(prop.description, /Under the Pulso document register, Hero caps `show` at the display-show step/);
+      const heading = scene.variants.find(({ name }) => name === 'heroHeadingVariants');
+      assert.deepEqual(
+        heading?.classes.filter((classes) => classes.includes('text-title-')),
+        [heroCap]
+      );
+      const copy = scene.variants.find(({ name }) => name === 'heroCopyVariants');
+      assert.ok(copy?.classes.includes('[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:[align-self:start]'));
+    }
+    // Heading still owns the recipes. The only scene reference to a title-size token is Hero's approved cap.
     for (const recipe of scene.variants) {
       for (const classes of recipe.classes) {
-        assert.doesNotMatch(classes, /text-title-/, `${name} ${recipe.name}`);
+        if (name !== 'Hero' || recipe.name !== 'heroHeadingVariants' || classes !== heroCap) {
+          assert.doesNotMatch(classes, /text-title-/, `${name} ${recipe.name}`);
+        }
       }
       assert.doesNotMatch(recipe.name, /title/i, `${name} ${recipe.name}`);
     }

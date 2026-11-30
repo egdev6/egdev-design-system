@@ -1185,7 +1185,7 @@
     "radix": "—",
     "compone": "Heading, Text, Button, SocialLinks; host SectionShell; consumer media",
     "accion": "mover",
-    "notas": "Implemented under approved v0.1 contract (#318): passive introductory scene with structured copy, consumer actions, social links and decorative media; host owns section semantics and choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change."
+    "notas": "Implemented under approved v0.1 contract (#318): passive introductory scene with structured copy, consumer actions, social links and decorative media; host owns section semantics and choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change. v0.3 ([#613](https://github.com/egdev6/egdev-design-system/issues/613)): Pulso caps Hero's fluid `show` heading at 96px and start-aligns split copy beside media above 860px; apps are unchanged. Compose round `SocialLinks` through the existing `social` slot."
   },
   {
     "actual": "ChapterBreak",
