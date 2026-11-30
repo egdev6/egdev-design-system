@@ -3031,6 +3031,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'WithCaret',
       'LongValues',
       'Widths',
+      'PulsoAboutColumn',
       'ReducedMotion'
     ]);
     expect(stories.getText()).toMatch(/title: 'Molecules\/TerminalCard'/);

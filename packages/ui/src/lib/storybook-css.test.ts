@@ -624,6 +624,15 @@ describe('Storybook preview CSS', () => {
     ).toContain('--text-label-default--font-weight');
   });
 
+  it('compiles the TerminalCard Pulso perimeter as a root-scoped border color only', () => {
+    const rim = classSelector('[:root[data-eg-register=pulso]_&]:border-alpha-red-22');
+    const scoped = emitted(
+      `:root[data-eg-register=pulso] ${rim}`,
+      css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+    );
+    expect(scoped.trim()).toMatch(/^border-color:\s*var\(--color-alpha-red-22(?:,[^;]*)?\)\s*;$/);
+  });
+
   it('compiles solid/no-filter guards for Pulso overlay recipes only', () => {
     const prefix =
       '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
+import { chromePath, withPilotBrowser } from './lib/pilot-browser.mjs';
 
-// Build first: these checks verify exported artifacts, not CSS consumption or React compatibility.
+// Build first: these checks verify exported artifacts. The packed consumer matrix runs separately.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
@@ -7392,6 +7395,12 @@ test('TerminalCard ships scanned band, wrap, tone and caret pulse utilities with
   ]) {
     assert.ok(utilities.includes(selector), `Missing TerminalCard utility ${selector}`);
   }
+  const rim = rule(String.raw`.\[\:root\[data-eg-register\=pulso\]_\&\]\:border-alpha-red-22`);
+  assert.match(
+    rim,
+    /border-color:\s*var\(--color-alpha-red-22[,)]/,
+    'The Pulso rim ships as a scanned utility (TC2-04)'
+  );
   assert.match(rule('.grid-cols-\\[auto_1fr\\]'), /grid-template-columns:\s*auto\s+1fr/);
   assert.match(rule('.\\[overflow-wrap\\:anywhere\\]'), /overflow-wrap:\s*anywhere/);
   assert.match(
@@ -7415,6 +7424,137 @@ test('TerminalCard ships scanned band, wrap, tone and caret pulse utilities with
   assert.match(source, /surfaceVariants\(/);
   assert.doesNotMatch(source, /Panel|ModuleCard|background:|backdrop-filter:/);
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/terminal-card/terminal-card.css')));
+});
+
+test('TerminalCard native CSS preserves default paint and scopes the rim to Pulso (TC2-01/02/03)', {
+  skip: !existsSync(chromePath) && 'Chrome not installed'
+}, async (t) => {
+  const { createElement: h } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { Grid, GridItem, SectionShell, TerminalCard, TerminalCardBar, TerminalCardList } = await import(
+    artifact('ui', ui.exports['.'].import)
+  );
+  const items = [
+    {
+      term: 'Deployment target region',
+      value: 'eu-west-1-primary-with-secondary-failover-and-managed-replication',
+      caret: true
+    },
+    { term: 'Status', value: 'Online', tone: 'success' }
+  ];
+  const card = h(
+    TerminalCard,
+    { label: 'Profile' },
+    h(TerminalCardBar, { shell: 'zsh' }, '~/egdev/very-long-project-directory-name'),
+    h(TerminalCardList, { items })
+  );
+  const grid = h(
+    Grid,
+    { columnCount: 12, gap: 10, collapseBelow: 860 },
+    h(GridItem, { id: 'media', span: 5 }, 'About the studio'),
+    h(GridItem, { id: 'column', span: 7 }, card)
+  );
+  const markup = renderToStaticMarkup(h(SectionShell, { register: 'pro', 'aria-label': 'About' }, grid));
+  const tokenCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  const uiCss = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-terminal-browser-'));
+  t.after(() => rmSync(temporary, { recursive: true, force: true }));
+  await withPilotBrowser(temporary, async ({ page, evaluate }) => {
+    const { frameTree } = await page('Page.getFrameTree');
+    await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    function sample() {
+      const card = document.querySelector('[role=group]');
+      const bar = card.firstElementChild;
+      const column = document.getElementById('column');
+      const styles = (node) => getComputedStyle(node);
+      const paint = (node) => {
+        const css = styles(node);
+        return {
+          fill: css.backgroundColor,
+          rim: css.borderBottomColor,
+          sheen: css.backgroundImage,
+          shadow: css.boxShadow,
+          borderWidth: css.borderBottomWidth,
+          radius: css.borderTopLeftRadius,
+          sizing: css.boxSizing,
+          filter: css.backdropFilter
+        };
+      };
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      const tokens = ['surface-1', 'surface-2', 'border-hairline', 'alpha-red-22'].map((token) => {
+        probe.style.color = `var(--color-${token})`;
+        return styles(probe).color;
+      });
+      probe.remove();
+      const ink = (selector) => [...card.querySelectorAll(selector)].map((node) => styles(node).color);
+      return {
+        frame: paint(card),
+        band: paint(bar),
+        tokens,
+        ink: { frame: ink('dt, dd'), band: ink('.eg-terminal-card__bar span') },
+        caret: styles(card.querySelector('.eg-terminal-card__caret')).animationName,
+        widths: [card, column].map((node) => node.getBoundingClientRect().width),
+        stacked: column.offsetTop > document.getElementById('media').offsetTop,
+        overflow: [document.documentElement, card, bar, card.querySelector('dl')].some(
+          (node) => node.scrollWidth > node.clientWidth
+        )
+      };
+    }
+    const preview = async (register, width) => {
+      await page('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      const root = register && register !== 'nested' ? ` data-eg-register="${register}"` : '';
+      const body = register === 'nested' ? `<div data-eg-register="pulso">${markup}</div>` : markup;
+      await page('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: `<!doctype html><html${root}><style>${tokenCss}\n${uiCss}</style><body>${body}</body></html>`
+      });
+      return evaluate(`(${sample.toString()})()`);
+    };
+    for (const width of [1440, 390, 260]) {
+      const grafito = await preview('', width);
+      const [grafitoFrame, grafitoBand, hairline] = grafito.tokens;
+      assert.deepEqual([grafito.frame.fill, grafito.frame.rim], [grafitoFrame, hairline]);
+      assert.deepEqual([grafito.band.fill, grafito.band.rim], [grafitoBand, hairline]);
+      for (const register of ['unknown', 'nested']) {
+        assert.deepEqual(await preview(register, width), grafito, register);
+      }
+      const pulso = await preview('pulso', width);
+      const [frameFill, bandFill, innerRim, outerRim] = pulso.tokens;
+      assert.notEqual(frameFill, grafitoFrame);
+      assert.notEqual(bandFill, grafitoBand);
+      assert.match(grafito.frame.sheen, /^linear-gradient/);
+      assert.match(grafito.frame.shadow, /inset/);
+      assert.equal(grafito.frame.borderWidth, '1px');
+      assert.deepEqual(pulso.band, { ...grafito.band, fill: bandFill, rim: innerRim });
+      for (const result of [grafito, pulso]) {
+        assert.equal(result.widths[0], result.widths[1], 'The card fills the track without its own cap');
+        assert.equal(result.stacked, width <= 860);
+        assert.equal(result.overflow, false, 'Long path and definitions fit');
+        assert.equal(result.caret, 'none', 'Reduced motion stops the pulse');
+      }
+      const channels = (color) => color.match(/[\d.]+/g).map(Number);
+      for (const part of ['frame', 'band']) {
+        const fill = channels(pulso[part].fill).map((value) => value / 255);
+        const [r, g, b, alpha] = channels(pulso[part].sheen.match(/rgba\([^)]+\)/)[0]);
+        const brightest = composite([r / 255, g / 255, b / 255], alpha, fill);
+        for (const color of pulso.ink[part]) {
+          const ink = channels(color).map((value) => value / 255);
+          assert.ok(Math.min(contrast(ink, fill), contrast(ink, brightest)) >= 4.5, color);
+        }
+      }
+      assert.deepEqual(
+        pulso.frame,
+        { ...grafito.frame, fill: frameFill, rim: outerRim },
+        'Only the frame color and outer rim change'
+      );
+    }
+    await page('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const forced = await preview('pulso', 390);
+    for (const part of ['frame', 'band']) {
+      assert.ok(forced.ink[part].every((color) => color !== forced[part].fill));
+    }
+  });
 });
 
 test('ProjectCard ships named passive article SSR and keeps its composition recipes private', async () => {
