@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.19
 
 - The component and reference tools expose the optional `LiveBandVod` preview props from the refreshed
   system artifact. No tool or schema change. (#620)

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - Fresh dual-package `init` uses combined CSS when the selected effects tarball exports it.
   `upgrade --add effects` gives UI-only apps manual switch instructions without editing their
