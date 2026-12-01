@@ -10,6 +10,7 @@ import test from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
+import { checkHomeAtmosphere, stageHomeAtmosphere } from './lib/home-atmosphere-probe.mjs';
 import { packReleaseSet } from './lib/pack-packages.mjs';
 import { chromePath, withPilotBrowser } from './lib/pilot-browser.mjs';
 
@@ -13403,6 +13404,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
           target: 'ES2022',
           module: 'ESNext',
           moduleResolution: 'Bundler',
+          jsx: 'react-jsx',
           types: ['react', 'react-dom']
         },
         include: ['consumer.ts']
@@ -13488,6 +13490,17 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         { skip: !existsSync(chromePath) && 'Chrome not installed' },
         (browser) => assertPackedHomeGlow(temporary, fixture, browser)
       );
+      if (react === manifest.devDependencies.react) {
+        await context.test(
+          'compare packed reading atmosphere in both CSS modes',
+          { skip: !existsSync(chromePath) && 'Chrome not installed' },
+          async (browser) => {
+            stageHomeAtmosphere(fixture);
+            run(fixture, process.execPath, ['home-atmosphere.mjs'], 45_000);
+            await checkHomeAtmosphere(browser, temporary, fixture);
+          }
+        );
+      }
     } finally {
       // Only remove the unique directory owned by this invocation, including on failure.
       rmSync(temporary, { recursive: true, force: true });
