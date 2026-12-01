@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The artifact and reference document the eyebrow-only `Text tone="flood"` option and its shared label and diamond ink
+  for an opaque flood band. Other Text recipes and Heading behavior are unchanged. (#398)
+- The artifact and generated reference describe the `CommunityCardMarkImage` part, its four required inputs and its
+  contained image recipe. (#397)
+### Changed
+
+- The artifact and reference document the `SectionShell` height prop and sizing recipes, including the viewport
+  default and the approved `section-height` naming convention. (#621)
+
 ## 0.15.3
 
 ### Changed
