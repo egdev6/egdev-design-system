@@ -832,7 +832,12 @@ export function useHomeTemplate(props: HomeTemplateProps) {
         /* Optional service. */
       }
       canvas.addEventListener('webglcontextlost', contextLost);
-      isotipoCreateScene(canvas, { light, shade, neon, redLight }, controller.signal)
+      const palette = { light, shade, neon, redLight };
+      const pulso = canvas.ownerDocument.documentElement.getAttribute('data-eg-register') === 'pulso';
+      const pendingScene = pulso
+        ? isotipoCreateScene(canvas, palette, controller.signal, { legacyHalo: false })
+        : isotipoCreateScene(canvas, palette, controller.signal);
+      pendingScene
         .then((created) => {
           if (!active) {
             try {

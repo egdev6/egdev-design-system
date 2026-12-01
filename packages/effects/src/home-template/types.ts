@@ -68,7 +68,12 @@ export const canvasVariants = cva('fixed inset-0 block w-full h-full pointer-eve
   variants: {
     layer: {
       ambient: 'z-0 opacity-[var(--eg-home-ambient-opacity)]',
-      isotipo: 'z-[1] opacity-[var(--eg-home-isotipo-opacity)]'
+      isotipo: [
+        'z-[1] opacity-[var(--eg-home-isotipo-opacity)]',
+        '[:root[data-eg-register=pulso]_&]:[filter:drop-shadow(var(--shadow-pulso-glow))]',
+        '[:root[data-eg-register=pulso]_&]:forced-colors:[filter:none]',
+        '[:root[data-eg-register=pulso]_&]:[@media(prefers-reduced-transparency:reduce)]:[filter:none]'
+      ]
     }
   }
 });

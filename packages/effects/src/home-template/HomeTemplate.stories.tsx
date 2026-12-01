@@ -1,9 +1,10 @@
 import { Button, ChapterBreak, Closing, Hero } from '@egdev/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useLayoutEffect } from 'react';
 import { action } from 'storybook/actions';
 import { HomeTemplate } from './HomeTemplate';
 import { HomeTemplateAnchor } from './HomeTemplateAnchor';
-import type { HomeTemplateZone } from './types';
+import type { HomeTemplateProps, HomeTemplateZone } from './types';
 
 const zones: HomeTemplateZone[] = [
   { id: 'introduction', isotipo: true, scene: 'hero' },
@@ -72,6 +73,58 @@ export const Default: Story = {};
 
 /** Scroll between the read and live profiles and the 3D ownership handoffs. */
 export const ProfilesAndHandoff: Story = {};
+
+const glowScenes = [
+  { id: 'opening', scene: 'hero', title: 'Opening' },
+  { id: 'chapter', scene: 'chapter', title: 'Chapter' },
+  { id: 'lab', scene: 'lab', title: 'Lab' },
+  { id: 'closing', scene: 'outro', title: 'Closing' }
+] as const;
+
+function PulsoPreview(props: HomeTemplateProps) {
+  useLayoutEffect(() => {
+    // Select the register before the first scene setup and paint, in this preview document only.
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return <HomeTemplate {...props} />;
+}
+
+/** Inspect the projected glow and focus as the mark travels across neutral scenes. */
+export const ProjectedGlow: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  args: {
+    zoneTable: glowScenes.map(({ id, scene }) => ({ id, scene, isotipo: true })),
+    children: (
+      <main>
+        {glowScenes.map(({ id, title }, index) => {
+          const Heading = index === 0 ? 'h1' : 'h2';
+          return (
+            <section key={id} id={id} data-zone={id} className='min-h-screen p-8'>
+              <Heading>{title}</Heading>
+              <HomeTemplateAnchor zone={id} className='h-48 w-48'>
+                <Fallback />
+              </HomeTemplateAnchor>
+              <Button asChild={true}>
+                <a href={`#${glowScenes[(index + 1) % glowScenes.length]?.id}`}>Next scene</a>
+              </Button>
+            </section>
+          );
+        })}
+      </main>
+    )
+  },
+  render: (args) => <PulsoPreview {...args} />
+};
 
 /** Delivered scenes host two adjacent measured boxes; the consumer owns the section heights that give the band room to travel. */
 export const TwoAnchorTravel: Story = {

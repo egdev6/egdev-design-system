@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 import { packReleaseSet } from './lib/pack-packages.mjs';
+import { chromePath, withPilotBrowser } from './lib/pilot-browser.mjs';
 
 // Build first. Network installs are isolated; allow up to six minutes per React version.
 // No workspace links, source aliases, skipped declaration checks, or permanent dependencies.
@@ -8341,7 +8342,9 @@ assert.equal(renderToString(createElement(ToastSamples)), '<main>Toast host</mai
 import { IndicatorConsumerSamples } from './consumer.ts';
 import { writeFileSync } from 'node:fs';
 import { HomeSamples } from './consumer.ts';
-const homeDOM = new JSDOM(renderToString(createElement(HomeSamples)));
+const homeHTML = renderToString(createElement(HomeSamples));
+writeFileSync(new URL('./home-glow.html', import.meta.url), homeHTML);
+const homeDOM = new JSDOM(homeHTML);
 try {
   const home = homeDOM.window.document.getElementById('packed-home');
   const [ambient, vignette, isotipo, content] = home.children;
@@ -13261,6 +13264,94 @@ for (const mode of ['native', 'tailwind']) {
 console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: emitted.length, nativeTokens: names.length, tailwindAssets: twAssets.length, combinedModes: ['native', 'tailwind'], bundleInstances: { react: 1, 'react-dom': 1 } }));
 `;
 
+// Real CSS cascade on packed SSR markup. An empty canvas exercises the failure/zero-paint fallback;
+// projected WebGL resource ownership and frames are covered by the focused effects suite.
+async function assertPackedHomeGlow(temporary, fixture, context) {
+  const markup = readFileSync(join(fixture, 'home-glow.html'), 'utf8');
+  const conditions = [
+    { name: 'Pulso', register: 'pulso', glow: true },
+    { name: 'reduced motion', register: 'pulso', media: ['prefers-reduced-motion', 'reduce'], glow: true },
+    { name: 'reduced transparency', register: 'pulso', media: ['prefers-reduced-transparency', 'reduce'] },
+    { name: 'forced colors', register: 'pulso', media: ['forced-colors', 'active'] },
+    { name: 'missing token', register: 'pulso', tuple: 'initial' },
+    { name: 'unsupported token tuple', register: 'pulso', tuple: '0 0 1px color(unknown-space 1 0 0)' },
+    { name: 'Grafito default' },
+    { name: 'unknown register', register: 'future' },
+    { name: 'nested register', nested: true }
+  ];
+  await withPilotBrowser(temporary, async ({ page, evaluate, product }) => {
+    context.diagnostic(product);
+    const webgl = await evaluate(`(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
+    })()`);
+    context.diagnostic(`WebGL renderer: ${webgl ?? 'not available'}`);
+    const { frameTree } = await page('Page.getFrameTree');
+    for (const [directory, width, height] of [
+      ['dist/assets', 1440, 900],
+      ['dist-tw', 390, 844]
+    ]) {
+      const css = readdirSync(join(fixture, directory))
+        .filter((name) => name.endsWith('.css'))
+        .map((name) => readFileSync(join(fixture, directory, name), 'utf8'))
+        .join('\n');
+      assert.ok(css, directory);
+      await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      for (const { name, register, glow, nested, media, tuple } of conditions) {
+        const scope = register ? ` data-eg-register="${register}"` : '';
+        const token = tuple ? ` style="--shadow-pulso-glow:${tuple}"` : '';
+        const features = media ? [{ name: media[0], value: media[1] }] : [];
+        await page('Emulation.setEmulatedMedia', { features });
+        await page('Page.setDocumentContent', {
+          frameId: frameTree.frame.id,
+          html: `<!doctype html><html${scope}${token}><head><style>${css}</style></head>
+            <body><div${nested ? ' data-eg-register="pulso"' : ''}>${markup}</div></body></html>`
+        });
+        if (media) {
+          assert.equal(await evaluate(`matchMedia("(${media.join(': ')})").matches`), true, name);
+        }
+        const paint = await evaluate(`(() => {
+          const root = document.querySelector('#packed-home');
+          const [ambient, vignette, projected, content] = root.children;
+          const anchor = content.querySelector('.eg-home-template-anchor');
+          const fallback = anchor.firstElementChild;
+          const button = content.appendChild(document.createElement('button'));
+          button.textContent = 'Check focus';
+          button.focus();
+          const rect = button.getBoundingClientRect();
+          const style = getComputedStyle(projected);
+          const probe = document.body.appendChild(document.createElement('div'));
+          const tuple = style.getPropertyValue('--shadow-pulso-glow').trim();
+          probe.style.filter = tuple ? 'drop-shadow(' + tuple + ')' : 'none';
+          return {
+            filter: style.filter, expected: getComputedStyle(probe).filter, tuple,
+            shadow: style.boxShadow, opacity: style.opacity, background: style.backgroundColor,
+            unfiltered: [root, ambient, vignette, content, anchor, fallback].every((node) =>
+              getComputedStyle(node).filter === 'none' && getComputedStyle(node).boxShadow === 'none'),
+            fallback: getComputedStyle(fallback).opacity === '1' && fallback.textContent === 'Fallback',
+            focused: button.matches(':focus-visible') && getComputedStyle(button).outlineStyle !== 'none' &&
+              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === button
+          };
+        })()`);
+        const label = `${directory}: ${name}`;
+        if (glow) {
+          assert.match(paint.expected, /^drop-shadow\(/, label);
+        }
+        if (!register || register !== 'pulso' || tuple === 'initial') {
+          assert.equal(paint.tuple, '', label);
+        }
+        assert.equal(paint.filter, glow ? paint.expected : 'none', label);
+        assert.equal(paint.shadow, 'none', label);
+        assert.equal(paint.opacity, '0', label);
+        // Forced colors can substitute RGB channels while preserving the transparent alpha.
+        assert.match(paint.background, /^rgba\(\d+, \d+, \d+, 0\)$/, label);
+        assert.ok(paint.unfiltered && paint.fallback && paint.focused, label);
+      }
+    }
+  });
+}
+
 for (const [react, [types, domTypes]] of Object.entries(versions)) {
   test(`packed UI consumer with React ${react}`, { timeout: 360_000 }, async (context) => {
     const temporary = mkdtempSync(join(tmpdir(), 'egdev-package-consumption-'));
@@ -13392,6 +13483,11 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       await context.test('Countdown footer in Chrome with native packed CSS', async (browser) => {
         await checkCountdownBrowser(browser, fixture);
       });
+      await context.test(
+        'ISO7-01/02/03 computed projected filter in packed native and Tailwind consumers',
+        { skip: !existsSync(chromePath) && 'Chrome not installed' },
+        (browser) => assertPackedHomeGlow(temporary, fixture, browser)
+      );
     } finally {
       // Only remove the unique directory owned by this invocation, including on failure.
       rmSync(temporary, { recursive: true, force: true });
