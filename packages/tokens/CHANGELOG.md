@@ -4,7 +4,7 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.8.0
 
 - Add the opt-in Pulso document register to both CSS exports. Grafito remains the default.
 - Restore the website type steps and provide a 1200px usable content cap in Pulso only (#612).
