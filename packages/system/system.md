@@ -401,6 +401,7 @@ catalog[] · docs/catalog.json · @egdev/effects · template · —
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - No statically extracted anatomy.
   - children: ReactNode; Consumer page content; see the Default story. (components[] · packages/effects/src/home-template/types.ts)
+  - isotipoPlacement: enum; Travel uses scroll-driven pose and projection. Fixed keeps the mark in its measured slot, not fixed to the viewport, and animates its pose independently of scroll. This setting is not forwarded to the DOM. (components[] · packages/effects/src/home-template/types.ts)
   - onZoneChange: ((change: { zone: string; previous: string \| null; }) => void); Notify active zone identity changes; see the ActiveZoneCallback story. (components[] · packages/effects/src/home-template/types.ts)
   - zoneTable: readonly HomeTemplateZone[]; Ordered scroll-choreography zones; see the Default story. (components[] · packages/effects/src/home-template/types.ts)
 ### SectionShell
@@ -3836,6 +3837,7 @@ Not exported:
 - interaction-modality: modal; approved; Popover (propNaming[] · skills/_shared/prop-naming.json)
 - interaction-pose-change: onPoseChange; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
 - interactive-value-change: onValueChange; approved; AttachmentField, Carousel, ChipGroup, ColorSwatchGroup, RadioGroup, Select, SelectTile, Slider, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
+- isotipo-placement: isotipoPlacement; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - item-presentation-status: status; approved; CalendarGridEntry, ListItem, ModuleCard (propNaming[] · skills/_shared/prop-naming.json)
 - keyboard-shortcut-hint: shortcut; approved; CommandPaletteItem, MenuEntry, SearchTrigger (propNaming[] · skills/_shared/prop-naming.json)
 - label-layout: layout; approved; Field (propNaming[] · skills/_shared/prop-naming.json)

@@ -398,7 +398,7 @@ test('Prose publishes its three own props, the static descendant recipe, the mea
   );
 });
 
-test('HomeTemplateAnchor publishes its box geometry as classNameAllows and no other effects entry changes (#566)', () => {
+test('HomeTemplate publishes placement and only its Anchor publishes className geometry (#566, #641)', () => {
   const { components } = read('packages/system/design-system.json');
   const effects = components.filter((item) => item.package === '@egdev/effects');
   assert.deepEqual(effects.map(({ name }) => name).sort(), [
@@ -424,15 +424,19 @@ test('HomeTemplateAnchor publishes its box geometry as classNameAllows and no ot
     'min-width',
     'width'
   ]);
-  // The tag adds no prop row: zone stays the only own prop and the root keeps its three.
   assert.deepEqual(
     anchor.props.map(({ name }) => name),
     ['zone']
   );
+  const home = effects.find(({ name }) => name === 'HomeTemplate');
   assert.deepEqual(
-    effects.find(({ name }) => name === 'HomeTemplate').props.map(({ name }) => name),
-    ['children', 'onZoneChange', 'zoneTable']
+    home.props.map(({ name }) => name),
+    ['children', 'isotipoPlacement', 'onZoneChange', 'zoneTable']
   );
+  const placement = home.props.find(({ name }) => name === 'isotipoPlacement');
+  assert.equal(placement.type, 'enum');
+  assert.equal(placement.default, 'travel');
+  assert.equal(placement.required, false);
   for (const item of effects) {
     if (item.name !== 'HomeTemplateAnchor') {
       assert.ok(!Object.hasOwn(item, 'classNameAllows'), `${item.name} has no published allowance`);
