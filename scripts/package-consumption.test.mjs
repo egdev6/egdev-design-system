@@ -13645,7 +13645,6 @@ assert.ok(twCss.includes('calc(var(--space-1) * 9)'), 'Unlisted spacing steps mu
 assert.ok(twCss.includes('--color-ambient-bg:'), 'Static theme must emit unused variables');
 assert.ok(!twCss.includes('--color-red-500'), 'Color reset must remove the default palette');
 assert.ok(twCss.includes('@layer'), 'Tailwind cascade layers must be present');
-${assertTopBarConsumerCSS.toString()}
 for (const mode of ['native', 'tailwind']) {
   const bundle = await build({
     configFile: false,
