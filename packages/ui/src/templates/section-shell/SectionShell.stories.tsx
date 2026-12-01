@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SectionShell } from './SectionShell';
 
-/** A passive section frame; the host supplies naming, content and group-edge composition. */
+/**
+ * ## Description
+ * A passive section frame with independently selectable register, wrapper and vertical sizing.
+ *
+ * ## Usage guidelines
+ * Keep the default viewport minimum and nav reserve for scene bands. Use content height for a
+ * follow-on section that only needs its ordinary padding. The host owns names and scroll offsets.
+ */
 const meta = {
   title: 'Templates/SectionShell',
   component: SectionShell,
@@ -14,6 +21,41 @@ type Story = StoryObj<typeof meta>;
 
 /** Default pro register and centered wrapper. */
 export const Default: Story = {};
+
+/**
+ * A viewport-sized broadcast followed by a compact archive. The height control targets only
+ * the archive; expand the recordings list to see the compact section grow in document flow.
+ */
+export const ViewportThenContent: Story = {
+  render: ({ height, register, wrap }) => (
+    <div className='bg-bg-canvas'>
+      <SectionShell id='broadcast-band' aria-label='Live broadcast' register='flood'>
+        <h2>Live broadcast</h2>
+        <a href='#recordings-archive'>Go to recordings</a>
+      </SectionShell>
+      <SectionShell
+        id='recordings-archive'
+        aria-labelledby='recordings-archive-heading'
+        data-zone='recordings'
+        height={height ?? 'content'}
+        register={register}
+        wrap={wrap}
+      >
+        <h2 id='recordings-archive-heading'>Recordings archive</h2>
+        <p>Find recent broadcasts and follow-up discussions.</p>
+        <a href='#broadcast-band'>Back to the broadcast</a>
+        <details>
+          <summary>Show more recordings</summary>
+          <ol>
+            {Array.from({ length: 30 }, (_, index) => (
+              <li key={index}>Recording {index + 1}</li>
+            ))}
+          </ol>
+        </details>
+      </SectionShell>
+    </div>
+  )
+};
 
 /** The five independently selected section registers. */
 export const FiveRegisters: Story = {

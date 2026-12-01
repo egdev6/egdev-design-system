@@ -75,7 +75,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.zoneTable",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
         }
       }
     ]
@@ -102,7 +102,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateAnchorProps.zone",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
         }
       }
     ]
@@ -129,7 +129,34 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.onZoneChange",
-          "revision": "sha256:7a2ebcff1f56f09b5aa6c2013f22f9f307549f8261ecb1d93664c8eef7732d3e"
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
+        }
+      }
+    ]
+  },
+  {
+    "id": "isotipo-placement",
+    "name": "isotipoPlacement",
+    "meaning": "Select whether HomeTemplate travels between measured isotipo slots or keeps the mark in the selected slot with a scroll-independent base pose.",
+    "whenToUse": "Opt into slot-relative projection instead of scroll-driven travel and pose.",
+    "avoid": "Viewport pinning, changing section layout, or choosing the scene pose family.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/home-template/v0.3/prop-naming-approval.json",
+      "scope": "convention:isotipo-placement",
+      "contentHash": "sha256:3357fdb021a3803a534c7d0d99425ac4758124746e2bd6f5a9a691171a0065f5"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "HomeTemplate",
+        "type": "'travel' | 'fixed'",
+        "status": "existing",
+        "source": {
+          "path": "packages/effects/src/home-template/types.ts",
+          "symbol": "HomeTemplateProps.isotipoPlacement",
+          "revision": "sha256:b78f59b4a8e6478aac0ca370fcc35305d8e7ae622a91795fb51c808b7476b09a"
         }
       }
     ]
@@ -965,7 +992,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       },
       {
@@ -1222,7 +1249,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -1232,7 +1259,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -1505,12 +1532,12 @@
       },
       {
         "component": "Text",
-        "type": "TextTone (canvas|raised); TextForeground (inherit|default|secondary|muted|warning|danger|on-flood; body foreground exception)",
+        "type": "TextTone (canvas|raised; title accent); tone?: 'flood' (eyebrow only); TextForeground (inherit|default|secondary|muted|warning|danger|on-flood; body foreground exception)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -1520,7 +1547,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -1540,7 +1567,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       },
       {
@@ -2045,7 +2072,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       },
       {
@@ -2510,7 +2537,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -3080,7 +3107,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -3140,7 +3167,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -4492,7 +4519,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4519,7 +4546,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4546,7 +4573,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4573,7 +4600,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4600,7 +4627,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -4627,7 +4654,7 @@
         "source": {
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
-          "revision": "sha256:35d8c209c7aa249f4a78bb3c0c8c1154dd34affed22529cff4af8e134b97908e"
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
         }
       }
     ]
@@ -5536,7 +5563,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:f001e74ec0adbb10a144b034f878a2ee2a50cb51e6fc2c92f1ceb0205357b66e"
+          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
         }
       },
       {
@@ -5546,7 +5573,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -5653,7 +5680,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -5723,7 +5750,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:f001e74ec0adbb10a144b034f878a2ee2a50cb51e6fc2c92f1ceb0205357b66e"
+          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
         }
       },
       {
@@ -5733,7 +5760,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -5933,6 +5960,16 @@
           "symbol": "CarouselProps",
           "revision": "sha256:c0201e8721f50197de65e7d93edd3e2558e3ae2eb3309e7bfe947c8cf47c8e87"
         }
+      },
+      {
+        "component": "Countdown",
+        "type": "ReactElement | null (optional; one Button or Link)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/atoms/countdown/types.ts",
+          "symbol": "CountdownProps",
+          "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
+        }
       }
     ]
   },
@@ -6092,7 +6129,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:f001e74ec0adbb10a144b034f878a2ee2a50cb51e6fc2c92f1ceb0205357b66e"
+          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
         }
       },
       {
@@ -6102,7 +6139,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -6438,7 +6475,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -6448,7 +6485,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -6653,7 +6690,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -6663,7 +6700,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       }
     ]
@@ -7394,7 +7431,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -8548,7 +8585,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]
@@ -8575,7 +8612,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]
@@ -8602,7 +8639,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]
@@ -8629,7 +8666,34 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+        }
+      }
+    ]
+  },
+  {
+    "id": "decorative-cover-mark",
+    "name": "coverMark",
+    "meaning": "One noninteractive decorative artwork element beside the generative cover word, never replacement media, a badge or a source of meaning.",
+    "whenToUse": "Place an unfocusable decorative element beside a nonblank word in a generative cover.",
+    "avoid": "Replacement media, badges, meaningful content, linked artwork or focusable descendants.",
+    "status": "approved",
+    "aliases": [],
+    "exceptions": [],
+    "approval": {
+      "reference": "docs/components/article-feature/v0.3/prop-naming-approval.json",
+      "scope": "convention:decorative-cover-mark",
+      "contentHash": "sha256:0f8744538bb6e04aca24f6e439a1b5bc44d93590a64cb97b949a00bfe49038e7"
+    },
+    "usages": [
+      {
+        "component": "ArticleFeatureCover",
+        "type": "ReactElement | null",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/article-feature/types.ts",
+          "symbol": "ArticleFeatureCoverProps",
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]
@@ -8656,7 +8720,7 @@
         "source": {
           "path": "packages/ui/src/templates/section-shell/types.ts",
           "symbol": "SectionShellProps",
-          "revision": "sha256:2ffb7ade60035149a30c05ad5f32666f4087e7d5ef0d522b8182876266585cd1"
+          "revision": "sha256:4f3c5e7a9f4cff27f9c43922a88bc8b6ae23b54472b6891498dc3260d7442e94"
         }
       },
       {
@@ -8693,7 +8757,7 @@
         "source": {
           "path": "packages/ui/src/templates/section-shell/types.ts",
           "symbol": "SectionShellProps",
-          "revision": "sha256:2ffb7ade60035149a30c05ad5f32666f4087e7d5ef0d522b8182876266585cd1"
+          "revision": "sha256:4f3c5e7a9f4cff27f9c43922a88bc8b6ae23b54472b6891498dc3260d7442e94"
         }
       },
       {
@@ -8704,6 +8768,33 @@
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterProps",
           "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+        }
+      }
+    ]
+  },
+  {
+    "id": "section-height",
+    "name": "height",
+    "meaning": "A finite policy for reserving a viewport minimum or sizing a section to its content.",
+    "whenToUse": "Choose between the viewport minimum with its nav reserve and natural section height with ordinary padding.",
+    "avoid": "Do not use for numeric dimensions, control density, tone or scrolling.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/section-shell/v0.2/prop-naming-approval.json",
+      "scope": "convention:section-height",
+      "contentHash": "sha256:5679caf87fe0d7c83eb859c2d1d7ce55b6d7926d6ffec3d458d62267b8acdde1"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "SectionShell",
+        "type": "'viewport' | 'content'",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/templates/section-shell/types.ts",
+          "symbol": "SectionShellProps",
+          "revision": "sha256:4f3c5e7a9f4cff27f9c43922a88bc8b6ae23b54472b6891498dc3260d7442e94"
         }
       }
     ]
@@ -9151,7 +9242,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps.truncate",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       }
     ]
@@ -9579,6 +9670,60 @@
           "path": "packages/ui/src/primitives/grid/types.ts",
           "symbol": "GridItemProps",
           "revision": "sha256:10398d7b05fbcf83df1dc4b41522f1fa1b4bbee79f8c66359ce8fd2f9a815a39"
+        }
+      }
+    ]
+  },
+  {
+    "id": "recording-thumbnail",
+    "name": "thumbnail",
+    "meaning": "Image descriptor for the preview of a linked recording.",
+    "whenToUse": "Supply the linked recording preview image and its alternative text.",
+    "avoid": "Selectable-option metadata, a playback source or an interactive slot.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/live-band/v0.2/prop-naming-approval.json",
+      "scope": "convention:recording-thumbnail",
+      "contentHash": "sha256:cd7a1ac03ac932a593b7eca6fa6c63ca00e93edc7f39327154ae09db413e36e9"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "LiveBandVod",
+        "type": "Pick<PhotoFrameProps, 'src' | 'alt'>",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/live-band/types.ts",
+          "symbol": "LiveBandVodProps",
+          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
+        }
+      }
+    ]
+  },
+  {
+    "id": "recording-duration-text",
+    "name": "durationText",
+    "meaning": "Optional localized display text giving the total length of a recording.",
+    "whenToUse": "Display the total recording length with a recording link.",
+    "avoid": "Elapsed time, a deadline, animation or dismissal.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/live-band/v0.2/prop-naming-approval.json",
+      "scope": "convention:recording-duration-text",
+      "contentHash": "sha256:bf7732dbbfc62e3c1954a94a4b6c63117e16701ed3771be7a7e96cc9317a6858"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "LiveBandVod",
+        "type": "string",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/live-band/types.ts",
+          "symbol": "LiveBandVodProps",
+          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
         }
       }
     ]

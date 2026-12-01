@@ -1,11 +1,13 @@
-import { render, renderHook, screen, within } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Button } from '../../atoms/button';
 import { Link } from '../../atoms/link';
-import { CommunityCard, CommunityCardAction, CommunityCardMark } from './CommunityCard';
+import type { CommunityCardMarkImageProps } from '../../index';
+import * as ui from '../../index';
 import { useCommunityCard } from './useCommunityCard';
 
+const { CommunityCard, CommunityCardAction, CommunityCardMark } = ui;
 const body = <p>A community for people who build the web together.</p>;
 const injected = (props: Record<string, unknown>) => props as unknown as Parameters<typeof useCommunityCard>[0];
 
@@ -415,5 +417,255 @@ describe('CommunityCard public contract', () => {
     const band = article.querySelector('.eg-community-card__band') as HTMLElement;
     expect(band.querySelectorAll('.eg-community-card__mark')).toHaveLength(1);
     expect(within(band).getByRole('img', { name: 'First mark' })).toBeInTheDocument();
+  });
+
+  it.each(['raw image', 'wordmark', 'decorative wordmark', 'no mark'] as const)(
+    'preserves %s (CCM-05)',
+    async (kind) => {
+      const onJoin = vi.fn();
+      const user = userEvent.setup();
+      const mark = {
+        'raw image': <img src='/consumer-mark.svg' alt='Original mark' className='h-16' />,
+        wordmark: (
+          <span role='img' aria-label='Original mark'>
+            Original
+          </span>
+        ),
+        'decorative wordmark': <span aria-hidden='true'>Original</span>,
+        'no mark': null
+      }[kind];
+      render(
+        <CommunityCard title='Original community' level={2} className='w-72 w-96' id='original-card'>
+          <>
+            {body}
+            {mark && <CommunityCardMark className='ms-2 w-full'>{mark}</CommunityCardMark>}
+          </>
+          <CommunityCardAction className='mt-2 w-full'>
+            <Button onClick={onJoin}>Join</Button>
+          </CommunityCardAction>
+        </CommunityCard>
+      );
+      const card = screen.getByRole('article', { name: 'Original community' });
+      expect(card).toHaveAttribute('id', 'original-card');
+      expect(card).toHaveClass('w-96');
+      expect(card).not.toHaveClass('w-72');
+      const heading = within(card).getByRole('heading', { name: 'Original community', level: 2 });
+      const band = card.querySelector('.eg-community-card__band');
+      const slot = band?.querySelector('.eg-community-card__mark');
+      const action = within(card).getByRole('button', { name: 'Join' });
+      const copy = within(card).getByText('A community for people who build the web together.');
+      expect(card).toHaveAttribute('aria-labelledby', heading.id);
+      expect(card.firstElementChild).toBe(band);
+      expect(heading.nextElementSibling).toBe(copy);
+      expect(copy.nextElementSibling).toBe(action.parentElement);
+      expect(action.parentElement).toHaveClass('mt-2', 'w-full');
+      expect(action.parentElement).not.toHaveClass('mt-auto');
+      if (mark) {
+        expect(slot).toHaveClass('ms-2', 'w-full', '[&>img]:object-contain');
+        expect(slot).not.toHaveClass('ms-auto');
+        expect(slot?.children).toHaveLength(1);
+        if (kind === 'raw image') {
+          const image = within(card).getByRole('img', { name: 'Original mark' });
+          expect(image.parentElement).toBe(slot);
+          expect(image).toHaveAttribute('src', '/consumer-mark.svg');
+          expect(image).toHaveClass('h-16');
+        } else {
+          expect(slot?.firstElementChild).toHaveTextContent('Original');
+          if (kind === 'wordmark') {
+            expect(within(card).getByRole('img', { name: 'Original mark' }).parentElement).toBe(slot);
+          } else {
+            expect(within(card).queryByRole('img')).toBeNull();
+          }
+        }
+      } else {
+        expect(band?.children).toHaveLength(0);
+      }
+      await user.tab();
+      expect(action).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(onJoin).toHaveBeenCalledOnce();
+      await user.tab();
+      expect(document.body).toHaveFocus();
+    }
+  );
+});
+
+const imageProps = {
+  src: '/diagnostic-mark.svg',
+  alt: 'Sample logo',
+  width: 120,
+  height: 60
+} satisfies CommunityCardMarkImageProps;
+
+function markImage(props: CommunityCardMarkImageProps) {
+  const Image = ui.CommunityCardMarkImage;
+  expect(Image, 'public CommunityCardMarkImage export').toBeTypeOf('function');
+  return <Image {...props} />;
+}
+
+function imageCard(props: CommunityCardMarkImageProps) {
+  return (
+    <CommunityCard title='Example community' eyebrow='Community of makers'>
+      <CommunityCardMark>{markImage(props)}</CommunityCardMark>
+      {body}
+      <CommunityCardAction>
+        <Link href='#join'>Join</Link>
+      </CommunityCardAction>
+    </CommunityCard>
+  );
+}
+
+const invalidInputs = [
+  ['missing source', { src: undefined }],
+  ['empty source', { src: '' }],
+  ['blank source', { src: ' \t\n' }],
+  ['non-string source', { src: 123 }],
+  ['missing alt', { alt: undefined }],
+  ['blank alt', { alt: ' \t\n' }],
+  ['non-string alt', { alt: false }],
+  ...(['width', 'height'] as const).flatMap((key) =>
+    [undefined, '120', 1.5, 0, -1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1].map(
+      (value) => [`${key}: ${String(value)}`, { [key]: value }] as const
+    )
+  )
+] as const;
+
+describe('CommunityCardMarkImage public contract', () => {
+  it.each([undefined, 'Community of makers'])('renders a native img in the mark slot (CCM-01: %s)', (eyebrow) => {
+    expectTypeOf<CommunityCardMarkImageProps>().toEqualTypeOf<{
+      src: string;
+      alt: string;
+      width: number;
+      height: number;
+    }>();
+    const injectedCallback = vi.fn();
+    const injectedProps = {
+      ...imageProps,
+      children: 'Unsupported',
+      className: 'injected',
+      style: { width: 10 },
+      role: 'button',
+      'aria-label': 'Injected name',
+      tabIndex: 0,
+      srcSet: '/other.svg 2x',
+      onError: injectedCallback,
+      ref: injectedCallback,
+      asChild: true
+    };
+    render(
+      <CommunityCard title='Example community' {...(eyebrow ? { eyebrow } : {})}>
+        <>
+          {body}
+          <CommunityCardMark>{markImage(injectedProps)}</CommunityCardMark>
+        </>
+      </CommunityCard>
+    );
+    const card = screen.getByRole('article', { name: 'Example community' });
+    const image = within(card).getByRole('img', { name: imageProps.alt });
+    const row = card.querySelector('.eg-community-card__band')?.firstElementChild;
+    const slot = row?.lastElementChild;
+    expect(row?.children).toHaveLength(eyebrow ? 2 : 1);
+    expect(slot).toHaveClass('eg-community-card__mark');
+    expect(slot?.children).toHaveLength(1);
+    expect(image.parentElement).toBe(slot);
+    expect(card.querySelectorAll('img')).toHaveLength(1);
+    expect(image.tagName).toBe('IMG');
+    expect(image).toHaveClass('eg-community-card__mark-image');
+    expect(image).not.toHaveClass('injected');
+    expect(image.getAttributeNames().sort()).toEqual(['alt', 'class', 'height', 'src', 'width']);
+    for (const [attribute, value] of Object.entries(imageProps)) {
+      expect(image).toHaveAttribute(attribute, String(value));
+    }
+    fireEvent.error(image);
+    expect(injectedCallback).not.toHaveBeenCalled();
+  });
+
+  it('does not hoist an image used directly rather than through the mark slot (CCM-01)', () => {
+    render(<CommunityCard title='Example community'>{markImage(imageProps)}</CommunityCard>);
+    const card = screen.getByRole('article', { name: 'Example community' });
+    const image = within(card).getByRole('img', { name: imageProps.alt });
+    expect(card.querySelector('.eg-community-card__band')?.children).toHaveLength(0);
+    expect(image.parentElement).toBe(card.lastElementChild);
+  });
+
+  it.each(invalidInputs)('suppresses only the image for invalid %s (CCM-02)', (_case, partial) => {
+    const { rerender } = render(imageCard(imageProps));
+    const card = screen.getByRole('article', { name: 'Example community' });
+    const mark = card.querySelector('.eg-community-card__mark');
+    const band = card.querySelector('.eg-community-card__band');
+    const heading = within(card).getByRole('heading', { name: 'Example community' });
+    const action = within(card).getByRole('link', { name: 'Join' });
+    expect(mark).toContainElement(within(card).getByRole('img', { name: imageProps.alt }));
+    rerender(imageCard({ ...imageProps, ...partial } as CommunityCardMarkImageProps));
+    expect(card.querySelector('img')).toBeNull();
+    expect(card.querySelector('.eg-community-card__mark')).toBe(mark);
+    expect(mark?.children).toHaveLength(0);
+    expect(card.firstElementChild).toBe(band);
+    expect(within(card).getByRole('heading', { name: 'Example community' })).toBe(heading);
+    expect(heading.nextElementSibling).toHaveTextContent('A community for people who build the web together.');
+    expect(within(card).getByRole('link', { name: 'Join' })).toBe(action);
+  });
+
+  it('retains the same source and alternative on a native error (CCM-02)', () => {
+    render(imageCard(imageProps));
+    const card = screen.getByRole('article', { name: 'Example community' });
+    const image = within(card).getByRole('img', { name: imageProps.alt });
+    fireEvent.error(image);
+    expect([...card.querySelectorAll('img')]).toEqual([image]);
+    expect(image).toHaveAttribute('src', imageProps.src);
+    expect(image).toHaveAttribute('alt', imageProps.alt);
+    expect(within(card).getByRole('link', { name: 'Join' })).toHaveAttribute('href', '#join');
+  });
+
+  it('uses native named or decorative semantics without adding a tab stop (CCM-03)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(imageCard(imageProps));
+    for (const alt of [imageProps.alt, '']) {
+      rerender(imageCard({ ...imageProps, alt }));
+      const card = screen.getByRole('article', { name: 'Example community' });
+      const heading = within(card).getByRole('heading', { name: 'Example community' });
+      expect(card).toHaveAttribute('aria-labelledby', heading.id);
+      if (alt) {
+        expect(within(card).getByRole('img', { name: alt })).toBe(card.querySelector('img'));
+      } else {
+        expect(within(card).queryByRole('img')).toBeNull();
+      }
+      expect(card.querySelector('img')).toHaveAttribute('alt', alt);
+      await user.tab();
+      expect(within(card).getByRole('link', { name: 'Join' })).toHaveFocus();
+      await user.tab();
+      expect(document.body).toHaveFocus();
+    }
+  });
+
+  it('adds a contained shrinkable image without changing the band, eyebrow or action recipes (CCM-04)', () => {
+    render(imageCard(imageProps));
+    const card = screen.getByRole('article', { name: 'Example community' });
+    const image = within(card).getByRole('img', { name: imageProps.alt });
+    expect(image).toHaveClass('w-auto', 'h-auto', 'min-w-0', 'max-w-full', 'max-h-16', 'shrink', 'object-contain');
+    expect(image.parentElement).toHaveClass('max-h-16', 'max-w-[calc(var(--space-24)*2)]');
+    expect(card).toHaveClass('bg-surface-1');
+    expect(card.firstElementChild).toHaveClass(
+      'bg-surface-2',
+      'h-[var(--space-24)]',
+      'min-[48rem]:h-[calc(var(--space-16)+var(--space-10))]'
+    );
+    expect(within(card).getByText('Community of makers')).toHaveClass('line-clamp-2', 'wrap-anywhere');
+    expect(within(card).getByRole('heading')).toHaveClass('wrap-anywhere');
+    expect(within(card).getByRole('link').parentElement).toHaveClass('mt-auto');
+  });
+
+  it('composes a redundant square diagnostic image in place of a wordmark (CCM-07)', () => {
+    const src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"/%3E';
+    render(imageCard({ src, alt: '', width: 64, height: 64 }));
+    const card = screen.getByRole('article', { name: 'Example community' });
+    const image = card.querySelector('.eg-community-card__mark > img');
+    expect(image).toHaveClass('eg-community-card__mark-image');
+    expect(image).toHaveAttribute('src', src);
+    expect(image).toHaveAttribute('width', '64');
+    expect(image).toHaveAttribute('height', '64');
+    expect(image).toHaveAttribute('alt', '');
+    expect(within(card).queryByRole('img')).toBeNull();
+    expect(within(card).getByRole('link', { name: 'Join' })).toHaveAttribute('href', '#join');
   });
 });

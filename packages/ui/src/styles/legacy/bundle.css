@@ -87,7 +87,8 @@
 }
 .eg-link .eg-icon{width:18px;height:18px;transition:transform var(--duration-base) var(--ease-out)}
 .eg-link:hover,.eg-link.is-hover{border-color:var(--color-fg-brand-default);color:var(--color-primitive-red-200)}
-.eg-link:hover .eg-icon,.eg-link.is-hover .eg-icon{transform:translate(2px,-2px)}
+.eg-link:hover .eg-icon:where(:not(.eg-link.eg-btn > .eg-btn__icon *)),
+.eg-link.is-hover .eg-icon:where(:not(.eg-link.eg-btn > .eg-btn__icon *)){transform:translate(2px,-2px)}
 .eg-link:focus-visible{outline:none;box-shadow:var(--shadow-focus);border-radius:var(--radius-sm)}
 @media (prefers-reduced-motion:reduce){.eg-link,.eg-link .eg-icon{transition:none}.eg-link:hover .eg-icon{transform:none}}
 
