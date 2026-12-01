@@ -14,6 +14,8 @@
   default and the approved `section-height` naming convention. (#621)
 - Publish the optional `ArticleFeatureCover.coverMark` prop, its marked layout recipes and the approved
   `decorative-cover-mark` naming convention. (#619)
+- The artifact and system reference document Countdown's optional `actions` slot, its layout utilities and its use of
+  the existing `trailing-actions` convention. (#622)
 
 ## 0.15.3
 

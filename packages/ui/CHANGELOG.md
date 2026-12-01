@@ -21,6 +21,8 @@ a local tarball from `pnpm release:pack`.
   standalone Link motion are unchanged. Icon sizing and hover ink are outside this fix. (Refs #607)
 - `ArticleFeatureCover` accepts an optional decorative `coverMark` beside a nonblank generative word. It is hidden
   from assistive technology, ignored when media is supplied and does not change unmarked covers. (#619)
+- `Countdown` accepts one caller-owned Button or Link in `actions`, beside its existing date and outside the quiet
+  timer. Omit the slot or pass `null` to keep the original readout. (#622)
 
 ## 0.13.0
 

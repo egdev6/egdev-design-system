@@ -3622,7 +3622,8 @@ describe('Storybook TypeScript docgen contract', () => {
       onExpire: 'false',
       initializingText: 'text',
       expiredText: 'text',
-      unavailableText: 'text'
+      unavailableText: 'text',
+      actions: 'false'
     };
     expect(properties.map((property) => property.name.getText(file))).toEqual(Object.keys(expected));
     for (const property of properties) {
@@ -3639,6 +3640,12 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(doc?.props.units?.tags).toMatchObject({ controlReason: expect.stringMatching(/four-string.*Localized/) });
     expect(doc?.props.onExpire?.tags).toMatchObject({
       controlReason: expect.stringMatching(/Callback.*WithExpiration/)
+    });
+    expect(doc?.props.actions).toMatchObject({
+      required: false,
+      defaultValue: null,
+      type: { name: expect.stringContaining('ReactElement') },
+      tags: { control: 'false', controlReason: expect.stringMatching(/Non-serializable.*WithFooterAction/) }
     });
     for (const prop of ['units', 'onExpire']) {
       expect(doc?.props[prop]?.defaultValue, prop).toBeNull();
@@ -3678,7 +3685,8 @@ describe('Storybook TypeScript docgen contract', () => {
       'Localized',
       'LongDuration',
       'DeadlineChanges',
-      'WithExpiration'
+      'WithExpiration',
+      'WithFooterAction'
     ]);
     expect(stories.getText()).toContain("title: 'Atoms/Countdown'");
     expect(stories.getText()).not.toMatch(/argTypes\s*:|\bplay\s*:/);
