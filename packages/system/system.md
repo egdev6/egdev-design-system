@@ -2618,6 +2618,7 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Switch
   - name: string; Form field name submitted with the value while the switch is on. No field is submitted when omitted. (components[] · packages/ui/src/atoms/switch/types.ts)
   - onCheckedChange: ((checked: boolean) => void); Called with the next state when the user toggles the switch; apply the immediate effect here. (components[] · packages/ui/src/atoms/switch/types.ts)
   - required: boolean; Marks the switch as required for form validation. (components[] · packages/ui/src/atoms/switch/types.ts)
+  - size: enum; Track and thumb size preset. Invalid values use md. The host owns the 44px touch target at every size. (components[] · packages/ui/src/atoms/switch/types.ts)
   - value: string; Value submitted with the form while the switch is on. (components[] · packages/ui/src/atoms/switch/types.ts)
 ### Textarea
 catalog[] · docs/catalog.json · @egdev/ui · atom · —
@@ -4033,7 +4034,7 @@ Not exported:
 - pending-activity: loading; approved; Button, Input (propNaming[] · skills/_shared/prop-naming.json)
 - pointer-tilt: pointerTilt; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
 - portal-container: container; approved; AlertDialogContent, DialogContent, Portal (propNaming[] · skills/_shared/prop-naming.json)
-- preset-dimensions: size; approved; AppIcon, Avatar, Button, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, Skeleton, SocialLinks, Spinner, Stat, Table, Tabs, Timeline, Toggle (propNaming[] · skills/_shared/prop-naming.json)
+- preset-dimensions: size; approved; AppIcon, Avatar, Button, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-change: onPressedChange; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-state: pressed; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - preview-thumbnail: thumb; approved; SelectTileOption (propNaming[] · skills/_shared/prop-naming.json)

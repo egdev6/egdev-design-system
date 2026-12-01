@@ -2,8 +2,8 @@ import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useId, useState } from 'react';
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
+import type { SwitchProps, SwitchSize } from '../../index';
 import { Switch } from './Switch';
-import type { SwitchProps } from './types';
 import { switchThumbVariants, switchVariants } from './types';
 import { useSwitch } from './useSwitch';
 
@@ -55,6 +55,105 @@ function ControlledSwitch({ onCheckedChange }: { onCheckedChange: (checked: bool
     />
   );
 }
+
+function expectClassTokens(element: HTMLElement, expected: string[]) {
+  expect([...element.classList].sort()).toEqual([...expected].sort());
+}
+
+// Pin the v0.1 token sets, not class order.
+const mediumTrack = `eg-switch relative inline-block shrink-0 box-border p-0 w-9 h-5 rounded-full border border-solid
+  border-control-boundary bg-control-well shadow-[var(--shadow-well)] cursor-pointer
+  transition-[background-color,border-color] ease-out duration-[var(--duration-fast)] motion-reduce:transition-none
+  data-[state=checked]:bg-[image:var(--gradient-state-selected)] data-[state=checked]:border-state-selected data-[state=checked]:shadow-[var(--shadow-state-selected)]
+  focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)]
+  aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg
+  aria-invalid:data-[state=checked]:border-status-danger aria-invalid:data-[state=checked]:border-(length:--border-width-invalid)
+  disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed`.split(/\s+/);
+const mediumThumb = `absolute top-0.5 start-0.5 size-3.5 rounded-full bg-fg-secondary
+  transition-[translate,background-color] ease-out duration-[var(--duration-fast)] motion-reduce:transition-none
+  data-[state=checked]:translate-x-4 rtl:data-[state=checked]:-translate-x-4
+  data-[state=checked]:bg-on-selected`.split(/\s+/);
+
+const modes = ['ltr', 'rtl'].flatMap((dir) => [false, true].map((checked) => [dir, checked] as const));
+it.each(modes)('pins the v0.1 tokens and placement in %s, checked=%s (v0.2 AC-01)', (dir, checked) => {
+  const props = { 'aria-label': 'Alerts', dir, checked };
+  const { rerender } = render(<Switch {...props} />);
+  const control = screen.getByRole('switch', { name: 'Alerts', checked });
+  const assertMedium = (placement: string[] = []) => {
+    expectClassTokens(control, [...mediumTrack, ...placement]);
+    expectClassTokens(thumb(control), mediumThumb);
+    expect(control).not.toHaveAttribute('size');
+  };
+  assertMedium();
+  const explicitSizes: unknown[] = ['md', 'xl', null, 1, 'toString'];
+  for (const size of explicitSizes) {
+    rerender(<Switch {...props} size={size as SwitchSize} className='ms-1 ms-2' />);
+    assertMedium(['ms-2']);
+  }
+});
+
+describe('Switch size presets', () => {
+  it.each([
+    ['sm', 'w-7', 'h-4', 'size-2.5', 3],
+    ['lg', 'w-11', 'h-6', 'size-4.5', 5]
+  ] as const)('uses %s geometry and preserves state recipes', (size, width, height, knob, travel) => {
+    const props = { 'aria-label': 'Alerts', size, 'aria-invalid': true };
+    const { rerender } = render(<Switch {...props} checked={false} />);
+    const trackTokens = mediumTrack.map((token) => token.replace(/^w-9$/, width).replace(/^h-5$/, height));
+    const thumbTokens = mediumThumb.map((token) =>
+      token.replace('size-3.5', knob).replace(/translate-x-4$/, `translate-x-${travel}`)
+    );
+    for (const checked of [false, true]) {
+      rerender(<Switch {...props} checked={checked} />);
+      const control = screen.getByRole('switch', { name: 'Alerts', checked });
+      expect(control).toHaveAttribute('aria-invalid', 'true');
+      expect(thumb(control)).toHaveAttribute('data-state', checked ? 'checked' : 'unchecked');
+      expectClassTokens(control, trackTokens);
+      expectClassTokens(thumb(control), thumbTokens);
+      expect(control).not.toHaveAttribute('size');
+    }
+  });
+
+  it.each(['sm', 'md', 'lg'] as const)('keeps form, keyboard and disabled behavior at %s', async (size) => {
+    stubResizeObserver();
+    const user = userEvent.setup();
+    const changed = vi.fn();
+    const locked = { size, disabled: true, onCheckedChange: vi.fn() };
+    render(
+      <form aria-label='Preferences'>
+        <Switch aria-label='Alerts' size={size} name='alerts' value='enabled' onCheckedChange={changed} />
+        <Switch aria-label='Locked' {...locked} />
+        <Switch aria-label='Locked' {...locked} defaultChecked={true} />
+        <button type='button'>Next</button>
+      </form>
+    );
+    const form = screen.getByRole('form', { name: 'Preferences' }) as HTMLFormElement;
+    const control = screen.getByRole('switch', { name: 'Alerts', checked: false });
+    expect([...new FormData(form)]).toEqual([]);
+    await user.tab();
+    expect(control).toHaveFocus();
+    for (const [toggle, checked] of [
+      [() => user.click(control), true],
+      [() => user.keyboard(' '), false],
+      [() => user.keyboard('{Enter}'), true]
+    ] as const) {
+      await toggle();
+      expect(control).toHaveAttribute('aria-checked', String(checked));
+      expect([...new FormData(form)]).toEqual(checked ? [['alerts', 'enabled']] : []);
+    }
+    expect(changed.mock.calls).toEqual([[true], [false], [true]]);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+    for (const checked of [false, true]) {
+      const disabled = screen.getByRole('switch', { name: 'Locked', checked });
+      expect(disabled).toBeDisabled();
+      await user.click(disabled);
+      expect(disabled).toHaveAttribute('aria-checked', String(checked));
+    }
+    expect(locked.onCheckedChange).not.toHaveBeenCalled();
+    expect(control).toHaveClass({ sm: 'w-7', md: 'w-9', lg: 'w-11' }[size]);
+  });
+});
 
 describe('Switch', () => {
   it('renders one switch button with the public marker and a thumb (AC-01)', () => {
@@ -329,8 +428,8 @@ describe('Switch', () => {
     expectTypeOf<SwitchProps['checked']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<SwitchProps['onCheckedChange']>().toEqualTypeOf<((checked: boolean) => void) | undefined>();
     expectTypeOf<SwitchProps['value']>().toEqualTypeOf<string | undefined>();
-    expectTypeOf<
-      Extract<keyof SwitchProps, 'children' | 'asChild' | 'onChange' | 'type' | 'size'>
-    >().toEqualTypeOf<never>();
+    expectTypeOf<Extract<keyof SwitchProps, 'children' | 'asChild' | 'onChange' | 'type'>>().toEqualTypeOf<never>();
+    expectTypeOf<SwitchSize>().toEqualTypeOf<'sm' | 'md' | 'lg'>();
+    expectTypeOf<SwitchProps['size']>().toEqualTypeOf<SwitchSize | undefined>();
   });
 });

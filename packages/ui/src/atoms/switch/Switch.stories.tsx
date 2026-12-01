@@ -5,9 +5,9 @@ import { Switch } from './Switch';
 
 /**
  * ## Description
- * A bare 36×20 on/off switch for settings with immediate effect, such as enabling alerts or
- * showing a layer. Off is a recessed well with a grey thumb; on fills the track with the primary
- * gradient, bevel and halo and moves the black thumb to the end.
+ * A bare on/off switch for settings with immediate effect. The default `md` track is 28.8 × 16px;
+ * choose `sm` or `lg` to fit a smaller or larger placement. Off is a recessed well with a grey
+ * thumb; on uses the selected gradient and halo and moves the black thumb to the end.
  *
  * ## Dependencies
  * Built on Radix Switch, which owns `role="switch"`, `aria-checked`, Space/Enter activation and
@@ -17,7 +17,7 @@ import { Switch } from './Switch';
  * Always give it an accessible name: a native `<label htmlFor>`, `aria-labelledby` or `aria-label`.
  * Apply the effect in `onCheckedChange`; if it fails, revert the controlled `checked` value. Use
  * Checkbox for options saved later with a form and Toggle for pressed toolbar buttons. The
- * composing row owns the 44px touch target. className supports root layout (margin, alignment) only.
+ * host owns the 44px touch target at every size. className supports root layout (margin, alignment) only.
  */
 const meta: Meta<typeof Switch> = {
   title: 'Atoms/Switch',
@@ -70,6 +70,26 @@ export const States: Story = {
     <div className='flex items-center gap-4'>
       <Switch aria-label='Off' />
       <Switch aria-label='On' defaultChecked={true} />
+    </div>
+  )
+};
+
+/** All three sizes on and off, with invalid examples at the extremes. Tab to inspect the focus ring. */
+export const Sizes: Story = {
+  render: () => (
+    <div className='grid gap-y-2 font-sans text-body-default text-fg-default'>
+      {(['sm', 'md', 'lg'] as const).flatMap((size) =>
+        (size === 'md' ? [false] : [false, true]).map((invalid) => (
+          <div key={`${size}-${invalid}`} className='flex flex-wrap gap-x-4'>
+            {[false, true].map((checked) => (
+              <label key={String(checked)} className='flex min-h-14 items-center gap-2'>
+                <Switch size={size} defaultChecked={checked} aria-invalid={invalid || undefined} />
+                {`${size} ${invalid ? 'invalid ' : ''}${checked ? 'on' : 'off'}`}
+              </label>
+            ))}
+          </div>
+        ))
+      )}
     </div>
   )
 };

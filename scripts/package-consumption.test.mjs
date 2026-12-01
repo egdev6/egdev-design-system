@@ -567,6 +567,7 @@ import type {
   SurfaceRadius,
   SurfaceTone,
   SwitchProps,
+  SwitchSize,
   TabsProps,
   TabsItem,
   TabsTone,
@@ -3277,6 +3278,18 @@ export function RadioGroupSamples({ format = 'video', onFormatChange }: RadioSam
     createElement(RadioGroup, radioNative));
 }
 // Switch: bare track named by a native label or aria-label, inside a form for submission (D2, AC-08).
+const compactSize: SwitchSize = 'sm';
+export const compactSwitchRef = createRef<HTMLButtonElement>();
+function CompactSwitch() {
+  return createElement(Switch, { id: 'switch-compact', 'aria-label': 'Compact alerts',
+    size: compactSize, name: 'compact', value: 'enabled', ref: compactSwitchRef });
+}
+export function SwitchSizeSamples() {
+  return createElement('section', { id: 'consumer-switch-sizes', style: { inlineSize: '144px' } },
+    createElement(CompactSwitch),
+    createElement(Field, { label: 'Publish release notifications', hint: 'Only this workspace',
+      layout: 'choice-trailing', children: createElement(Switch, { size: 'lg' }) }));
+}
 export const switchRef = createRef<HTMLButtonElement>();
 export const switchNative: SwitchProps = {
   id: 'switch-native', 'aria-label': 'Native switch', 'aria-describedby': 'switch-hint', className: 'ms-1 ms-2 consumer-switch'
@@ -3292,7 +3305,7 @@ export function SwitchSamples({ overlay = true, onOverlayChange }: SwitchSampleP
     }),
     createElement(Switch, { id: 'switch-locked', 'aria-label': 'Locked', disabled: true, defaultChecked: true }),
     createElement('p', { id: 'switch-hint' }, 'Applies immediately.'),
-    createElement(Switch, switchNative));
+    createElement(Switch, switchNative), createElement(CompactSwitch));
 }
 export function verifySwitchRefType(host: ComponentRef<typeof Switch>) {
   const button: HTMLButtonElement = host;
@@ -4169,8 +4182,8 @@ const referencedRadio: ComponentProps<typeof RadioGroup> = { label: 'Visibility'
 const labelledSwitch: SwitchProps = { label: 'Stream alerts' };
 // @ts-expect-error Switch renders only its thumb; children are not accepted.
 const childSwitch: SwitchProps = { children: 'On' };
-// @ts-expect-error Switch has a single 36x20 size in v0.1 (D5).
-const sizedSwitch: SwitchProps = { size: 'sm' };
+// @ts-expect-error Switch accepts only sm, md and lg presets.
+const invalidSwitchSize: SwitchProps = { size: 'xl' };
 // @ts-expect-error Switch cannot delegate its root to a child.
 const slottedSwitch: SwitchProps = { asChild: true };
 // @ts-expect-error Changes are reported through onCheckedChange, not onChange (D3).
@@ -5090,6 +5103,15 @@ function assertKbdCSS(css) {
   assert.match(css, /--tw-border-style:\s*solid/, 'The hairline border style must resolve without Tailwind');
 }
 
+function assertCompactSwitch(control) {
+  assert.equal(control.getAttribute('role'), 'switch');
+  assert.equal(control.getAttribute('aria-label'), 'Compact alerts');
+  assert.equal(control.getAttribute('size'), null);
+  assert.equal(control.value, 'enabled');
+  assert.ok(['w-7', 'h-4'].every((name) => control.classList.contains(name)));
+  assert.ok(control.firstElementChild.classList.contains('size-2.5'));
+}
+
 // Switch ships its well/checked/thumb token utilities and Tailwind's translate initial values; no Switch stylesheet.
 function assertSwitchCSS(css) {
   for (const utility of [
@@ -5129,6 +5151,18 @@ function assertSwitchCSS(css) {
     'The thumb animates the translate property'
   );
   assert.match(css, /--tw-translate-y:\s*0/, 'The translate pair must resolve without Tailwind');
+  for (const token of 'w-7 h-4 size-2.5 w-9 h-5 size-3.5 w-11 h-6 size-4.5'.split(' ')) {
+    assert.ok(css.includes(`.${token.replace('.', '\\.')} {`), `Missing Switch geometry ${token}`);
+  }
+  const checked = String.raw`\[data-state="checked"\]\s*\{[^}]*--tw-translate-x:\s*`;
+  const state = String.raw`data-\\\[state\\=checked\\\]\\:`;
+  for (const travel of [3, 4, 5]) {
+    const ltr = String.raw`\.${state}translate-x-${travel}${checked}`;
+    const rtl = String.raw`\.rtl\\:${state}-translate-x-${travel}:where\([^{}]+\)${checked}`;
+    const space = String.raw`var\(--space-${travel}\)`;
+    assert.match(css, new RegExp(ltr + space));
+    assert.match(css, new RegExp(String.raw`${rtl}calc\(${space}\s*\*\s*-1\)`));
+  }
   assert.doesNotMatch(css, /\.eg-switch[^{]*\{/, 'Switch has no stylesheet: its marker carries no rule');
 }
 
@@ -9732,11 +9766,13 @@ try {
 }
 
 // Switch SSR: Radix switch buttons with thumbs; without a DOM, Radix always emits its hidden form input.
+${assertCompactSwitch.toString()}
 const switchDocument = new JSDOM(renderToString(createElement(SwitchSamples)));
 try {
   const switchForm = switchDocument.window.document.getElementById('switch-form');
   const switches = [...switchForm.querySelectorAll('button.eg-switch')];
-  assert.equal(switches.length, 4, 'One root button per Switch');
+  assert.equal(switches.length, 5, 'One root button per Switch');
+  assertCompactSwitch(switchForm.querySelector('#switch-compact'));
   for (const control of switches) {
     for (const name of ['border-control-boundary', 'bg-control-well', 'data-[state=checked]:border-state-selected', 'data-[state=checked]:bg-[image:var(--gradient-state-selected)]', 'data-[state=checked]:shadow-[var(--shadow-state-selected)]']) {
       assert.ok(control.classList.contains(name), 'Switch must carry ' + name);
@@ -10639,7 +10675,7 @@ const { PageHeaderSamples } = await import('./consumer.ts');
 const { photoFrameNumericSamples, photoFrameSamples } = await import('./consumer.ts');
 const { ModuleCardSamples, moduleCardClicks, SectionPanelSample } = await import('./consumer.ts');
 ${assertSectionPanelSample.toString()}
-const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, ButtonGroupSamples, CarouselSamples, ChipGroupSamples, CountdownSamples, DropzoneSamples, FieldSamples, fieldControlRef, ListItemSamples, MeterRowSamples, NavListSamples, navRequests, navNavigations, NoticeSamples, PopoverSamples, popoverTriggerRef, popoverCloseRef, PullQuoteSamples, RadioGroupSamples, SearchTriggerSamples, SectionHeaderSamples, SocialLinksSamples, StatSamples, SwitchSamples, TabsSamples, TimelineSamples, TooltipSamples, aspectWideRef, buttonLinkRef, buttonRef, carouselChanges, checkboxRef, chipChanges, chipGroupMultipleChanges, chipGroupSingleChanges, chipRecipe, countdownExpirations, hiddenNoteRef, iconButtonCalls, iconButtonLinkRef, iconButtonRef, inputChanges, inputRef, itemActivations, itemChildRef, linkChildRef, linkNativeRef, linkSlotRef, noticeActivations, receivedFiles, searchActivations, searchTriggerProps, searchTriggerRef, selectRef, sliderCommits, sliderEvents, slottedHeadingRef, surfaceArticleChildRef, surfaceArticleRef, surfaceDivRef, surfaceSectionRef, switchRef, tabsChanges, textareaChanges, textareaRef, toggleRef, tooltipRecipe } = await import('./consumer.ts');
+const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, ButtonGroupSamples, CarouselSamples, ChipGroupSamples, CountdownSamples, DropzoneSamples, FieldSamples, fieldControlRef, ListItemSamples, MeterRowSamples, NavListSamples, navRequests, navNavigations, NoticeSamples, PopoverSamples, popoverTriggerRef, popoverCloseRef, PullQuoteSamples, RadioGroupSamples, SearchTriggerSamples, SectionHeaderSamples, SocialLinksSamples, StatSamples, SwitchSamples, compactSwitchRef, TabsSamples, TimelineSamples, TooltipSamples, aspectWideRef, buttonLinkRef, buttonRef, carouselChanges, checkboxRef, chipChanges, chipGroupMultipleChanges, chipGroupSingleChanges, chipRecipe, countdownExpirations, hiddenNoteRef, iconButtonCalls, iconButtonLinkRef, iconButtonRef, inputChanges, inputRef, itemActivations, itemChildRef, linkChildRef, linkNativeRef, linkSlotRef, noticeActivations, receivedFiles, searchActivations, searchTriggerProps, searchTriggerRef, selectRef, sliderCommits, sliderEvents, slottedHeadingRef, surfaceArticleChildRef, surfaceArticleRef, surfaceDivRef, surfaceSectionRef, switchRef, tabsChanges, textareaChanges, textareaRef, toggleRef, tooltipRecipe } = await import('./consumer.ts');
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
@@ -12669,8 +12705,17 @@ try {
   assert.equal(lockedSwitch.disabled, true);
   assert.equal(lockedSwitch.getAttribute('aria-checked'), 'true', 'A disabled switch cannot toggle');
   assert.deepEqual(switchCalls, [false], 'A disabled switch emits nothing');
+  ${assertCompactSwitch.toString()}
+  const compact = document.getElementById('switch-compact');
+  assertCompactSwitch(compact);
+  assert.equal(compactSwitchRef.current, compact);
+  assert.equal(compact.getAttribute('aria-checked'), 'false');
+  assert.equal(new dom.window.FormData(switchForm).get('compact'), null);
+  await act(async () => compact.click());
+  assert.equal(compact.getAttribute('aria-checked'), 'true');
+  assert.equal(new dom.window.FormData(switchForm).get('compact'), 'enabled');
   await act(async () => root.render(null));
-  assert.ok(switchRef.current === null, 'Switch ref must be cleaned up on unmount');
+  assert.ok(switchRef.current === null && compactSwitchRef.current === null, 'Switch refs clear on unmount');
   stage('switch:complete');
   await act(async () => root.render(createElement(ChipGroupSamples)));
   const singleGroup = document.getElementById('chip-group-single');
@@ -14455,6 +14500,24 @@ async function openFieldPage({ page, evaluate }, url, selector, count = 1) {
   })()`);
 }
 
+async function checkSizedSwitches(driver) {
+  const sizes = await driver.evaluate(`(async () => {
+    const [sm, lg] = document.querySelectorAll('#consumer-switch-sizes [role=switch]');
+    const measure = (node) => [node.getBoundingClientRect().width, node.getBoundingClientRect().height].map(px => +px.toFixed(1));
+    const label = lg.labels[0];
+    const column = getComputedStyle(lg.closest('.eg-field')).gridTemplateColumns.split(' ').at(-1);
+    const fits = label.getBoundingClientRect().right <= lg.getBoundingClientRect().left;
+    const before = measure(lg);
+    const state = lg.getAttribute('aria-checked');
+    label.click();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    return [sm.getAttribute('aria-label'), measure(sm), label.textContent, fits, +parseFloat(column).toFixed(1),
+      before, measure(lg), state, lg.getAttribute('aria-checked')];
+  })()`);
+  assert.deepEqual(sizes.slice(0, 5), ['Compact alerts', [22.4, 12.8], 'Publish release notifications', true, 35.2]);
+  assert.deepEqual(sizes.slice(5), [[35.2, 19.2], [35.2, 19.2], 'false', 'true']);
+}
+
 async function checkScopedFieldRows(driver, origin, context) {
   await openFieldPage(driver, `${origin}/index.html`, '#consumer-field-row-scale .eg-switch', 8);
   const samples = await driver.evaluate(`(async () => {
@@ -14500,6 +14563,7 @@ async function checkScopedFieldRows(driver, origin, context) {
       assert.ok(Math.abs(parseFloat(actualLeading) - leading) < 0.02, `${state}: leading ${actualLeading}`);
     }
   }
+  await context.test('Sized Switches fit a narrow Field row with native CSS', () => checkSizedSwitches(driver));
 }
 
 async function checkFieldStories(driver, origin, context) {
@@ -14648,7 +14712,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, FieldRowScaleSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample), createElement(FieldRowScaleSamples)));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, FieldRowScaleSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, SwitchSizeSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample), createElement(FieldRowScaleSamples), createElement(SwitchSizeSamples)));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];

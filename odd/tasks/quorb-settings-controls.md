@@ -10,7 +10,7 @@ Consumer requests #668 and #669 (Quorb Settings; quorb#333, quorb#343, quorb#344
 ## Tasks
 
 - T0 — specs + plans docs commit — inline — done (ac0aa48)
-- T1 — S1 Field v0.5 + tokens implementation — worker — pending
+- T1 — S1 Field v0.5 + tokens implementation — worker — done (c49c455, 319 authored lines incl. approved cn.ts registry fix)
 - T2 — S2 Switch v0.2 implementation — worker — pending (after T1)
 - T3 — independent verification (Risk: item 3, published tokens CSS + widened SwitchProps union/shared recipe) — verify — pending
 - T4 — PR, required checks, merge — inline — pending (needs owner grant)

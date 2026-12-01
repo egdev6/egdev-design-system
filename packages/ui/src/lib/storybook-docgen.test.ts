@@ -5704,13 +5704,15 @@ describe('Switch metadata contract', () => {
     disabled: 'boolean',
     required: 'boolean',
     name: 'text',
-    value: 'text'
+    value: 'text',
+    size: 'select'
   };
   const switchDefaults: Record<string, string> = {
     defaultChecked: 'false',
     disabled: 'false',
     required: 'false',
-    value: 'on'
+    value: 'on',
+    size: 'md'
   };
 
   it('annotates every own prop with one control and only actual constant defaults (AC-11)', () => {
@@ -5778,6 +5780,10 @@ describe('Switch metadata contract', () => {
       expect(props[prop]?.type.name, prop).toBe('string');
     }
     expect(props.checked?.description).toMatch(/When omitted the switch is uncontrolled/);
+    expect(props.size?.defaultValue?.value).toBe('md');
+    expect(props.size?.type.name).toBe('enum');
+    const sizes = props.size?.type.value.map(({ value }: { value: string }) => normalize(value));
+    expect(sizes).toEqual(['sm', 'md', 'lg']);
     expect(Object.keys(props).sort()).toEqual(
       [...Object.keys(switchControls), 'id', 'aria-label', 'aria-labelledby', 'aria-describedby', 'className'].sort()
     );

@@ -879,6 +879,28 @@ test('TopBar records opt-in navigation and the reused Dialog and IconButton comp
   assert.equal(artifact.catalog.find(({ name }) => name === 'MobileMenu').level, 'recipe');
 });
 
+test('Switch projects its optional size, static geometry and approved naming conventions (#669)', () => {
+  const { components, propNaming } = read('packages/system/design-system.json');
+  const { props, variants } = components.find(({ name }) => name === 'Switch');
+  const size = props.find(({ name }) => name === 'size');
+  assert.ok(size && !size.required);
+  assert.deepEqual([size.type, size.default], ['enum', 'md']);
+  const classes = (recipe) => variants.find(({ name }) => name === recipe).classes;
+  const track = classes('switchVariants');
+  assert.match(track[0], /\bbg-control-well\b/);
+  assert.deepEqual(track.slice(-3), ['w-7 h-4', 'w-9 h-5', 'w-11 h-6']);
+  assert.deepEqual(classes('switchThumbVariants').slice(-3), [
+    'size-2.5 data-[state=checked]:translate-x-3 rtl:data-[state=checked]:-translate-x-3',
+    'size-3.5 data-[state=checked]:translate-x-4 rtl:data-[state=checked]:-translate-x-4',
+    'size-4.5 data-[state=checked]:translate-x-5 rtl:data-[state=checked]:-translate-x-5'
+  ]);
+  for (const id of ['preset-dimensions', 'checked-change']) {
+    const convention = propNaming.find((entry) => entry.id === id);
+    assert.equal(convention.status, 'approved');
+    assert.ok(convention.components.includes('Switch'));
+  }
+});
+
 test('LanguageSwitcher records the composed locale pair and the additive NavList metadata', () => {
   const { components, catalog, types } = read('packages/system/design-system.json');
   const switcher = components.find(({ name }) => name === 'LanguageSwitcher');

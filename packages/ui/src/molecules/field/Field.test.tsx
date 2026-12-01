@@ -456,6 +456,27 @@ describe('Field choice-trailing amendment', () => {
     expect(message?.parentElement).toHaveClass('col-start-1');
   });
 
+  it('keeps the text-first layout and label activation with a large Switch (Switch v0.2 AC-05)', async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn();
+    render(
+      <Field label='Updates' layout='choice-trailing' hint='Receive news'>
+        <Switch size='lg' onCheckedChange={changed} />
+      </Field>
+    );
+    const label = screen.getByText('Updates');
+    const message = screen.getByText('Receive news').closest('.eg-field-message');
+    const control = screen.getByRole('switch', { name: 'Updates', description: 'Receive news', checked: false });
+    const root = rootFor(control);
+    expect(root).toHaveClass('grid-cols-[minmax(0,1fr)_auto]', 'min-h-9');
+    expect(root).toHaveClass('[&>button]:col-start-2', '[&>button]:row-start-1');
+    expect(Array.from(root?.children ?? [])).toEqual([label.parentElement, message?.parentElement, control]);
+    await user.click(label);
+    expect(control).toBeChecked();
+    expect(changed.mock.calls).toEqual([[true]]);
+    expect(control).toHaveClass('w-11', 'h-6');
+  });
+
   it.each(choices)('AC-02: $name activation and controlled/disabled values', async ({ component: Control, role }) => {
     const user = userEvent.setup();
     const changed = vi.fn();
