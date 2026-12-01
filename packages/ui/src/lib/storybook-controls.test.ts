@@ -194,7 +194,11 @@ const expectedIconNames = [
   'circle-check',
   'info',
   'download',
-  'external-link'
+  'external-link',
+  'layout-grid',
+  'palette',
+  'keyboard',
+  'refresh-cw'
 ];
 const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', import.meta.url)), {
   ...config.typescript?.reactDocgenTypescriptOptions
@@ -2022,7 +2026,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.size?.table?.defaultValue?.summary).toBe('"md"');
   });
 
-  it('exposes the complete Icon and FieldMessage glyph selects without changing defaults or arguments', () => {
+  it('exposes the complete glyph selects for Icon, FieldMessage and EmptyState without changing defaults or arguments', () => {
     const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
     for (const [name, prop, required] of [
       ['Icon', 'name', true],
@@ -2035,8 +2039,8 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       const glyph = argTypes[prop];
       expect(glyph?.type?.required === true).toBe(required);
       expect(glyph?.control).toEqual({ type: 'select' });
-      expect(glyph?.options).toHaveLength(48);
-      expect(new Set(glyph?.options).size).toBe(48);
+      expect(glyph?.options, `${name}.${prop}`).toHaveLength(52);
+      expect(new Set(glyph?.options).size).toBe(52);
       expect([...(glyph?.options ?? [])].sort()).toEqual([...expectedIconNames].sort());
       expect(glyph?.options).not.toContain('external');
       expect(glyph?.options).toEqual(story(name, false).argTypes[prop]?.options);

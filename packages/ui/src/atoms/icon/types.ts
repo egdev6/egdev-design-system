@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef } from 'react';
 
-/** Closed system icon set: 25 Foundation glyphs, 22 Lucide additions and one derived glyph. */
+/** Closed system icon set: 25 Foundation glyphs, 26 Lucide additions and one derived glyph. */
 export type IconName =
   | 'github'
   | 'youtube'
@@ -50,7 +50,11 @@ export type IconName =
   | 'circle-check'
   | 'info'
   | 'download'
-  | 'external-link';
+  | 'external-link'
+  | 'layout-grid'
+  | 'palette'
+  | 'keyboard'
+  | 'refresh-cw';
 
 export type IconSize = 'sm' | 'md' | 'lg';
 
@@ -80,7 +84,7 @@ type IconNativeProps = Omit<
 /** Inline system glyph inheriting currentColor; decorative unless labelled. */
 export type IconProps = IconNativeProps & {
   /**
-   * Glyph to draw from the closed system icon set.
+   * Glyph to draw from the closed 52-name system icon set.
    * @control select
    */
   name: IconName;

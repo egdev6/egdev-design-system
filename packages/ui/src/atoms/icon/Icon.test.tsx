@@ -6,10 +6,11 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { IconName as PublicIconName, IconProps as PublicIconProps } from '../../index';
 import { Icon } from './Icon';
 import { Directions, Gallery } from './Icon.stories';
-import { iconPaths } from './icon-paths';
+import { type IconGlyph, iconPaths } from './icon-paths';
 import type { IconName, IconSize } from './types';
 import { useIcon } from './useIcon';
 
+const sectionGlyphNames = ['layout-grid', 'palette', 'keyboard', 'refresh-cw'] as const;
 const expectedNames = [
   'github',
   'youtube',
@@ -58,7 +59,8 @@ const expectedNames = [
   'circle-check',
   'info',
   'download',
-  'external-link'
+  'external-link',
+  ...sectionGlyphNames
 ] as const satisfies readonly PublicIconName[];
 const names = Object.keys(iconPaths) as IconName[];
 const sizes: [IconSize, string][] = [
@@ -93,12 +95,16 @@ const svgOf = (container: HTMLElement) => {
   return svg;
 };
 
+// Keep the full ordered tuples readable at one element per snapshot line.
+const serializeGlyph = (glyph: IconGlyph | undefined) =>
+  glyph?.map(([tag, attrs]) => JSON.stringify([tag, Object.fromEntries(Object.entries(attrs).sort())])).join('\n');
+
 describe('Icon glyph set', () => {
-  it('ships exactly the prior 47 names plus arrow-left through the public type and glyph set', () => {
-    expect(expectedNames).toHaveLength(48);
-    expect(new Set(expectedNames).size).toBe(48);
-    expect(names).toHaveLength(48);
-    expect(new Set(names).size).toBe(48);
+  it('ships exactly the prior 48 names plus four section glyphs through the public type and glyph set', () => {
+    expect(expectedNames).toHaveLength(52);
+    expect(new Set(expectedNames).size).toBe(52);
+    expect(names).toHaveLength(52);
+    expect(new Set(names).size).toBe(52);
     expect([...names].sort()).toEqual([...expectedNames].sort());
     expect(names).not.toContain('external');
     expectTypeOf<PublicIconName>().toEqualTypeOf<(typeof expectedNames)[number]>();
@@ -181,6 +187,97 @@ describe('Icon glyph set', () => {
     expect(d('plus')).toEqual(['M5 12h14', 'M12 5v14']);
   });
 
+  // Expected elements come from the decoded @preview SVGs in the pinned Lucide source maps.
+  it('matches the Lucide 1.55.0 layout-grid preview geometry', () => {
+    expect(serializeGlyph(iconPaths['layout-grid'])).toMatchInlineSnapshot(`
+      "["rect",{"height":"7","rx":"1","width":"7","x":"3","y":"3"}]
+      ["rect",{"height":"7","rx":"1","width":"7","x":"14","y":"3"}]
+      ["rect",{"height":"7","rx":"1","width":"7","x":"14","y":"14"}]
+      ["rect",{"height":"7","rx":"1","width":"7","x":"3","y":"14"}]"
+    `);
+  });
+
+  it('matches the Lucide 1.55.0 palette preview geometry', () => {
+    expect(serializeGlyph(iconPaths.palette)).toMatchInlineSnapshot(`
+      "["path",{"d":"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"}]
+      ["circle",{"cx":"13.5","cy":"6.5","fill":"currentColor","r":".5"}]
+      ["circle",{"cx":"17.5","cy":"10.5","fill":"currentColor","r":".5"}]
+      ["circle",{"cx":"6.5","cy":"12.5","fill":"currentColor","r":".5"}]
+      ["circle",{"cx":"8.5","cy":"7.5","fill":"currentColor","r":".5"}]"
+    `);
+  });
+
+  it('matches the Lucide 1.55.0 keyboard preview geometry', () => {
+    expect(serializeGlyph(iconPaths.keyboard)).toMatchInlineSnapshot(`
+      "["path",{"d":"M10 8h.01"}]
+      ["path",{"d":"M12 12h.01"}]
+      ["path",{"d":"M14 8h.01"}]
+      ["path",{"d":"M16 12h.01"}]
+      ["path",{"d":"M18 8h.01"}]
+      ["path",{"d":"M6 8h.01"}]
+      ["path",{"d":"M7 16h10"}]
+      ["path",{"d":"M8 12h.01"}]
+      ["rect",{"height":"16","rx":"2","width":"20","x":"2","y":"4"}]"
+    `);
+  });
+
+  it('matches the Lucide 1.55.0 refresh-cw preview geometry', () => {
+    expect(serializeGlyph(iconPaths['refresh-cw'])).toMatchInlineSnapshot(`
+      "["path",{"d":"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"}]
+      ["path",{"d":"M21 3v5h-5"}]
+      ["path",{"d":"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"}]
+      ["path",{"d":"M8 16H3v5"}]"
+    `);
+  });
+
+  it.each(sectionGlyphNames)('keeps %s passive across labels, presets and fills', (name) => {
+    expect(names).toContain(name);
+    const { container, rerender } = render(<Icon name={name} />);
+    const svg = svgOf(container);
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg).toHaveAttribute('focusable', 'false');
+    expect(svg).toHaveClass('fill-none', 'size-(--icon-size)', 'stroke-current');
+    expect(container.querySelector('span')).toBeNull();
+
+    rerender(<Icon name={name} label='' size='sm' />);
+    expect(svgOf(container)).toBe(svg);
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg).toHaveAttribute('focusable', 'false');
+    expect(svg).toHaveClass('fill-none', 'size-4');
+    expect(container.querySelector('span')).toBeNull();
+
+    rerender(
+      <button type='button'>
+        <Icon name={name} label='Section glyph' size='lg' filled={true} />
+      </button>
+    );
+    expect(screen.getByRole('button', { name: 'Section glyph' })).toBeInTheDocument();
+    const labelled = svgOf(container);
+    expect(labelled).toHaveAttribute('aria-hidden', 'true');
+    expect(labelled).toHaveAttribute('focusable', 'false');
+    expect(labelled).toHaveClass('fill-current', 'size-7', 'stroke-current');
+    expect(labelled).not.toHaveClass('fill-none');
+  });
+
+  it('swaps search and palette on the same unfilled svg and preserves the four child fills', () => {
+    expect(names).toContain('palette');
+    const { container, rerender } = render(<Icon name='search' />);
+    const svg = svgOf(container);
+    const search = svg.innerHTML;
+    rerender(<Icon name='palette' />);
+    expect(svgOf(container)).toBe(svg);
+    expect(svg).toHaveClass('fill-none');
+    expect(svg).not.toHaveAttribute('fill');
+    const dots = [...svg.querySelectorAll('circle')];
+    expect(dots).toHaveLength(4);
+    for (const dot of dots) {
+      expect(dot).toHaveAttribute('fill', 'currentColor');
+    }
+    rerender(<Icon name='search' />);
+    expect(svgOf(container)).toBe(svg);
+    expect(svg.innerHTML).toBe(search);
+  });
+
   it('rejects unknown names and the unapproved external alias at the type level', () => {
     // @ts-expect-error The glyph set is closed; there is no runtime fallback glyph.
     const unknown = <Icon name='unknown-glyph' />;
@@ -245,7 +342,8 @@ describe('Icon glyph set', () => {
       throw new Error('Gallery must have a render function');
     }
     const content = Gallery.render({ name: 'search' }, {} as Parameters<typeof Gallery.render>[1]);
-    render(<>{content}</>);
+    const { container } = render(<>{content}</>);
+    expect(container.querySelectorAll('svg.eg-icon')).toHaveLength(52);
     for (const name of expectedNames) {
       const card = screen.getByText(name).parentElement;
       expect(card?.querySelector('svg.eg-icon')).toBeInTheDocument();

@@ -54,7 +54,7 @@ La revisión de origen de la primera adaptación no quedó registrada; no se inv
 
 The system's Lucide-family SVG paths include:
 
-- `packages/ui/src/atoms/icon/icon-paths.ts`: the 17 glyphs added in the Icon contract ([#58](https://github.com/egdev6/egdev-design-system/issues/58), decisions D2 and D8) are copied verbatim from `lucide-react` 1.55.0 (`grip` from `grip-vertical`, `flask` from `flask-conical`, `trash` from `trash-2`; the rest same-named). The 25 Foundation glyphs are copied verbatim from the EGDEV Foundation Icon preview, which uses the same Lucide-family paths.
+- `packages/ui/src/atoms/icon/icon-paths.ts`: 26 glyphs are copied verbatim from `lucide-react` 1.55.0 (22 earlier additions and v0.5's `layout-grid`, `palette`, `keyboard` and `refresh-cw`). `grip` comes from `grip-vertical`, `flask` from `flask-conical`, and `trash` from `trash-2`; the others are same-named. The 25 Foundation glyphs are copied verbatim from the EGDEV Foundation Icon preview, which uses the same Lucide-family paths.
 - Icon's `arrow-left` is derived by horizontally reflecting the existing Foundation `arrow-right` geometry. It is not claimed as a verbatim copy from an independently inspected upstream file; the Lucide ISC and Feather MIT notices below are retained for the underlying Lucide-family paths.
 - `packages/ui/src/atoms/spinner/Spinner.tsx`: the open arc is the Lucide `loader-circle` path, also used in the EGDEV Foundation Spinner design ([#69](https://github.com/egdev6/egdev-design-system/issues/69)).
 

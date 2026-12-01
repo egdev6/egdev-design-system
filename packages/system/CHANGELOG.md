@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The Icon reference now describes a 52-glyph set. Its required `name` prop remains an `enum` without a list of
+  literal values. (Refs #605)
+
 ## 0.16.0
 
 ### Added

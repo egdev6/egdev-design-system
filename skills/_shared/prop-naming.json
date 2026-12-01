@@ -912,7 +912,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:81b4efe2a2f4ec337bac642fad1bb25f6bfe1fa3e04bd12a58c0dd24e276ab97"
+          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
         }
       },
       {
@@ -1992,7 +1992,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:81b4efe2a2f4ec337bac642fad1bb25f6bfe1fa3e04bd12a58c0dd24e276ab97"
+          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
         }
       },
       {
@@ -3481,12 +3481,12 @@
     "usages": [
       {
         "component": "Icon",
-        "type": "IconName (closed 48-name glyph set)",
+        "type": "IconName (closed 52-name glyph set)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:81b4efe2a2f4ec337bac642fad1bb25f6bfe1fa3e04bd12a58c0dd24e276ab97"
+          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
         }
       }
     ]
@@ -3513,7 +3513,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:81b4efe2a2f4ec337bac642fad1bb25f6bfe1fa3e04bd12a58c0dd24e276ab97"
+          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
         }
       }
     ]

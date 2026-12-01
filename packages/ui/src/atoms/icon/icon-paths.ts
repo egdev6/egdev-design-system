@@ -1,13 +1,14 @@
 /*
  * Glyph descriptors for the closed system icon set (data only; not exported from the package).
  *
- * Provenance:
+ * Provenance: 25 Foundation glyphs + 26 Lucide additions + 1 derived glyph = 52.
  * - The 25 Foundation glyphs (github … chevron-down) are copied verbatim from EGDEV Foundation
  *   `components/Icon/preview.html`, the Lucide-family paths used by egdev.es.
- * - The 22 added glyphs (calendar … external-link) are copied verbatim from Lucide (ISC),
- *   lucide-react 1.55.0, with the mapping grip → grip-vertical, flask → flask-conical,
- *   trash → trash-2; the rest are same-named. Lucide marks several of them as derived from Feather (MIT). See
- *   THIRD_PARTY_NOTICES.md for both notices.
+ * - The 26 additions are copied verbatim from lucide-react 1.55.0 (ISC): 22 earlier glyphs
+ *   (calendar … external-link) and v0.5's layout-grid, palette, keyboard and refresh-cw.
+ *   The mapping is grip → grip-vertical, flask → flask-conical, trash → trash-2; all others are
+ *   same-named. Lucide marks several earlier additions as derived from Feather (MIT).
+ *   See THIRD_PARTY_NOTICES.md for both notices.
  * - `arrow-left` is a horizontal reflection of the existing Foundation `arrow-right`, not a
  *   separately copied upstream glyph.
  *
@@ -270,5 +271,40 @@ export const iconPaths: Readonly<Record<IconName, IconGlyph>> = {
     ['path', { d: 'M15 3h6v6' }],
     ['path', { d: 'M10 14 21 3' }],
     ['path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }]
+  ],
+  'layout-grid': [
+    ['rect', { width: '7', height: '7', x: '3', y: '3', rx: '1' }],
+    ['rect', { width: '7', height: '7', x: '14', y: '3', rx: '1' }],
+    ['rect', { width: '7', height: '7', x: '14', y: '14', rx: '1' }],
+    ['rect', { width: '7', height: '7', x: '3', y: '14', rx: '1' }]
+  ],
+  palette: [
+    [
+      'path',
+      {
+        d: 'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z'
+      }
+    ],
+    ['circle', { cx: '13.5', cy: '6.5', r: '.5', fill: 'currentColor' }],
+    ['circle', { cx: '17.5', cy: '10.5', r: '.5', fill: 'currentColor' }],
+    ['circle', { cx: '6.5', cy: '12.5', r: '.5', fill: 'currentColor' }],
+    ['circle', { cx: '8.5', cy: '7.5', r: '.5', fill: 'currentColor' }]
+  ],
+  keyboard: [
+    ['path', { d: 'M10 8h.01' }],
+    ['path', { d: 'M12 12h.01' }],
+    ['path', { d: 'M14 8h.01' }],
+    ['path', { d: 'M16 12h.01' }],
+    ['path', { d: 'M18 8h.01' }],
+    ['path', { d: 'M6 8h.01' }],
+    ['path', { d: 'M7 16h10' }],
+    ['path', { d: 'M8 12h.01' }],
+    ['rect', { width: '20', height: '16', x: '2', y: '4', rx: '2' }]
+  ],
+  'refresh-cw': [
+    ['path', { d: 'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8' }],
+    ['path', { d: 'M21 3v5h-5' }],
+    ['path', { d: 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16' }],
+    ['path', { d: 'M8 16H3v5' }]
   ]
 };

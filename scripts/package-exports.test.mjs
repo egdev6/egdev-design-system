@@ -7634,6 +7634,11 @@ test('UI Icon renders decorative and labelled svg glyphs on the server', async (
     const named = renderToString(createElement(Icon, { name, label: 'Glyph label' }));
     assert.match(named, /<span [^>]*>Glyph label<\/span>$/);
   }
+  const palette = renderToString(createElement(Icon, { name: 'palette' }));
+  assert.match(palette, /^<svg [^>]*\bfill-none\b[^>]*>/);
+  assert.doesNotMatch(palette, /^<svg [^>]* fill=/);
+  assert.equal((palette.match(/<circle\b/g) ?? []).length, 4);
+  assert.equal((palette.match(/<circle\b[^>]* fill="currentColor"/g) ?? []).length, 4);
 });
 
 test('UI ships the Surface Material recipes as static token utilities', () => {

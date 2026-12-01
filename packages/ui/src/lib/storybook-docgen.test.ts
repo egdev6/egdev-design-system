@@ -63,7 +63,11 @@ const expectedIconNames = [
   'circle-check',
   'info',
   'download',
-  'external-link'
+  'external-link',
+  'layout-grid',
+  'palette',
+  'keyboard',
+  'refresh-cw'
 ];
 const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', import.meta.url)), {
   ...config.typescript?.reactDocgenTypescriptOptions
@@ -2249,7 +2253,9 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(props[name]?.defaultValue, name).toBeNull();
     }
     const glyphs: string[] = props.icon?.type.value.map(({ value }: { value: string }) => normalize(value)) ?? [];
-    expect(glyphs).toHaveLength(48);
+    expect(props.icon?.type.name).toBe('enum');
+    expect(glyphs).toHaveLength(52);
+    expect(new Set(glyphs).size).toBe(52);
     expect([...glyphs].sort()).toEqual([...expectedIconNames].sort());
     const reason = (props.actions?.tags as Record<string, string> | undefined)?.controlReason;
     expect(reason).toMatch(/Non-serializable ReactElement\/boolean union.*Default, WithLinkAction and AsLinkButton/);
@@ -2315,9 +2321,10 @@ describe('Storybook TypeScript docgen contract', () => {
       'error'
     ]);
     expect(props.icon).toMatchObject({ required: false, defaultValue: null, tags: { control: 'select' } });
+    expect(props.icon?.type.name).toBe('enum');
     const glyphs: string[] = props.icon?.type.value.map(({ value }: { value: string }) => normalize(value)) ?? [];
-    expect(glyphs).toHaveLength(48);
-    expect(new Set(glyphs).size).toBe(48);
+    expect(glyphs).toHaveLength(52);
+    expect(new Set(glyphs).size).toBe(52);
     expect([...glyphs].sort()).toEqual([...expectedIconNames].sort());
     expect(glyphs).not.toContain('external');
     expect(props.role?.defaultValue).toBeNull();
@@ -4689,9 +4696,10 @@ describe('Icon glyph metadata contract', () => {
     expect(props.name).toMatchObject({ required: true, defaultValue: null, tags: { control: 'select' } });
     expect(props.name?.type.name).toBe('enum');
     const glyphs = (props.name?.type.value ?? []).map((item: { value: string }) => normalize(item.value));
-    expect(glyphs).toHaveLength(48);
-    expect(new Set(glyphs).size).toBe(48);
+    expect(glyphs).toHaveLength(52);
+    expect(new Set(glyphs).size).toBe(52);
     expect([...glyphs].sort()).toEqual([...expectedIconNames].sort());
+    expect(props.name?.description).toBe('Glyph to draw from the closed 52-name system icon set.');
     expect(glyphs).not.toContain('external');
     expect(props.size?.type.value?.map((item: { value: string }) => normalize(item.value)).sort()).toEqual([
       'lg',
