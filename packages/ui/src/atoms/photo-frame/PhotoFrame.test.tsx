@@ -331,6 +331,100 @@ describe('PhotoFrame', () => {
   });
 });
 
+describe('PhotoFrame caption placement and accent (v0.6)', () => {
+  it('PF6-01 keeps a single last-child caption and the same native image on placement changes', () => {
+    const onLoad = vi.fn();
+    const onError = vi.fn();
+    const props = { ...base, imageCaption: ' Studio context ', loading: 'eager', onLoad, onError } as const;
+    const { container, rerender } = render(<PhotoFrame {...props} />);
+    const figure = screen.getByRole('figure');
+    const image = screen.getByRole('img', { name: base.alt });
+    const caption = figure.lastElementChild;
+    const below = container.innerHTML;
+    expect(caption?.tagName).toBe('FIGCAPTION');
+    expect(caption?.textContent).toBe(props.imageCaption);
+    fireEvent.load(image);
+
+    rerender(<PhotoFrame {...props} captionPlacement='overlay' />);
+    expect(figure.getAttributeNames()).toEqual(['data-ratio', 'data-variant', 'data-focal-point', 'class']);
+    expect(figure.querySelectorAll('figcaption')).toHaveLength(1);
+    expect(figure.lastElementChild).toBe(caption);
+    expect(caption?.textContent).toBe(props.imageCaption);
+    expect(screen.getByRole('img', { name: base.alt })).toBe(image);
+    expect(image).toHaveAttribute('src', base.src);
+    expect(image).toHaveAttribute('loading', 'eager');
+    fireEvent.error(image);
+    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(caption).toBeVisible();
+
+    rerender(<PhotoFrame {...props} captionPlacement='below' />);
+    expect(container.innerHTML).toBe(below);
+    expect(screen.getByRole('img')).toBe(image);
+  });
+
+  it('PF6-01 preserves framed below output for omitted, explicit and unknown placement, and omits blank overlay', () => {
+    const invalid = { captionPlacement: 'above' } as unknown as Partial<PhotoFrameProps>;
+    const { container, rerender } = render(<PhotoFrame {...base} variant='framed' imageCaption='Context' />);
+    expect(container.innerHTML).toBe(baseline['framed-caption']);
+    rerender(<PhotoFrame {...base} variant='framed' imageCaption='Context' captionPlacement='below' />);
+    expect(container.innerHTML).toBe(baseline['framed-caption']);
+    rerender(<PhotoFrame {...base} variant='framed' imageCaption='Context' {...invalid} />);
+    expect(container.innerHTML).toBe(baseline['framed-caption']);
+    for (const imageCaption of [undefined, '', ' \n ']) {
+      rerender(<PhotoFrame {...base} imageCaption={imageCaption} captionPlacement='overlay' />);
+      expect(container.innerHTML).toBe(baseline.default);
+    }
+  });
+
+  it('PF6-02 backs the overlay and keeps fit, crop and reservation independent, with a below fallback', () => {
+    const props = { ...base, fit: 'contain', focalPoint: 'left-top', imageCaption: 'Context' } as const;
+    const { container, rerender } = render(<PhotoFrame {...props} ratio={2} />);
+    const figure = screen.getByRole('figure');
+    const reservation = figure.querySelector('[data-radix-aspect-ratio-wrapper]');
+    rerender(<PhotoFrame {...props} ratio={2} captionPlacement='overlay' />);
+    expect(screen.getByText('Context')).toHaveClass('eg-photo__label', 'bg-surface-2', 'text-fg-default');
+    expect(figure).toHaveClass('gap-0');
+    expect(screen.getByRole('img')).toHaveClass('object-contain', 'object-left-top');
+    expect(figure.querySelector('[data-radix-aspect-ratio-wrapper]')).toBe(reservation);
+    expect(reservation).toHaveStyle({ paddingBottom: '50%' });
+    expect(figure.lastElementChild).not.toHaveAttribute('style');
+
+    for (const ratio of ['auto', 2.01] as const) {
+      rerender(<PhotoFrame {...props} ratio={ratio} />);
+      const below = container.innerHTML;
+      rerender(<PhotoFrame {...props} ratio={ratio} captionPlacement='overlay' />);
+      expect(container.innerHTML).toBe(below);
+    }
+  });
+
+  it('PF6-03 keeps accented level and raised, with additive decoration only on the media', () => {
+    render(<PhotoFrame {...base} ratio='portrait' variant='accented' imageCaption='Portrait' />);
+    const figure = screen.getByRole('figure');
+    const media = figure.firstElementChild;
+    expect(figure).toHaveAttribute('data-variant', 'accented');
+    expect(figure).toHaveClass('eg-photo', 'gap-3');
+    expect(media).toHaveClass('rotate-none', 'bg-surface-1', 'shadow-[var(--shadow-edge),var(--shadow-elev-1)]');
+    expect(media).toHaveClass('after:[box-shadow:var(--shadow-pulso-glow,none)]', 'after:pointer-events-none');
+    const image = screen.getByRole('img');
+    expect(image).toHaveClass('filter-none');
+    expect(image).not.toHaveAttribute('style');
+  });
+
+  it('PF6-04 keeps the tilt on framed media and the backed caption level, selectable and passive', () => {
+    render(<PhotoFrame {...base} alt='' variant='framed' imageCaption='Framed' captionPlacement='overlay' />);
+    const figure = screen.getByRole('figure');
+    expect(figure).toHaveAttribute('data-variant', 'framed');
+    expect(figure.firstElementChild).toHaveClass('rotate-[calc(var(--tilt-max)/3)]', 'motion-reduce:rotate-none');
+    const text = screen.getByText('Framed');
+    expect(text).toHaveClass('bg-surface-2', 'text-fg-default');
+    expect(figure.lastElementChild).toContainElement(text);
+    expect(figure.lastElementChild).toHaveClass('pointer-events-auto');
+    expect(figure.querySelector('img')).toHaveAttribute('alt', '');
+    expect(figure.querySelector('[tabindex], button, a')).toBeNull();
+  });
+});
+
 const fingerprintProps: Record<string, Partial<PhotoFrameProps>> = {
   default: {},
   'ratio:square': { ratio: 'square' },

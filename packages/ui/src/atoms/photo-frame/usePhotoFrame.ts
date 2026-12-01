@@ -1,7 +1,13 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
-import type { PhotoFrameFit, PhotoFrameFocalPoint, PhotoFrameProps, PhotoFrameVariant } from './types';
+import type {
+  PhotoFrameCaptionPlacement,
+  PhotoFrameFit,
+  PhotoFrameFocalPoint,
+  PhotoFrameProps,
+  PhotoFrameVariant
+} from './types';
 import {
   photoFrameCaptionVariants,
   photoFrameImageVariants,
@@ -67,11 +73,14 @@ export function usePhotoFrame({
   focalPoint: requestedFocalPoint,
   fit: requestedFit,
   imageCaption,
+  captionPlacement: requestedPlacement,
   className,
   ...native
 }: PhotoFrameProps): PhotoFrameResult {
   const { auto, ratio, marker } = resolveRatio(requestedRatio);
-  const variant: PhotoFrameVariant = requestedVariant === 'framed' ? 'framed' : 'default';
+  const variant: PhotoFrameVariant =
+    requestedVariant === 'framed' || requestedVariant === 'accented' ? requestedVariant : 'default';
+  const frame = variant === 'framed' ? 'framed' : 'default';
   const focalPoint: PhotoFrameFocalPoint =
     requestedFocalPoint === 'top' ||
     requestedFocalPoint === 'bottom' ||
@@ -85,6 +94,11 @@ export function usePhotoFrame({
       : 'center';
   const fit: PhotoFrameFit = requestedFit === 'contain' ? 'contain' : 'cover';
   const caption = typeof imageCaption === 'string' && imageCaption.trim() ? imageCaption : undefined;
+  // At up to 2:1, the width-relative overlap cannot cover more than a quarter of the image height.
+  const placement: PhotoFrameCaptionPlacement =
+    requestedPlacement === 'overlay' && caption !== undefined && ratio !== undefined && ratio <= 2
+      ? 'overlay'
+      : 'below';
   return {
     rootProps: {
       ...native,
@@ -92,20 +106,23 @@ export function usePhotoFrame({
       'data-variant': variant,
       'data-focal-point': focalPoint,
       className: cn(
-        photoFrameRootVariants({ caption: caption ? variant : 'none', ratio: auto ? 'auto' : 'preset' }),
+        photoFrameRootVariants({
+          caption: caption && placement === 'below' ? frame : 'none',
+          ratio: auto ? 'auto' : 'preset'
+        }),
         className
       )
     },
     mediaClassName: cn(
       surfaceVariants({
-        tone: variant === 'framed' ? 'surface-0' : 'surface-1',
-        elevation: variant === 'framed' ? 2 : 1,
+        tone: frame === 'framed' ? 'surface-0' : 'surface-1',
+        elevation: frame === 'framed' ? 2 : 1,
         padding: 'none',
         radius: 'xl'
       }),
       photoFrameMediaVariants({ variant, ratio: auto ? 'auto' : 'preset' })
     ),
-    viewportClassName: cn(photoFrameViewportVariants({ variant })),
+    viewportClassName: cn(photoFrameViewportVariants({ variant: frame })),
     imageProps: {
       src,
       alt,
@@ -122,8 +139,11 @@ export function usePhotoFrame({
       className: cn(photoFrameImageVariants({ focalPoint, fit }))
     },
     caption,
-    captionClassName: cn(photoFrameCaptionVariants()),
-    labelClassName: cn(photoFrameLabelVariants()),
+    captionClassName: cn(photoFrameCaptionVariants({ placement })),
+    labelClassName: cn(
+      placement === 'overlay' && surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }),
+      photoFrameLabelVariants({ placement })
+    ),
     ratio
   };
 }

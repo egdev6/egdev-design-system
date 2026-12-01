@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
+import { Button } from '../button';
 import { Countdown } from './Countdown';
 
 // Example deadlines are relative to when Storybook loads; readable text is plain UTC.
@@ -26,7 +27,8 @@ const pastDeadline = Date.UTC(2026, 0, 1, 18);
  * consumer owns localization. Server and first client renders show the initializing text, then the
  * client clock takes over. The timer is quiet (`aria-live="off"`): announce expiration yourself, once,
  * from onExpire in a separate live region. The host owns any flood field or panel; className
- * supports outer layout only.
+ * supports outer layout only. Pass one named Button or Link as actions to place it beside the
+ * owned date, outside the timer. Countdown never controls the action or asks for a second date.
  */
 const meta: Meta<typeof Countdown> = {
   title: 'Atoms/Countdown',
@@ -130,4 +132,29 @@ function ExpiringSoon() {
 /** onExpire fires once per deadline episode; restarting supplies a new deadline and rearms it. */
 export const WithExpiration: Story = {
   render: () => <ExpiringSoon />
+};
+
+const footerDeadline = at(DAY);
+const longDate = new Intl.DateTimeFormat('en', { dateStyle: 'full', timeStyle: 'full', timeZone: 'UTC' });
+
+/** The host supplies one named action; the owned date wraps below it when the field narrows. */
+export const WithFooterAction: Story = {
+  args: { ...footerDeadline, deadlineText: longDate.format(footerDeadline.deadline) },
+  render: (args) => {
+    const actions = (
+      <Button variant='dark' size='sm' onClick={action('event details')}>
+        Event details
+      </Button>
+    );
+    return (
+      <div className='flex flex-col gap-8'>
+        <div className='p-6 bg-bg-flood text-fg-on-flood'>
+          <Countdown {...args} actions={actions} />
+        </div>
+        <div className='w-full max-w-60 p-6 bg-bg-flood text-fg-on-flood'>
+          <Countdown {...args} actions={actions} />
+        </div>
+      </div>
+    );
+  }
 };

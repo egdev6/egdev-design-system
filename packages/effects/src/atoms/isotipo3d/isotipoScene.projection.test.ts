@@ -106,6 +106,33 @@ describe('private scene projection and confinement', () => {
     ) => void;
     return { engine, renderer, render: (input?: Projection) => render('hero', 0, true, { time: 0, intro: 1 }, input) };
   }
+  it('ISO7-01/02/04 projects all four poses without 2D halo resources or extra render passes', async () => {
+    const context = vi.mocked(HTMLCanvasElement.prototype.getContext);
+    context.mockReturnValue(null);
+    const { isotipoCreateScene } = await import('./isotipoScene');
+    const engine = await isotipoCreateScene(document.createElement('canvas'), colors, undefined, { legacyHalo: false });
+    const renderer = state.renderers[0] as Renderer;
+    engine.resize(800, 600);
+    for (const scene of ['hero', 'chapter', 'lab', 'outro'] as const) {
+      engine.render(scene, 0.5, false, { time: 0, intro: 1 }, projection(80, 120));
+    }
+    expect(context).not.toHaveBeenCalledWith('2d');
+    expect(renderer.calls).toHaveLength(8);
+    const [model, composite] = renderer.calls;
+    expect(model?.scene.children.some((item) => item.type === 'Sprite')).toBe(false);
+    const { InstancedMesh, Mesh } = await import('three');
+    const group = model?.scene.children.find((item) => item.type === 'Group');
+    expect(group?.children.filter((item) => item instanceof Mesh && !(item instanceof InstancedMesh))).toHaveLength(7);
+    expect(group?.children.filter((item) => item instanceof InstancedMesh)).toHaveLength(1);
+    expect(composite?.target).toBeNull();
+    if (!model?.target) {
+      throw new Error('Missing projection target');
+    }
+    const dispose = vi.spyOn(model.target, 'dispose');
+    engine.dispose();
+    engine.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
   it.each([
     [300, 250],
     [80, 120],

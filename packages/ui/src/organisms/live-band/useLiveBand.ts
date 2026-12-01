@@ -1,4 +1,4 @@
-import { Children } from 'react';
+import { Children, type ComponentPropsWithoutRef } from 'react';
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface/types';
 import {
@@ -11,6 +11,11 @@ import {
   liveBandRowsVariants,
   liveBandRowVariants,
   liveBandStreamsVariants,
+  liveBandVodContainerVariants,
+  liveBandVodDurationVariants,
+  liveBandVodFrameVariants,
+  liveBandVodMediaVariants,
+  liveBandVodPlayVariants,
   liveBandVodVariants
 } from './types';
 
@@ -43,11 +48,67 @@ export function useLiveBandField({ children, className, ...native }: LiveBandFie
 export function useLiveBandStreams({ children, className, ...native }: LiveBandStreamsProps) {
   return { children, rootProps: { ...passive(native), className: cn(liveBandStreamsVariants(), className) } };
 }
-export function useLiveBandVod({ children, href, ...native }: LiveBandVodProps) {
+type VodThumbnail = NonNullable<LiveBandVodProps['thumbnail']>;
+type LiveBandVodResult = {
+  children: LiveBandVodProps['children'];
+  rootProps: ComponentPropsWithoutRef<'a'>;
+  media?: {
+    thumbnail: VodThumbnail;
+    containerClassName: string;
+    className: string;
+    frameClassName: string;
+    playClassName: string;
+  };
+  duration?: { text: string; className: string };
+};
+
+function resolveThumbnail(input: LiveBandVodProps['thumbnail']): VodThumbnail | undefined {
+  if (typeof input !== 'object' || input === null) {
+    return undefined;
+  }
+  const { src, alt } = input;
+  if (typeof src !== 'string' || !src.trim() || typeof alt !== 'string' || (alt !== '' && !alt.trim())) {
+    return undefined;
+  }
+  return { src, alt };
+}
+
+export function useLiveBandVod({
+  children,
+  href,
+  thumbnail,
+  durationText,
+  ...native
+}: LiveBandVodProps): LiveBandVodResult {
   const { className: _className, ...rest } = passive(native) as typeof native & { className?: string };
+  const preview = resolveThumbnail(thumbnail);
+  const text = typeof durationText === 'string' ? durationText.trim() : '';
   return {
     children,
-    rootProps: { ...rest, href, className: cn(surfaceVariants({ padding: 'none' }), liveBandVodVariants()) }
+    rootProps: {
+      ...rest,
+      href,
+      className: cn(surfaceVariants({ padding: 'none' }), liveBandVodVariants({ managed: Boolean(preview || text) }))
+    },
+    media: preview && {
+      thumbnail: preview,
+      containerClassName: cn(liveBandVodContainerVariants()),
+      className: cn(liveBandVodMediaVariants()),
+      frameClassName: cn(liveBandVodFrameVariants()),
+      playClassName: cn(
+        surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }),
+        liveBandVodPlayVariants()
+      )
+    },
+    duration: text
+      ? {
+          text,
+          className: cn(
+            surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }),
+            liveBandVodDurationVariants({ placement: preview ? 'media' : 'body' })
+          )
+        }
+      : undefined
   };
 }
 export function useLiveBandRows({ children, className, ...native }: LiveBandRowsProps) {

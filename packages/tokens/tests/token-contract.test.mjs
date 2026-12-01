@@ -268,9 +268,10 @@ test('WR-01/06: the exact scoped roles and solid fallback survive native compila
   for (const css of [themeSource, native]) {
     const entries = tokenCss.extractTokenDeclarations(css);
     const scoped = entries.filter(({ selector }) => selector === pulso);
-    const paint = scoped.filter(({ name }) => !name.startsWith('--text-') && name !== '--content-max');
+    const layout = ['--content-max', '--container-footer-motto'];
+    const paint = scoped.filter(({ name }) => !name.startsWith('--text-') && !layout.includes(name));
     const modern = tokenCss.COLOR_MIX_SUPPORT;
-    assert.equal(scoped.length, 35, '34 authored roles and one runtime fallback');
+    assert.equal(scoped.length, 36, '35 authored roles and one runtime fallback');
     assert.equal(paint.length, 12, 'the #608 paint roles and fallback are unchanged');
     assert.deepEqual(
       Object.fromEntries(

@@ -9,6 +9,10 @@ import { SocialLinks } from '../../molecules/social-links';
 import { SectionShell } from '../../templates/section-shell';
 import { Hero, type HeroProps } from './index';
 
+const pulsoHeadingCap =
+  '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]';
+const pulsoCopyStart = '[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:[align-self:start]';
+
 // Compile-time examples are never rendered.
 const typeExamples = () => {
   // @ts-expect-error A title is required.
@@ -408,11 +412,17 @@ describe('Hero titleVariant (#560)', () => {
     expect([hero, show, display, section, inverse, compact, numeric]).toHaveLength(7);
   });
 
-  it('TV-04 changes nothing but the recipe class and the glow utility', () => {
+  it('TV-04 / HE3-01 changes only the recipe, glow and scoped size utility', () => {
     const hero = render(<Hero {...props} titleVariant='hero' />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Hello world' }).parentElement).not.toHaveClass(
+      pulsoHeadingCap
+    );
     const heroHtml = hero.container.innerHTML;
     hero.unmount();
     const { container } = render(<Hero {...props} titleVariant='show' />);
+    const heading = screen.getByRole('heading', { level: 2, name: 'Hello world' });
+    expect(heading.parentElement).toHaveClass(pulsoHeadingCap);
+    heading.parentElement?.classList.remove(pulsoHeadingCap);
     expect(heroHtml.split('text-title-hero')).toHaveLength(2);
     expect(heroHtml.split(glow)).toHaveLength(2);
     const swapped = heroHtml.replace('text-title-hero', 'text-title-show').replace(glow, '[text-shadow:none]');
@@ -451,5 +461,119 @@ describe('Hero titleVariant (#560)', () => {
     expect(first).toHaveClass('text-title-show');
     expect(second).toHaveClass('text-title-hero');
     expect(container.querySelectorAll('[id]')).toHaveLength(2);
+  });
+});
+
+describe('Hero website composition (#613)', () => {
+  it('HE3-02 scopes split alignment to the copy and not the media, grid or media-less layout', () => {
+    const { rerender } = render(<Hero title='Introduction' level={2} media={<span>Art</span>} />);
+    const heading = screen.getByRole('heading', { name: 'Introduction', level: 2 });
+    const root = heading.closest('.eg-hero');
+    const copy = root?.firstElementChild;
+    const media = screen.getByText('Art').parentElement?.parentElement;
+    expect(root).toHaveClass('items-center');
+    expect(copy).toContainElement(heading);
+    expect(copy).toHaveClass(pulsoCopyStart);
+    expect(media).toBe(root?.lastElementChild);
+    expect(media).toHaveClass('[@media(width<=860px)]:order-first');
+    expect(media).not.toHaveClass(pulsoCopyStart);
+    expect(root).not.toHaveClass(pulsoCopyStart);
+    rerender(<Hero title='Introduction' level={2} />);
+    expect(root?.children).toHaveLength(1);
+    expect(copy).not.toHaveClass(pulsoCopyStart);
+  });
+
+  it('HE3-03 keeps one named profile list, independent CTAs and ordered native links', async () => {
+    const user = userEvent.setup();
+    const items = ['Code', 'News', 'Community', 'Videos', 'Photos', 'Updates'].map((label, index) => ({
+      id: label,
+      label,
+      href: `https://example.org/profile/${index + 1}`,
+      icon: <Icon name='github' />,
+      external: index === 5
+    }));
+    const scene = (profiles: typeof items | undefined) => (
+      <Hero
+        title='Introduction'
+        level={2}
+        social={
+          profiles && (
+            <SocialLinks
+              label='Profiles'
+              caption='Follow along'
+              variant='outline'
+              size='lg'
+              inline={true}
+              items={profiles}
+            />
+          )
+        }
+      >
+        <Button>Explore</Button>
+        <Link href='#about'>Read more</Link>
+      </Hero>
+    );
+    const { rerender } = render(scene(items));
+    const list = screen.getByRole('list', { name: 'Profiles' });
+    const names = items.map(({ label, external }) => (external ? `${label} (opens in a new tab)` : label));
+    const links = names.map((name) => within(list).getByRole('link', { name }));
+    expect(screen.getAllByRole('list')).toEqual([list]);
+    expect(screen.getByText('Follow along')).toBeVisible();
+    expect(within(list).getAllByRole('link')).toEqual(links);
+    for (const [index, link] of links.entries()) {
+      expect(link.tagName).toBe('A');
+      expect(link).toHaveAttribute('href', items[index]?.href);
+      if (items[index]?.external) {
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      } else {
+        expect(link).not.toHaveAttribute('target');
+      }
+    }
+    const controls = [
+      screen.getByRole('button', { name: 'Explore' }),
+      screen.getByRole('link', { name: 'Read more' }),
+      ...links
+    ];
+    for (const control of controls) {
+      await user.tab();
+      expect(control).toHaveFocus();
+    }
+    await user.tab({ shift: true });
+    expect(links[4]).toHaveFocus();
+    const activate = vi.fn((event: Event) => event.preventDefault());
+    links[4]?.addEventListener('click', activate);
+    await user.keyboard('{Enter}');
+    expect(activate).toHaveBeenCalledOnce();
+    rerender(scene(items));
+    expect(links[4]).toHaveFocus();
+    for (const data of [[], undefined]) {
+      rerender(scene(data));
+      expect(screen.queryByRole('list')).not.toBeInTheDocument();
+      expect(screen.queryByText('Follow along')).not.toBeInTheDocument();
+    }
+    const copy = screen.getByRole('heading').closest('.eg-hero')?.firstElementChild;
+    expect(copy?.children).toHaveLength(2); // Heading and CTAs only; no placeholder for an absent slot.
+  });
+
+  it('HE3-04 preserves the default app recipe even inside an element named pulso', () => {
+    const scene = (register?: string, titleVariant?: HeroProps['titleVariant']) => (
+      <div data-eg-register={register}>
+        <Hero title='Keep ' accent='building' level={2} titleVariant={titleVariant} />
+      </div>
+    );
+    const { rerender } = render(scene());
+    const heading = screen.getByRole('heading', { name: 'Keep building', level: 2 });
+    const hero = heading.closest('.eg-hero');
+    expect(hero).toHaveClass('grid-cols-1', 'items-center');
+    expect(hero?.children).toHaveLength(1);
+    expect(heading).toHaveClass('eg-heading', 'text-title-hero');
+    expect(heading.parentElement).not.toHaveClass(pulsoHeadingCap);
+    expect(screen.getByText('building')).toHaveClass('block', '[text-shadow:var(--text-shadow-title-hero)]');
+    const defaultOutput = hero?.outerHTML;
+    rerender(scene('pulso', 'hero'));
+    expect(screen.getByRole('heading', { name: 'Keep building', level: 2 }).closest('.eg-hero')?.outerHTML).toBe(
+      defaultOutput
+    );
   });
 });
