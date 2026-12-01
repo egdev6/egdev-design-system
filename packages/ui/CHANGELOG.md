@@ -30,6 +30,11 @@ a local tarball from `pnpm release:pack`.
 - `Carousel` accepts one named trailing `actions` element after the controls, even in an empty collection. Omit it,
   or pass `null` or `false`, to keep the original header. The action keeps its native activation and focus behavior.
   (#617)
+- `DialogContent` accepts `onCloseAutoFocus` for a missing or hidden return target or a destination already focused
+  after navigation. Omitting the callback or leaving the event unprevented preserves Radix focus restoration. (#390)
+- TopBar can reuse its page links in an opt-in compact Dialog sheet at container widths of 900 px or less.
+  The sheet opens on the first link and can host End after the destinations; the supplied mobile trigger
+  still wins and existing defaults are unchanged. (#390)
 
 ## 0.13.0
 

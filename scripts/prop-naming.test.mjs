@@ -56,8 +56,13 @@ function indicatorProposalHash(entry) {
     ) + '\n'
   );
 }
+const dialogCloseAutoFocusUsage = {
+  conventionId: 'close-auto-focus',
+  source: 'packages/ui/src/molecules/dialog/types.ts#DialogContentProps'
+};
 // Reviewed implementation usages added after the immutable naming receipts.
 const postReceiptUsages = [
+  dialogCloseAutoFocusUsage,
   // AttachmentField v0.1 reuses five existing conventions after the frozen receipts.
   ...[
     'accessible-name',
@@ -810,6 +815,10 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/organisms/top-bar/types.ts#TopBarProps'
   })),
+  ...['accessible-name', 'heading-title', 'dismiss-label'].map((conventionId) => ({
+    conventionId,
+    source: 'packages/ui/src/organisms/top-bar/types.ts#TopBarMobileNavigation'
+  })),
   // CommunityCard T13 adds usages only; existing receipts bind convention content, not usages.
   ...['heading-title', 'heading-level', 'heading-eyebrow'].map((conventionId) => ({
     conventionId,
@@ -928,6 +937,8 @@ const postReceiptProposals = [
   'page-top-bar-slot',
   'top-bar-initial-background',
   'top-bar-content-width',
+  'top-bar-mobile-navigation',
+  'top-bar-end-mobile-placement',
   // Tabs and Carousel v0.2 conventions were approved after the historical receipts.
   'tab-list-full-width',
   'control-label-wrap',
@@ -1002,7 +1013,8 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
         'trailing-actions': 'docs/decisions/prop-naming-molecule-specs-approval.json',
         'panel-footer': 'docs/decisions/prop-naming-molecule-specs-approval.json',
         'tooltip-content': 'docs/decisions/prop-naming-atom-specs-approval.json',
-        'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json'
+        'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json',
+        'close-auto-focus': 'docs/components/popover/v0.1/prop-naming-approval.json'
       };
       if (Object.hasOwn(amendments, entry.id)) {
         const reference = amendments[entry.id];
@@ -1796,7 +1808,8 @@ test('Popover binds the approved close auto-focus convention and reviewed usage'
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const reference = 'docs/components/popover/v0.1/prop-naming-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-  const entry = registry.find(({ id }) => id === 'close-auto-focus');
+  const current = registry.find(({ id }) => id === 'close-auto-focus');
+  const [entry] = historicalRegistry([current], [dialogCloseAutoFocusUsage]);
   const { approval, usages, ...convention } = entry;
   assert.equal(receipt.evidence.ownerChoice, 'Enmienda acotada de Popover: exponer onCloseAutoFocus (Recomendado)');
   assert.deepEqual(receipt.entries, [
@@ -1819,9 +1832,87 @@ test('Popover binds the approved close auto-focus convention and reviewed usage'
   for (const prior of receipt.priorReceipts) {
     assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
   }
+  validate(registry);
+});
+
+test('DialogContent binds the narrow close auto-focus amendment without rewriting Popover history', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/components/top-bar/v0.4/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  assert.equal(receipt.evidence.channel, 'odd/tasks/website-backlog-v2.md#log');
+  const [prior] = receipt.priorReceipts;
+  assert.equal(prior.path, 'docs/components/popover/v0.1/prop-naming-approval.json');
+  assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
+  const previous = JSON.parse(fs.readFileSync(resolve(root, prior.path), 'utf8')).entries[0];
+  assert.deepEqual(receipt.semanticAmendments, [
+    {
+      id: 'close-auto-focus',
+      previousReference: prior.path,
+      previousContentHash: previous.contentHash,
+      changedFields: ['meaning', 'whenToUse', 'avoid']
+    }
+  ]);
+  const entry = registry.find(({ id }) => id === 'close-auto-focus');
+  const { approval, usages, ...convention } = entry;
+  const scope = 'convention:close-auto-focus';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  assert.deepEqual(
+    receipt.entries.find((binding) => binding.scope === scope),
+    { scope, contentHash, convention }
+  );
+  const [path, symbol] = dialogCloseAutoFocusUsage.source.split('#');
+  assert.deepEqual(
+    usages.filter(({ component }) => component !== 'PopoverContent'),
+    [
+      {
+        component: 'DialogContent',
+        type: '(event: Event) => void',
+        status: 'existing',
+        source: { path, symbol, revision: digest(fs.readFileSync(resolve(root, path))) }
+      }
+    ]
+  );
   const changed = structuredClone(registry);
   changed.find(({ id }) => id === entry.id).meaning += ' Changed.';
   assert.throws(() => validate(changed), /approval/i);
+  validate(registry);
+});
+
+test('TopBar binds the two L9 conventions without rewriting naming history', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/components/top-bar/v0.4/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const path = 'packages/ui/src/organisms/top-bar/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  assert.equal(receipt.evidence.logEntry, 'L9');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  for (const [id, name, component, symbol, type] of [
+    ['top-bar-mobile-navigation', 'mobileNavigation', 'TopBar', 'TopBarProps', 'TopBarMobileNavigation'],
+    [
+      'top-bar-end-mobile-placement',
+      'endPlacement',
+      'TopBarMobileNavigation',
+      'TopBarMobileNavigation',
+      "'bar' | 'sheet' (default bar)"
+    ]
+  ]) {
+    const entry = registry.find((candidate) => candidate.id === id);
+    const { approval, usages, ...convention } = entry;
+    const scope = `convention:${id}`;
+    const contentHash = props.conventionHash(entry);
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.deepEqual(
+      receipt.entries.find((binding) => binding.scope === scope),
+      { scope, contentHash, convention }
+    );
+    assert.deepEqual(approval, { reference, scope, contentHash });
+    assert.deepEqual(usages, [{ component, type, status: 'existing', source: { path, symbol, revision } }]);
+    assert.deepEqual(historicalRegistry([entry]), []);
+  }
   validate(registry);
 });
 
@@ -1830,7 +1921,7 @@ test('Dialog sheet concepts remain proposed and bind every reviewed source revis
   const path = 'packages/ui/src/molecules/dialog/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, path)));
   const usages = registry.flatMap((entry) => entry.usages.filter((usage) => usage.source.path === path));
-  assert.equal(usages.length, 19);
+  assert.equal(usages.length, 20);
   for (const usage of usages) {
     assert.equal(usage.source.revision, revision);
   }
@@ -3648,16 +3739,21 @@ test('Footer records only its four approved navigation usages and the two approv
       .sort(sort)
   );
 });
-test('TopBar records its three navigation usages and two approved v0.3 usages', () => {
+test('TopBar records only its reviewed v0.3 and v0.4 prop usages', () => {
   const actual = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const path = 'packages/ui/src/organisms/top-bar/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, path)));
   const expected = [
     ['accessible-name', 'string (required navigation landmark name)'],
+    ['accessible-name', 'string (required compact trigger name)', 'TopBarMobileNavigation'],
     ['collection-items', 'TopBarItem[] (required ordered destinations)'],
+    ['dismiss-label', 'string (required dismiss name)', 'TopBarMobileNavigation'],
+    ['heading-title', 'string (required visible sheet title)', 'TopBarMobileNavigation'],
     ['navigation-intent', '(item: TopBarItem, event: MouseEvent<HTMLAnchorElement>) => void'],
     ['top-bar-initial-background', "'transparent' | 'solid' (default transparent)"],
-    ['top-bar-content-width', "'content' | 'full' (default content)"]
+    ['top-bar-content-width', "'content' | 'full' (default content)"],
+    ['top-bar-mobile-navigation', 'TopBarMobileNavigation'],
+    ['top-bar-end-mobile-placement', "'bar' | 'sheet' (default bar)", 'TopBarMobileNavigation']
   ];
   assert.deepEqual(
     actual
@@ -3668,13 +3764,13 @@ test('TopBar records its three navigation usages and two approved v0.3 usages', 
       )
       .sort(([a], [b]) => a.localeCompare(b)),
     expected
-      .map(([id, type]) => [
+      .map(([id, type, component = 'TopBar']) => [
         id,
         {
-          component: 'TopBar',
+          component,
           type,
           status: 'existing',
-          source: { path, symbol: 'TopBarProps', revision }
+          source: { path, symbol: component === 'TopBar' ? 'TopBarProps' : component, revision }
         }
       ])
       .sort(([a], [b]) => a.localeCompare(b))
@@ -3757,12 +3853,13 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
+  // TopBar v0.4 adds two approved compact navigation conventions.
   // HomeTemplate v0.3 adds the approved isotipo placement convention.
   // LiveBand v0.2 adds two approved recording metadata conventions.
   // ArticleFeatureCover v0.3 adds one approved decorative-mark convention.
   // SectionShell v0.2 adds one approved sizing policy.
-  assert.equal(actual.length, 202);
-  assert.equal(beforeIndicatorConventions(actual).length, 199);
+  assert.equal(actual.length, 204);
+  assert.equal(beforeIndicatorConventions(actual).length, 201);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

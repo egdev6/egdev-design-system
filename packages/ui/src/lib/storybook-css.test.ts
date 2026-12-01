@@ -697,6 +697,27 @@ describe('Storybook preview CSS', () => {
     ).toContain('--text-label-default--font-weight');
   });
 
+  it('TB-AC06 emits TopBar compact destination targets, current underline and focus rules', () => {
+    const panel = String.raw`.\[\:has\(\>_\&\)\]\:z-50`;
+    const escaped = panel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const backdrop = css.match(new RegExp(String.raw`^\s*(\*?:has\(\s*>\s*${escaped}\))\s*\{`, 'm'))?.[1];
+    expect(backdrop).toBeDefined();
+    expect(emitted(backdrop ?? '')).toMatch(/z-index:\s*50/);
+    const logicalEnd = String.raw`.supports-\[justify-self\:self-end\]\:\[justify-self\:self-end\]`;
+    expect(rule(logicalEnd)).toMatch(/justify-self:\s*self-end/);
+    expect(css.indexOf(logicalEnd)).toBeGreaterThan(css.indexOf('.justify-self-end {'));
+    expect(emitted(String.raw`.aria-\[current\=page\]\:underline[aria-current="page"]`)).toMatch(
+      /text-decoration-line:\s*underline/
+    );
+    expect(rule('.min-h-14')).toMatch(/min-height:\s*var\(--space-14[,)]/);
+    expect(rule('.min-w-14')).toMatch(/min-width:\s*var\(--space-14[,)]/);
+    expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(rule(String.raw`.focus-visible\:outline-focus-ring:focus-visible`)).toContain('--color-focus-ring');
+    expect(rule(String.raw`.focus-visible\:-outline-offset-\(--focus-width\):focus-visible`)).toContain(
+      '--focus-width'
+    );
+  });
+
   it('compiles Toast floating elevation, viewport sizing, swipe and reduced-motion utilities', () => {
     expect(rule(String.raw`.shadow-\[var\(--shadow-edge-strong\)\,var\(--shadow-elev-3\)\]`)).toMatch(
       /--tw-shadow:\s*var\(--shadow-edge-strong\),\s*var\(--shadow-elev-3\)/

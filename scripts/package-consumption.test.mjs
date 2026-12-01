@@ -284,7 +284,7 @@ import type { NowStripProps } from '@egdev/ui';
 import { Footer, FooterBrand, FooterLegal, FooterMotto, FooterNavigation, FooterSocial } from '@egdev/ui';
 import type { FooterProps, FooterBrandProps, FooterLegalProps, FooterMottoProps, FooterNavigationProps, FooterNavigationItem, FooterNavigationLevel, FooterRegister, FooterSocialProps } from '@egdev/ui';
 import { TopBar, TopBarBrand, TopBarEnd, TopBarMobileTrigger, TopBarSearchCompact, TopBarSearchFull, TopBarUserMenu } from '@egdev/ui';
-import type { TopBarItem, TopBarPartProps, TopBarProps } from '@egdev/ui';
+import type { TopBarItem, TopBarMobileNavigation, TopBarPartProps, TopBarProps } from '@egdev/ui';
 import { SectionShell } from '@egdev/ui';
 import type { SectionShellProps, SectionShellRegister } from '@egdev/ui';
 const sectionRegisters: SectionShellRegister[] = ['pro', 'show', 'flood', 'deep', 'grafito'];
@@ -1362,6 +1362,23 @@ export const topBarProps: TopBarProps = { label: 'Main', items: [topBarItem], in
   createElement(TopBarMobileTrigger, { key: 'mobile', children: createElement('button', null, 'Menu') })
 ] };
 export function TopBarSamples() { return createElement(TopBar, topBarProps); }
+const compactNavigation: TopBarMobileNavigation = {
+  label: 'Open packed navigation', title: 'Packed site menu', dismissLabel: 'Close packed menu', endPlacement: 'sheet'
+};
+export function TopBarMobileSamples() {
+  return createElement(TopBar, { ...topBarProps, mobileNavigation: compactNavigation, children: [
+    createElement(TopBarBrand, { key: 'brand', ...topBarPart }),
+    createElement(TopBarEnd, { key: 'end', children: createElement('button', null, 'Preferences') })
+  ] });
+}
+// @ts-expect-error The launcher needs a localized name.
+const mobileMissingLabel: TopBarMobileNavigation = { title: 'Menu', dismissLabel: 'Close' };
+// @ts-expect-error The sheet needs a localized title.
+const mobileMissingTitle: TopBarMobileNavigation = { label: 'Open', dismissLabel: 'Close' };
+// @ts-expect-error The dismiss control needs a localized name.
+const mobileMissingDismiss: TopBarMobileNavigation = { label: 'Open', title: 'Menu' };
+// @ts-expect-error End can only be placed in the bar or sheet.
+const mobileInvalidPlacement: TopBarMobileNavigation = { ...compactNavigation, endPlacement: 'inline' };
 // @ts-expect-error A navigation name is required.
 const topBarMissingLabel: TopBarProps = { items: [], children: null };
 // @ts-expect-error Items are required.
@@ -6834,8 +6851,14 @@ function assertTopBarConsumerCSS(css) {
     String.raw`.after\:h-\[calc\(var\(--space-1\)\*0\.625\)\]`,
     String.raw`.aria-\[current\=page\]\:after\:bg-bg-flood`,
     String.raw`.aria-\[current\=page\]\:font-\[var\(--text-label-default--font-weight\)\]`,
-    String.raw`.text-body-large`,
-    String.raw`.gap-8`
+    String.raw`.aria-\[current\=page\]\:underline`,
+    String.raw`.focus-visible\:outline-focus-ring`,
+    String.raw`.after\:size-14`,
+    '.min-h-14',
+    '.min-w-14',
+    '.wrap-anywhere',
+    '.text-body-large',
+    '.gap-8'
   ]) {
     assert.ok(utilities.includes(selector), 'Missing TopBar packed utility ' + selector);
   }
@@ -8185,7 +8208,7 @@ assert.equal(nowStripDocument.window.document.getElementById(nowStripGroup.getAt
 assert.equal(nowStripGroup.querySelectorAll('article').length, 3);
 assert.deepEqual([...nowStripGroup.querySelectorAll('a')].map((link) => link.getAttribute('href')), ['#0', '#1', '#2']);
 nowStripDocument.window.close();
-const { TopBarSamples } = await import('./consumer.ts');
+const { TopBarSamples, TopBarMobileSamples } = await import('./consumer.ts');
 const topBarDOM = new JSDOM(renderToString(createElement(TopBarSamples)));
 try {
   const header = topBarDOM.window.document.querySelector('header.eg-topbar');
@@ -8196,6 +8219,18 @@ try {
   assert.ok(header.classList.contains('bg-surface-1'));
   assert.ok(!nav.parentElement.classList.contains('max-w-[var(--content-max)]'));
 } finally { topBarDOM.window.close(); }
+const mobileTopBarDOM = new JSDOM(renderToString(createElement(TopBarMobileSamples)));
+try {
+  const doc = mobileTopBarDOM.window.document;
+  const launcher = doc.querySelector('header.eg-topbar button[aria-haspopup="dialog"]');
+  assert.equal(launcher.textContent, 'Open packed navigation');
+  assert.equal(launcher.getAttribute('aria-expanded'), 'false');
+  assert.ok(launcher.parentElement.classList.contains('[@container_(width=900px)]:block'));
+  const end = [...doc.querySelectorAll('button')].find((button) => button.textContent === 'Preferences');
+  assert.ok(end.parentElement.parentElement.classList.contains('[@container_(width=900px)]:hidden'));
+  assert.equal(doc.querySelector('[role="dialog"], [mobilenavigation]'), null);
+} finally { mobileTopBarDOM.window.close(); }
+const { SectionShellSamples } = await import('./consumer.ts');
 const { SectionShellSamples, SectionShellHeightSamples } = await import('./consumer.ts');
 {
   const sectionDocument = new JSDOM(renderToString(createElement(SectionShellSamples)));
@@ -10337,6 +10372,45 @@ try {
   assert.equal(gridRerendered.classList.contains('grid-cols-3'), false);
   assert.equal([...gridRerendered.classList].some((name) => name.includes('@media')), false);
   await act(async () => root.render(null));
+  // Real Radix with a deterministic container observer; jsdom is not a layout engine.
+  const { TopBarMobileSamples } = await import('./consumer.ts');
+  const Observer = globalThis.ResizeObserver;
+  let resized;
+  globalThis.ResizeObserver = class {
+    constructor(callback) { resized = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    await act(async () => root.render(createElement(TopBarMobileSamples)));
+    const launcher = document.querySelector('header.eg-topbar button[aria-haspopup="dialog"]');
+    assert.equal(launcher.textContent, 'Open packed navigation');
+    const measure = (width) => act(async () => resized([{ contentRect: { width } }]));
+    await measure(900);
+    assert.equal(document.body.textContent.includes('Preferences'), false);
+    await act(async () => launcher.click());
+    const sheet = document.getElementById(launcher.getAttribute('aria-controls'));
+    assert.equal(sheet.querySelector('h2').textContent, 'Packed site menu');
+    assert.equal(sheet.querySelector('nav a').getAttribute('aria-current'), 'page');
+    assert.equal(document.activeElement, sheet.querySelector('nav a'));
+    assert.equal(sheet.querySelector('nav button'), null);
+    assert.ok([...sheet.querySelectorAll('button')].some((button) => button.textContent === 'Preferences'));
+    const close = [...sheet.querySelectorAll('button')].find((button) => button.textContent === 'Close packed menu');
+    await act(async () => close.click());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    assert.equal(document.activeElement, launcher);
+    await act(async () => launcher.click());
+    await measure(900.5);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    assert.equal(document.querySelector('[role="dialog"]'), null);
+    assert.equal(document.activeElement, document.querySelector('header.eg-topbar nav a'));
+    assert.equal(document.body.hasAttribute('data-scroll-locked'), false);
+    assert.equal(document.querySelector('[mobilenavigation]'), null);
+  } finally {
+    await act(async () => root.render(null));
+    globalThis.ResizeObserver = Observer;
+  }
+
   const { LiveBandSamples } = await import('./consumer.ts');
   await act(async () => root.render(createElement(LiveBandSamples, { managed: true })));
   const packedVod = document.querySelector('a[href="#vod"]');
@@ -12767,6 +12841,8 @@ assertAvatarCSS(emitted);
 ${assertAppIconCSS.toString()}
 assertAppIconCSS(emitted);
 assertGaugeCSS(emitted);
+${assertTopBarConsumerCSS.toString()}
+assertTopBarConsumerCSS(emitted);
 assertDividerCSS(emitted, readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8'));
 assert.match(
   emitted,

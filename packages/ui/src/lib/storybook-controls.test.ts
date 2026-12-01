@@ -332,6 +332,7 @@ const expected: Record<string, Record<string, string | false>> = {
     label: 'text',
     items: false,
     onNavigate: false,
+    mobileNavigation: false,
     children: false,
     initialBackground: 'select',
     contentWidth: 'select'
@@ -829,7 +830,7 @@ const ownPropCounts: Record<string, number> = {
   footerlegal: 1,
   table: 16,
   sectionshell: 4,
-  topbar: 6,
+  topbar: 7,
   topbarbrand: 1,
   topbarend: 1,
   topbarmobiletrigger: 1,
@@ -1177,6 +1178,13 @@ describe('Dialog header-layout Controls', () => {
 describe('registered JSDoc Controls through installed Storybook extraction and inference', () => {
   it('retains TopBar required inputs, native rows and parts without defaults', () => {
     const card = story('TopBar');
+    const mobile = card.argTypes.mobileNavigation;
+    expect(mobile?.control).toBe(false);
+    expect(mobile?.type?.required).not.toBe(true);
+    expect(mobile?.table?.disable).toBeUndefined();
+    expect(mobile?.table?.defaultValue).toBeUndefined();
+    expect(mobile?.description).toMatch(/compact navigation/i);
+    expect(card.args).not.toHaveProperty('mobileNavigation');
     for (const name of ['label', 'items', 'children']) {
       expect(card.argTypes[name]?.type?.required, name).toBe(true);
       expect(card.argTypes[name]?.table?.defaultValue, name).toBeUndefined();

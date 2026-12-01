@@ -759,6 +759,24 @@ test('compound parts expose source descriptions and child constraints', () => {
   assert.match(part('TerminalCard', 'TerminalCardBar').children, /plain text/i);
 });
 
+test('TopBar records opt-in navigation and the reused Dialog and IconButton composition', () => {
+  const artifact = read('packages/system/design-system.json');
+  const topBar = artifact.components.find(({ name }) => name === 'TopBar');
+  const mobile = topBar.props.find(({ name }) => name === 'mobileNavigation');
+  assert.equal(mobile.required, false);
+  assert.equal(mobile.default, null);
+  assert.match(mobile.type, /TopBarMobileNavigation/);
+  assert.match(mobile.description, /900px or less/);
+  assert.match(topBar.parts.find(({ name }) => name === 'TopBarEnd').description, /compact sheet/);
+  assert.deepEqual(
+    topBar.composedOf.map(({ name }) => name),
+    ['Dialog', 'DialogContent', 'DialogTrigger', 'Icon', 'IconButton']
+  );
+  assert.ok(topBar.composedOf.every(({ source }) => source.endsWith('/TopBar.tsx')));
+  assert.equal(artifact.catalog.find(({ name }) => name === 'TopBar').level, 'organism');
+  assert.equal(artifact.catalog.find(({ name }) => name === 'MobileMenu').level, 'recipe');
+});
+
 test('WebTemplate composition is derived from used public source imports', () => {
   const template = read('packages/system/design-system.json').components.find(({ name }) => name === 'WebTemplate');
   assert.ok(template.composedOf.some(({ name, source }) => name === 'Button' && source.endsWith('/WebTemplate.tsx')));
@@ -2163,6 +2181,7 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
       'description',
       'dismissLabel',
       'headerLayout',
+      'onCloseAutoFocus',
       'overlayScope',
       'size',
       'statusText',
@@ -2170,6 +2189,20 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
       'titleOverflow',
       'variant'
     ].sort()
+  );
+  const closeAutoFocus = dialog.props.find(({ name }) => name === 'onCloseAutoFocus');
+  assert.equal(closeAutoFocus.type, '((event: Event) => void)');
+  assert.equal(closeAutoFocus.required, false);
+  assert.equal(closeAutoFocus.default, null);
+  assert.match(closeAutoFocus.description, /missing or hidden/);
+  assert.deepEqual(
+    artifact.propNaming.find(({ id }) => id === 'close-auto-focus'),
+    {
+      id: 'close-auto-focus',
+      name: 'onCloseAutoFocus',
+      status: 'approved',
+      components: ['DialogContent', 'PopoverContent']
+    }
   );
   for (const [name, value] of [
     ['actionsPlacement', 'footer'],
@@ -2193,6 +2226,9 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
   }
   for (const sibling of ['AlertDialogContent', 'CommandPalette']) {
     assert.ok(!component(sibling).props.some(({ name }) => ['titleOverflow', 'actionsPlacement'].includes(name)));
+  }
+  for (const sibling of ['Dialog', 'DialogClose', 'DialogTrigger', 'AlertDialogContent', 'CommandPalette']) {
+    assert.ok(!component(sibling).props.some(({ name }) => name === 'onCloseAutoFocus'), sibling);
   }
 });
 
@@ -2846,7 +2882,8 @@ test('all L9 naming types retain their source and owner', () => {
     ['SocialLinkItem', 'SocialLinks'],
     ['TabBarItem', 'TabBar'],
     ['TerminalCardRow', 'TerminalCard'],
-    ['Toast', 'Toast']
+    ['Toast', 'Toast'],
+    ['TopBarMobileNavigation', 'TopBar']
   ]);
   // Naming types are the registry usages whose component is not a public component export.
   const publicNames = new Set(artifact.components.map(({ name }) => name));

@@ -20,6 +20,10 @@
   conventions. `LiveBand` remains the single catalog entry. (#620)
 - The Carousel contract and recipes document the centered rail, its emphasis and focus states, and the optional
   trailing header action. The existing layouts and defaults remain published. (#617)
+- The artifact and reference document the optional `DialogContent.onCloseAutoFocus` callback and its scoped
+  naming convention. Dialog defaults and the other modal APIs are unchanged. (#390)
+- The artifact and reference include TopBar's opt-in compact navigation and record its Dialog, trigger
+  and icon composition separately from the MobileMenu recipe. (#390)
 
 ## 0.15.3
 

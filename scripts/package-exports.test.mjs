@@ -697,7 +697,34 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
   } finally {
     dom.window.close();
   }
-  for (const name of ['useTopBar', 'useTopBarPart', 'topBarVariants']) {
+  const mobile = new JSDOM(
+    renderToString(
+      createElement(exported.TopBar, {
+        label: 'Main',
+        items: [{ id: 'home', label: 'Home', href: '#home' }],
+        mobileNavigation: { label: 'Open site menu', title: 'Site menu', dismissLabel: 'Close site menu' },
+        children: createElement(exported.TopBarBrand, null, 'Brand')
+      })
+    )
+  );
+  try {
+    const doc = mobile.window.document;
+    const trigger = doc.querySelector('header.eg-topbar button[aria-haspopup="dialog"]');
+    assert.ok(trigger);
+    assert.equal(trigger.textContent, 'Open site menu');
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(trigger.querySelector('button'), null);
+    assert.equal(doc.querySelector('[role="dialog"], [mobilenavigation]'), null);
+  } finally {
+    mobile.window.close();
+  }
+  for (const name of [
+    'useTopBar',
+    'useTopBarPart',
+    'topBarVariants',
+    'topBarSheetLinkVariants',
+    'TopBarMobileNavigation'
+  ]) {
     assert.equal(exported[name], undefined);
   }
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
@@ -761,6 +788,19 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
     reducedBlocks.some((block) => block.includes('.' + reducedName.replace(/[^\w-]/g, '\\$&'))),
     'Glass fallback must sit inside a prefers-reduced-transparency block'
   );
+  assert.match(rule('min-h-14'), /min-height:\s*var\(--space-14[,)]/);
+  assert.match(rule('min-w-14'), /min-width:\s*var\(--space-14[,)]/);
+  assert.match(rule('aria-[current=page]:underline'), /\[aria-current=["']?page["']?\]/);
+  assert.match(rule('aria-[current=page]:underline'), /text-decoration-line:\s*underline/);
+  assert.match(rule('focus-visible:outline-focus-ring'), /outline-color:\s*var\(--color-focus-ring/);
+  const logicalEnd = 'supports-[justify-self:self-end]:[justify-self:self-end]';
+  const supported = cssBlock(utilities, /@supports\s*\(justify-self:\s*self-end\)\s*\{/);
+  assert.ok(supported.includes('.' + logicalEnd.replace(/[^\w-]/g, '\\$&')));
+  assert.match(rule(logicalEnd), /justify-self:\s*self-end\s*;/);
+  const overlay = '[:has(>_&)]:z-50';
+  const panelSelector = ('.' + overlay.replace(/[^\w-]/g, '\\$&')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(utilities, new RegExp(String.raw`^\s*\*?:has\(\s*>\s*${panelSelector}\)\s*\{`, 'm'));
+  assert.match(rule(overlay), /z-index:\s*50/);
   const reduced = rule(reducedName);
   assert.match(reduced, /\[data-state[=\s]+["']?glass/);
   assert.match(reduced, /background-color:\s*var\(--color-surface-2[,)]/);
@@ -9449,6 +9489,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'TopBarBrand',
     'TopBarEnd',
     'TopBarItem',
+    'TopBarMobileNavigation',
     'TopBarMobileTrigger',
     'TopBarPartProps',
     'TopBarProps',
