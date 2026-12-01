@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type SyntheticEvent, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../../atoms/icon';
 import { Link } from '../../atoms/link';
 import { Logo } from '../../atoms/logo';
@@ -7,6 +9,7 @@ import { Text } from '../../primitives/text';
 import { SectionShell } from '../../templates/section-shell';
 import { Footer, FooterBrand, FooterLegal, FooterMotto, FooterNavigation, FooterSocial } from './Footer';
 import { footerHeadingVariants } from './index';
+import type { FooterProps } from './types';
 
 /**
  * Passive site boundary with consumer-owned content. The host owns the background unless `register` is `grafito`,
@@ -189,6 +192,60 @@ export const WrappedGrafito: Story = {
     </div>
   )
 };
+function PulsoMottoPreview({ args, width, height }: { args: FooterProps; width: number; height: number }) {
+  const [body, setBody] = useState<HTMLBodyElement | null>(null);
+  function load({ currentTarget }: SyntheticEvent<HTMLIFrameElement>) {
+    const preview = currentTarget.contentDocument;
+    if (!preview) {
+      return;
+    }
+    const styles = currentTarget.ownerDocument.head.querySelectorAll('link[rel="stylesheet"], style');
+    preview.head.append(...Array.from(styles, (sheet) => preview.importNode(sheet, true)));
+    setBody(preview.querySelector('body'));
+  }
+  return (
+    <>
+      <iframe
+        title='Pulso footer preview'
+        width={width}
+        height={height}
+        className='block max-w-full border-0'
+        srcDoc='<!doctype html><html lang="en" data-eg-register="pulso"><body class="m-0 bg-canvas text-fg-default"></body></html>'
+        onLoad={load}
+      />
+      {body && createPortal(<Footer {...args} />, body)}
+    </>
+  );
+}
+
+const pulsoMotto = (
+  <>
+    <FooterMotto>
+      <Text variant='section'>We build tools that make room for better ideas.</Text>
+    </FooterMotto>
+    <FooterNavigation
+      label='Explore'
+      items={[
+        { href: '#projects', label: 'Projects' },
+        { href: '#notes', label: 'Notes', 'aria-current': 'page' }
+      ]}
+    />
+    <FooterLegal>Independent project</FooterLegal>
+  </>
+);
+
+/** A direct section Text gets the Pulso measure in its own document, without changing any other story's register. */
+export const PulsoMotto: Story = {
+  args: { wrap: true, children: pulsoMotto },
+  render: (args) => <PulsoMottoPreview args={args} width={1440} height={900} />
+};
+
+/** The same composition wraps naturally at 390 CSS px; the Footer has no specified height. */
+export const PulsoMottoNarrow: Story = {
+  args: { wrap: true, children: pulsoMotto },
+  render: (args) => <PulsoMottoPreview args={args} width={390} height={844} />
+};
+
 /**
  * The group-edge fade is host-owned and is not Footer API. The host paints a masked `aria-hidden` underlay and
  * suppresses the footer's own wash locally through the stable `eg-footer` marker, as the SectionShell stories do for

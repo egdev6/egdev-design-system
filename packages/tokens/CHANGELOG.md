@@ -8,6 +8,7 @@ a local tarball from `pnpm release:pack`.
 
 - Add the opt-in Pulso document register to both CSS exports. Grafito remains the default.
 - Restore the website type steps and provide a 1200px usable content cap in Pulso only (#612).
+- Add the Pulso-only `--container-footer-motto` (`18ch`) for the Footer motto, measured in the text's own font. (#611)
 
 ## 0.7.0
 

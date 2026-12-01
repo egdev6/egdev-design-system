@@ -7,3 +7,11 @@ allowBuilds:
   lefthook: false
 patchedDependencies:
   react-docgen-typescript@2.4.0: patches/react-docgen-typescript@2.4.0.patch
+# Security floors for vulnerable transitive dependencies (pnpm audit, 2026-11-30).
+# Each override stays inside the major line its dependents already use, except minimatch,
+# whose only patched line is 11.x.
+overrides:
+  undici@>=7.0.0 <7.30.1: ^7.30.1
+  fast-uri@>=3.0.0 <3.1.9: ^3.1.9
+  glob@>=9.0.0 <13.0.7: ^13.0.7
+  minimatch@>=7.0.0 <11.0.1: ^11.0.1

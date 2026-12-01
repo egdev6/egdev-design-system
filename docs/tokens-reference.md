@@ -26,6 +26,8 @@ Grafito keeps the #218 ×0.8 app scale. [#612](proposals/website-v/612-web-type-
 
 `--content-max` is 1024px by default and 1200px in Pulso. A website row can use `inline-size: min(var(--content-max), calc(100% - var(--gutter) - var(--gutter)))` with `margin-inline: auto` to keep the gutters outside the usable column. At 1440px that column runs from x=120 to x=1320. `--gutter` remains `clamp(12.8px, 3.2vw, 32px)` and `--nav-height` stays 54.4px. This does not change component wrapper recipes. In particular, the existing TopBar `content` row includes its padding inside the cap; alignment with the usable website column belongs to [#616](https://github.com/egdev6/egdev-design-system/issues/616).
 
+`--container-footer-motto` is `18ch` in Pulso only. A direct `Text` in `FooterMotto` resolves that measure in its own font and cannot exceed its stage width. The token is not an app default or a global Tailwind utility. See the [Footer v0.5 contract](components/footer/v0.5/spec.md).
+
 See [the generated token scope](../packages/system/system.md#pulso-token-scope) for the complete active inventory. `tokenScopes[]` and MCP `get_design_system_md` report Pulso separately; `tokens[]` and MCP `get_tokens` still describe app defaults.
 
 ## Procedencia

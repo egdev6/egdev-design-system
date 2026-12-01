@@ -60,7 +60,8 @@ export function isotipoLoadThree(): Promise<typeof import('three')> {
 export async function isotipoCreateScene(
   canvas: HTMLCanvasElement,
   colors: { light: string; shade: string; neon: string; redLight: string },
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  { legacyHalo = true }: { legacyHalo?: boolean } = {}
 ) {
   const three = await isotipoLoadThree();
   if (signal?.aborted) {
@@ -260,36 +261,39 @@ export async function isotipoCreateScene(
       debrisMesh.setColorAt(index, random() > 0.35 ? lightColor : shadeColor);
     }
     const dummy = new three.Object3D();
-    const haloCanvas = canvas.ownerDocument.createElement('canvas');
-    haloCanvas.width = 256;
-    haloCanvas.height = 256;
-    const context = haloCanvas.getContext('2d');
-    if (!context) {
-      throw new Error('Unable to create isotipo halo');
+    let haloMaterial: import('three').SpriteMaterial | undefined;
+    if (legacyHalo) {
+      const haloCanvas = canvas.ownerDocument.createElement('canvas');
+      haloCanvas.width = 256;
+      haloCanvas.height = 256;
+      const context = haloCanvas.getContext('2d');
+      if (!context) {
+        throw new Error('Unable to create isotipo halo');
+      }
+      const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 128);
+      gradient.addColorStop(0, 'rgba(255,255,255,1)');
+      gradient.addColorStop(0.25, 'rgba(255,255,255,.42)');
+      gradient.addColorStop(0.6, 'rgba(255,255,255,.08)');
+      gradient.addColorStop(1, 'rgba(255,255,255,0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 256, 256);
+      const haloTexture = own(new three.CanvasTexture(haloCanvas));
+      haloTexture.colorSpace = three.SRGBColorSpace;
+      haloMaterial = own(
+        new three.SpriteMaterial({
+          map: haloTexture,
+          color: colors.neon,
+          blending: three.AdditiveBlending,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.3
+        })
+      );
+      const halo = new three.Sprite(haloMaterial);
+      halo.scale.set(9, 9, 1);
+      halo.position.set(0.2, 0.1, -2.2);
+      scene.add(halo);
     }
-    const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gradient.addColorStop(0, 'rgba(255,255,255,1)');
-    gradient.addColorStop(0.25, 'rgba(255,255,255,.42)');
-    gradient.addColorStop(0.6, 'rgba(255,255,255,.08)');
-    gradient.addColorStop(1, 'rgba(255,255,255,0)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 256, 256);
-    const haloTexture = own(new three.CanvasTexture(haloCanvas));
-    haloTexture.colorSpace = three.SRGBColorSpace;
-    const haloMaterial = own(
-      new three.SpriteMaterial({
-        map: haloTexture,
-        color: colors.neon,
-        blending: three.AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
-        opacity: 0.3
-      })
-    );
-    const halo = new three.Sprite(haloMaterial);
-    halo.scale.set(9, 9, 1);
-    halo.position.set(0.2, 0.1, -2.2);
-    scene.add(halo);
     // Scene side of the frame-budget ladder (#585, phase 2). Step 1 drops the multisampling of the composite target; step
     // 2 caps the pixel ratio at 1. A step is never undone. The renderer's own `antialias` is a context-creation
     // attribute and cannot change afterwards, so step 1 only lowers the samples of the target the scene renders into.
@@ -564,7 +568,9 @@ export async function isotipoCreateScene(
         }
         light.emissiveIntensity = 0.3 + explosion * 0.15;
         shade.emissiveIntensity = 0.3 + explosion * 0.15;
-        haloMaterial.opacity = pose.halo * (1 - explosion * 0.4);
+        if (haloMaterial) {
+          haloMaterial.opacity = pose.halo * (1 - explosion * 0.4);
+        }
         debrisMesh.visible = name === 'lab' && explosion > 0.003;
         if (debrisMesh.visible) {
           const scale = smooth(0, 0.35, explosion);

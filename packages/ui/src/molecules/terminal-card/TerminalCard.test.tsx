@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as publicAPI from '.';
 import { TerminalCard, TerminalCardBar, TerminalCardList } from './TerminalCard';
 import type { TerminalCardRow } from './types';
-import { useTerminalCard, useTerminalCardBar, useTerminalCardList } from './useTerminalCard';
+import { useTerminalCard, useTerminalCardBar } from './useTerminalCard';
 
 function cardFor(label: string): HTMLElement {
   const root = screen.getByRole('group', { name: label });
@@ -23,6 +23,20 @@ afterEach(() => {
 });
 
 describe('TerminalCard public contract', () => {
+  it('scopes only the outer rim to the Pulso document (TC2-01)', () => {
+    render(
+      <publicAPI.TerminalCard label='Profile'>
+        <publicAPI.TerminalCardBar>~/egdev</publicAPI.TerminalCardBar>
+        <publicAPI.TerminalCardList items={[exampleRow()]} />
+      </publicAPI.TerminalCard>
+    );
+    const root = cardFor('Profile');
+    const rim = '[:root[data-eg-register=pulso]_&]:border-alpha-red-22';
+    expect(root).toHaveClass('bg-surface-1', 'border-border-hairline', rim);
+    expect(root.firstElementChild).toHaveClass('bg-surface-2', 'border-b', 'border-border-hairline');
+    expect([...root.querySelectorAll('*')].some((part) => part.classList.contains(rim))).toBe(false);
+  });
+
   it('owns a named group and renders nothing for a blank label (TC-01)', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { rerender } = render(
@@ -44,7 +58,7 @@ describe('TerminalCard public contract', () => {
       </TerminalCard>
     );
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
-    expect(warnSpy).toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledExactlyOnceWith('TerminalCard requires a non-empty label. Nothing was rendered.');
   });
 
   it('renders the pairs as a dl with one dt before each dd in supplied order (TC-02)', () => {
@@ -127,12 +141,20 @@ describe('TerminalCard public contract', () => {
     expect(fallback).toHaveTextContent('Design Engineer');
   });
 
-  it('falls back unknown row tones to default in the hook', () => {
-    const { result } = renderHook(() =>
-      useTerminalCardList({ items: [{ tone: 'neon' } as unknown as TerminalCardRow, exampleRow()] })
+  it('keeps visible values on default ink for unknown or omitted row tones (TC2-03)', () => {
+    const warnSpy = vi.spyOn(console, 'warn');
+    render(
+      <TerminalCard label='Profile'>
+        <TerminalCardList
+          items={[{ ...exampleRow({ value: 'Studio' }), tone: 'neon' } as unknown as TerminalCardRow, exampleRow()]}
+        />
+      </TerminalCard>
     );
-    expect(result.current.rows[0]?.tone).toBe('default');
-    expect(result.current.rows[1]?.tone).toBe('default');
+    for (const text of ['Studio', 'Design Engineer']) {
+      expect(screen.getByText(text)).toHaveAttribute('data-tone', 'default');
+      expect(screen.getByText(text)).toHaveClass('text-fg-default');
+    }
+    expect(warnSpy).not.toHaveBeenCalled();
   });
 
   it('renders one decorative caret after the value, outside the accessibility tree (TC-05)', () => {

@@ -25,6 +25,10 @@ import { NowCard, NowCardBody, NowCardDetail, NowCardFooter } from './NowCard';
  * and mark emphasized detail values with <b> (wrap real instants in <time dateTime>). Density never
  * clamps or hides supplied content, so consumers shorten their own copy. The card adds no tab stop,
  * no hover motion and no live region.
+ *
+ * For the website treatment, set `data-eg-register='pulso'` on the host document's `<html>` before
+ * first paint. Both card densities inherit the warmer Material tones and larger title steps; an
+ * unmarked document keeps the app treatment. No card prop or nested wrapper selects the register.
  */
 const meta: Meta<typeof NowCard> = {
   title: 'Molecules/NowCard',
@@ -149,7 +153,7 @@ export const WithLink: Story = {
   )
 };
 
-/** A machine-readable instant inside the emphasized value stays consumer-owned. */
+/** Localize the full date line in the host. A single icon-only link retains the destination without a text link. */
 export const WithNextDate: Story = {
   render: () => (
     <NowCard
@@ -165,12 +169,14 @@ export const WithNextDate: Story = {
       </NowCardBody>
       <NowCardFooter>
         <NowCardDetail>
-          Next stream{' '}
+          Next:{' '}
           <b>
-            <time dateTime='2026-11-05T18:00:00Z'>Thu 18:00</time>
+            <time dateTime='2026-11-05T18:00:00Z'>Thu, Nov 5, 2026 at 18:00 UTC</time>
           </b>
         </NowCardDetail>
-        <IconButton label='Open stream' variant='outline' icon={<Icon name='twitch' />} />
+        <IconButton asChild={true} label='Open stream' variant='outline' icon={<Icon name='twitch' />}>
+          <a href='#stream' />
+        </IconButton>
       </NowCardFooter>
     </NowCard>
   )

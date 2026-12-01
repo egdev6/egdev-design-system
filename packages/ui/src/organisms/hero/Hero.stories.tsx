@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { Button } from '../../atoms/button';
 import { Icon } from '../../atoms/icon';
 import { SocialLinks } from '../../molecules/social-links';
@@ -82,6 +83,85 @@ export const ShowTitle: Story = {
     )
   }
 };
+// This story uses its Canvas document, including the separate Canvas iframe embedded in Docs.
+function PulsoDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return children;
+}
+
+/**
+ * The website opts in on `html[data-eg-register="pulso"]` before first paint. With `show`, Hero's heading
+ * stays fluid up to 96px. Copy starts beside taller media above 860px; at narrower widths, art still
+ * appears first. The consumer supplies the round profile links through `social`.
+ */
+export const PulsoScene: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [
+    (Story, { viewMode }) =>
+      viewMode === 'story' ? (
+        <PulsoDocument>
+          <Story />
+        </PulsoDocument>
+      ) : (
+        <Story />
+      )
+  ],
+  args: {
+    eyebrow: 'Introduction',
+    title: 'Build ',
+    accent: 'more',
+    titleVariant: 'show',
+    lede: 'Explore a collection of small, practical experiments.',
+    media,
+    children: (
+      <>
+        <Button asChild={true} size='lg'>
+          <a href='https://example.org/work'>Explore work</a>
+        </Button>
+        <Button asChild={true} size='lg' variant='secondary'>
+          <a href='https://example.org/about'>About the project</a>
+        </Button>
+      </>
+    ),
+    social: (
+      <SocialLinks
+        label='Project profiles'
+        caption='Follow along'
+        variant='outline'
+        size='lg'
+        inline={true}
+        items={(
+          [
+            ['github', 'Source code', 'code'],
+            ['youtube', 'Video archive', 'videos'],
+            ['twitch', 'Live channel', 'live'],
+            ['x', 'Short updates', 'updates'],
+            ['linkedin', 'Professional network', 'network'],
+            ['instagram', 'Photo journal', 'photos']
+          ] as const
+        ).map(([name, label, slug]) => ({
+          id: slug,
+          label,
+          href: `https://example.org/profiles/${slug}`,
+          icon: <Icon name={name} />
+        }))}
+      />
+    )
+  }
+};
+
 /** One independent action. */
 export const OneAction: Story = { args: { children: <Button size='lg'>Explore</Button> } };
 /** Two distinct independent actions. */
