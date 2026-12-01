@@ -6,7 +6,45 @@ a local tarball from `pnpm release:pack`.
 
 ## Unreleased
 
+### Added
+
+- `Text` eyebrows accept `tone="flood"` to use on-flood ink for both the label and its decorative diamond on an
+  opaque flood band. The default eyebrow, display and body recipes, and `Heading` are unchanged. (#398)
+- `CommunityCardMarkImage` renders a contained native image in the existing `CommunityCardMark` slot. Supply `src`,
+  explicit `alt` and positive integer intrinsic `width` and `height`; invalid inputs render no image. Raw images,
+  custom wordmarks and the fixed header band are unchanged. (#397)
+- `SectionShell` accepts `height="content"` for a natural-height section with ordinary padding and no viewport floor
+  or extra nav reserve. Existing calls keep the viewport layout, registers and wrapper behavior. (#621)
+### Fixed
+
+- A Button rendered `asChild` through Link keeps its start or end icon still on hover. Link's own arrow and
+  standalone Link motion are unchanged. Icon sizing and hover ink are outside this fix. (Refs #607)
+- `ArticleFeatureCover` accepts an optional decorative `coverMark` beside a nonblank generative word. It is hidden
+  from assistive technology, ignored when media is supplied and does not change unmarked covers. (#619)
+- `Countdown` accepts one caller-owned Button or Link in `actions`, beside its existing date and outside the quiet
+  timer. Omit the slot or pass `null` to keep the original readout. (#622)
+- `LiveBandVod` accepts optional `thumbnail` (`src` and `alt`) and localized `durationText`. The 16:9
+  preview and decorative play glyph stay inside the existing native recording link; children-only usage is unchanged. (#620)
+- `Carousel` can opt into `trackLayout="rail"` for centered, equal-width posters with visible neighbors where space
+  permits. `current-emphasis` still highlights only the accepted slide, and remains inactive on `full-width`. (#617)
+- `Carousel` accepts one named trailing `actions` element after the controls, even in an empty collection. Omit it,
+  or pass `null` or `false`, to keep the original header. The action keeps its native activation and focus behavior.
+  (#617)
+- `TipCard variant="overlay"` places the category and full title over the lower edge of the 2:3 poster on an
+  opaque Material backing. Long captions can grow below it; the default below-cover caption is unchanged. (#618)
+- `DialogContent` accepts `onCloseAutoFocus` for a missing or hidden return target or a destination already focused
+  after navigation. Omitting the callback or leaving the event unprevented preserves Radix focus restoration. (#390)
+- TopBar can reuse its page links in an opt-in compact Dialog sheet at container widths of 900 px or less.
+  The sheet opens on the first link and can host End after the destinations; the supplied mobile trigger
+  still wins and existing defaults are unchanged. (#390)
+- `LanguageSwitcher` renders a named pair of native locale links with language metadata, optional decorative artwork
+  and a host-owned current check. Use it in `TopBarEnd` for wide and compact navigation. (#391)
+- `NavListLink` accepts optional, independent `lang` and `hrefLang` metadata on standalone and grouped anchors.
+  Existing navigation, current-page treatment and disclosure are unchanged. (#391)
 - Use a solid overlay with no filter for Pulso when color mixing or backdrop blur is unavailable.
+- Opt in on `<html data-eg-register="pulso">` and choose `Hero titleVariant="show"` for a fluid heading capped at 96px.
+  Split copy aligns to the row start beside media above 860px. The existing `social` slot can host round
+  `SocialLinks variant="outline" size="lg" inline`. The default app register is unchanged. (#613)
 - Give a direct `Text` in `FooterMotto` a short measure in opted-in Pulso documents. Compose it with
   `Text variant="section"` for the website section step; app styling and Footer props are unchanged. (#611)
 

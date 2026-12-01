@@ -1,13 +1,14 @@
 /// <reference types="vite/client" />
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import cover from '../../../../../docs/components/photo-frame/v0.3/fixtures/diagnostic.svg?url';
+import { Carousel } from '../carousel';
 import { TipCard } from './TipCard';
 
 /**
  * ## Description
  * A passive 2:3 tip poster for short technical tips, quick posts or cover cards in web views.
  * It carries a fixed-proportion cover image, an optional category badge and one mono technical
- * label that wraps below the cover on the raised Material frame.
+ * label that wraps below the cover on the raised Material frame by default.
  *
  * ## Dependencies
  * - PhotoFrame: renders the cover and reserves the 2:3 proportion through its numeric ratio.
@@ -18,8 +19,10 @@ import { TipCard } from './TipCard';
  * The poster is passive: no tab stop, no hover zoom, no active glow and no coverflow offsets;
  * moving through a collection belongs to the host (a Carousel or the documented TipsSlider
  * recipe). The 2:3 proportion is fixed by the component — consumers set the width through
- * `className`, which supports outer layout only. Labels wrap at word boundaries and are never
- * truncated; the caption sits below the cover, never over it.
+ * `className`, which supports outer layout only. Labels wrap without truncation.
+ * Opt into `variant="overlay"` to share the lower edge with the caption on an opaque Material
+ * backing. A short badge and heading share a row when they fit; a longer caption can grow below
+ * the cover without changing its 2:3 ratio.
  */
 const meta: Meta<typeof TipCard> = {
   title: 'Molecules/TipCard',
@@ -112,5 +115,46 @@ export const Widths: Story = {
         <TipCard {...args} title='Poster at 20rem' />
       </div>
     </div>
+  )
+};
+
+/** A short category and heading share the lower edge of the poster on an opaque backing. */
+export const Overlay: Story = {
+  args: { ...args, variant: 'overlay', title: 'Ship faster' },
+  render: (props) => (
+    <div className='w-72 max-w-full'>
+      <TipCard {...props} />
+    </div>
+  )
+};
+
+/** The caption wraps and grows into the well below a narrow poster. */
+export const OverlayLongLabel: Story = {
+  args: {
+    ...args,
+    variant: 'overlay',
+    title: 'Keep technical titles legible when the poster is narrow and the caption needs several lines'
+  },
+  render: (props) => (
+    <div className='w-40 max-w-full'>
+      <TipCard {...props} />
+    </div>
+  )
+};
+
+/** Carousel owns the current frame and keyboard navigation; its posters remain passive. */
+export const OverlayRail: Story = {
+  render: () => (
+    <Carousel
+      label='Technical tips'
+      trackLayout='rail'
+      variant='current-emphasis'
+      defaultValue='Test the result'
+      items={['Ship faster', 'Test the result', 'Keep notes'].map((title) => ({
+        value: title,
+        label: title,
+        children: <TipCard {...args} title={title} alt={`Diagnostic grid cover for ${title}`} variant='overlay' />
+      }))}
+    />
   )
 };

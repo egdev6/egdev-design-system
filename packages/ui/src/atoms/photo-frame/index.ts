@@ -1,2 +1,9 @@
 export { PhotoFrame } from './PhotoFrame';
-export type { PhotoFrameFit, PhotoFrameFocalPoint, PhotoFrameProps, PhotoFrameRatio, PhotoFrameVariant } from './types';
+export type {
+  PhotoFrameCaptionPlacement,
+  PhotoFrameFit,
+  PhotoFrameFocalPoint,
+  PhotoFrameProps,
+  PhotoFrameRatio,
+  PhotoFrameVariant
+} from './types';

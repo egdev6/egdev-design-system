@@ -1,5 +1,5 @@
 import * as SlotPrimitive from '@radix-ui/react-slot';
-import { type ComponentPropsWithoutRef, isValidElement, type ReactNode, useId } from 'react';
+import { type ComponentPropsWithoutRef, isValidElement, type ReactElement, type ReactNode, useId } from 'react';
 import { PhotoFrame } from '../../atoms/photo-frame';
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
@@ -11,6 +11,7 @@ import {
   articleFeatureDescriptionVariants,
   articleFeatureDetailVariants,
   articleFeatureEyebrowVariants,
+  articleFeatureMarkVariants,
   articleFeatureMetaVariants,
   articleFeaturePlateVariants,
   articleFeatureTitleVariants,
@@ -114,6 +115,8 @@ export type UseArticleFeatureCoverResult = {
   plateProps: { className: string };
   word: string | null;
   wordProps: { 'aria-hidden': true; className: string };
+  mark: ReactElement | null;
+  markProps: { 'aria-hidden': true; className: string };
   badge: string | null;
   badgeProps: { className: string };
 };
@@ -123,7 +126,7 @@ export type UseArticleFeatureCoverResult = {
  * stays the public AspectRatio composition, and composition errors warn in development only.
  */
 export function useArticleFeatureCover(props: ArticleFeatureCoverProps): UseArticleFeatureCoverResult {
-  const { coverWord, badge, children, className } = props;
+  const { coverWord, coverMark, badge, children, className } = props;
   const media = isValidElement(children) ? children : null;
   if (media !== null) {
     const childRatio = (media.props as { ratio?: unknown }).ratio;
@@ -148,6 +151,8 @@ export function useArticleFeatureCover(props: ArticleFeatureCoverProps): UseArti
     }
   }
   const word = media === null && typeof coverWord === 'string' && coverWord.trim().length > 0 ? coverWord : null;
+  const mark = word !== null && isValidElement(coverMark) ? coverMark : null;
+  const marked = mark !== null;
   const badgeText = typeof badge === 'string' && badge.trim().length > 0 ? badge : null;
   return {
     coverProps: {
@@ -157,10 +162,15 @@ export function useArticleFeatureCover(props: ArticleFeatureCoverProps): UseArti
     reservationProps: { ratio: 2 },
     media: media === null ? null : (children as ReactNode),
     plateProps: {
-      className: cn(surfaceVariants({ tone: 'well', padding: 'none', radius: 'none' }), articleFeaturePlateVariants())
+      className: cn(
+        surfaceVariants({ tone: 'well', padding: 'none', radius: 'none' }),
+        articleFeaturePlateVariants({ marked })
+      )
     },
     word,
-    wordProps: { 'aria-hidden': true, className: cn(articleFeatureWordVariants()) },
+    wordProps: { 'aria-hidden': true, className: cn(articleFeatureWordVariants({ marked })) },
+    mark,
+    markProps: { 'aria-hidden': true, className: cn(articleFeatureMarkVariants()) },
     badge: badgeText,
     badgeProps: { className: cn(articleFeatureBadgeVariants()) }
   };
