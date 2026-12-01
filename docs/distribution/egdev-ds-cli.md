@@ -341,13 +341,16 @@ The CLI never adds `tailwindcss`, `vite` or `next`. The framework and its CSS pi
 
 ### 6.5 CSS entry imports
 
-| Mode | Lines inserted in the CSS entry, in this order | Position |
+| Mode | Token import before component styles | Position in a fresh entry |
 | --- | --- | --- |
-| tailwind | `@import "@egdev/tokens/theme.css";` `@import "@egdev/ui/styles.css";` `@import "@egdev/effects/styles.css";` (effects only when selected) | Right after the `@import "tailwindcss"` line [E `install.md:100-105`] |
-| native | `@import "@egdev/tokens/tokens.css";` `@import "@egdev/ui/styles.css";` `@import "@egdev/effects/styles.css";` | At the top, after any `@charset` [E `install.md:108-112`] |
+| tailwind | `@import "@egdev/tokens/theme.css";` | After `@import "tailwindcss"` |
+| native | `@import "@egdev/tokens/tokens.css";` | At the top, after any `@charset` |
 
-- A line that already exists, in any quote style or order, is kept and not duplicated.
-- The website deliberately imports effects **before** ui, as a workaround for #392 [E `egdev-website/src/app/globals.css:1-12`]. So `init` never reorders lines, and `doctor` checks presence, not order (DS030).
+- UI-only installs keep `@egdev/ui/styles.css`. With UI and effects selected on a fresh entry, insert
+  only `@egdev/effects/combined.css` if the verified effects tarball exports it. Older release sets
+  default to the split pair (`@egdev/ui/styles.css` and `@egdev/effects/styles.css`).
+- Keep prewired split entries without adding combined; leave module imports hand-managed. Existing
+  lines keep their quote style and order and are not duplicated. See the [install guide](install.md#component-stylesheets).
 
 ### 6.6 Accent host scaffold (`--accent`, Q9)
 
@@ -448,7 +451,12 @@ The CLI never adds `tailwindcss`, `vite` or `next`. The framework and its CSS pi
      - gets the `init` file effects for that package, through the same code: the `package.json` entry (`tokens`, `ui`, `effects` in `dependencies`; `system`, `mcp`, `cli` in `devDependencies`), the external peers it declares (exact `three` `0.160.0` for effects; an existing react range is kept), the npm `$` override or the pnpm pin (§6.3–§6.4), the CSS entry imports for `ui` and `effects` (§6.5), `scripts.ds:doctor` and `egdev-ds.json` when `cli` is added (its `localRepo` from `--local-repo` or the repository folder default, amendment `odd/tasks/egdev-ds-485-486.md` S2; an existing file keeps its value), and `.mcp.json` when `mcp` is added (§6.7);
      - has no changelog diff in step 6, because there is no installed version.
    - Amendments `odd/tasks/consumer-requests-flow.md` S12 and `odd/tasks/app-side-consumer-flow.md` S8: neither `upgrade` nor `upgrade --add` creates or edits `CONTRIBUTING.md` or `AGENTS.md`.
-   - When the Vite entry module imports the design system CSS (Nexo), an added stylesheet is code, not an owned key: upgrade edits nothing there and prints `Import <file> in <module>.` among the next steps; `doctor` reports DS030 until it is added.
+   - For a UI-only app, `egdev-ds upgrade . --add effects` against a release with the combined export
+     leaves CSS and module bytes untouched. The successful text next step is:
+     `Replace @egdev/ui/styles.css with @egdev/effects/combined.css after the token stylesheet; remove @egdev/effects/styles.css if present.`
+     Dry-run and JSON have no CSS write for the switch. Ordinary upgrade never migrates imports.
+   - With an older release, keep the split behavior. If the Vite entry module imports the design
+     system CSS, print `Import <file> in <module>.` among the next steps instead of editing the module.
    - Owned keys with a different value (`three`, `scripts.ds:doctor`, the `.mcp.json` server) are conflicts (§9.7). They are listed, nothing is written, and the command exits 2: `upgrade` has no `--force`.
    - An `--add` package that is already declared adds nothing, so a repeated `upgrade --add` at the same commit prints `Already at …; no changes.` (§9.8). Dry run, rollback and the old-tarball rules are unchanged.
 3. **Load the release.** Read `release.json` (§3), check every selected package's file exists, compute its sha256 and compare it with `release.json` [E S4 "verify sha256"; skill `references/adoptar.md:35`]. Read each packed manifest and check its name and version match the file name [E parity `assets/ds-vendor.mjs:194-196`].
@@ -492,7 +500,7 @@ The CLI never adds `tailwindcss`, `vite` or `next`. The framework and its CSS pi
 | DS017 | error | `--from` only: the vendored tarballs' sha256 match `release.json` when the commits match | [E S4] |
 | DS020 | error | Internal peer coherence: each installed `@egdev` package's `@egdev/*` peer or dependency version equals the installed one | [E `versioning.md:85-93`] |
 | DS021 | error | External peers: installed `react`, `react-dom` and `three` versions satisfy the packed peer ranges (`^18.3.1 \|\| ^19.3.0`; exact `0.160.0`) | [E `scripts/package-release.test.mjs:56-57,122-138`] |
-| DS030 | error | The CSS entry, or the JS entry module for Vite apps that import CSS from JS, imports the mode's token file and `@egdev/ui/styles.css`, plus `@egdev/effects/styles.css` when effects is a dependency. Order is not checked. | [E `install.md:99-112`; `nexo/apps/hub/src/main.tsx:4-5`; `egdev-website/src/app/globals.css:9-12`] |
+| DS030 | error | The detected CSS and Vite module imports must include the mode's tokens and the required component styles. Dual apps use combined alone or the complete legacy pair in either order. Combined plus either split import is an error. | [Component stylesheets](install.md#component-stylesheets) |
 | DS031 | error | CSS mode coherence: `theme.css` requires a Tailwind import before it; `tokens.css` and `theme.css` are not both imported | [E `install.md:138-145`] |
 | DS040 | error | Guard: raw `<button`, `<input`, `<a`, `<label` in non-test `.tsx` under `sourceDirectory`, except a sole `asChild` child, an allowlisted entry or, for `<a` only, a file that renders `Prose` (amendment `odd/tasks/prose-links-580.md` S1) | [E skill `references/freno.md:7`; guard asset; I, amendment `odd/tasks/prose-links-580.md` S1 for the `Prose` exemption] |
 | DS041 | error | Guard: `.eg-*` or `[role=tab]` selectors in CSS outside `themeDirectory` | [E skill `references/freno.md:8`] |

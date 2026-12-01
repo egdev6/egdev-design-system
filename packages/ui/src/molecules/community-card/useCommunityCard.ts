@@ -5,6 +5,7 @@ import { surfaceVariants } from '../../primitives/surface';
 import {
   type CommunityCardActionProps,
   type CommunityCardLevel,
+  type CommunityCardMarkImageProps,
   type CommunityCardMarkProps,
   type CommunityCardProps,
   communityCardActionVariants,
@@ -12,6 +13,7 @@ import {
   communityCardBodyVariants,
   communityCardEyebrowTextVariants,
   communityCardEyebrowVariants,
+  communityCardMarkImageVariants,
   communityCardMarkVariants,
   communityCardTitleVariants,
   communityCardTopRowVariants,
@@ -133,6 +135,28 @@ export type UseCommunityCardMarkResult = {
 /** Compose the consumer mark slot rendered inside the header band's top row. */
 export function useCommunityCardMark({ children, className }: CommunityCardMarkProps): UseCommunityCardMarkResult {
   return { slotProps: { className: cn(communityCardMarkVariants(), className) }, children };
+}
+
+/** Validate even untyped inputs; return only the attributes owned by the native image part. */
+export function useCommunityCardMarkImage({
+  src,
+  alt,
+  width,
+  height
+}: CommunityCardMarkImageProps): (CommunityCardMarkImageProps & { className: string }) | null {
+  if (
+    typeof src !== 'string' ||
+    !src.trim() ||
+    typeof alt !== 'string' ||
+    (alt !== '' && !alt.trim()) ||
+    !Number.isSafeInteger(width) ||
+    width <= 0 ||
+    !Number.isSafeInteger(height) ||
+    height <= 0
+  ) {
+    return null;
+  }
+  return { src, alt, width, height, className: cn(communityCardMarkImageVariants()) };
 }
 
 export type UseCommunityCardActionResult = {

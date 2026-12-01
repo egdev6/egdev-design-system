@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Logo } from '../../atoms/logo';
 import { PhotoFrame } from '../../atoms/photo-frame';
 import { ArticleFeature, ArticleFeatureCover } from './ArticleFeature';
 
@@ -17,6 +18,10 @@ import { ArticleFeature, ArticleFeatureCover } from './ArticleFeature';
  * public Surface recipes plus the approved `ListItem` anchor hover treatment.
  *
  * ## Usage guidelines
+ * Pair `coverMark` with a nonblank `coverWord` in a generative cover. Supply one unfocusable,
+ * decorative element sized to fit, such as an unlinked Logo. The mark stays out of the link's
+ * accessible name and never appears in a media cover.
+ *
  * Supply every string, the destination (or the anchor itself through `asChild`), the photograph
  * and its alternative, and the formatted date or reading time. On the media branch, compose the
  * child as exactly one `PhotoFrame ratio="auto"` so the cover keeps its reserved 16:8 proportion;
@@ -28,6 +33,7 @@ import { ArticleFeature, ArticleFeatureCover } from './ArticleFeature';
 const meta = {
   title: 'Molecules/ArticleFeature',
   component: ArticleFeature,
+  subcomponents: { articleFeatureCover: ArticleFeatureCover },
   tags: ['autodocs']
 } satisfies Meta<typeof ArticleFeature>;
 export default meta;
@@ -68,6 +74,19 @@ export const GenerativeCover: Story = {
     title: 'Building the design system in the open',
     href: '/blog/open-design-system',
     children: <ArticleFeatureCover coverWord='/design-system' />,
+    eyebrow: 'Design systems',
+    detail: '8 min · 02 Oct 2026'
+  }
+};
+
+/** A decorative Logo sits after the word, outside the card's accessible name. */
+export const GenerativeCoverWithMark: Story = {
+  args: {
+    title: 'Building the design system in the open',
+    href: '/blog/open-design-system',
+    children: (
+      <ArticleFeatureCover coverWord='/design-system' coverMark={<Logo variant='mark' size='lg' />} badge='Featured' />
+    ),
     eyebrow: 'Design systems',
     detail: '8 min · 02 Oct 2026'
   }
