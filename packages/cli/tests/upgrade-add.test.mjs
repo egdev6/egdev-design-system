@@ -42,8 +42,8 @@ const releaseA = (selected = FULL_SET) => {
   scratch.push(directory);
   return directory;
 };
-const releaseB = (selected = FULL_SET) => {
-  const directory = releaseFixture(selected, OTHER_COMMIT, { manifests: MANIFESTS_B, changelogs: CHANGELOGS_B });
+const releaseB = (selected = FULL_SET, manifests = MANIFESTS_B) => {
+  const directory = releaseFixture(selected, OTHER_COMMIT, { manifests, changelogs: CHANGELOGS_B });
   scratch.push(directory);
   return directory;
 };
@@ -276,6 +276,102 @@ test('L11 when the entry module imports the DS CSS, --add effects leaves code al
   ]);
   assert.equal(read(join(fixture.project, 'src/main.tsx')), main);
   assert.equal(read(join(fixture.project, 'src/theme/family.css')), '.eg-button { font-family: inherit; }\n');
+});
+
+test('#392 adding effects with combined support keeps CSS and modules hand-managed', async (t) => {
+  const from = releaseB(FULL_SET, {
+    ...MANIFESTS_B,
+    effects: { ...MANIFESTS_B.effects, exports: { './combined.css': './dist/combined.css' } }
+  });
+  const releaseHash = treeHash(from);
+  const splitUI = '@egdev/ui/styles.css';
+  const splitEffects = '@egdev/effects/styles.css';
+  const combined = '@egdev/effects/combined.css';
+  const args = ['--from', from, '--add', 'effects'];
+
+  for (const moduleEntry of [false, true]) {
+    await t.test(moduleEntry ? 'module entry' : 'CSS file', async () => {
+      const fixture = track(moduleEntry ? npmViteFixture() : freshNpmVite());
+      if (!moduleEntry) {
+        const init = await runInProcess(run, ['init', fixture.argument, '--from', releaseA()], fixture.root, {
+          runner: fakeInstaller().runner
+        });
+        assert.equal(init.status, 0, init.stderr);
+      }
+      const { project } = fixture;
+      const css = join(project, moduleEntry ? 'src/theme/family.css' : 'src/index.css');
+      const main = join(project, 'src/main.tsx');
+      if (moduleEntry) {
+        write(css, `@import "${splitEffects}";\n${read(css)}`);
+      }
+      const bytes = [read(css), read(main)];
+      const before = treeHash(fixture.root);
+      const { calls, runner } = fakeInstaller();
+      const dryRun = await upgrade(fixture, [...args, '--dry-run', '--json'], runner);
+      assert.equal(treeHash(fixture.root), before);
+      assert.deepEqual(calls, []);
+      const result = await upgrade(fixture, args, runner);
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual([read(css), read(main)], bytes, 'Only the operator can change existing imports');
+      const count = moduleEntry ? 5 : 6;
+      assert.deepEqual(result.stdout.split('\n').slice(-8), [
+        `Upgraded to ${B7}; ${count} vendored integrities verified.`,
+        'Next steps:',
+        '  Restart the dev server with --force.',
+        '  Regenerate design/system.md with egdev-system-md --write.',
+        '  Add npm run ds:doctor to CI.',
+        `  Replace ${splitUI} with ${combined} after the token stylesheet; remove ${splitEffects} if present.`,
+        'Review the diff before committing.',
+        ''
+      ]);
+      assert.equal(result.stderr, `added ${count} packages\n`);
+      assert.deepEqual(calls, [['npm', ['install'], project]]);
+      assert.equal(dryRun.status, 0, dryRun.stderr);
+      assert.equal(dryRun.stderr, '');
+      const plan = JSON.parse(dryRun.stdout);
+      assert.equal(plan.result, 'planned');
+      assert.ok(!plan.actions.some(({ path }) => /\.(css|tsx)$/.test(path)));
+      assert.ok(!dryRun.stdout.includes(combined));
+      assert.notEqual(treeHash(fixture.root), before);
+      assert.equal(treeHash(from), releaseHash);
+
+      const spec = readJson(join(project, 'package.json')).dependencies['@egdev/effects'];
+      assert.equal(
+        spec,
+        moduleEntry ? `file:vendor/${newName('effects')}` : `file:./vendor/egdev/${newName('effects')}`
+      );
+      const effectsFile = join(project, spec.replace(/^file:/, ''));
+      assert.equal(sha256(readFileSync(effectsFile)), releaseSha(from, 'effects'));
+      write(join(project, 'node_modules/three/package.json'), json({ name: 'three', version: '0.160.0' }));
+      const doctorArgs = ['doctor', fixture.argument, '--from', from];
+      const pending = await runInProcess(run, doctorArgs, fixture.root);
+      assert.equal(pending.status, moduleEntry ? 0 : 1);
+      assert.equal(pending.stderr, '');
+      if (!moduleEntry) {
+        assert.match(pending.stdout, /DS030 error src\/index\.css: Missing import: @egdev\/effects\/styles\.css\./);
+      }
+
+      write(moduleEntry ? main : css, bytes[moduleEntry ? 1 : 0].replace(splitUI, combined));
+      if (moduleEntry) {
+        write(css, bytes[0].replace(`@import "${splitEffects}";\n`, ''));
+      }
+      const after = treeHash(fixture.root);
+      const clean = await runInProcess(run, doctorArgs, fixture.root);
+      assert.equal(clean.status, 0, clean.stdout);
+      assert.equal(clean.stderr, '');
+      for (const retryArgs of [args, ['--from', from]]) {
+        const again = await upgrade(fixture, retryArgs, runner);
+        assert.equal(again.status, 0, again.stderr);
+        assert.equal(again.stderr, '');
+        assert.match(
+          again.stdout,
+          new RegExp(`Already at ${B7}; ${count} vendored integrities verified; no changes\\.`)
+        );
+      }
+      assert.equal(treeHash(fixture.root), after);
+      assert.deepEqual(calls, [['npm', ['install'], project]]);
+    });
+  }
 });
 
 test('L11 pnpm upgrade --add cli pins the CLI in pnpm-workspace.yaml as text and doctor passes', async () => {

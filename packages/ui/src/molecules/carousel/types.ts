@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority';
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 
 /** Read-only slide content with a stable identity across reorders. No nested controls or autoplay. */
 export type CarouselItem = {
@@ -113,19 +113,27 @@ export type CarouselProps = Omit<
    */
   messages?: Partial<CarouselMessages>;
   /**
-   * Track spacing and scrollbar presentation. Full-width keeps native scrolling and inset focus.
+   * Track spacing and scrollbar presentation. `rail` centers the current item and can reveal neighbors without hiding
+   * the platform scrollbar. `full-width` hides the scrollbar visually while keeping native scrolling and inset focus.
    * @control select
    * @default default
    */
-  trackLayout?: 'default' | 'full-width';
+  trackLayout?: 'default' | 'full-width' | 'rail';
   /**
    * Visual treatment of the slides. `current-emphasis` frames only the current slide with a brand border and glow and
-   * leaves its neighbours unchanged; it reserves a transparent border on every slide and adds token padding around
-   * the track for the glow. It applies to the default track layout; with `full-width` it resolves to `default`.
+   * leaves its neighbors unchanged; it reserves a transparent border on every slide and adds token padding around
+   * the track for the glow. It applies to `default` and `rail`; with `full-width` it resolves to `default`.
    * @control select
    * @default default
    */
   variant?: 'default' | 'current-emphasis';
+  /**
+   * One named Link or Button after the controls, available with any layout even when empty. Omit it or pass `null`
+   * or `false` for no slot. The consumer owns activation and focus if it disappears or becomes disabled.
+   * @control false
+   * @controlReason A React element cannot be configured with a serialized control; see RailWithAction.
+   */
+  actions?: ReactElement | null | false;
 };
 
 export const defaultCarouselMessages: CarouselMessages = {
@@ -142,6 +150,7 @@ export const carouselVariants = cva('eg-carousel group min-w-0 flex flex-col gap
 export const carouselHeaderVariants = cva('flex flex-wrap items-center justify-between gap-4');
 export const carouselLabelVariants = cva('font-display text-label-eyebrow uppercase text-fg-secondary');
 export const carouselControlsVariants = cva('flex items-center gap-3');
+export const carouselActionsVariants = cva('min-w-0 max-w-full');
 export const carouselCounterVariants = cva('font-display text-meta tabular-nums text-fg-secondary');
 export const carouselCurrentVariants = cva('text-fg-default');
 export const carouselTrackVariants = cva(
@@ -150,26 +159,29 @@ export const carouselTrackVariants = cva(
     variants: {
       trackLayout: {
         default: 'gap-7',
-        'full-width': 'gap-0 p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+        'full-width': 'gap-0 p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        // Pseudo-elements make both endpoints scrollable, including in RTL. Only real slides contribute to the gap.
+        rail: '[--eg-carousel-rail-basis:min(calc(4*var(--space-20)),calc(100%_-_min(50%,var(--space-24))))] [&>*+*]:ms-7 not-empty:before:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)] not-empty:after:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)]'
       },
       variant: { default: '', 'current-emphasis': '' }
     },
-    // Padding is a compound: tailwind-merge lets a later `p-*` replace earlier side paddings but not the reverse,
-    // so the default `p-2` must leave the class list whenever the emphasis padding applies. The emphasis padding
-    // stays below the `gap-7` gap, so no neighbour is exposed at rest, and leaves room for the glow.
+    // The old layout's padding never competes with emphasis padding and remains below the gap.
     compoundVariants: [
       { trackLayout: 'default', variant: 'default', class: 'p-2' },
-      { trackLayout: 'default', variant: 'current-emphasis', class: 'px-6 pt-5 pb-7' }
+      { trackLayout: 'default', variant: 'current-emphasis', class: 'px-6 pt-5 pb-7' },
+      { trackLayout: 'rail', variant: 'default', class: 'py-4' },
+      { trackLayout: 'rail', variant: 'current-emphasis', class: 'pt-6 pb-8' }
     ],
     defaultVariants: { trackLayout: 'default', variant: 'default' }
   }
 );
-export const carouselSlideVariants = cva('box-border min-w-0 basis-full shrink-0 snap-center rounded-lg outline-none', {
+export const carouselSlideVariants = cva('box-border min-w-0 shrink-0 snap-center rounded-lg outline-none', {
   variants: {
     trackLayout: {
       default: 'focus-visible:shadow-[var(--shadow-focus)]',
       'full-width':
-        'focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-focus-ring focus-visible:-outline-offset-(--focus-width)'
+        'focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-focus-ring focus-visible:-outline-offset-(--focus-width)',
+      rail: 'focus-visible:shadow-[var(--shadow-focus)] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-width) forced-colors:focus-visible:outline-[color:CanvasText]'
     },
     variant: { default: '', 'current-emphasis': '' }
   },
@@ -178,11 +190,18 @@ export const carouselSlideVariants = cva('box-border min-w-0 basis-full shrink-0
   // the glow and, with one more selector than the plain focus rule, cannot lose to it. Forced colours drop shadows,
   // so the current slide gets a system-colour outline instead. Each utility is a static token-backed literal.
   compoundVariants: [
+    { trackLayout: ['default', 'full-width'], class: 'basis-full' },
+    { trackLayout: 'rail', class: 'basis-(--eg-carousel-rail-basis)' },
     {
-      trackLayout: 'default',
+      trackLayout: ['default', 'rail'],
       variant: 'current-emphasis',
       class:
         'rounded-xl border border-solid border-transparent transition-[border-color,box-shadow] duration-[var(--duration-base)] ease-[var(--ease-out)] focus-visible:transition-none motion-reduce:transition-none aria-[current=true]:border-border-brand aria-[current=true]:shadow-[var(--shadow-glow-base)] aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)] forced-colors:aria-[current=true]:outline-solid forced-colors:aria-[current=true]:outline-(length:--focus-width) forced-colors:aria-[current=true]:outline-[color:Highlight]'
+    },
+    {
+      trackLayout: 'rail',
+      variant: 'current-emphasis',
+      class: 'forced-colors:aria-[current=true]:focus-visible:outline-[color:CanvasText]'
     }
   ],
   defaultVariants: { trackLayout: 'default', variant: 'default' }

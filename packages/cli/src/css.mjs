@@ -1,6 +1,29 @@
 // CSS entry detection and import reading (spec §5.4, §6.5). Text only: nothing is parsed as code.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize, relative, sep } from 'node:path';
+import { field } from './detect.mjs';
+
+export const STYLESHEETS = {
+  theme: '@egdev/tokens/theme.css',
+  native: '@egdev/tokens/tokens.css',
+  ui: '@egdev/ui/styles.css',
+  effects: '@egdev/effects/styles.css',
+  combined: '@egdev/effects/combined.css'
+};
+
+/** @param {readonly string[]} imports */
+export function componentCssLayout(imports) {
+  return {
+    split: imports.includes(STYLESHEETS.ui) || imports.includes(STYLESHEETS.effects),
+    combined: imports.includes(STYLESHEETS.combined)
+  };
+}
+
+/** @param {Record<string, unknown> | undefined} packedEffects the verified effects manifest */
+export function providesCombinedCss(packedEffects) {
+  const target = field(packedEffects ?? {}, 'exports')['./combined.css'];
+  return typeof target === 'string' && target.startsWith('./');
+}
 
 /**
  * @typedef {{
@@ -103,18 +126,21 @@ export function findCssEntry(project, framework) {
 }
 
 /**
- * The DS stylesheet imports for a CSS mode and package selection, in install-guide order (spec §6.5).
+ * The DS imports in install-guide order. Any existing component layout takes precedence over
+ * a release's default; doctor separately reports a mixed layout.
  * @param {'tailwind' | 'native'} mode
  * @param {readonly string[]} packages
+ * @param {{ imports?: readonly string[], combinedAvailable?: boolean }} [options]
  */
-export function designSystemImports(mode, packages) {
-  return [
-    ...(packages.includes('tokens')
-      ? [mode === 'tailwind' ? '@egdev/tokens/theme.css' : '@egdev/tokens/tokens.css']
-      : []),
-    ...(packages.includes('ui') ? ['@egdev/ui/styles.css'] : []),
-    ...(packages.includes('effects') ? ['@egdev/effects/styles.css'] : [])
-  ];
+export function designSystemImports(mode, packages, { imports = [], combinedAvailable = false } = {}) {
+  const { split, combined } = componentCssLayout(imports);
+  const ui = packages.includes('ui');
+  const effects = packages.includes('effects');
+  const tokens = packages.includes('tokens') ? [mode === 'tailwind' ? STYLESHEETS.theme : STYLESHEETS.native] : [];
+  if (ui && effects && (combined || (combinedAvailable && !split))) {
+    return [...tokens, STYLESHEETS.combined];
+  }
+  return [...tokens, ...(ui ? [STYLESHEETS.ui] : []), ...(effects ? [STYLESHEETS.effects] : [])];
 }
 
 /**

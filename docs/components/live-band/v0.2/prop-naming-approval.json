@@ -1,0 +1,46 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Approve thumbnail and durationText for LiveBandVod as specified for #620; no aliases, exceptions or changes to other conventions.",
+  "evidence": {
+    "reference": "odd/tasks/website-backlog-v2.md L14",
+    "date": "2026-11-30",
+    "quote": "Aprobar, sin token nuevo en #618",
+    "specPath": "docs/components/live-band/v0.2/spec.md",
+    "specPayloadSHA256": "sha256:a1ed56e9ec2c5264609f776487d812e613a5dc5c471e512294787814db9d5255",
+    "planPath": "docs/components/live-band/v0.2/implementation-plan.md",
+    "planPayloadSHA256": "sha256:6842f16b996bd9d08f90a0c6688d8388b59e90f3c6ebcad046916fcf29581f48",
+    "interpretation": "L14 records the owner selecting the recommended #620 spec and plan and approving both names. The hashes identify the approved payloads and the corresponding registry entries, not hashes quoted by the owner. This receipt does not approve any implementation, visual reference or broader API migration."
+  },
+  "entries": [
+    {
+      "scope": "convention:recording-thumbnail",
+      "contentHash": "sha256:cd7a1ac03ac932a593b7eca6fa6c63ca00e93edc7f39327154ae09db413e36e9",
+      "convention": {
+        "id": "recording-thumbnail",
+        "name": "thumbnail",
+        "meaning": "Image descriptor for the preview of a linked recording.",
+        "whenToUse": "Supply the linked recording preview image and its alternative text.",
+        "avoid": "Selectable-option metadata, a playback source or an interactive slot.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    },
+    {
+      "scope": "convention:recording-duration-text",
+      "contentHash": "sha256:bf7732dbbfc62e3c1954a94a4b6c63117e16701ed3771be7a7e96cc9317a6858",
+      "convention": {
+        "id": "recording-duration-text",
+        "name": "durationText",
+        "meaning": "Optional localized display text giving the total length of a recording.",
+        "whenToUse": "Display the total recording length with a recording link.",
+        "avoid": "Elapsed time, a deadline, animation or dismissal.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

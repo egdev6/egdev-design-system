@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { readPackedFile } from '../packages/cli/src/release.mjs';
 import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
 import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
 
@@ -100,13 +101,16 @@ test('preview serves both builds and removes its temporary app when stopped', { 
       'computed register behavior in a browser',
       { skip: !existsSync(chromePath) && 'Chrome not installed' },
       async (browser) => {
-        await withPilotBrowser(report(output).temporary, async (driver) => {
+        const { temporary } = report(output);
+        await withPilotBrowser(temporary, async (driver) => {
           browser.diagnostic(driver.product);
           for (const [mode, port] of [
             ['tailwind', 4173],
             ['native', 4174]
           ]) {
-            await checkRegister(browser, driver, mode, `http://127.0.0.1:${port}`);
+            const origin = `http://127.0.0.1:${port}`;
+            await checkRegister(browser, driver, mode, origin);
+            await checkTypography(browser, driver, mode, origin, temporary);
           }
           const docs = resolve(root, 'storybook-static');
           await browser.test(
@@ -131,7 +135,9 @@ test('preview serves both builds and removes its temporary app when stopped', { 
 async function checkFoundations({ page, evaluate }, origin) {
   for (const [doc, width, height, specimen] of [
     ['color', 390, 844, '[data-token="--color-bg-canvas"] [data-view="preview"]'],
-    ['material', 1440, 900, '.eg-docs-register-scene']
+    ['material', 1440, 900, '.eg-docs-register-scene'],
+    ['typography', 390, 844, '[data-recipe="body-default"]'],
+    ['layout', 1440, 900, '.eg-docs-layout-column']
   ]) {
     await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     const result = await page('Page.navigate', {
@@ -145,15 +151,269 @@ async function checkFoundations({ page, evaluate }, origin) {
       }
       await delay(50);
     }
-    const paint = () => evaluate(`getComputedStyle(document.querySelector('${specimen}')).backgroundColor`);
-    assert.equal(await paint(), 'rgb(20, 21, 24)', doc);
-    await evaluate(`document.querySelector('${control}').focus()`);
-    const key = { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 };
-    await page('Input.dispatchKeyEvent', { ...key, type: 'rawKeyDown' });
-    await page('Input.dispatchKeyEvent', { ...key, type: 'keyUp' });
+    const read = () =>
+      evaluate(`(() => {
+      const specimen = document.querySelector('${specimen}');
+      const text = (selector) => document.querySelector(selector)?.textContent;
+      const css = getComputedStyle(specimen);
+      if ('${doc}' === 'typography') {
+        const section = getComputedStyle(document.querySelector('.eg-heading.text-title-section'));
+        return [css.fontSize, text('[data-type-caption="body-default"]'), text('[data-type-caption="label-eyebrow"]'), section.fontSize];
+      }
+      if ('${doc}' === 'layout') return [css.getPropertyValue('--content-max').trim(), text('[data-layout-value="content-max"]'), text('[data-layout-value="gutter"]')];
+      return css.backgroundColor;
+    })()`);
+    const app = await read();
+    const select = async (key, windowsVirtualKeyCode) => {
+      await evaluate(`document.querySelector('${control}').focus()`);
+      const event = { key, code: key, windowsVirtualKeyCode };
+      await page('Input.dispatchKeyEvent', { ...event, type: 'rawKeyDown' });
+      await page('Input.dispatchKeyEvent', { ...event, type: 'keyUp' });
+    };
+    await select('ArrowDown', 40);
     assert.equal(await evaluate("document.documentElement.getAttribute('data-eg-register')"), 'pulso', doc);
-    assert.equal(await paint(), 'rgb(0, 0, 0)', doc);
+    const pulso = await read();
+    if (doc === 'typography') {
+      assert.deepEqual(app, [
+        '12.8px',
+        '12.8px / 1.6 · 500 · tracking 0',
+        '11.2px / 1.2 · 700 · tracking 0.12em',
+        '32px'
+      ]);
+      assert.deepEqual(pulso, ['16px', '16px / 1.6 · 500 · tracking 0', app[2], '40px']);
+    } else if (doc === 'layout') {
+      assert.deepEqual(app, ['1024px', '1024px', 'clamp(12.8px, 3.2vw, 32px)']);
+      assert.deepEqual(pulso, ['1200px', '1200px', app[2]]);
+    } else {
+      assert.equal(app, 'rgb(20, 21, 24)', doc);
+      assert.equal(pulso, 'rgb(0, 0, 0)', doc);
+    }
+    await select('ArrowUp', 38);
+    assert.equal(await evaluate("document.documentElement.getAttribute('data-eg-register')"), null, doc);
+    assert.deepEqual(await read(), app, doc);
   }
+}
+
+// Fixture data only: read the Latin web fonts as files from pinned public registry tarballs.
+// Do not install packages, execute their contents or give Chrome network access.
+async function loadTypographyFonts(directory) {
+  const faces = [];
+  for (const [family, name, version, weights] of [
+    ['Barlow', 'barlow', '5.2.8', [400, 500, 600, 700]],
+    ['Barlow Condensed', 'barlow-condensed', '5.2.8', [600, 700, 800]]
+  ]) {
+    const archive = `${name}-${version}.tgz`;
+    const url = `https://registry.npmjs.org/@fontsource/${name}/-/${archive}`;
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) });
+    assert.ok(response.ok, `Fixture fonts: ${url} returned ${response.status}`);
+    const tarball = resolve(directory, archive);
+    writeFileSync(tarball, Buffer.from(await response.arrayBuffer()));
+    for (const weight of weights) {
+      const font = readPackedFile(tarball, `package/files/${name}-latin-${weight}-normal.woff2`);
+      assert.equal(font?.subarray(0, 4).toString(), 'wOF2', `${family} ${weight}`);
+      faces.push({ family, weight: String(weight), source: `url(data:font/woff2;base64,${font.toString('base64')})` });
+    }
+  }
+  return faces;
+}
+
+let typographyFonts;
+
+function typographyObservation() {
+  const find = (selector) => document.querySelector(selector);
+  const metrics = (node) => {
+    const css = getComputedStyle(node);
+    return [css.fontSize, css.lineHeight, css.fontWeight, css.letterSpacing, css.fontFamily, css.textTransform];
+  };
+  const row = (node) => {
+    const { left, right, height } = node.getBoundingClientRect();
+    const css = getComputedStyle(node);
+    return [left + parseFloat(css.paddingLeft), right - parseFloat(css.paddingRight), height];
+  };
+  const top = row(find('.eg-topbar > div > div'));
+  const steps = [...document.querySelectorAll('[data-pilot-step], [data-pilot-quote], [data-pilot-timer]')];
+  const role = (node) => node.dataset.pilotStep ?? node.dataset.pilotQuote ?? node.dataset.pilotTimer;
+  const typeNode = (node) => node.querySelector('blockquote, .eg-countdown__value') ?? node;
+  const root = document.documentElement;
+  const style = getComputedStyle(root);
+  const input = find('input[aria-label="Typography overlay entry"]');
+  const ink = (node) => {
+    const css = getComputedStyle(node);
+    return [css.color, css.backgroundColor, css.borderColor, css.boxShadow];
+  };
+  const show = find('[data-pilot-step="show"]');
+  const quote = find('#type-quote');
+  const overlay = find('[aria-label="Pilot typography overlay"]');
+  return {
+    width: root.clientWidth,
+    cap: style.getPropertyValue('--content-max').trim(),
+    nav: style.getPropertyValue('--nav-height').trim(),
+    column: row(find('[data-pilot-column]')).slice(0, 2),
+    top,
+    section: row(find('[aria-label="Wrapped section"] > div')).slice(0, 2),
+    footer: row(find('.eg-footer__wrap')).slice(0, 2),
+    types: Object.fromEntries(steps.map((node) => [role(node), metrics(typeNode(node))])),
+    headings: steps.filter((node) => /^H[1-6]$/.test(node.tagName)).map((node) => node.tagName),
+    quote: [
+      quote.tagName,
+      quote.querySelector('blockquote').getAttribute('cite'),
+      quote.querySelector('figcaption').textContent
+    ],
+    app: ink(find('.eg-app-shell')),
+    overlay: overlay && [Boolean(overlay.closest('[data-pilot-type]')), ink(overlay)],
+    input: input && [metrics(input), ink(input), input.getBoundingClientRect().height],
+    flood: ink(find('[data-pilot-flood]'))[1],
+    inverse: ink(find('[data-pilot-step="inverse"]'))[0],
+    reflow: root.scrollWidth === root.clientWidth && steps.every((node) => node.scrollWidth <= node.clientWidth + 1),
+    wrapped: show.getBoundingClientRect().height > parseFloat(getComputedStyle(show).lineHeight) * 1.5
+  };
+}
+
+async function checkTypography(t, { page, evaluate }, mode, origin, directory) {
+  const viewport = (width, height = 900, deviceScaleFactor = 1) =>
+    page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
+  const read = () => evaluate(`(${typographyObservation.toString()})()`);
+  async function navigate(path) {
+    const result = await page('Page.navigate', { url: `${origin}${path}` });
+    assert.equal(result.errorText, undefined);
+    for (let i = 0; i < 100; i++) {
+      if (await evaluate("Boolean(document.querySelector('[data-pilot-timer] .eg-countdown__value'))")) {
+        return;
+      }
+      await delay(25);
+    }
+    assert.fail(`typography specimen did not mount: ${path}`);
+  }
+  const closeTo = (actual, expected, label) =>
+    assert.ok(Math.abs(parseFloat(actual) - expected) < 0.08, `${label}: ${actual}, expected ${expected}`);
+  await page('Emulation.setScrollbarsHidden', { hidden: true });
+  await viewport(1440);
+  async function openOverlay(path) {
+    await navigate(path);
+    await evaluate(
+      "[...document.querySelectorAll('button')].find((part) => part.textContent === 'Inspect app overlay').click()"
+    );
+    assert.equal(await evaluate("Boolean(document.querySelector('[data-pilot-step=portal]'))"), true);
+    return read();
+  }
+  const app = await openOverlay('/?type');
+  const unknown = await openOverlay('/unknown-register.html?type');
+  await t.test(`${mode} WTS-01/05 app and unknown type, eyebrow, controls and overlays`, async () => {
+    assert.deepEqual(unknown, app);
+    await evaluate("document.documentElement.setAttribute('data-eg-register', '')");
+    assert.deepEqual(await read(), app);
+    assert.deepEqual(app.overlay[0], false, 'real popover is outside AppShell');
+    assert.equal(app.cap, '1024px');
+    assert.deepEqual(app.types.body.slice(0, 4), ['12.8px', '20.48px', '500', 'normal']);
+    // Measured in both packed CSS modes on the #608 baseline.
+    assert.deepEqual(
+      Object.values(app.types).map((type) => type.slice(0, 4)),
+      [
+        ['103.68px', '89.1648px', '800', 'normal'],
+        ['51.2px', '46.08px', '800', 'normal'],
+        ['94.464px', '81.239px', '800', 'normal'],
+        ['110.592px', '90.6854px', '800', 'normal'],
+        ['110.592px', '90.6854px', '800', 'normal'],
+        ['12.8px', '20.48px', '500', 'normal'],
+        ['11.2px', '13.44px', '700', '1.344px'],
+        ['71.424px', '61.4246px', '800', 'normal'],
+        ['18.4px', '25.76px', '500', 'normal'],
+        ['69.12px', '58.752px', '800', 'normal'],
+        ['44.8px', '38.08px', '800', 'normal'],
+        ['12.8px', '20.48px', '500', 'normal']
+      ]
+    );
+    assert.deepEqual(app.input[0], app.types.body);
+    assert.deepEqual(app.input[1].slice(0, 3), ['rgb(255, 255, 255)', 'rgb(20, 21, 24)', 'rgb(122, 123, 129)']);
+    closeTo(app.input[2], 35.25, 'app field height');
+    assert.equal(app.overlay[1][1], 'rgba(35, 36, 40, 0.84)');
+    assert.deepEqual(app.types.portal, app.types.body);
+    assert.equal(app.types.eyebrow[0], '11.2px');
+    closeTo(app.top[1] - app.top[0], 960, 'app content row');
+    closeTo(app.top[2], 54.4, 'app nav height');
+    await navigate('/?type&full');
+    const full = await read();
+    assert.deepEqual(full.top.slice(0, 2), [32, full.width - 32], 'the full row keeps page gutters');
+    closeTo(full.top[2], 54.4, 'full nav height');
+  });
+
+  const pulso = await openOverlay('/pulso.html?type');
+  await t.test(`${mode} WTS-02 only the selected document and its portals use the website sizes`, async () => {
+    assert.equal(pulso.types.body[0], '16px');
+    assert.deepEqual(pulso.types.eyebrow, app.types.eyebrow);
+    assert.deepEqual(pulso.types.portal, pulso.types.body);
+    assert.equal(pulso.overlay[0], false);
+    await evaluate('document.querySelector(\'button[aria-label="Open type index"]\').click()');
+    const dock = await evaluate(`(() => {
+      const dialog = document.querySelector('[role="dialog"][aria-label="Type pilot index"]');
+      const css = getComputedStyle(dialog.querySelector('ol span.text-meta'));
+      return [dialog.closest('[data-pilot-type]') === null, css.fontSize, css.color];
+    })()`);
+    assert.deepEqual(dock, [true, '14px', 'rgb(255, 143, 166)']);
+  });
+  await t.test(`${mode} WTS-04 usable width is measured inside the viewport with gutters outside the cap`, async () => {
+    assert.equal(pulso.nav, app.nav);
+    assert.equal(pulso.cap, '1200px');
+    assert.deepEqual(pulso.column, [120, 1320]);
+    t.diagnostic(
+      `${mode} at 1440: existing TopBar / SectionShell / Footer content edges ${JSON.stringify([pulso.top.slice(0, 2), pulso.section, pulso.footer])}; their recipes are not changed here.`
+    );
+    await viewport(390, 844);
+    const narrow = await read();
+    closeTo(narrow.column[0], 12.8, 'narrow start gutter');
+    closeTo(narrow.width - narrow.column[1], 12.8, 'narrow end gutter');
+  });
+  await t.test(`${mode} WTS-03 fluid size matrix, localized reflow and native semantics`, async () => {
+    await navigate('/pulso.html?type');
+    const roles = ['hero', 'section', 'show', 'display', 'inverse', 'displayQuote', 'pull', 'md', 'sm'];
+    for (const [width, expected] of [
+      [390, [60, 40, 56, 64, 64, 48, 19, 52, 36]],
+      [1120, [100.8, 62.72, 91.84, 107.52, 107.52, 69.44, 19.04, 67.2, 44.8]],
+      [1440, [129.6, 64, 118.08, 138.24, 138.24, 89.28, 23, 86.4, 56]],
+      [1920, [140, 64, 132, 164, 164, 100, 23, 96, 56]]
+    ]) {
+      await viewport(width);
+      const measured = await read();
+      for (const [index, role] of roles.entries()) {
+        closeTo(measured.types[role][0], expected[index], `${role} at ${width}px`);
+      }
+      assert.equal(measured.reflow, true, `no horizontal overflow at ${width}px`);
+      if (width === 390) {
+        assert.equal(measured.wrapped, true, 'localized title wraps');
+      }
+      assert.deepEqual(measured.headings, ['H1', 'H2', 'H2', 'H2', 'H2']);
+      assert.deepEqual(measured.quote, ['FIGURE', 'https://example.org/notes', 'Design notes']);
+      assert.deepEqual([measured.flood, measured.inverse], ['rgb(255, 0, 54)', 'rgb(0, 0, 0)']);
+    }
+    // A 1440px physical viewport at 200% exposes a 720px layout viewport.
+    await viewport(720, 450, 2);
+    assert.equal(await evaluate('devicePixelRatio'), 2);
+    const doubled = await read();
+    assert.equal(doubled.width, 720);
+    assert.equal(doubled.reflow, true);
+  });
+  await t.test(`${mode} Barlow and Barlow Condensed load and the specimens reflow`, async () => {
+    typographyFonts ??= loadTypographyFonts(directory);
+    const faces = await typographyFonts;
+    const loaded = await evaluate(`Promise.all(${JSON.stringify(faces)}.map(async ({ family, weight, source }) => {
+      const font = await new FontFace(family, source, { weight }).load();
+      document.fonts.add(font);
+      return font.status;
+    }))`);
+    assert.deepEqual(
+      loaded,
+      faces.map(() => 'loaded')
+    );
+    await viewport(390, 844);
+    const narrow = await read();
+    assert.equal(narrow.reflow, true);
+    assert.equal(narrow.wrapped, true);
+    await viewport(720, 450, 2);
+    assert.equal((await read()).reflow, true);
+    await viewport(1440);
+    assert.equal((await read()).reflow, true);
+  });
+  await page('Emulation.setScrollbarsHidden', { hidden: false });
 }
 
 function sample() {
@@ -309,7 +569,7 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
       '#13070a',
       '#381822'
     ]);
-    assert.equal(pulso.type, defaultPage.type, 'typography is not changed by #608');
+    assert.equal(pulso.type, '16px', '#612 restores running copy only inside Pulso');
     assert.equal(pulso.portal, true);
   });
   await t.test(`${mode} WR-02 host paint, transparent template and ambient mount`, () => {
