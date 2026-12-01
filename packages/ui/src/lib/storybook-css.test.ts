@@ -2,10 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buttonVariants } from '../atoms/button/types';
 import { gaugeCircleVariants } from '../atoms/gauge/types';
+import * as publicAPI from '../index';
 import {
   breadcrumbCurrentVariants,
   breadcrumbLinkVariants,
@@ -322,6 +325,25 @@ function gridCollapseCascadeProblems(source: string): string[] {
 }
 
 describe('Storybook preview CSS', () => {
+  it('emits the public CommunityCard mark image containment and intrinsic sizing utilities', () => {
+    const Image = publicAPI.CommunityCardMarkImage;
+    expect(Image).toBeTypeOf('function');
+    const html = renderToStaticMarkup(createElement(Image, { src: '/diagnostic.svg', alt: '', width: 96, height: 48 }));
+    const classes = /<img[^>]+class="([^"]+)"/.exec(html)?.[1]?.split(' ');
+    for (const [utility, declaration] of [
+      ['w-auto', /width:\s*auto/],
+      ['h-auto', /height:\s*auto/],
+      ['min-w-0', /min-width:\s*(?:var\(--space-0\)|0)/],
+      ['max-w-full', /max-width:\s*100%/],
+      ['max-h-16', /max-height:\s*var\(--space-16\)/],
+      ['shrink', /flex-shrink:\s*1/],
+      ['object-contain', /object-fit:\s*contain/]
+    ] as const) {
+      expect(classes).toContain(utility);
+      expect(rule(`.${utility}`)).toMatch(declaration);
+    }
+  });
+
   it('emits marker-free sheet opt-in utilities from the production Dialog recipes', () => {
     expect(rule('.line-clamp-2')).toMatch(/-webkit-line-clamp:\s*2/);
     expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
@@ -339,7 +361,7 @@ describe('Storybook preview CSS', () => {
     }
   });
 
-  it('compiles the shared AlertDialog placement and scrim from production sources without story scanning', {
+  it('compiles Text flood ink and AlertDialog placement and scrim without scanning stories', {
     timeout: 30_000
   }, async () => {
     const result = await build({
@@ -377,6 +399,12 @@ describe('Storybook preview CSS', () => {
     expect(dialogOverlayVariants({ scope: 'container', flush: false }).split(' ')).toContain('absolute');
     expect(dialogOverlayVariants({ scope: 'viewport', flush: false }).split(' ')).toContain('fixed');
     expect(dialogScrimVariants()).not.toContain('eg-');
+    expect(rule('.text-fg-on-flood', production)).toMatch(/color:\s*var\(--color-fg-on-flood[,)]/);
+    expect(rule(String.raw`.before\:bg-fg-on-flood::before`, production)).toMatch(
+      /background-color:\s*var\(--color-fg-on-flood[,)]/
+    );
+    expect(rule('.bg-bg-flood', production)).toMatch(/background-color:\s*var\(--color-bg-flood[,)]/);
+    expect(rule('.bg-none', production)).toMatch(/background-image:\s*none/);
   });
 
   it('compiles compact Heading metrics and display family from existing tokens', () => {
@@ -510,6 +538,15 @@ describe('Storybook preview CSS', () => {
     }
     css = String(stylesheet.source).replace(/\/\*[\s\S]*?\*\//g, '');
   }, 30_000);
+
+  it('compiles the marked ArticleFeature cover spacing, flexible word clip and fixed mark', () => {
+    expect(rule('.gap-2')).toMatch(/gap:\s*var\(--space-2[,)]/);
+    expect(rule('.flex-1')).toMatch(/flex:\s*1\b/);
+    expect(rule('.min-w-0')).toMatch(/min-width:\s*var\(--space-0[,)]/);
+    expect(rule('.overflow-hidden')).toMatch(/overflow:\s*hidden/);
+    expect(rule('.whitespace-nowrap')).toMatch(/white-space:\s*nowrap/);
+    expect(rule('.shrink-0')).toMatch(/flex-shrink:\s*0\b/);
+  });
 
   it.each([
     ['.w-75', /width:\s*calc\(var\(--space-1\)\s*\*\s*75\)/],
@@ -843,6 +880,28 @@ describe('Storybook preview CSS', () => {
     const preview = readFileSync(new URL('../../../../.storybook/preview.css', import.meta.url), 'utf8');
     expect(preview).toContain('@source "../packages/ui/src/molecules/**/*.stories.tsx";');
     expect(preview).toContain('@source "../packages/ui/src/templates/app-shell/AppShell.stories.tsx";');
+  });
+
+  it('emits the SectionShell height and gutter utilities above the retained legacy section rule (SS2-02)', () => {
+    const componentsLayer = css.indexOf('@layer components {');
+    const utilityLayer = css.indexOf('@layer utilities {');
+    expect(componentsLayer).toBeGreaterThanOrEqual(0);
+    expect(utilityLayer).toBeGreaterThan(componentsLayer);
+    expect(rule('.eg-section', css.slice(componentsLayer, utilityLayer))).toMatch(
+      /min-height:\s*var\(--section-min-height\)/
+    );
+    const utilities = css.slice(utilityLayer);
+    for (const [token, declaration] of [
+      ['min-h-[var(--section-min-height)]', /min-height:\s*var\(--section-min-height\)/],
+      ['pt-[calc(var(--nav-height)+var(--space-8))]', /padding-top:\s*calc\(var\(--nav-height\) \+ var\(--space-8\)\)/],
+      ['min-h-0', /min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/],
+      ['pt-8', /padding-top:\s*var\(--space-8\)/],
+      ['pb-8', /padding-bottom:\s*var\(--space-8\)/],
+      ['max-w-[var(--content-max)]', /max-width:\s*var\(--content-max\)/],
+      ['px-[var(--gutter)]', /padding-inline:\s*var\(--gutter\)/]
+    ] as const) {
+      expect(rule(classSelector(token), utilities)).toMatch(declaration);
+    }
   });
 
   it('emits the AppShell literal viewport threshold and docking utilities from the template scan', () => {

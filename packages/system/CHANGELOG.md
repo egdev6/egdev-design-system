@@ -4,6 +4,16 @@
 
 ### Added
 
+- The artifact and reference document the eyebrow-only `Text tone="flood"` option and its shared label and diamond ink
+  for an opaque flood band. Other Text recipes and Heading behavior are unchanged. (#398)
+- The artifact and generated reference describe the `CommunityCardMarkImage` part, its four required inputs and its
+  contained image recipe. (#397)
+### Changed
+
+- The artifact and reference document the `SectionShell` height prop and sizing recipes, including the viewport
+  default and the approved `section-height` naming convention. (#621)
+- Publish the optional `ArticleFeatureCover.coverMark` prop, its marked layout recipes and the approved
+  `decorative-cover-mark` naming convention. (#619)
 - The artifact and system reference document Countdown's optional `actions` slot, its layout utilities and its use of
   the existing `trailing-actions` convention. (#622)
 
