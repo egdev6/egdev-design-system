@@ -748,6 +748,25 @@ describe('Storybook preview CSS', () => {
     );
   });
 
+  it('LS-AC06 emits the switcher inset, label geometry and separate current and forced-colors focus cues', () => {
+    const cue = classSelector('group-aria-[current=true]/language-link:block');
+    expect(css.includes(cue), `Missing compiled current cue ${cue}`).toBe(true);
+    expect(css.slice(css.indexOf(cue)).split('}')[0]).toMatch(
+      /\[aria-current=["']?true["']?\][^{]*\{[^}]*display:\s*block/
+    );
+    const focus = classSelector('forced-colors:group-focus-visible/language-link:underline');
+    const forcedColors = mediaBlocks('(forced-colors: active)').join('\n');
+    expect(forcedColors.includes(focus), `Missing compiled focus underline ${focus}`).toBe(true);
+    expect(forcedColors.slice(forcedColors.indexOf(focus)).split('}')[0]).toMatch(
+      /:focus-visible[^{]*\{[^}]*text-decoration-line:\s*underline/
+    );
+    expect(rule('.min-w-14')).toMatch(/min-width:\s*var\(--space-14[,)]/);
+    expect(rule('.p-1')).toMatch(/padding:\s*var\(--space-1[,)]/);
+    expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
+    const coarse = mediaBlocks('(pointer: coarse)').join('\n');
+    expect(emitted(classSelector('pointer-coarse:min-h-14'), coarse)).toMatch(/min-height:\s*var\(--space-14[,)]/);
+  });
+
   it('compiles Toast floating elevation, viewport sizing, swipe and reduced-motion utilities', () => {
     expect(rule(String.raw`.shadow-\[var\(--shadow-edge-strong\)\,var\(--shadow-elev-3\)\]`)).toMatch(
       /--tw-shadow:\s*var\(--shadow-edge-strong\),\s*var\(--shadow-elev-3\)/

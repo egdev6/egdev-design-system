@@ -359,6 +359,15 @@ const postReceiptUsages = [
   { conventionId: 'menu-entry-kind', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListEntry' },
   { conventionId: 'leading-icon', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListLink' },
   { conventionId: 'surface-material-tone', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListTag' },
+  ...[
+    ['accessible-name', 'LanguageSwitcherProps.label'],
+    ['accessible-name', 'LanguageSwitcherItem.label'],
+    ['collection-items', 'LanguageSwitcherProps.items'],
+    ['leading-icon', 'LanguageSwitcherItem.icon']
+  ].map(([conventionId, symbol]) => ({
+    conventionId,
+    source: `packages/ui/src/molecules/language-switcher/types.ts#${symbol}`
+  })),
   ...['accessible-name', 'visual-treatment', 'preset-dimensions', 'collection-items', 'localized-messages'].map(
     (conventionId) => ({ conventionId, source: 'packages/ui/src/molecules/timeline/types.ts#TimelineProps' })
   ),

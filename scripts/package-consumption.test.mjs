@@ -186,6 +186,8 @@ async function checkCountdownBrowser(context, fixture) {
 const consumer = `
 import { ColorSwatchGroup } from '@egdev/ui';
 import type { ColorSwatchGroupOption, ColorSwatchGroupProps } from '@egdev/ui';
+import { LanguageSwitcher } from '@egdev/ui';
+import type { LanguageSwitcherItem, LanguageSwitcherProps } from '@egdev/ui';
 const colorSwatchOptions: ColorSwatchGroupOption[] = [
   { value: '#Aa00BB', label: 'Purple' },
   { value: '#001122', label: 'Dark', disabled: true },
@@ -1365,10 +1367,34 @@ export function TopBarSamples() { return createElement(TopBar, topBarProps); }
 const compactNavigation: TopBarMobileNavigation = {
   label: 'Open packed navigation', title: 'Packed site menu', dismissLabel: 'Close packed menu', endPlacement: 'sheet'
 };
+const primaryLanguage: LanguageSwitcherItem = { href: '#en', label: 'English', lang: 'en-GB', 'aria-current': 'true' };
+const switcherProps: LanguageSwitcherProps = {
+  label: 'Language', id: 'packed-languages', dir: 'ltr',
+  items: [primaryLanguage, { href: '#fr', label: 'French', lang: 'en-GB', hrefLang: 'fr-FR' }] as const
+};
+export function LanguageSwitcherSamples() { return createElement(LanguageSwitcher, switcherProps); }
+// @ts-expect-error The group name is required.
+const unnamedSwitcher: LanguageSwitcherProps = { items: switcherProps.items };
+// @ts-expect-error Neither one nor three items is a valid pair.
+const oneLanguage: LanguageSwitcherProps = { label: 'Language', items: [primaryLanguage] };
+// @ts-expect-error The label language is required independently of the target language.
+const noLabelLanguage: LanguageSwitcherItem = { href: '#fr', label: 'French', hrefLang: 'fr' };
+// @ts-expect-error A current page is not a current locale.
+const pageLanguage: LanguageSwitcherItem = { ...primaryLanguage, 'aria-current': 'page' };
+type ForbiddenSwitcherProp = 'children' | 'role' | 'aria-label' | 'aria-labelledby' | 'tabIndex' | 'style' |
+  'contentEditable' | 'dangerouslySetInnerHTML' | 'ref' | 'asChild' | 'onChange' | 'defaultValue' | 'onNavigate';
+const switcherBoundary: Record<Extract<keyof ComponentProps<typeof LanguageSwitcher>, ForbiddenSwitcherProp>, never> = {};
+const replaceLanguage = () => {
+  // @ts-expect-error The pair is readonly.
+  switcherProps.items[0] = primaryLanguage;
+};
 export function TopBarMobileSamples() {
   return createElement(TopBar, { ...topBarProps, mobileNavigation: compactNavigation, children: [
     createElement(TopBarBrand, { key: 'brand', ...topBarPart }),
-    createElement(TopBarEnd, { key: 'end', children: createElement('button', null, 'Preferences') })
+    createElement(TopBarEnd, { key: 'end', children: [
+      createElement('button', { key: 'preferences' }, 'Preferences'),
+      createElement(LanguageSwitcher, { ...switcherProps, key: 'language' })
+    ] })
   ] });
 }
 // @ts-expect-error The launcher needs a localized name.
@@ -2595,13 +2621,15 @@ const navTag: NavListTag = { children: 'New', tone: 'brand' };
 const navSignal: NavListSignal = { state: 'live', text: 'Voting live' };
 const navHome: NavListLink = { id: 'home', label: 'Home', href: '#home', 'aria-current': 'page', count: 0, tag: navTag };
 const navBase: NavListGroupBase = { id: 'tools', label: 'Tools', items: [navHome] };
-const navStatic: NavListStaticGroup = { ...navBase, kind: 'group', items: [] };
+const navStatic: NavListStaticGroup = {
+  ...navBase, kind: 'group', items: [{ id: 'guide', label: 'Guide', href: '#guide', lang: 'en-GB', hrefLang: 'fr-FR' }]
+};
 export const navRequests: boolean[] = [];
 export const navNavigations: string[] = [];
 const navDisclosure: NavListCollapsibleGroup = {
   id: 'content', kind: 'collapsible-group', label: 'Content', count: 4, signal: navSignal,
   onOpenChange: (next) => navRequests.push(next),
-  items: [{ id: 'drafts', label: 'Drafts', href: '#drafts', warning: 'Needs attention' }]
+  items: [{ id: 'drafts', label: 'Drafts', href: '#drafts', hrefLang: 'fr', warning: 'Needs attention' }]
 };
 const navEntries: NavListEntry[] = [navHome, navStatic, navDisclosure];
 export const navProps: NavListProps = {
@@ -7125,6 +7153,8 @@ ${assertLinkCSS.toString()}
 assertLinkCSS(shippedStyles);
 ${assertNavListCSS.toString()}
 assertNavListCSS(shippedStyles);
+${assertLanguageSwitcherCSS.toString()}
+assertLanguageSwitcherCSS(shippedStyles);
 ${assertIndicatorConsumerCSS.toString()}
 assertIndicatorConsumerCSS(shippedStyles);
 ${assertPanelConsumerCSS.toString()}
@@ -7204,6 +7234,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'Kbd',
   'LabStage',
   'Label',
+  'LanguageSwitcher',
   'Link',
   'ListItem',
   'ListItemActions',
@@ -7437,6 +7468,30 @@ for (const source of map.sources) {
 }
 console.log(JSON.stringify({ ui: ui.version, react: (await import('react')).version, dedup: ['react', 'react-dom'], externalReact: true }));
 `;
+
+function assertLanguageSwitcherCSS(css) {
+  assert.ok(css.includes(String.raw`.group-aria-\[current\=true\]\/language-link\:block`));
+  assert.ok(css.includes(String.raw`.forced-colors\:group-focus-visible\/language-link\:underline`));
+  assert.match(css, /\.min-w-14\s*\{[^}]*min-width:\s*var\(--space-14[,)]/);
+  assert.match(css, /\.wrap-anywhere\s*\{[^}]*overflow-wrap:\s*anywhere/);
+}
+
+function assertLanguageSwitcherMarkup(root) {
+  const group = root.querySelector('div.eg-language-switcher[role="group"][aria-label="Language"]');
+  assert.ok(group);
+  assert.equal(group.id, 'packed-languages');
+  assert.deepEqual(
+    [...group.querySelectorAll('ul > li > a')].map((a) =>
+      ['href', 'lang', 'hreflang', 'aria-current'].map((key) => a.getAttribute(key))
+    ),
+    [
+      ['#en', 'en-GB', 'en-GB', 'true'],
+      ['#fr', 'en-GB', 'fr-FR', null]
+    ]
+  );
+  assert.equal(group.querySelectorAll('svg[aria-hidden="true"]').length, 1);
+  return group;
+}
 
 function assertNavListCSS(css) {
   for (const selector of [
@@ -8208,7 +8263,12 @@ assert.equal(nowStripDocument.window.document.getElementById(nowStripGroup.getAt
 assert.equal(nowStripGroup.querySelectorAll('article').length, 3);
 assert.deepEqual([...nowStripGroup.querySelectorAll('a')].map((link) => link.getAttribute('href')), ['#0', '#1', '#2']);
 nowStripDocument.window.close();
-const { TopBarSamples, TopBarMobileSamples } = await import('./consumer.ts');
+const { TopBarSamples, TopBarMobileSamples, LanguageSwitcherSamples } = await import('./consumer.ts');
+${assertLanguageSwitcherMarkup.toString()}
+const languageDOM = new JSDOM(renderToString(createElement(LanguageSwitcherSamples)));
+try {
+  assertLanguageSwitcherMarkup(languageDOM.window.document);
+} finally { languageDOM.window.close(); }
 const topBarDOM = new JSDOM(renderToString(createElement(TopBarSamples)));
 try {
   const header = topBarDOM.window.document.querySelector('header.eg-topbar');
@@ -8228,6 +8288,7 @@ try {
   assert.ok(launcher.parentElement.classList.contains('[@container_(width=900px)]:block'));
   const end = [...doc.querySelectorAll('button')].find((button) => button.textContent === 'Preferences');
   assert.ok(end.parentElement.parentElement.classList.contains('[@container_(width=900px)]:hidden'));
+  assert.ok(end.parentElement.contains(assertLanguageSwitcherMarkup(doc)));
   assert.equal(doc.querySelector('[role="dialog"], [mobilenavigation]'), null);
 } finally { mobileTopBarDOM.window.close(); }
 const { SectionShellSamples } = await import('./consumer.ts');
@@ -8828,8 +8889,15 @@ try {
   assert.equal(nav.querySelector('a').getAttribute('aria-current'), 'page');
   assert.ok(nav.querySelector('a').classList.contains('eg-surface'));
   assert.equal(nav.querySelector('button').getAttribute('aria-expanded'), 'true');
-  assert.ok(nav.querySelector('[href="#drafts"]').textContent.includes('Needs attention'));
-  assert.ok(nav.querySelector('ul[aria-labelledby]'));
+  const draft = nav.querySelector('[href="#drafts"]');
+  assert.ok(draft.textContent.includes('Needs attention'));
+  assert.equal(draft.getAttribute('hreflang'), 'fr');
+  assert.equal(draft.getAttribute('lang'), null);
+  assert.equal(nav.querySelector('[href="#home"]').getAttribute('hreflang'), null);
+  const staticLink = nav.querySelector('ul[aria-labelledby] a');
+  assert.equal(staticLink.getAttribute('lang'), 'en-GB');
+  assert.equal(staticLink.getAttribute('hreflang'), 'fr-FR');
+  assert.equal(nav.getAttribute('lang'), null);
   assert.equal(nav.querySelector('[role="menu"]'), null);
 } finally {
   navDocument.window.close();
@@ -10386,24 +10454,34 @@ try {
     const launcher = document.querySelector('header.eg-topbar button[aria-haspopup="dialog"]');
     assert.equal(launcher.textContent, 'Open packed navigation');
     const measure = (width) => act(async () => resized([{ contentRect: { width } }]));
+    ${assertLanguageSwitcherMarkup.toString()}
+    await measure(901);
+    assertLanguageSwitcherMarkup(document.querySelector('header.eg-topbar'));
     await measure(900);
     assert.equal(document.body.textContent.includes('Preferences'), false);
+    assert.equal(document.querySelector('.eg-language-switcher'), null);
     await act(async () => launcher.click());
     const sheet = document.getElementById(launcher.getAttribute('aria-controls'));
     assert.equal(sheet.querySelector('h2').textContent, 'Packed site menu');
     assert.equal(sheet.querySelector('nav a').getAttribute('aria-current'), 'page');
     assert.equal(document.activeElement, sheet.querySelector('nav a'));
     assert.equal(sheet.querySelector('nav button'), null);
+    const group = assertLanguageSwitcherMarkup(sheet);
+    assert.equal(document.querySelectorAll('.eg-language-switcher').length, 1);
+    const nav = sheet.querySelector('nav');
+    assert.ok(!nav.contains(group) && (nav.compareDocumentPosition(group) & window.Node.DOCUMENT_POSITION_FOLLOWING));
     assert.ok([...sheet.querySelectorAll('button')].some((button) => button.textContent === 'Preferences'));
     const close = [...sheet.querySelectorAll('button')].find((button) => button.textContent === 'Close packed menu');
     await act(async () => close.click());
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     assert.equal(document.activeElement, launcher);
+    assert.equal(document.querySelector('.eg-language-switcher'), null);
     await act(async () => launcher.click());
     await measure(900.5);
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     assert.equal(document.querySelector('[role="dialog"]'), null);
     assert.equal(document.activeElement, document.querySelector('header.eg-topbar nav a'));
+    assertLanguageSwitcherMarkup(document.querySelector('header.eg-topbar'));
     assert.equal(document.body.hasAttribute('data-scroll-locked'), false);
     assert.equal(document.querySelector('[mobilenavigation]'), null);
   } finally {
@@ -11627,8 +11705,11 @@ try {
   assert.equal(document.activeElement, navTrigger);
   assert.ok(document.getElementById(navTrigger.getAttribute('aria-controls')));
   assert.deepEqual(navRequests, [true], 'Incoming state does not echo requests');
+  const draft = navigation.querySelector('[href="#drafts"]');
+  assert.equal(draft.getAttribute('hreflang'), 'fr');
+  assert.equal(draft.getAttribute('lang'), null);
   const navEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
-  await act(async () => navigation.querySelector('[href="#drafts"]').dispatchEvent(navEvent));
+  await act(async () => draft.dispatchEvent(navEvent));
   assert.equal(navEvent.defaultPrevented, true);
   assert.deepEqual(navNavigations, ['drafts']);
   await act(async () => root.render(createElement(NavListSamples, { open: false })));
@@ -12907,6 +12988,8 @@ ${assertLinkCSS.toString()}
 assertLinkCSS(emitted);
 ${assertNavListCSS.toString()}
 assertNavListCSS(emitted);
+${assertLanguageSwitcherCSS.toString()}
+assertLanguageSwitcherCSS(emitted);
 ${assertPanelConsumerCSS.toString()}
 assertPanelConsumerCSS(emitted);
 ${assertTerminalCardConsumerCSS.toString()}
@@ -13033,6 +13116,7 @@ assertColorSwatchGroupCSS(twCss);
 assertPopoverCSS(twCss);
 assertLinkCSS(twCss);
 assertNavListCSS(twCss);
+assertLanguageSwitcherCSS(twCss);
 assertPanelConsumerCSS(twCss);
 assertTerminalCardConsumerCSS(twCss);
 assertCollapsibleConsumerCSS(twCss);
@@ -13125,9 +13209,13 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
           vite: manifest.devDependencies.vite
         }
       });
+      const offline = process.env.EGDEV_CONSUMER_OFFLINE === '1';
+      const scratchConfig = offline
+        ? ''
+        : `storeDir: ${JSON.stringify(join(temporary, 'store'))}\ncacheDir: ${JSON.stringify(join(temporary, 'cache'))}\n`;
       write(
         'pnpm-workspace.yaml',
-        `overrides:\n  '@egdev/tokens': ${JSON.stringify(tarballs.tokens)}\n  '@egdev/ui': ${JSON.stringify(tarballs.ui)}\n`
+        `${scratchConfig}overrides:\n  '@egdev/tokens': ${JSON.stringify(tarballs.tokens)}\n  '@egdev/ui': ${JSON.stringify(tarballs.ui)}\n`
       );
       writeJSON('tsconfig.json', {
         compilerOptions: {
@@ -13167,7 +13255,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples)));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, LanguageSwitcherSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples)));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];
@@ -13191,8 +13279,6 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
       } else {
-        // Online installs use a fixture-owned store, cleaned up with the temporary consumer.
-        install.push('--store-dir', join(temporary, 'store'));
         // Online verification may populate a store and metadata cache; keep both inside test scratch.
         install.push('--store-dir', join(temporary, 'store'), `--config.cache-dir=${join(temporary, 'cache')}`);
       }

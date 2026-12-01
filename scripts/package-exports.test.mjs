@@ -5092,7 +5092,17 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
           id: 'open',
           label: 'Open',
           defaultOpen: true,
-          items: [{ id: 'draft', label: 'Draft', href: '#draft', tag: { children: 'New' }, warning: 'Needs attention' }]
+          items: [
+            {
+              id: 'draft',
+              label: 'Draft',
+              href: '#draft',
+              lang: 'en-GB',
+              hrefLang: 'es-ES',
+              tag: { children: 'New' },
+              warning: 'Needs attention'
+            }
+          ]
         }
       ]
     })
@@ -5116,6 +5126,7 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
   assert.match(html, /Voting live/);
   assert.match(html, /eg-badge/);
   assert.match(html, /Needs attention/);
+  assert.match(html, /<a href="#draft"[^>]*\blang="en-GB"[^>]*\bhreflang="es-ES"/i);
   assert.match(html, /text-nav-count[^\"]*text-fg-muted/);
   assert.match(html, /min-w-\[calc\(var\(--space-1\)\*7\.5\)\]/);
   assert.doesNotMatch(html, /min-h-\[calc\(var\(--space-1\)\*13\.75\)\]/);
@@ -5123,6 +5134,50 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
   for (const name of ['useNavList', 'navListLinkVariants', 'navListTriggerVariants']) {
     assert.equal(Object.hasOwn(exported, name), false, `${name} stays internal`);
   }
+});
+
+test('LanguageSwitcher ships named native destinations and their static CSS without private exports', async () => {
+  const exported = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { JSDOM } = await import('jsdom');
+  assert.equal(typeof exported.LanguageSwitcher, 'function');
+  assert.equal(exported.useLanguageSwitcher, undefined);
+  assert.equal(exported.languageSwitcherVariants, undefined);
+  const html = renderToStaticMarkup(
+    createElement(exported.LanguageSwitcher, {
+      label: 'Language',
+      items: [
+        { href: '/en', label: 'English', lang: 'en-GB', 'aria-current': 'true' },
+        { href: '/fr', label: 'French', lang: 'en-GB', hrefLang: 'fr-FR' }
+      ]
+    })
+  );
+  const dom = new JSDOM(html);
+  try {
+    const group = dom.window.document.querySelector('div.eg-language-switcher[role="group"][aria-label="Language"]');
+    assert.ok(group?.classList.contains('eg-surface'));
+    const attributes = ['href', 'lang', 'hreflang', 'aria-current', 'target'];
+    assert.deepEqual(
+      [...group.querySelectorAll('ul > li > a.eg-chip')].map((a) => [
+        a.textContent,
+        ...attributes.map((key) => a.getAttribute(key))
+      ]),
+      [
+        ['English', '/en', 'en-GB', 'en-GB', 'true', null],
+        ['French', '/fr', 'en-GB', 'fr-FR', null, null]
+      ]
+    );
+    assert.equal(group.querySelectorAll('svg[aria-hidden="true"]').length, 1);
+  } finally {
+    dom.window.close();
+  }
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.ok(css.includes(String.raw`.group-aria-\[current\=true\]\/language-link\:block`));
+  assert.ok(css.includes(String.raw`.forced-colors\:group-focus-visible\/language-link\:underline`));
+  assert.match(css, /\.min-w-14\s*\{[^}]*min-width:\s*var\(--space-14[,)]/);
+  assert.match(css, /\.wrap-anywhere\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  assert.doesNotMatch(css, /\.eg-language-switcher\s*\{/);
 });
 
 test('transition utility guard accepts only the exact approved emitted selectors', () => {
@@ -8755,6 +8810,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'Kbd',
       'LabStage',
       'Label',
+      'LanguageSwitcher',
       'Link',
       'ListItem',
       'ListItemActions',
@@ -9193,6 +9249,9 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'Label',
     'LabelProps',
     'LabelVariant',
+    'LanguageSwitcher',
+    'LanguageSwitcherItem',
+    'LanguageSwitcherProps',
     'LayoutAlignItems',
     'LayoutGap',
     'LayoutJustifyContent',

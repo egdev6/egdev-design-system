@@ -31,8 +31,10 @@ export type NavListSignal = {
   text: string;
 };
 
-/** Native same-context destination; unavailable destinations are omitted by the consumer. */
-export type NavListLink = {
+/** Native same-context destination; unavailable destinations are omitted by the consumer.
+ * Optional native `lang` and `hrefLang` annotate the anchor independently, with no defaults.
+ */
+export type NavListLink = Pick<ComponentPropsWithoutRef<'a'>, 'lang' | 'hrefLang'> & {
   /**
    * Entry role; omitted means a destination link.
    * @default link
@@ -165,6 +167,7 @@ export type NavListProps = Omit<
   label: string;
   /**
    * Ordered links and one-level groups. Empty data renders an empty list.
+   * Link entries accept independent optional native lang and hrefLang with no defaults.
    * @control false
    * @controlReason Structured entry data is not a scalar control; see StaticGroups and CollapsibleGroups.
    */

@@ -569,7 +569,18 @@
     "radix": "Collapsible",
     "compone": "Icon, Badge, StatusDot, VisuallyHidden, Surface recipe",
     "accion": "separar",
-    "notas": "Implemented named in-flow navigation under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/92): native links, consumer-supplied aria-current, static groups and independent Radix disclosures, raw counters, readable tags/signals/warnings. Current rows compose surfaceVariants; the host owns the panel and routing. Entry discriminant kind; no stylesheet, ref, asChild, tree/menu semantics or route inference. Legacy MenuList navigation remains unchanged."
+    "notas": "Implemented named in-flow navigation under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/92): native links, consumer-supplied aria-current, static groups and independent Radix disclosures, raw counters, readable tags/signals/warnings. Current rows compose surfaceVariants; the host owns the panel and routing. Entry discriminant kind; no stylesheet, ref, asChild, tree/menu semantics or route inference. Legacy MenuList navigation remains unchanged. [#391](components/nav-list/v0.3/language-metadata.md) adds independent optional `lang` and `hrefLang` on standalone and grouped anchors, with no inferred values."
+  },
+  {
+    "actual": "—",
+    "nivelActual": "—",
+    "nombre": "LanguageSwitcher",
+    "nivel": "molecule",
+    "destino": "ui",
+    "radix": "None (native anchors; Cluster uses Slot)",
+    "compone": "Surface, Cluster, Chip, decorative Icon check",
+    "accion": "componer",
+    "notas": "Implemented under the [approved v0.1 contract](components/language-switcher/v0.1/spec.md): named pair of native locale links with `lang`, explicit or derived `hreflang`, optional decorative artwork and one host-owned current check. Use TopBarEnd inline or in the opt-in #390 compact sheet. No routing, stylesheet, ref or asChild."
   },
   {
     "actual": "UserMenu",

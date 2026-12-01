@@ -90,6 +90,8 @@ export function useNavList(props: NavListProps): UseNavListResult {
     warning: item.warning?.trim() ? item.warning : undefined,
     anchorProps: {
       href: item.href,
+      lang: item.lang,
+      hrefLang: item.hrefLang,
       'aria-current': item['aria-current'],
       onClick: onNavigate ? (event) => onNavigate(item, event) : undefined,
       className: cn(

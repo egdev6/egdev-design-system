@@ -782,6 +782,28 @@ test('TopBar records opt-in navigation and the reused Dialog and IconButton comp
   assert.equal(artifact.catalog.find(({ name }) => name === 'MobileMenu').level, 'recipe');
 });
 
+test('LanguageSwitcher records the composed locale pair and the additive NavList metadata', () => {
+  const { components, catalog, types } = read('packages/system/design-system.json');
+  const switcher = components.find(({ name }) => name === 'LanguageSwitcher');
+  assert.equal(switcher.package, '@egdev/ui');
+  assert.deepEqual(
+    switcher.composedOf.map(({ name }) => name),
+    ['Chip', 'Cluster', 'Icon', 'Surface']
+  );
+  assert.deepEqual(
+    switcher.props.map(({ name, required, default: value }) => [name, required, value]),
+    [
+      ['items', true, null],
+      ['label', true, null]
+    ]
+  );
+  assert.match(switcher.props.find(({ name }) => name === 'items').type, /LanguageSwitcherItem/);
+  assert.equal(types.find(({ name }) => name === 'LanguageSwitcherItem').owner, 'LanguageSwitcher');
+  assert.equal(catalog.find(({ name }) => name === 'LanguageSwitcher').level, 'molecule');
+  const navList = components.find(({ name }) => name === 'NavList');
+  assert.match(navList.props.find(({ name }) => name === 'items').description, /lang and hrefLang with no defaults/);
+});
+
 test('WebTemplate composition is derived from used public source imports', () => {
   const template = read('packages/system/design-system.json').components.find(({ name }) => name === 'WebTemplate');
   assert.ok(template.composedOf.some(({ name, source }) => name === 'Button' && source.endsWith('/WebTemplate.tsx')));
@@ -2881,6 +2903,7 @@ test('all L9 naming types retain their source and owner', () => {
     ['CommandPaletteItem', 'CommandPalette'],
     ['FooterNavigationItem', 'FooterNavigation'],
     ['GaugeGroupRing', 'GaugeGroup'],
+    ['LanguageSwitcherItem', 'LanguageSwitcher'],
     ['MenuEntry', 'Menu'],
     ['MenuSubmenuItem', 'Menu'],
     ['SelectTileOption', 'SelectTile'],

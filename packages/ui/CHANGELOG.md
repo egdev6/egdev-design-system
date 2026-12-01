@@ -35,6 +35,10 @@ a local tarball from `pnpm release:pack`.
 - TopBar can reuse its page links in an opt-in compact Dialog sheet at container widths of 900 px or less.
   The sheet opens on the first link and can host End after the destinations; the supplied mobile trigger
   still wins and existing defaults are unchanged. (#390)
+- `LanguageSwitcher` renders a named pair of native locale links with language metadata, optional decorative artwork
+  and a host-owned current check. Use it in `TopBarEnd` for wide and compact navigation. (#391)
+- `NavListLink` accepts optional, independent `lang` and `hrefLang` metadata on standalone and grouped anchors.
+  Existing navigation, current-page treatment and disclosure are unchanged. (#391)
 - Use a solid overlay with no filter for Pulso when color mixing or backdrop blur is unavailable.
 
 ## 0.13.0
