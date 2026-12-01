@@ -30,6 +30,8 @@ a local tarball from `pnpm release:pack`.
 - `Carousel` accepts one named trailing `actions` element after the controls, even in an empty collection. Omit it,
   or pass `null` or `false`, to keep the original header. The action keeps its native activation and focus behavior.
   (#617)
+- `TipCard variant="overlay"` places the category and full title over the lower edge of the 2:3 poster on an
+  opaque Material backing. Long captions can grow below it; the default below-cover caption is unchanged. (#618)
 - `DialogContent` accepts `onCloseAutoFocus` for a missing or hidden return target or a destination already focused
   after navigation. Omitting the callback or leaving the event unprevented preserves Radix focus restoration. (#390)
 - TopBar can reuse its page links in an opt-in compact Dialog sheet at container widths of 900 px or less.

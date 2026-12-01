@@ -932,7 +932,7 @@
     "radix": "—",
     "compone": "PhotoFrame, Badge; Surface recipe",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 passive 2:3 poster with a wrapping caption below its cover and an optional scoped badge. See [approved plan](components/tip-card/v0.1/implementation-plan.md)."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented passive 2:3 poster with an optional scoped badge and a wrapping caption below its cover by default. [v0.2](components/tip-card/v0.2/spec.md) adds an opt-in opaque over-poster caption that can extend below the cover without changing its ratio."
   },
   {
     "actual": "ArticleFeature",

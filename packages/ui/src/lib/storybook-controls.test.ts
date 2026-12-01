@@ -1410,6 +1410,19 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.variant?.table?.defaultValue?.summary).toBe('"default"');
     expect(args).toEqual({});
   });
+  it('maps TipCard caption treatment to an optional select in the extracted order (TC-05)', () => {
+    const metadata = component('TipCard');
+    const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
+    const extracted = extract(metadata);
+    expect(mapJSDocControls(extracted, metadata).diagnostics).toEqual([]);
+    const { argTypes, args } = story('TipCard');
+    expect(argTypes.variant?.control).toEqual({ type: 'select' });
+    expect(argTypes.variant?.options).toEqual(extracted.variant?.type?.value);
+    expect([...(argTypes.variant?.options ?? [])].sort()).toEqual(['default', 'overlay']);
+    expect(argTypes.variant?.type?.required).not.toBe(true);
+    expect(argTypes.variant?.table?.defaultValue?.summary).toBe('"default"');
+    expect(args).toEqual({});
+  });
   it.each(['Hero', 'Closing', 'ChapterBreak', 'LabStage'])(
     'maps %s titleVariant as an optional select without injecting an argument (#560)',
     (name) => {
@@ -1791,6 +1804,8 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     ['Embed', { ratio: '16 / 9', loading: '"lazy"' }],
     ['SectionShell', { height: '"viewport"', register: '"pro"', wrap: 'true' }],
     ['TipCard', { level: '3', focalPoint: '"center"' }],
+    ['SectionShell', { register: '"pro"', wrap: 'true' }],
+    ['TipCard', { level: '3', focalPoint: '"center"', variant: '"default"' }],
     ['Collapsible', { defaultOpen: 'false', disabled: 'false' }],
     ['Gauge', { state: '"normal"', size: 'md', unavailableText: '"Data unavailable"' }],
     ['NowCard', { level: '3', size: '"md"', statusPresentation: '"badge"' }],

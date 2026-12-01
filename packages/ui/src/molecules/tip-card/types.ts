@@ -44,7 +44,7 @@ export type TipCardProps = TipCardNativeProps & {
    */
   level?: TipCardLevel;
   /**
-   * Optional category word rendered as a solid brand Badge above the label in the caption row.
+   * Optional category word rendered as a solid brand Badge before the heading in reading order.
    * Whitespace-only renders no badge and leaves no empty pill.
    * @control text
    */
@@ -67,6 +67,14 @@ export type TipCardProps = TipCardNativeProps & {
    */
   focalPoint?: PhotoFrameFocalPoint;
   /**
+   * Caption treatment. Default places the caption below the cover. Overlay backs it with an opaque
+   * Material tone at the lower edge and lets long captions extend below the cover.
+   * Unrecognised values use the default treatment.
+   * @default default
+   * @control select
+   */
+  variant?: 'default' | 'overlay';
+  /**
    * Outer layout only (grid placement, margin, width); appearance stays with the recipes.
    * @control text
    */
@@ -80,10 +88,26 @@ export const tipCardVariants = cva(
   'eg-tip-card flex min-w-0 flex-col gap-3 transform-none transition-none opacity-100 transform-flat'
 );
 
-/** Caption row below the cover. `relative inset-auto p-0 bg-none` neutralizes the legacy overlay
- * rule (absolute position, gradient scrim and padding) so the caption stays in flow, unpainted. */
+/** The middle track is shared. The cover sizes the top track; extra caption height grows the bottom track. */
+export const tipCardStageVariants = cva(
+  'isolate grid min-w-0 grid-cols-1 grid-rows-[auto_var(--space-16)_auto] overflow-hidden'
+);
+
+export const tipCardCoverVariants = cva('col-start-1 row-start-1 row-end-3');
+
+/** Position and image resets keep both captions in flow and remove the legacy gradient. */
 export const tipCardCapVariants = cva(
-  'eg-tip-card__cap relative inset-auto p-0 bg-none flex flex-col items-start gap-1.5 min-w-0'
+  'eg-tip-card__cap relative inset-auto p-0 bg-none flex flex-col items-start gap-1.5 min-w-0',
+  {
+    variants: {
+      variant: {
+        default: '',
+        overlay:
+          'z-10 col-start-1 row-start-2 row-end-4 self-end flex-row flex-wrap items-center justify-start px-2 py-1 bg-surface-0 forced-colors:bg-[color:Canvas] forced-colors:text-[color:CanvasText]'
+      }
+    },
+    defaultVariants: { variant: 'default' }
+  }
 );
 
 /** Mono technical label that wraps at word boundaries; the rank never changes this typography. */

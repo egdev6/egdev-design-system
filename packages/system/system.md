@@ -1866,17 +1866,22 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - tipCardCapVariants base: p-0 → --spacing-0
     - tipCardCapVariants base: gap-1.5 → --spacing
+    - tipCardCapVariants variant=overlay: px-2 → --spacing-2
+    - tipCardCapVariants variant=overlay: py-1 → --spacing-1
+    - tipCardCapVariants variant=overlay: forced-colors:text-[color:CanvasText] → unresolved
     - tipCardTitleVariants base: font-mono → --font-mono
     - tipCardTitleVariants base: text-label-default → --text-label-default
     - tipCardVariants base: gap-3 → --spacing-3
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
   - alt: string; Cover alternative text carrying the real post text. Required and non-empty in practice: the poster never depends on the category badge for meaning. (components[] · packages/ui/src/molecules/tip-card/types.ts)
-  - badge: string; Optional category word rendered as a solid brand Badge above the label in the caption row. Whitespace-only renders no badge and leaves no empty pill. (components[] · packages/ui/src/molecules/tip-card/types.ts)
+  - badge: string; Optional category word rendered as a solid brand Badge before the heading in reading order. Whitespace-only renders no badge and leaves no empty pill. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - className: string; Outer layout only (grid placement, margin, width); appearance stays with the recipes. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - focalPoint: enum; Static cover crop alignment inside the 2:3 viewport; crop only, never a mirror. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - level: enum; Native heading rank only; the mono label typography never follows the rank. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - src: string; Cover image resource handed to PhotoFrame. Required: the poster is content, never decorative. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - title: string; Visible technical label in the caption row and the complete article name. Blank titles warn in development and render nothing. (components[] · packages/ui/src/molecules/tip-card/types.ts)
+  - variant: enum; Caption treatment. Default places the caption below the cover. Overlay backs it with an opaque Material tone at the lower edge and lets long captions extend below the cover. Unrecognised values use the default treatment. (components[] · packages/ui/src/molecules/tip-card/types.ts)
 ### AmbientBackground
 catalog[] · docs/catalog.json · @egdev/effects · atom · —
 - AmbientBackground (components[] · packages/effects/src/ambient-background/types.ts)
@@ -2727,6 +2732,7 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · Slot
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/terminal-card/useTerminalCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'full' }) · packages/ui/src/molecules/timeline/useTimeline.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
@@ -3443,6 +3449,7 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/terminal-card/useTerminalCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'full' }) · packages/ui/src/molecules/timeline/useTimeline.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
@@ -3972,7 +3979,7 @@ Not exported:
 - value-context: delta; approved; Stat (propNaming[] · skills/_shared/prop-naming.json)
 - value-readout: readout; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
 - viewport-max-height: maxHeight; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
-- visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, ScrollReveal, SectionHeader, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline (propNaming[] · skills/_shared/prop-naming.json)
+- visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, ScrollReveal, SectionHeader, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-label: hideLabel; approved; Field, Table (propNaming[] · skills/_shared/prop-naming.json)
 - web-section-body-slot: body; approved; WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - zone-change: onZoneChange; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)

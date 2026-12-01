@@ -20,6 +20,8 @@
   conventions. `LiveBand` remains the single catalog entry. (#620)
 - The Carousel contract and recipes document the centered rail, its emphasis and focus states, and the optional
   trailing header action. The existing layouts and defaults remain published. (#617)
+- TipCard publishes its optional opaque caption overlay, unchanged default treatment and reused `visual-treatment`
+  convention. (#618)
 - The artifact and reference document the optional `DialogContent.onCloseAutoFocus` callback and its scoped
   naming convention. Dialog defaults and the other modal APIs are unchanged. (#390)
 - The artifact and reference include TopBar's opt-in compact navigation and record its Dialog, trigger
