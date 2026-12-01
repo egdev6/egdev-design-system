@@ -61,6 +61,8 @@ export function useText({
     dangerouslySetInnerHTML?: unknown;
   };
   const isTruncated = truncate === true;
+  // A malformed explicit variant can fall back to eyebrow, but it cannot opt into flood.
+  const floodEyebrow = (requestedVariant === undefined || requestedVariant === 'eyebrow') && tone === 'flood';
   const variant = requestedVariant && textVariantNames.includes(requestedVariant) ? requestedVariant : 'eyebrow';
   const isBody = variant === 'body' || variant === 'body-large' || variant === 'lede';
   const resolvedForeground = foreground && foregroundNames.includes(foreground) ? foreground : 'inherit';
@@ -87,7 +89,7 @@ export function useText({
       className: cn(
         isBody
           ? textBodyVariants({ variant, foreground: resolvedForeground, truncate: isTruncated })
-          : textVariants({ variant, truncate: isTruncated }),
+          : textVariants({ variant, floodEyebrow, truncate: isTruncated }),
         className
       )
     }

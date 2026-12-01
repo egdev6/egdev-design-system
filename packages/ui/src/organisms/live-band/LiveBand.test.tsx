@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -57,6 +57,180 @@ const typeExamples = () => {
   return [field, streams, vod, emptyVod, list, rows, row, role, style, handler, raw, vodClass, listId, rowId, ref];
 };
 void typeExamples;
+
+describe('LiveBandVod', () => {
+  const thumbnail = { src: '/recording-preview.png', alt: 'Workbench view' };
+
+  it('LV-01 preserves the direct children, Material and native attributes without managed props', () => {
+    render(
+      <LiveBandVod href='#vod' target='_blank' rel='noreferrer' data-owner='host'>
+        <h3>Watch the recording</h3>
+        <span aria-hidden='true'>Host artwork</span>
+      </LiveBandVod>
+    );
+    const link = screen.getByRole('link', { name: 'Watch the recording' });
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', '#vod');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+    expect(link).toHaveAttribute('data-owner', 'host');
+    expect(link).toHaveClass('eg-surface', 'bg-surface-1', 'focus-visible:shadow-focus');
+    expect(link.className).not.toContain('forced-colors:');
+    expect([...link.children]).toEqual([screen.getByRole('heading'), screen.getByText('Host artwork')]);
+  });
+
+  it('LV-02 composes one informative 16:9 image, decorative play and trimmed duration before the supplied body', () => {
+    render(
+      <LiveBandVod
+        href='#vod'
+        thumbnail={thumbnail}
+        durationText={'  1 hr 23 min \n'}
+        title='Recording'
+        lang='en'
+        dir='rtl'
+        data-owner='host'
+      >
+        <h3>Watch the recording</h3>
+      </LiveBandVod>
+    );
+    const link = screen.getByRole('link', { name: 'Workbench view 1 hr 23 min Watch the recording' });
+    const image = within(link).getByRole('img', { name: 'Workbench view' });
+    const duration = within(link).getByText('1 hr 23 min');
+    expect(duration.textContent).toBe('1 hr 23 min');
+    expect(link.firstElementChild).toContainElement(image);
+    expect(link.firstElementChild).toContainElement(duration);
+    expect(link.lastElementChild).toBe(screen.getByRole('heading'));
+    expect(image).toHaveAttribute('src', thumbnail.src);
+    expect(image).toHaveClass('object-cover', 'object-center');
+    expect(image.closest('figure')).toHaveAttribute('data-ratio', String(16 / 9));
+    expect(image.closest('figure')).toHaveAttribute('data-variant', 'default');
+    expect(link.querySelectorAll('img, svg')).toHaveLength(2);
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(link.querySelector('svg')).toHaveAttribute('focusable', 'false');
+    expect(link.querySelector('svg')).toHaveClass('fill-current');
+    expect(link).toHaveAttribute('href', '#vod');
+    expect(link).toHaveAttribute('title', 'Recording');
+    expect(link).toHaveAttribute('lang', 'en');
+    expect(link).toHaveAttribute('dir', 'rtl');
+    expect(link).toHaveAttribute('data-owner', 'host');
+    expect(link).not.toHaveAttribute('thumbnail');
+    expect(link).not.toHaveAttribute('durationText');
+    expect(link).not.toHaveAttribute('aria-label');
+    expect(link).not.toHaveAttribute('aria-live');
+  });
+
+  it('LV-02 accepts explicit decorative alt without adding a missing or blank duration', () => {
+    render(
+      <LiveBandVod href='#vod' thumbnail={{ ...thumbnail, alt: '' }} durationText='   '>
+        Watch
+      </LiveBandVod>
+    );
+    const link = screen.getByRole('link', { name: 'Watch' });
+    expect(link.querySelector('img')).toHaveAttribute('alt', '');
+    expect(within(link).queryByRole('img')).toBeNull();
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(link.textContent).toBe('Watch');
+    expect(link.lastChild?.nodeValue).toBe('Watch');
+    expect(link).not.toHaveAttribute('durationText');
+  });
+
+  it.each([
+    undefined,
+    null,
+    '/wrong.png',
+    { src: thumbnail.src },
+    { src: 123, alt: '' },
+    { src: thumbnail.src, alt: 123 },
+    { src: '  \n', alt: '' },
+    { src: thumbnail.src, alt: '  \n' }
+  ])('LV-02 omits absent or invalid thumbnail %j and places duration after the body', (invalid) => {
+    render(
+      <LiveBandVod href='#vod' thumbnail={invalid as never} durationText=' 30 minutes '>
+        <h3>Watch</h3>
+      </LiveBandVod>
+    );
+    const link = screen.getByRole('link', { name: 'Watch 30 minutes' });
+    expect(link.children).toHaveLength(2);
+    expect(link.firstElementChild).toBe(screen.getByRole('heading'));
+    expect(link.lastElementChild).toBe(within(link).getByText('30 minutes'));
+    expect(link.querySelector('figure, svg')).toBeNull();
+    expect(link).not.toHaveAttribute('thumbnail');
+    expect(link).not.toHaveAttribute('durationText');
+  });
+
+  it.each([undefined, '', '   ', 42, {}])('LV-02 omits invalid or absent duration %j', (invalid) => {
+    render(
+      <LiveBandVod href='#vod' durationText={invalid as never}>
+        <strong>Watch</strong>
+      </LiveBandVod>
+    );
+    const link = screen.getByRole('link', { name: 'Watch' });
+    expect(link.childNodes).toHaveLength(1);
+    expect(link).not.toHaveAttribute('durationText');
+  });
+
+  it('LV-03 retains the reserved frame, play and full localized text before and after image events', () => {
+    const duration = 'Una hora, veintitrés minutos y cuarenta y cinco segundos';
+    render(
+      <LiveBandVod href='#vod' thumbnail={thumbnail} durationText={duration} lang='es'>
+        <h3>Ver la grabación</h3>
+      </LiveBandVod>
+    );
+    const link = screen.getByRole('link', { name: `Workbench view ${duration} Ver la grabación` });
+    const image = within(link).getByRole('img', { name: 'Workbench view' });
+    const frame = image.closest('figure');
+    const play = link.querySelector('svg');
+    expect(frame).toHaveAttribute('data-ratio', String(16 / 9));
+    expect(play).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.load(image);
+    fireEvent.error(image);
+    expect(screen.getByRole('img', { name: 'Workbench view' }).closest('figure')).toBe(frame);
+    expect(link.querySelector('svg')).toBe(play);
+    expect(within(link).getByText(duration)).toBeVisible();
+    expect(link).toHaveAttribute('href', '#vod');
+  });
+
+  it('LV-04 keeps one sequential focus stop and one native navigation per Enter or media click', async () => {
+    const user = userEvent.setup();
+    const start = window.location.href;
+    render(
+      <>
+        <a href='#before'>Before</a>
+        <LiveBandVod href='#vod-recording' thumbnail={thumbnail}>
+          <h3>Watch</h3>
+        </LiveBandVod>
+        <a href='#archive'>Archive</a>
+        <div id='vod-recording'>Local destination</div>
+      </>
+    );
+    const link = screen.getByRole('link', { name: 'Workbench view Watch' });
+    const activation = vi.fn();
+    link.addEventListener('click', activation);
+    expect(link.querySelector('a, button, [tabindex], [role="button"], video')).toBeNull();
+    expect(link.querySelector('[class*="eg-live-band__"]')).toBeNull();
+    expect(link).toHaveClass('focus-visible:shadow-focus', 'forced-colors:focus-visible:outline-[color:Highlight]');
+    try {
+      await user.tab();
+      expect(screen.getByRole('link', { name: 'Before' })).toHaveFocus();
+      await user.tab();
+      expect(link).toHaveFocus();
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(window.location.hash).toBe('#vod-recording'));
+      expect(activation).toHaveBeenCalledTimes(1);
+      await user.tab();
+      expect(screen.getByRole('link', { name: 'Archive' })).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(link).toHaveFocus();
+
+      window.history.replaceState(null, '', start);
+      await user.click(within(link).getByRole('img', { name: 'Workbench view' }));
+      await waitFor(() => expect(window.location.hash).toBe('#vod-recording'));
+      expect(activation).toHaveBeenCalledTimes(2);
+    } finally {
+      window.history.replaceState(null, '', start);
+    }
+  });
+});
 
 describe('LiveBand', () => {
   it('LB-01/03 preserves ordered independent links and semantic rows', () => {

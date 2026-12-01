@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react';
+import { cloneElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isotipoCreateScene } from '../atoms/isotipo3d/isotipoScene';
 import { HomeTemplate } from './HomeTemplate';
@@ -590,6 +591,33 @@ describe('S11: monotonic per mount, independent per loop', () => {
     const rendered = renders(rebuilt).length;
     frames(repeat(fast, 10));
     expect(renders(rebuilt).length - rendered).toBe(5);
+  });
+
+  it('keeps fixed placement on one scene and one quality ladder across a mode switch and suspension', async () => {
+    const travel = page();
+    const fixed = cloneElement(travel, { isotipoPlacement: 'fixed' });
+    const view = render(fixed);
+    await act(async () => {
+      /* Resolve the scene. */
+    });
+    const created = scenes.at(-1) as Scene;
+    frames([fast, ...repeat(slow, 15)]);
+    expect(steps(created)).toEqual([1, 2, 3]);
+    expect(view.getByText('B fallback')).not.toHaveAttribute('data-state');
+    view.rerender(travel);
+    frames(repeat(fast, 4));
+    expect(view.getByText('B fallback')).toHaveAttribute('data-state', 'painted');
+    visibility(true);
+    expect(queue.size).toBe(0);
+    view.rerender(fixed);
+    expect(queue.size).toBe(0);
+    visibility(false);
+    const rendered = renders(created).length;
+    frames(repeat(fast, 10));
+    expect(renders(created).length - rendered).toBe(5);
+    expect(queue.size).toBe(1);
+    expect(steps(created)).toEqual([1, 2, 3]);
+    expect(isotipoCreateScene).toHaveBeenCalledOnce();
   });
 
   it('keeps the steps of both loops on a viewport resize', async () => {

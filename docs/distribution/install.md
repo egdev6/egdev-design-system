@@ -91,13 +91,15 @@ entry, prints the plan, then applies it as one transaction:
 | `vendor/egdev/egdev-<pkg>-<version>-<commit7>.tgz` | Copied from the release, sha256 checked against `release.json`. |
 | `package.json` | `tokens`, `ui` and `effects` in `dependencies`, `system`, `mcp` and `cli` in `devDependencies`, as `file:./vendor/egdev/…`; `react` and `react-dom` only when absent; exact `three` with effects; `scripts.ds:doctor`. npm: `$` overrides for internal dependencies. pnpm: `packageManager` when absent. |
 | `pnpm-workspace.yaml` | pnpm only: an override pinning every vendored package, and `strictPeerDependencies: true` when the file is new. Edited as text: comments survive. |
-| CSS entry | The token file of the mode, `@egdev/ui/styles.css` and, with effects, `@egdev/effects/styles.css`. Existing lines are never reordered or duplicated. |
+| CSS entry | The token file of the mode and the [component stylesheet for the selected packages](#component-stylesheets). Existing lines are never reordered or duplicated. |
 | `egdev-ds.json` | The doctor options, created with defaults. |
 | `.mcp.json` | The `egdev-design-system` MCP server, next to any other server. |
 | `src/theme/accent-host.ts` | Only with `--accent`. |
 | lockfile | `npm install` or `pnpm install --no-frozen-lockfile`, then every vendored integrity is verified. |
 
 - The default packages are `tokens,ui,system,mcp`; `cli` is always added. `effects` is opt-in.
+- Fresh dual-package installs use combined CSS if the verified release provides it. Old releases
+  keep split imports; existing split and Vite module imports are not migrated.
 - A key `init` owns that already holds another value is a **conflict**: every conflict is listed,
   nothing is written, and the command exits 2. `--force` replaces only those values.
 - A failed install or integrity check restores every file byte for byte (exit 1).
@@ -134,10 +136,12 @@ egdev-ds upgrade apps/hub --add cli       # also vendor @egdev/cli, which the ap
   renamed to `<version>-<commit7>`.
 - Only the `@egdev` packages the app declares are upgraded. An app without `effects` stays without
   it.
-- **`--add <list>`** is the explicit opt-in to add packages from the release, for example `cli` to
-  an app vendored before the CLI joined the set, or `effects`. Each added package gets the same file
-  effects `init` gives it. When a Vite entry module imports the design system CSS, the stylesheet to
-  add is printed as a next step instead.
+- **`--add <list>`** explicitly adds packages from the release, for example `cli` or `effects`.
+  With a release that ships combined CSS, `egdev-ds upgrade . --add effects` leaves a UI-only
+  app's CSS and JS/TS entry unchanged. On success it prints the [manual switch](#component-stylesheets)
+  in the text next steps. Older releases retain the split behavior: append the effects stylesheet in
+  a CSS entry, or print the import to add if a Vite module imports the styles directly.
+- Ordinary `upgrade` never migrates CSS imports.
 - `upgrade` checks the sha256 of every tarball, internal versions and the installed external peers
   before writing; it rewrites every specifier, pre-rewrites the npm lock, installs and verifies. A
   failure restores every file (exit 1); old tarballs are removed only after success.
@@ -157,6 +161,26 @@ egdev-ds upgrade apps/hub --add cli       # also vendor @egdev/cli, which the ap
 Exit codes: `0` success or already current; `1` failed and rolled back, an unreadable release, or
 doctor errors; `2` misuse, conflicts or a refused precondition, with nothing written. The CLI never
 runs `git`: review the diff before committing.
+
+## Component stylesheets
+
+Pick one stylesheet setup after the tokens. In Tailwind mode, start with `@import "tailwindcss"`
+then `@egdev/tokens/theme.css`. In native mode, use `@egdev/tokens/tokens.css` instead, without a
+Tailwind compiler.
+
+| Packages used | Component CSS |
+| --- | --- |
+| UI only | `@egdev/ui/styles.css` |
+| UI and effects (recommended on a capable release) | **Only** `@egdev/effects/combined.css` |
+| An existing split entry or a release without combined CSS | `@egdev/ui/styles.css` and `@egdev/effects/styles.css` |
+
+The combined file carries UI and effects utilities in one cascade, including the container queries
+that keep TopBar's compact controls visible at or below 900 CSS px. Tokens stay separate. To switch
+an existing app, **replace** the UI stylesheet import with `@egdev/effects/combined.css` after the
+tokens and remove any separate effects stylesheet import. Do not mix the combined and split paths:
+`egdev-ds doctor` reports DS030 for a mix or a missing required import, and accepts either order
+of a complete legacy split pair. That compatibility check does not guarantee split cascade parity.
+DS031 still enforces the Tailwind token import rule.
 
 ## Manual fallback
 
@@ -255,15 +279,13 @@ TS
 cat > src/with-tailwind.css <<'CSS'
 @import "tailwindcss";
 @import "@egdev/tokens/theme.css";
-@import "@egdev/ui/styles.css";
-@import "@egdev/effects/styles.css";
+@import "@egdev/effects/combined.css";
 CSS
 
 # 6. Mode B: no Tailwind in the consumer, the compiled token artifact instead.
 cat > src/without-tailwind.css <<'CSS'
 @import "@egdev/tokens/tokens.css";
-@import "@egdev/ui/styles.css";
-@import "@egdev/effects/styles.css";
+@import "@egdev/effects/combined.css";
 CSS
 
 # 7. Install exactly the packed tarballs. --strict-peer-dependencies turns a missing or
@@ -296,11 +318,11 @@ prose. It is the only `sh` block in this file; every other example is `text`.
 4. **CSS modes.** The packages never inject global CSS from JavaScript; the consumer imports what
    it uses. Both modes ship from the same tarballs:
    - **Mode A — Tailwind in the consumer.** `@import "tailwindcss"` first, then
-     `@egdev/tokens/theme.css` (the `@theme` source) and the compiled `styles.css` of each package.
+     `@egdev/tokens/theme.css` (the `@theme` source) and `@egdev/effects/combined.css`.
      Utilities written in consumer templates are generated by the consumer.
    - **Mode B — no Tailwind in the consumer.** `@egdev/tokens/tokens.css` is the compiled native
-     artifact, so no Tailwind pipeline is needed at all. The compiled `styles.css` of each package
-     already carries the utilities its components use.
+     artifact. `@egdev/effects/combined.css` carries the component styles and utilities, so no
+     Tailwind pipeline is needed.
 
    In both modes the tokens declare `color-scheme: dark` on `:root`, because the system ships a
    single dark theme: native scrollbars, form controls and other browser UI render dark. An app

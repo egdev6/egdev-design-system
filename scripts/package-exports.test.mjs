@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { EventEmitter, once } from 'node:events';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { readPackedFile } from '../packages/cli/src/release.mjs';
+import { packReleaseSet, releaseMembers } from './lib/pack-packages.mjs';
 
-// Build first: these checks verify exported artifacts, not CSS consumption or React compatibility.
+// Build first: the export and browser checks use built artifacts. The React version matrix runs separately.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
@@ -228,6 +234,432 @@ test('SectionShell ships scanned utilities and named section SSR (SS-07)', async
   }
   assert.doesNotMatch(utilities, /\.eg-section(?:__wrap)?\s*\{/);
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-section/);
+});
+
+test('SectionShell opt-in emits a real utility reset without moving the legacy rule (SS2-02)', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.match(css, /@layer theme,\s*base,\s*components,\s*utilities;/);
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  const legacy = cssBlock(cssBlock(css, /@layer components\s*\{/), /\.eg-section\s*\{/);
+  assert.match(legacy, /min-height:\s*var\(--section-min-height\)/);
+  assert.match(legacy, /padding-block:\s*calc\(var\(--nav-height\) \+ var\(--space-8\)\)/);
+  assert.match(cssBlock(utilities, /\.min-h-0\s*\{/), /min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/);
+  assert.match(cssBlock(utilities, /\.pt-8\s*\{/), /padding-top:\s*var\(--space-8\)/);
+});
+
+const CHROMIUM_STARTUP_TIMEOUT = 60_000;
+const CHROMIUM_STARTUP_ATTEMPTS = 2;
+class ChromiumCommandTimeout extends Error {}
+
+// Use Chromium's DevTools pipe so this fixture needs no server, browser driver or Tailwind compiler.
+function chromeCommands(browser) {
+  const [, , , commands, replies] = browser.stdio;
+  let id = 0;
+  let buffer = '';
+  let receive;
+  replies.setEncoding('utf8');
+  replies.on('data', (chunk) => {
+    buffer += chunk;
+    const messages = buffer.split('\0');
+    buffer = messages.pop();
+    for (const message of messages) {
+      const reply = JSON.parse(message);
+      if (reply.id === id) {
+        receive?.(reply);
+      }
+    }
+  });
+  commands.on('error', (error) => receive?.({ error }));
+  return (method, params = {}, sessionId, timeout = 5_000) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        receive = undefined;
+        reject(new ChromiumCommandTimeout(`Chromium did not respond to ${method}`));
+      }, timeout);
+      receive = ({ result, error }) => {
+        clearTimeout(timer);
+        receive = undefined;
+        if (error) {
+          reject(new Error(`${method}: ${error.message}`));
+        } else {
+          resolve(result);
+        }
+      };
+      commands.write(`${JSON.stringify({ id: ++id, method, params, sessionId })}\0`);
+    });
+}
+
+// Runs inside the real browser, across repeated SSR renders of the public package export.
+function measureSectionShell() {
+  const section = (id) => document.getElementById(id);
+  const measure = (element) => {
+    const style = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    const wrap = element.querySelector(':scope > .eg-section__wrap');
+    const gutter = wrap && getComputedStyle(wrap).paddingInlineStart;
+    return {
+      size: [box.width, box.height],
+      pad: [style.paddingTop, style.paddingBottom],
+      min: style.minHeight,
+      wrap: wrap && [wrap.offsetWidth, gutter, getComputedStyle(wrap).maxWidth],
+      childHeight: element.firstElementChild.getBoundingClientRect().height,
+      paint: [style.backgroundColor, style.backgroundImage, style.color],
+      inFlow:
+        style.position === 'relative' && style.overflowY === 'visible' && element.scrollHeight === element.clientHeight,
+      forwardedHeight: element.hasAttribute('height')
+    };
+  };
+  const bar = document.querySelector('nav');
+  const tokens = getComputedStyle(document.documentElement);
+  const first = section('broadcast');
+  const following = section('archive');
+  const rect = (element) => element.getBoundingClientRect();
+  const named = following.matches('section[data-zone=recordings][aria-labelledby=recordings-title]');
+  const adjacent = rect(first).bottom === rect(following).top;
+  const view = { first: measure(first), archive: measure(following), adjacent, named };
+  const registers = [...document.querySelectorAll('[data-register]')].map(measure);
+  return {
+    view,
+    registers,
+    width: innerWidth,
+    height: innerHeight,
+    space: parseFloat(tokens.getPropertyValue('--space-8')),
+    nav: parseFloat(tokens.getPropertyValue('--nav-height')),
+    surface: getComputedStyle(bar).backgroundColor,
+    reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches
+  };
+}
+
+function sectionShellScenes(SectionShell, createElement, renderToString) {
+  const h = createElement;
+  const section = (props, content) => h(SectionShell, props, content);
+  const content = (long) =>
+    h(
+      'div',
+      null,
+      h('h2', { id: 'recordings-title' }, 'Archive'),
+      h('button', { id: 'browse', type: 'button' }, 'Browse recordings'),
+      long &&
+        h(
+          'p',
+          null,
+          Array.from({ length: 90 }, (_, index) => h('span', { key: index }, 'Recording details', h('br')))
+        )
+    );
+  const registerFixtures = ['pro', 'show', 'flood', 'deep', 'grafito'].flatMap((register) =>
+    [true, false].flatMap((wrap) =>
+      [undefined, 'content'].map((height) =>
+        section(
+          { key: `${register}-${wrap}-${height}`, register, wrap, height, 'data-register': register },
+          h('div', null, 'Sample')
+        )
+      )
+    )
+  );
+  return Object.fromEntries(
+    [
+      ['omitted', undefined, false],
+      ['viewport', 'viewport', false],
+      ['invalid', 123, false],
+      ['compact', 'content', false],
+      ['viewportLong', undefined, true],
+      ['compactLong', 'content', true]
+    ].map(([name, height, long]) => [
+      name,
+      renderToString(
+        h(
+          'main',
+          null,
+          section(
+            { id: 'broadcast', 'aria-label': 'Broadcast', register: 'flood' },
+            h('button', { id: 'watch', type: 'button' }, 'Watch live')
+          ),
+          section(
+            { id: 'archive', 'aria-labelledby': 'recordings-title', 'data-zone': 'recordings', height },
+            content(long)
+          ),
+          ...registerFixtures
+        )
+      )
+    ])
+  );
+}
+
+async function startSectionShellBrowser(scratch, context, spawnChrome = spawn) {
+  for (let attempt = 1; attempt <= CHROMIUM_STARTUP_ATTEMPTS; attempt++) {
+    const browser = spawnChrome(
+      'google-chrome',
+      [
+        '--headless',
+        '--no-first-run',
+        '--disable-gpu',
+        '--disable-dev-shm-usage',
+        '--disable-background-networking',
+        '--disable-component-update',
+        `--user-data-dir=${join(scratch, `chrome-${attempt}`)}`,
+        '--remote-debugging-pipe',
+        'about:blank'
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+    );
+    let errors = '';
+    browser.stderr.on('data', (chunk) => {
+      errors = (errors + chunk).slice(-3000);
+    });
+    const exited = new Promise((resolve) => browser.once('close', resolve));
+    const stop = async () => {
+      browser.kill();
+      await exited;
+    };
+    try {
+      await once(browser, 'spawn');
+      const command = chromeCommands(browser);
+      const startup = (method, params) => command(method, params, undefined, CHROMIUM_STARTUP_TIMEOUT);
+      const { product } = await startup('Browser.getVersion');
+      const { targetId } = await startup('Target.createTarget', { url: 'about:blank' });
+      return { command, product, targetId, stop, stderr: () => errors };
+    } catch (error) {
+      await stop();
+      if (attempt === 1 && error.code === 'ENOENT') {
+        context.skip('google-chrome unavailable; real-browser evidence is pending');
+        return;
+      }
+      if (errors && error instanceof ChromiumCommandTimeout) {
+        context.diagnostic(errors);
+      }
+      if (!(error instanceof ChromiumCommandTimeout) || attempt === CHROMIUM_STARTUP_ATTEMPTS) {
+        throw error;
+      }
+      context.diagnostic(`${error.message}; retrying with a fresh Chromium profile`);
+    }
+  }
+}
+
+test('SectionShell Chromium startup tolerates slow probes and retries at most once', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const simulate = (delay) => {
+    const launches = [];
+    const stopped = [];
+    const diagnostics = [];
+    const startupContext = {
+      diagnostic: (message) => diagnostics.push(message),
+      skip: (message) => assert.fail(message)
+    };
+    const spawnChrome = (_file, args) => {
+      const attempt = launches.push(args);
+      const commands = new PassThrough();
+      const replies = new PassThrough();
+      const stderr = new PassThrough();
+      const browser = Object.assign(new EventEmitter(), {
+        stdio: [null, null, stderr, commands, replies],
+        stderr,
+        kill() {
+          stopped.push(attempt);
+          this.emit('close');
+        }
+      });
+      commands.on('data', (message) => {
+        const { id, method } = JSON.parse(message.toString().slice(0, -1));
+        context.mock.timers.tick(delay(attempt, method));
+        const result = method === 'Browser.getVersion' ? { product: 'Chrome/test' } : { targetId: 'fixture' };
+        replies.write(`${JSON.stringify({ id, result })}\0`);
+      });
+      queueMicrotask(() => browser.emit('spawn'));
+      return browser;
+    };
+    return {
+      launches,
+      stopped,
+      diagnostics,
+      start: () => startSectionShellBrowser(tmpdir(), startupContext, spawnChrome)
+    };
+  };
+
+  const slow = simulate((attempt, method) => {
+    if (attempt === 2) {
+      return 6_000;
+    }
+    return method === 'Target.createTarget' ? 60_000 : 0;
+  });
+  const browser = await slow.start();
+  try {
+    assert.deepEqual([browser.product, browser.targetId], ['Chrome/test', 'fixture']);
+    assert.deepEqual(slow.stopped, [1]);
+    const profiles = slow.launches.map((args) => {
+      assert.ok(args.includes('--disable-gpu'));
+      assert.ok(args.includes('--disable-dev-shm-usage'));
+      const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+      assert.ok(profile);
+      return profile;
+    });
+    assert.equal(profiles.length, 2);
+    assert.notEqual(profiles[0], profiles[1]);
+    await assert.rejects(browser.command('Target.createTarget', { url: 'about:blank' }), {
+      message: 'Chromium did not respond to Target.createTarget'
+    });
+    assert.equal(slow.launches.length, 2);
+  } finally {
+    await browser.stop();
+  }
+  assert.deepEqual(slow.stopped, [1, 2]);
+  assert.deepEqual(slow.diagnostics, [
+    'Chromium did not respond to Target.createTarget; retrying with a fresh Chromium profile'
+  ]);
+
+  const stalled = simulate(() => 60_000);
+  await assert.rejects(stalled.start(), { message: 'Chromium did not respond to Browser.getVersion' });
+  assert.equal(stalled.launches.length, 2);
+  assert.deepEqual(stalled.stopped, [1, 2]);
+  assert.deepEqual(stalled.diagnostics, [
+    'Chromium did not respond to Browser.getVersion; retrying with a fresh Chromium profile'
+  ]);
+});
+
+test('SectionShell packed CSS preserves viewport layout and fits the archive in a real browser (SS2-01–03)', {
+  // Allow both startup probes per launch without consuming the fixture's original budget.
+  timeout: 2 * CHROMIUM_STARTUP_TIMEOUT * CHROMIUM_STARTUP_ATTEMPTS + 60_000
+}, async (context) => {
+  const { SectionShell } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const scenes = sectionShellScenes(SectionShell, createElement, renderToString);
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-section-shell-browser-'));
+  let browser;
+  try {
+    browser = await startSectionShellBrowser(scratch, context);
+    if (!browser) {
+      return;
+    }
+    const packed = packReleaseSet({
+      root,
+      destination: scratch,
+      members: releaseMembers(root).filter(({ name }) => ['@egdev/tokens', '@egdev/ui'].includes(name))
+    });
+    const packedFile = (name, target) => {
+      const member = packed.find((entry) => entry.name === `@egdev/${name}`);
+      assert.ok(member, `Missing packed ${name} package`);
+      const content = readPackedFile(member.path, `package/${target.slice(2)}`);
+      assert.ok(content, `Missing packed ${name} export ${target}`);
+      assert.ok(content.equals(readFileSync(artifact(name, target))), `Packed ${name} export differs from the build`);
+      return content;
+    };
+    // The SSR fixture uses the built JS, byte-identical to the packed entry, and consumes the packed CSS directly.
+    packedFile('ui', ui.exports['.'].import);
+    const tokenCSS = packedFile('tokens', tokens.exports['./tokens.css']).toString('utf8');
+    const uiCSS = packedFile('ui', ui.exports['./styles.css']).toString('utf8');
+    const { command, product } = browser;
+    context.diagnostic(product);
+    context.diagnostic(packed.map(({ name, version }) => `${name}@${version}`).join(', '));
+    for (const [index, [width, height]] of [
+      [390, 700],
+      [1280, 900]
+    ].entries()) {
+      // A fresh page prevents the previous viewport's fragment from selecting the initial tab position.
+      const targetId =
+        index === 0 ? browser.targetId : (await command('Target.createTarget', { url: 'about:blank' })).targetId;
+      const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
+      const send = (method, params) => command(method, params, sessionId);
+      const evaluate = async (expression) => {
+        const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+        assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.exception?.description);
+        return result.result.value;
+      };
+      const {
+        frameTree: {
+          frame: { id: frameId }
+        }
+      } = await send('Page.getFrameTree');
+      const readScene = async (name) => {
+        await send('Page.setDocumentContent', {
+          frameId,
+          html: `<!doctype html><style>
+${tokenCSS}\n${uiCSS}
+html { scroll-padding-top: var(--nav-height); }
+body { margin: 0; }
+nav { position: fixed; inset: 0 0 auto; z-index: 1; height: var(--nav-height); background: var(--color-surface-0); }
+</style><nav><a id="skip" href="#archive">Go to archive</a></nav>${scenes[name]}`
+        });
+        return evaluate(`(${measureSectionShell.toString()})()`);
+      };
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      const baseline = await readScene('omitted');
+      const { first, archive } = baseline.view;
+      assert.deepEqual(
+        [baseline.width, baseline.height, first.min, first.size[1]],
+        [width, height, `${height}px`, height]
+      );
+      assert.deepEqual(first.pad.map(parseFloat), [baseline.nav + baseline.space, baseline.space]);
+      assert.ok(first.wrap[0] <= first.size[0] && parseFloat(first.wrap[1]) > 0);
+      assert.ok(first.inFlow && baseline.view.adjacent && baseline.view.named);
+      assert.ok((await readScene('viewportLong')).view.archive.size[1] > height);
+      await context.test(`viewport baseline ${width}×${height}`, () => {
+        assert.equal(archive.min, first.min);
+        assert.deepEqual(archive.pad, first.pad);
+        assert.equal(first.forwardedHeight || archive.forwardedHeight, false);
+      });
+      await context.test(`viewport fallback ${width}×${height}`, async () => {
+        for (const mode of ['viewport', 'invalid']) {
+          assert.deepEqual((await readScene(mode)).view, baseline.view);
+        }
+      });
+      await context.test(`content layout and focus ${width}×${height}`, async () => {
+        const compact = await readScene('compact');
+        const frame = compact.view.archive;
+        assert.equal(frame.min, '0px');
+        assert.deepEqual(frame.pad.map(parseFloat), [baseline.space, baseline.space]);
+        assert.ok(frame.size[1] < height && Math.abs(frame.size[1] - frame.childHeight - 2 * baseline.space) < 0.1);
+        assert.deepEqual(frame.wrap, archive.wrap);
+        assert.deepEqual(compact.view.first, first);
+        assert.ok(frame.inFlow && compact.view.adjacent && compact.view.named && !frame.forwardedHeight);
+        for (const active of ['skip', 'watch', 'browse']) {
+          for (const type of ['keyDown', 'keyUp']) {
+            await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+          }
+          assert.equal(await evaluate('document.activeElement.id'), active);
+        }
+        assert.equal(await evaluate('document.getElementById("skip").click(); location.hash'), '#archive');
+        const [top, heading, focusTop, focusBottom, barBottom, focused] = await evaluate(`(() => {
+          const button = document.getElementById('browse');
+          button.focus({ preventScroll: true });
+          return [document.getElementById('archive').getBoundingClientRect().top,
+            document.getElementById('recordings-title').getBoundingClientRect().top,
+            button.getBoundingClientRect().top, button.getBoundingClientRect().bottom,
+            document.querySelector('nav').getBoundingClientRect().bottom, document.activeElement === button];
+        })()`);
+        assert.ok(
+          Math.abs(top - barBottom) < 1 &&
+            heading >= barBottom &&
+            focusTop >= barBottom &&
+            focusBottom < height &&
+            focused
+        );
+        const long = (await readScene('compactLong')).view.archive;
+        assert.ok(long.inFlow && long.size[1] > height && long.min === '0px');
+      });
+      await context.test(`paint and wrap parity ${width}×${height}`, async () => {
+        for (const value of ['no-preference', 'reduce']) {
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value }] });
+          const { registers, surface, reduced } = await readScene('compact');
+          assert.equal(reduced, value === 'reduce');
+          for (let index = 0; index < registers.length; index += 2) {
+            assert.deepEqual(registers[index + 1].paint, registers[index].paint);
+            assert.deepEqual(registers[index + 1].wrap, registers[index].wrap);
+          }
+          assert.equal(registers[16].paint[0] === surface, reduced, 'grafito switches to the opaque surface');
+        }
+      });
+      await command('Target.closeTarget', { targetId });
+    }
+  } catch (error) {
+    const errors = browser?.stderr();
+    if (errors && error instanceof ChromiumCommandTimeout) {
+      context.diagnostic(errors);
+    }
+    throw error;
+  } finally {
+    await browser?.stop();
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });
 
 test('TopBar ships ordered native navigation and every scanned utility', async () => {
@@ -705,6 +1137,42 @@ test('Isotipo3D exports its component and CSS without eager three or private hel
   ]) {
     assert.ok(isotipoCss.includes(isotipoValue), `Missing Isotipo3D CSS ${isotipoValue}`);
   }
+});
+
+test('combined CSS ships one utility stream with TopBar variants after the shared hidden rule', () => {
+  assert.equal(effects.exports['./combined.css'], './dist/combined.css');
+  const css = readFileSync(artifact('effects', effects.exports['./combined.css']), 'utf8');
+  const splitUI = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.equal([...css.matchAll(/@layer theme, base, components, utilities;/g)].length, 1);
+  const components = /@layer components\s*\{/g;
+  assert.equal([...css.matchAll(components)].length, [...splitUI.matchAll(components)].length);
+  assert.equal(cssBlock(css, /@layer components\s*\{/), cssBlock(splitUI, /@layer components\s*\{/));
+  assert.equal([...css.matchAll(/@keyframes eg-status-dot-pulse\s*\{/g)].length, 1);
+  assert.doesNotMatch(
+    css,
+    /@(import|reference|source|tailwind|theme|apply)\b|@layer base\s*\{|--color-primitive-red-neon\s*:/
+  );
+
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  assert.equal([...css.matchAll(/^\s*\.hidden\s*\{/gm)].length, 1);
+  assert.equal([...css.matchAll(/@layer utilities\s*\{/g)].length, 1);
+  const hidden = cssBlock(utilities, /\.hidden\s*\{/);
+  assert.match(hidden, /display:\s*none/);
+  for (const [condition, prefix] of [
+    [/@container\s*\(width\s*<\s*900px\)\s*\{/, '@max-[900px]:'],
+    [/@container\s*\(width\s*=\s*900px\)\s*\{/, '[@container_(width=900px)]:']
+  ]) {
+    const block = cssBlock(utilities, condition);
+    assert.ok(utilities.indexOf(block) > utilities.indexOf(hidden));
+    for (const name of ['block', 'hidden']) {
+      const selector = '.' + (prefix + name).replace(/[^\w-]/g, '\\$&');
+      const declaration = name === 'block' ? 'display: block' : 'display: none';
+      assert.ok(block.includes(selector), 'Missing ' + selector);
+      assert.ok(block.slice(block.indexOf(selector)).split('}')[0].includes(declaration), selector);
+    }
+  }
+  assert.ok(utilities.includes(String.raw`.forced-colors\:hidden`), 'Effects-only forced-colors utility');
+  assert.ok(!utilities.includes(String.raw`.w-\[900px\]`), 'Story-only width is not compiled');
 });
 
 // Read a complete emitted block, including nested supports/media rules and quoted values.
@@ -3578,14 +4046,21 @@ test('LiveBand ships every recipe utility in its bounded responsive blocks', () 
   }
   assert.doesNotMatch(utilities, /\.eg-live-band\s*\{/);
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-live-band/);
+  assert.match(utilities, /grid-template-rows:\s*auto\s+clamp\(0px,\s*calc\(28\.125cqi\s*-\s*var\(--space-7\)\)/);
+  assert.match(cssBlock(utilities, /\.bg-surface-2\s*\{/), /background-color:\s*var\(--color-surface-2\b/);
+  assert.match(cssBlock(utilities, /\.object-cover\s*\{/), /object-fit:\s*cover/);
 });
 
-test('LiveBand package SSR preserves field, recording and semantic archive order', async () => {
+test('LiveBand package SSR preserves archive order with children-only and managed recording links', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  for (const empty of [false, true]) {
+  for (const [empty, managed] of [
+    [false, false],
+    [true, false],
+    [false, true]
+  ]) {
     const row = h(exported.LiveBandRow, {
       children: h(exported.ListItem, {
         variant: 'editorial-divided',
@@ -3611,7 +4086,10 @@ test('LiveBand package SSR preserves field, recording and semantic archive order
             h(exported.LiveBandVod, {
               key: 'vod',
               href: '#vod',
-              children: [h('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording']
+              ...(managed && { thumbnail: { src: '/cover.png', alt: 'Workbench' }, durationText: ' 30 minutes ' }),
+              children: managed
+                ? h('strong', null, 'Recording')
+                : [h('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording']
             }),
             list
           ]
@@ -3631,7 +4109,20 @@ test('LiveBand package SSR preserves field, recording and semantic archive order
       assert.ok(vod.parentElement.classList.contains('[@media(width<=1080px)]:grid-cols-1'));
       assert.ok(vod.classList.contains('eg-surface'));
       assert.ok(vod.querySelector('[aria-hidden="true"]'));
-      assert.equal(vod.querySelector('a'), null);
+      assert.equal(vod.querySelector('a, button'), null);
+      if (managed) {
+        const image = vod.querySelector('img');
+        assert.equal(image.getAttribute('alt'), 'Workbench');
+        assert.equal(image.closest('figure').dataset.ratio, String(16 / 9));
+        assert.ok(vod.querySelector('svg[aria-hidden="true"][focusable="false"]')?.classList.contains('fill-current'));
+        assert.equal(vod.textContent, '30 minutesRecording');
+        assert.equal(vod.lastElementChild.textContent, 'Recording');
+        assert.ok(!vod.hasAttribute('thumbnail') && !vod.hasAttribute('durationtext'));
+      } else {
+        assert.equal(vod.querySelector('figure, svg'), null);
+        assert.equal(vod.firstElementChild.textContent, '▶');
+        assert.equal(vod.lastChild.nodeValue, 'Recording');
+      }
       assert.deepEqual(
         [...doc.querySelectorAll('a')].map((a) => a.getAttribute('href')),
         empty ? ['#vod', '#archive'] : ['#vod', '#row', '#archive']
@@ -5969,6 +6460,10 @@ test('UI ships the Countdown digit, spacing and label token utilities without a 
   assert.match(rule('.mt-3'), /margin-top:\s*var\(--space-3\)\s*;/);
   assert.match(rule('.min-w-0'), /min-width:\s*var\(--space-0\)\s*;/);
   assert.match(rule('.flex-wrap'), /flex-wrap:\s*wrap\s*;/);
+  assert.match(rule('.gap-x-3'), /column-gap:\s*var\(--space-3\)\s*;/);
+  assert.match(rule('.ms-auto'), /margin-inline-start:\s*auto\s*;/);
+  assert.match(rule('.text-end'), /text-align:\s*end\s*;/);
+  assert.match(rule('.wrap-anywhere'), /overflow-wrap:\s*anywhere\s*;/);
   assert.match(rule('.tabular-nums'), /font-variant-numeric:[^;]*--tw-numeric-spacing/);
   assert.match(rule('.not-italic'), /font-style:\s*normal\s*;/);
   assert.match(rule('.text-inherit'), /color:\s*inherit\s*;/);
@@ -6525,6 +7020,18 @@ test('UI ships Link token recipes, scoped motion and legacy resets without a new
   assert.equal(markerRules(css), markerRules(legacy), 'Link adds no marker stylesheet rules');
 });
 
+test('UI keeps both legacy Link hover motion selectors scoped to non-Button glyphs', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const glyph = String.raw`\.eg-icon:where\(:not\(\.eg-link\.eg-btn\s*>\s*\.eg-btn__icon\s+\*\)\)`;
+  const rule = new RegExp(
+    String.raw`^[ \t]*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`,
+    'm'
+  );
+  const match = rule.exec(css);
+  assert.ok(match, 'Both legacy Link hover motion selectors must exclude glyphs in the direct Button icon slot');
+  assert.deepEqual(enclosingBlocks(css, match.index), ['@layer components']);
+});
+
 test('UI Link exports safe native and slotted navigation with decorative small Icons', async () => {
   const { Link } = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
@@ -6826,7 +7333,21 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(renderToString(createElement(Text, { truncate: true, children: 'Complete eyebrow copy' })));
+  const dom = new JSDOM(
+    renderToString(
+      createElement(
+        'div',
+        null,
+        createElement(Text, { truncate: true, children: 'Complete eyebrow copy' }),
+        createElement(Text, { variant: 'eyebrow', tone: 'flood', id: 'flood-ink' }, 'Live'),
+        createElement(
+          Text,
+          { tone: 'flood', asChild: true, truncate: true },
+          createElement('span', { id: 'flood-slot' }, 'Full label')
+        )
+      )
+    )
+  );
   try {
     const text = dom.window.document.querySelector('p.eg-text');
     assert.ok(text);
@@ -6836,9 +7357,26 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
     }
     assert.equal(text.classList.contains('inline-flex'), false);
     assert.equal(text.hasAttribute('truncate'), false);
+    const doc = dom.window.document;
+    for (const [id, tag, copy] of [
+      ['flood-ink', 'P', 'Live'],
+      ['flood-slot', 'SPAN', 'Full label']
+    ]) {
+      const root = doc.getElementById(id);
+      assert.equal(root.tagName, tag);
+      assert.equal(root.textContent, copy);
+      assert.equal(root.children.length, 0);
+      assert.ok(root.classList.contains('text-fg-on-flood'));
+      assert.ok(root.classList.contains('before:bg-fg-on-flood'));
+      assert.ok(
+        !root.classList.contains('text-fg-secondary') && !root.classList.contains('before:bg-fg-brand-default')
+      );
+      assert.equal(root.hasAttribute('tone'), false);
+    }
   } finally {
     dom.window.close();
   }
+  assert.match(rule(String.raw`.before\:bg-fg-on-flood::before`), /background-color:\s*var\(--color-fg-on-flood[,)]/);
   assert.match(rule('.block'), /display:\s*block/);
   assert.match(rule('.min-w-0'), /min-width:\s*var\(--space-0[,)]/);
   const truncateRule = rule('.truncate');
@@ -7724,6 +8262,32 @@ test('CommunityCard ships named banded article SSR with the consumer mark and on
   assert.match(titleOnly, /<h3[^>]*>Title only<\/h3>/);
 });
 
+test('CommunityCardMarkImage ships native SSR markup and no markup for an invalid source', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { CommunityCard, CommunityCardMark, CommunityCardMarkImage } = await import(
+    artifact('ui', ui.exports['.'].import)
+  );
+  assert.equal(typeof CommunityCardMarkImage, 'function');
+  const props = { src: '/diagnostic.svg', alt: 'Diagnostic mark', width: 96, height: 48 };
+  const html = renderToStaticMarkup(
+    createElement(
+      CommunityCard,
+      { title: 'Packed community' },
+      createElement(CommunityCardMark, { children: createElement(CommunityCardMarkImage, props) })
+    )
+  );
+  assert.match(html, /<div class="eg-community-card__mark [^"]*"><img[^>]*\/><\/div>/);
+  const images = html.match(/<img[^>]*>/g) ?? [];
+  assert.equal(images.length, 1);
+  for (const [name, value] of Object.entries(props)) {
+    assert.ok(images[0].includes(`${name}="${value}"`));
+  }
+  assert.match(images[0], /eg-community-card__mark-image/);
+  assert.doesNotMatch(images[0], /tabindex=|style=|role=/);
+  assert.equal(renderToStaticMarkup(createElement(CommunityCardMarkImage, { ...props, src: ' ' })), '');
+});
+
 test('CommunityCard ships scanned band, typography and mark-image utilities without a stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -7772,6 +8336,20 @@ test('CommunityCard ships scanned band, typography and mark-image utilities with
   // Supplied mark image CSS emission: the consumer image keeps its aspect inside the token cap.
   assert.match(rule(String.raw`.\[\&\>img\]\:object-contain`), /object-fit:\s*contain/);
   assert.match(rule('.max-h-16'), /max-height:\s*var\(--space-16\)/);
+  assert.match(
+    rule(String.raw`.max-w-\[calc\(var\(--space-24\)\*2\)\]`),
+    /max-width:\s*calc\(var\(--space-24\)\s*\*\s*2\)/
+  );
+  for (const [selector, declaration] of [
+    ['.w-auto', /width:\s*auto/],
+    ['.h-auto', /height:\s*auto/],
+    ['.min-w-0', /min-width:\s*(?:var\(--space-0\)|0)/],
+    ['.max-w-full', /max-width:\s*100%/],
+    ['.object-contain', /object-fit:\s*contain/],
+    ['.shrink', /flex-shrink:\s*1/]
+  ]) {
+    assert.match(rule(selector), declaration);
+  }
   assert.match(rule('.backdrop-filter-none'), /backdrop-filter:\s*none/);
   // The authorized local breakpoint must emit a real media query at 48rem (no default md exists).
   const mediumMedia = cssBlock(utilities, /@media \(width\s*>?=\s*48rem\)/);
@@ -7812,6 +8390,17 @@ test('ArticleFeature ships one whole-card anchor SSR with reserved cover and pai
   assert.ok(html.includes('Read article'), 'The paint-only action label renders');
   assert.equal((html.match(/<a\b/g) ?? []).length, 1, 'The whole card is a single anchor');
   assert.doesNotMatch(html, /<button\b|tabindex=/);
+  // Only the marked cover adds a hidden sibling after the existing decorative word.
+  const logo = createElement(exported.Logo, { variant: 'mark', size: 'lg', label: 'Editorial mark' });
+  const renderCover = (props) => renderToStaticMarkup(createElement(exported.ArticleFeatureCover, props));
+  const wordOnly = renderCover({ coverWord: '/src' });
+  const marked = renderCover({ coverWord: '/src', coverMark: logo });
+  assert.match(
+    marked,
+    /aria-hidden="true"[^>]*>\/src<\/span><span aria-hidden="true"[^>]*><span[^>]*aria-label="Editorial mark"/
+  );
+  assert.equal(renderCover({ coverWord: '/src', coverMark: null }), wordOnly);
+  assert.doesNotMatch(marked, /coverMark=|eg-article-feature__mark/);
   // Media branch: the supplied auto PhotoFrame fills the same reserved region.
   const media = renderToStaticMarkup(
     createElement(exported.ArticleFeature, {
@@ -7847,6 +8436,7 @@ test('ArticleFeature ships one whole-card anchor SSR with reserved cover and pai
     'articleFeatureCoverVariants',
     'articleFeaturePlateVariants',
     'articleFeatureWordVariants',
+    'articleFeatureMarkVariants',
     'articleFeatureBadgeVariants',
     'articleFeatureMetaVariants',
     'articleFeatureEyebrowVariants',
@@ -7938,6 +8528,11 @@ test('ArticleFeature ships scanned token utilities without a new stylesheet', ()
     assert.ok(utilities.includes(selector), `Missing ArticleFeature utility ${selector}`);
   }
   // Token rules keep their var() arguments; fallbacks may accompany the token reference.
+  assert.match(cssBlock(utilities, /\.gap-2\s*\{/), /gap:\s*var\(--space-2/);
+  assert.match(cssBlock(utilities, /\.whitespace-nowrap\s*\{/), /white-space:\s*nowrap/);
+  assert.match(cssBlock(utilities, /\.overflow-hidden\s*\{/), /overflow:\s*hidden/);
+  assert.match(cssBlock(utilities, /\.flex-1\s*\{/), /flex:\s*1/);
+  assert.match(cssBlock(utilities, /\.shrink-0\s*\{/), /flex-shrink:\s*0/);
   const heading = cssBlock(utilities, /\.text-heading-small[^{]*\{/);
   assert.match(heading, /font-size:\s*var\(--text-heading-small/);
   const ghost = cssBlock(utilities, /\.text-alpha-white-07[^{]*\{/);
@@ -8128,6 +8723,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'CommunityCard',
       'CommunityCardAction',
       'CommunityCardMark',
+      'CommunityCardMarkImage',
       'Countdown',
       'DetailHeader',
       'Dialog',
@@ -8497,6 +9093,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'Countdown',
@@ -8964,11 +9562,13 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   for (const name of [
     'useCommunityCard',
     'useCommunityCardMark',
+    'useCommunityCardMarkImage',
     'useCommunityCardAction',
     'communityCardVariants',
     'communityCardBandVariants',
     'communityCardTopRowVariants',
     'communityCardMarkVariants',
+    'communityCardMarkImageVariants',
     'communityCardTitleVariants',
     'communityCardBodyVariants',
     'communityCardActionVariants',
@@ -9253,6 +9853,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'LayoutAlignItems',
@@ -9343,6 +9945,26 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   assert.match(invalidCountdownHtml, /data-state="unavailable"/);
   assert.match(invalidCountdownHtml, />Time unavailable<\/p><\/div>$/);
   assert.doesNotMatch(invalidCountdownHtml, /<time/);
+  const launch = { deadline: 0, deadlineText: 'Jan 1, 1970 UTC' };
+  assert.equal(
+    renderToString(createElement(exported.Countdown, { ...launch, actions: null })),
+    renderToString(createElement(exported.Countdown, launch))
+  );
+  const footerHtml = renderToString(
+    createElement(exported.Countdown, {
+      ...launch,
+      id: 'with-action',
+      actions: createElement(exported.Link, { href: '#event', arrow: false }, 'Event details')
+    })
+  );
+  assert.match(
+    footerHtml,
+    /^<div id="with-action" data-state="initializing" class="eg-countdown [^"]*"><div role="timer"/
+  );
+  assert.match(footerHtml, /Calculating time remaining<\/p><\/div><div[^>]*><a[^>]*>Event details<\/a><time\b/);
+  assert.equal((footerHtml.match(/<time\b/g) ?? []).length, 1);
+  assert.match(footerHtml, /dateTime="1970-01-01T00:00:00.000Z"[^>]*>Jan 1, 1970 UTC<\/time>/i);
+  assert.doesNotMatch(footerHtml, /\bactions=|<footer\b/);
   const statHtml = renderToString(
     createElement(exported.Stat, { label: 'Subs', value: 4, delta: '+1 10 s ago', highlighted: true, id: 'subs' })
   );
@@ -10254,6 +10876,237 @@ test('Carousel ships static layout, snap, drag, focus and token geometry without
   assert.equal(existsSync(resolve(root, 'packages/ui/src/molecules/carousel/carousel.css')), false);
 });
 
+// Optional local browser evidence from the shipped artifacts. No browser dependency, Tailwind compiler or server.
+// Set EGDEV_CAROUSEL_CHROME to an installed Chromium executable and run pnpm test:package-exports.
+test('Carousel measures real centering and endpoint range in its shipped CSS (#617)', {
+  skip: !process.env.EGDEV_CAROUSEL_CHROME
+}, async (context) => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { Button, Carousel, TipCard } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const styles = [artifact('tokens', tokens.exports['./tokens.css']), artifact('ui', ui.exports['./styles.css'])]
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n');
+  const posters = ['Alpha', 'Beta', 'Gamma'].map((label) => ({
+    value: label,
+    label,
+    children: createElement(TipCard, { title: label, badge: 'Tip', src: 'data:,', alt: `${label} cover` })
+  }));
+  const cases = [
+    ['default', 'default', 320, 'ltr', 1],
+    ['default', 'current-emphasis', 320, 'ltr', 1],
+    ['full-width', 'default', 320, 'ltr', 1],
+    ['full-width', 'current-emphasis', 320, 'ltr', 1],
+    ['rail', 'current-emphasis', 960, 'ltr', 1],
+    ['rail', 'current-emphasis', 320, 'ltr', 1],
+    ['rail', 'current-emphasis', 320.5, 'rtl', 1],
+    ['rail', 'current-emphasis', 320, 'rtl', 2]
+  ];
+  const actions = createElement(
+    Button,
+    { asChild: true, size: 'lg', labelWrap: true, className: 'max-w-full' },
+    createElement('a', { href: '#archive' }, 'Browse the complete archive of read-only poster cards')
+  );
+  const markup = cases
+    .map(([trackLayout, variant, width, dir, zoom]) => {
+      const carousel = createElement(Carousel, {
+        label: 'Field notes',
+        items: posters,
+        value: 'Beta',
+        trackLayout,
+        variant,
+        dir,
+        actions: trackLayout === 'rail' ? actions : undefined
+      });
+      return renderToStaticMarkup(createElement('div', { className: 'fixture', style: { width, zoom } }, carousel));
+    })
+    .join('');
+  const measure = () => {
+    const observations = [...document.querySelectorAll('.fixture')].map((host) => {
+      const slides = [...host.querySelectorAll('[aria-roledescription="slide"]')];
+      const track = slides[0].parentElement;
+      const computed = getComputedStyle(track);
+      const sample = (index) => {
+        const bounds = track.getBoundingClientRect();
+        const box = slides[index].getBoundingClientRect();
+        return {
+          drift: Math.abs((box.left + box.right - bounds.left - bounds.right) / 2),
+          width: box.width,
+          scroll: Math.abs(track.scrollLeft)
+        };
+      };
+      track.scrollLeft = 0;
+      const start = sample(0);
+      slides[1].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      const middle = sample(1);
+      const bounds = track.getBoundingClientRect();
+      const visible = slides.map((slide) => {
+        const box = slide.getBoundingClientRect();
+        return Math.max(0, Math.min(box.right, bounds.right) - Math.max(box.left, bounds.left));
+      });
+      const selected = slides[1];
+      const part = getComputedStyle(selected);
+      const property = (name) => part.getPropertyValue(name).replace(/\s/g, '');
+      const glow = property('--tw-shadow') === property('--shadow-glow-base');
+      const outline = () => `${part.outlineStyle} ${part.outlineColor} ${part.outlineOffset}`;
+      const idleOutline = outline();
+      const motion = part.transitionProperty;
+      const box = selected.getBoundingClientRect();
+      const room = Math.min(
+        box.left - bounds.left,
+        bounds.right - box.right,
+        box.top - bounds.top,
+        bounds.bottom - box.bottom
+      );
+      selected.focus({ preventScroll: true });
+      const focused = property('--tw-shadow') === `${property('--shadow-focus')},${property('--shadow-glow-base')}`;
+      const focusedOutline = outline();
+      const boxShadow = part.boxShadow;
+      const zoom = Number(host.style.zoom);
+      const action = host.querySelector('a')?.getBoundingClientRect();
+      const target = action && {
+        height: action.height / zoom,
+        inside: action.left >= bounds.left - 1 && action.right <= bounds.right + 1,
+        separated: [...host.querySelectorAll('button')].every((button) => {
+          const box = button.getBoundingClientRect();
+          const size = parseFloat(getComputedStyle(button, '::after').width) * zoom;
+          const x = (box.left + box.right) / 2;
+          const y = (box.top + box.bottom) / 2;
+          return (
+            action.bottom <= y - size / 2 ||
+            action.top >= y + size / 2 ||
+            action.right <= x - size / 2 ||
+            action.left >= x + size / 2
+          );
+        })
+      };
+      track.scrollLeft = computed.direction === 'rtl' ? -track.scrollWidth : track.scrollWidth;
+      return {
+        start,
+        middle,
+        end: sample(2),
+        visible,
+        glow,
+        focused,
+        idleOutline,
+        focusedOutline,
+        boxShadow,
+        motion,
+        room: room / zoom,
+        target,
+        width: bounds.width,
+        range: track.scrollWidth - track.clientWidth,
+        padding: computed.paddingInlineStart,
+        gap: computed.columnGap,
+        scrollbar: computed.scrollbarWidth,
+        overflow: computed.overflowX
+      };
+    });
+    document.querySelector('#evidence').textContent = JSON.stringify({
+      observations,
+      pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      forcedColors: matchMedia('(forced-colors: active)').matches,
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches
+    });
+  };
+  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-carousel-browser-'));
+  try {
+    const fixture = resolve(scratch, 'rail.html');
+    writeFileSync(
+      fixture,
+      `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><style>${styles}</style>${markup}<pre id="evidence"></pre><script>(${measure.toString()})();</script>`
+    );
+    const probe = (flags = []) => {
+      const result = spawnSync(
+        process.env.EGDEV_CAROUSEL_CHROME,
+        [
+          '--headless',
+          '--disable-background-networking',
+          '--no-first-run',
+          '--no-default-browser-check',
+          '--window-size=1280,900',
+          `--user-data-dir=${resolve(scratch, 'profile')}`,
+          ...flags,
+          '--dump-dom',
+          fixture
+        ],
+        { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
+      );
+      assert.equal(result.status, 0, String(result.error ?? result.stderr));
+      const encoded = /<pre id="evidence">([^<]+)<\/pre>/.exec(result.stdout)?.[1];
+      assert.ok(encoded, 'Chromium did not return geometry evidence');
+      return JSON.parse(encoded);
+    };
+    const { observations, pageOverflow } = probe();
+    assert.equal(pageOverflow, false);
+    const old = observations.slice(0, 4).map(({ padding, gap, scrollbar, overflow, middle }) => ({
+      padding,
+      gap,
+      scrollbar,
+      overflow,
+      width: middle.width
+    }));
+    context.diagnostic(`Legacy computed geometry: ${JSON.stringify(old)}`);
+    assert.deepEqual(
+      old.map(({ width, ...geometry }) => ({ ...geometry, width: Math.round(width * 10) / 10 })),
+      [
+        { padding: '6.4px', gap: '22.4px', scrollbar: 'auto', overflow: 'auto', width: 307.2 },
+        { padding: '19.2px', gap: '22.4px', scrollbar: 'auto', overflow: 'auto', width: 281.6 },
+        { padding: '0px', gap: '0px', scrollbar: 'none', overflow: 'auto', width: 320 },
+        { padding: '0px', gap: '0px', scrollbar: 'none', overflow: 'auto', width: 320 }
+      ]
+    );
+    for (const [index, rail] of observations.slice(4).entries()) {
+      context.diagnostic(`Rail ${cases[index + 4].slice(2).join(' / ')}: ${JSON.stringify(rail)}`);
+      assert.equal(rail.scrollbar, 'auto');
+      for (const frame of [rail.start, rail.middle, rail.end]) {
+        assert.ok(frame.drift < 1, 'Real slides stay centered at both endpoints and in the middle');
+        assert.equal(frame.width, rail.middle.width);
+      }
+      assert.ok(Math.abs(rail.end.scroll - rail.range) < 1);
+      assert.ok(rail.range > 0);
+      assert.ok(rail.glow, 'The accepted rail poster has the glow');
+      assert.ok(rail.focused, 'The focus ring paints above the accepted glow');
+      assert.ok(rail.room > 4, 'There is room for the whole focus ring within the scrollport');
+      assert.ok(rail.target.height >= 44 && rail.target.inside && rail.target.separated);
+      if (index === 0) {
+        assert.ok(rail.visible.every((width) => width >= rail.middle.width - 1));
+      } else {
+        assert.ok(rail.visible[0] > 0 && rail.visible[0] < rail.middle.width);
+      }
+    }
+    const forced = probe(['--force-high-contrast', '--force-prefers-reduced-motion']);
+    assert.ok(forced.forcedColors && forced.reducedMotion);
+    for (const { boxShadow, focusedOutline, idleOutline, motion } of forced.observations.slice(4)) {
+      assert.equal(boxShadow, 'none');
+      assert.equal(motion, 'none');
+      assert.match(focusedOutline, /^solid .+ 2px$/);
+      assert.notEqual(focusedOutline, idleOutline);
+    }
+    context.diagnostic('Chromium forced colors: distinct focus outline and no shadow; reduced motion: no transition.');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('Carousel ships centering, logical bookends and a forced-color rail focus cue (#617)', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.ok(/--eg-carousel-rail-basis:\s*min\([^;]+var\(--space-20\)[^;]+var\(--space-24\)/.test(css));
+  assert.ok(/flex-basis:\s*var\(--eg-carousel-rail-basis\)/.test(css));
+  for (const edge of ['before', 'after']) {
+    const index = css.indexOf(String.raw`.not-empty\:${edge}\:flex-`);
+    assert.ok(index >= 0, `Missing rail ${edge} bookend`);
+    const rule = css.slice(index, index + 350);
+    assert.match(rule, /:not\(\*?:empty\)/);
+    assert.match(rule, /flex:\s*0 0 calc\([^;]+var\(--eg-carousel-rail-basis\)/);
+  }
+  assert.ok(css.includes(String.raw`.\[\&\>\*\+\*\]\:ms-7`));
+  assert.ok(css.includes(String.raw`.forced-colors\:focus-visible\:outline-offset-\(--focus-width\)`));
+});
+
 test('Carousel ships the current-slide emphasis utilities, painted only under aria-current (#557)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const block = (selector) => cssBlock(css, new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{`));
@@ -10359,6 +11212,12 @@ test('Carousel public exports preserve deterministic named groups and composed a
   const emphasised = render({ variant: 'current-emphasis', 'data-example': 'retained', defaultValue: 'beta' });
   const fullWidthEmphasis = render({ variant: 'current-emphasis', trackLayout: 'full-width' });
   const fullWidthPlain = render({ trackLayout: 'full-width' });
+  const rail = render({
+    trackLayout: 'rail',
+    variant: 'current-emphasis',
+    defaultValue: 'beta',
+    actions: createElement('a', { href: '#archive' }, 'Browse archive')
+  });
   try {
     const parts = (dom) => {
       const document = dom.window.document;
@@ -10410,8 +11269,21 @@ test('Carousel public exports preserve deterministic named groups and composed a
       parts(fullWidthEmphasis).slides.map((slide) => slide.className),
       parts(fullWidthPlain).slides.map((slide) => slide.className)
     );
+    const poster = parts(rail);
+    const link = poster.group.querySelector('a[href="#archive"]');
+    assert.equal(link?.textContent, 'Browse archive');
+    assert.equal(poster.track.contains(link), false);
+    for (const attr of ['tracklayout', 'variant', 'actions']) {
+      assert.equal(poster.group.hasAttribute(attr), false);
+    }
+    assert.equal(poster.slides.length, 3);
+    assert.equal(poster.slides[1].getAttribute('aria-current'), 'true');
+    for (const slide of poster.slides) {
+      assert.ok(slide.classList.contains('basis-(--eg-carousel-rail-basis)'));
+      assert.ok(slide.classList.contains('aria-[current=true]:shadow-[var(--shadow-glow-base)]'));
+    }
   } finally {
-    for (const dom of [plain, emphasised, fullWidthEmphasis, fullWidthPlain]) {
+    for (const dom of [plain, emphasised, fullWidthEmphasis, fullWidthPlain, rail]) {
       dom.window.close();
     }
   }
@@ -10556,14 +11428,15 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(
-    renderToString(
-      h(effectsModule.HomeTemplate, {
-        zoneTable: [],
-        children: h(effectsModule.HomeTemplateAnchor, { zone: 'intro', children: 'Fallback' })
-      })
-    )
-  );
+  const props = {
+    zoneTable: [{ id: 'intro', isotipo: true, scene: 'hero' }],
+    children: h(effectsModule.HomeTemplateAnchor, { zone: 'intro', children: 'Fallback' })
+  };
+  const html = renderToString(h(effectsModule.HomeTemplate, props));
+  for (const isotipoPlacement of ['fixed', 'travel']) {
+    assert.equal(renderToString(h(effectsModule.HomeTemplate, { ...props, isotipoPlacement })), html);
+  }
+  const dom = new JSDOM(html);
   try {
     const root = dom.window.document.querySelector('.eg-home-template');
     assert.ok(root);
@@ -10607,6 +11480,8 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
       }
     }
     assert.equal(anchor.textContent, 'Fallback');
+    assert.equal(anchor.firstElementChild.hasAttribute('data-state'), false);
+    assert.equal(root.hasAttribute('isotipoplacement'), false);
     for (const layer of [ambient, vignette, isotipo]) {
       assert.equal(layer.getAttribute('aria-hidden'), 'true');
     }
@@ -10619,7 +11494,8 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
     'rootVariants',
     'canvasVariants',
     'homeDirector',
-    'homeTravel'
+    'homeTravel',
+    'computeFixed'
   ]) {
     assert.equal(Object.hasOwn(effectsModule, name), false, name);
   }

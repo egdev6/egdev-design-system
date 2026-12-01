@@ -13,6 +13,13 @@ type SectionShellNativeProps = Omit<
  * className supports outer placement only, not arbitrary appearance overrides. */
 export type SectionShellProps = SectionShellNativeProps & {
   /**
+   * Select the viewport minimum with its nav reserve, or fit the content with ordinary section padding.
+   * Unrecognized runtime values use the viewport layout.
+   * @default viewport
+   * @control select
+   */
+  height?: 'viewport' | 'content';
+  /**
    * Coordinated visual register for this section.
    * @default pro
    * @control select
@@ -34,9 +41,13 @@ export type SectionShellProps = SectionShellNativeProps & {
 
 /** Static, token-backed section recipes and bounded direct-child legacy reset. */
 export const sectionShellVariants = cva(
-  'eg-section box-border relative isolate flex flex-col justify-center min-h-[var(--section-min-height)] pt-[calc(var(--nav-height)+var(--space-8))] pb-8 shadow-none',
+  'eg-section box-border relative isolate flex flex-col justify-center pb-8 shadow-none',
   {
     variants: {
+      height: {
+        viewport: 'min-h-[var(--section-min-height)] pt-[calc(var(--nav-height)+var(--space-8))]',
+        content: 'min-h-0 pt-8'
+      },
       register: {
         pro: 'bg-transparent bg-none text-fg-default',
         show: 'bg-transparent bg-[image:var(--gradient-section-show)] text-fg-default',
@@ -46,7 +57,7 @@ export const sectionShellVariants = cva(
       },
       wrap: { true: '', false: '[&>*]:w-auto' }
     },
-    defaultVariants: { register: 'pro', wrap: true }
+    defaultVariants: { height: 'viewport', register: 'pro', wrap: true }
   }
 );
 
