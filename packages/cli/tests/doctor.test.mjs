@@ -406,6 +406,86 @@ test('AC17 DS030 missing CSS import, from the JS entry (Vite) or the CSS entry (
   ]);
 });
 
+test('#392 doctor accepts combined or split in either order, but rejects mixing either split import', () => {
+  const fixture = pnpm();
+  const { root, project } = fixture;
+  const from = release();
+  const file = 'src/app/globals.css';
+  const base = '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n';
+  const combined = '@egdev/effects/combined.css';
+  const ui = '@egdev/ui/styles.css';
+  const effects = '@egdev/effects/styles.css';
+  const mixed = 'Do not mix @egdev/effects/combined.css with the split UI or effects stylesheets; choose one setup.';
+  const ds051 = 'Skipped: no design/system.md in the project or up to its repository root.';
+  for (const [imports, message] of [
+    [[ui, effects], ''],
+    [[effects, ui], ''],
+    [[combined], ''],
+    [[ui, combined], mixed],
+    [[combined, effects], mixed],
+    [[ui], `Missing import: ${effects}.`]
+  ]) {
+    write(join(project, file), base + imports.map((target) => `@import "${target}";\n`).join(''));
+    const before = [treeHash(root), treeHash(from)];
+    const status = message ? 1 : 0;
+    const args = ['doctor', '.', '--from', from];
+    assert.deepEqual(runBin(args, root), {
+      status,
+      stderr: '',
+      stdout: [
+        'egdev-ds doctor . (pnpm, next, tailwind)',
+        ...(message ? [`DS030 error ${file}: ${message}`] : []),
+        `DS051 skipped ${ds051}`,
+        `${message ? '1 error' : '0 errors'}, 0 warnings, 1 skipped.`,
+        ''
+      ].join('\n')
+    });
+    assert.deepEqual(runBin([...args, '--json'], root), {
+      status,
+      stderr: '',
+      stdout: json({
+        schemaVersion: 1,
+        command: 'doctor',
+        project: '.',
+        packageManager: 'pnpm',
+        framework: 'next',
+        cssMode: 'tailwind',
+        release: { dir: from, commit: COMMIT },
+        actions: [],
+        findings: [
+          ...(message ? [{ code: 'DS030', severity: 'error', message, file }] : []),
+          { code: 'DS051', severity: 'skipped', message: ds051 }
+        ],
+        result: message ? 'failed' : 'current'
+      })
+    });
+    assert.deepEqual([treeHash(root), treeHash(from)], before);
+  }
+});
+
+test('#392 doctor checks for mixing across a Vite module and its CSS entry', () => {
+  const fixture = npm();
+  const file = join(fixture.project, 'src/theme/family.css');
+  write(file, `@import "@egdev/effects/combined.css";\n${readFileSync(file, 'utf8')}`);
+  const before = treeHash(fixture.root);
+  const result = runBin(['doctor', fixture.argument], fixture.root);
+  assert.deepEqual(result, {
+    status: 1,
+    stderr: '',
+    stdout: [
+      'egdev-ds doctor apps/hub (npm, vite, native)',
+      `DS014 skipped ${skipped}`,
+      `DS017 skipped ${skipped}`,
+      'DS030 error src/main.tsx: Do not mix @egdev/effects/combined.css with the split UI or effects stylesheets; choose one setup.',
+      'DS051 skipped Skipped: no design/system.md in the project or up to its repository root.',
+      `DS052 skipped ${skipped}`,
+      '1 error, 0 warnings, 4 skipped.',
+      ''
+    ].join('\n')
+  });
+  assert.equal(treeHash(fixture.root), before);
+});
+
 test('AC17 DS031 CSS mode coherence', async () => {
   const next = pnpm();
   const globals = join(next.project, 'src/app/globals.css');

@@ -15,7 +15,8 @@ export type HeroProps = Omit<
    */
   level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Display recipe of the scene's own heading: `hero` (default) or the smaller `show` step, so a long
-   * title can fit its column. Independent of `level`; the accent glows only with `hero`.
+   * title can fit its column. Under the Pulso document register, Hero caps `show` at the display-show step.
+   * Independent of `level`; the accent glows only with `hero`.
    * @default hero
    * @control select
    */
@@ -64,9 +65,23 @@ export const heroVariants = cva(
     }
   }
 );
-export const heroCopyVariants = cva('min-w-0 flex flex-col items-start');
+export const heroCopyVariants = cva('min-w-0 flex flex-col items-start', {
+  variants: {
+    media: {
+      true: '[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:[align-self:start]',
+      false: ''
+    }
+  }
+});
 export const heroEyebrowVariants = cva('mb-5 [@media(width>=961px)]:mb-3');
-export const heroHeadingVariants = cva('mb-7 [@media(width>=961px)]:mb-5');
+export const heroHeadingVariants = cva('mb-7 [@media(width>=961px)]:mb-5', {
+  variants: {
+    titleVariant: {
+      hero: '',
+      show: '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]'
+    }
+  }
+});
 export const heroLedeVariants = cva('m-0 max-w-full font-sans text-body-large text-fg-secondary wrap-break-word');
 export const heroActionsVariants = cva(
   'flex flex-wrap gap-3 mt-8 mb-10 [@media(width>=961px)]:mt-7 [@media(width>=961px)]:mb-8'

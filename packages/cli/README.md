@@ -73,7 +73,7 @@ framework, the CSS mode and the CSS entry, prints the plan, then applies it as o
 | `package.json` `overrides` | `"@egdev/<dep>": "$@egdev/<dep>"` for each internal dependency (mcp → system, effects → ui) | — |
 | `package.json` `packageManager` | — | `pnpm@10.34.6` when absent |
 | `pnpm-workspace.yaml` | — | `overrides:` pins every selected package; `strictPeerDependencies: true` when absent. Edited as text, so comments survive. Uses `pnpm.overrides` instead when `package.json` has it. |
-| CSS entry | Tailwind: `theme.css`, `ui/styles.css` (and effects) right after `@import "tailwindcss"`. Native: `tokens.css`, `ui/styles.css` (and effects) at the top, after any `@charset`. Existing lines are kept, never reordered. | Same |
+| CSS entry | Tailwind: `@egdev/tokens/theme.css` and component CSS after `@import "tailwindcss"`. Native: `@egdev/tokens/tokens.css` and component CSS at the top, after any `@charset`. Existing lines are kept, never reordered. | Same |
 | `egdev-ds.json` | Created with the defaults when missing; `localRepo` is `--local-repo` or the repository folder (see Configuration) | Same |
 | `.mcp.json` | `mcpServers.egdev-design-system` when mcp is selected; other servers are kept | Same |
 | `CONTRIBUTING.md` | Checks up to the repository root for a marked [consumer requests](../../docs/distribution/consumer-requests.md) summary; otherwise creates or appends it in the project, or names an ancestor file as a manual next step | Same |
@@ -83,6 +83,11 @@ framework, the CSS mode and the CSS entry, prints the plan, then applies it as o
 The CSS entry is `src/app/globals.css` or `app/globals.css` for Next.js. For Vite, it is the first local `.css`
 file that the `index.html` entry module imports. If that module already imports `@egdev/*.css`, the CSS counts as
 wired and `init` leaves it alone. `init` never edits JS or TS modules.
+
+UI-only installs use `@egdev/ui/styles.css`. Fresh installs that select UI and effects use only
+`@egdev/effects/combined.css` when the selected effects tarball exports it. Older tarballs still use
+the split UI and effects imports. Prewired split entries are not migrated. See the
+[component stylesheet setups](../../docs/distribution/install.md#component-stylesheets).
 
 ### Plan output
 
@@ -180,9 +185,12 @@ For each added package, in the same transaction as the upgrade:
 - `package.json` gets the entry `init` writes: `tokens`, `ui`, `effects` in `dependencies`; `system`, `mcp`, `cli` in
   `devDependencies`. Its external peers too: exact `three` `0.160.0` for effects, `react` and `react-dom` only when
   absent. npm: the `$` override for an internal dependency (`@egdev/ui` for effects). pnpm: the override pin.
-- `ui` and `effects` add their stylesheet to the CSS entry, after the existing design system imports. When the Vite entry
-  module imports the design system CSS, nothing is edited; the import to add is printed as a next step
-  (`Import @egdev/effects/styles.css in src/main.tsx.`) and `doctor` reports DS030 until it is there.
+- On a UI-only app, `--add effects` against a release that exports combined CSS leaves the CSS and
+  module entry unchanged. The successful text output asks you to replace `@egdev/ui/styles.css` with
+  `@egdev/effects/combined.css` after tokens and remove any split effects import. Dry-run and JSON
+  show no CSS write for this switch, and ordinary `upgrade` never migrates imports.
+- Older releases keep the split behavior: add the effects stylesheet after the existing design system
+  imports, or print an import to add manually when the Vite module imports the CSS directly.
 - `cli` adds `scripts.ds:doctor` and, when it is missing, `egdev-ds.json` (plan line `create  egdev-ds.json  localRepo=<value>`).
   `mcp` adds the `.mcp.json` server.
 - An added package has no changelog diff. An internal dependency it needs that the app does not declare is refused
@@ -371,7 +379,7 @@ Codes are stable: a code is never reused for another check.
 | DS017 | error | With `--from` at the same commit, each vendored tarball's sha256 matches `release.json`. |
 | DS020 | error | Each installed `@egdev` package's `@egdev/*` dependency or peer is installed at the required version. |
 | DS021 | error | External peers (`react`, `react-dom`, `three`) satisfy the packed ranges (exact, `^`, `\|\|`). |
-| DS030 | error | The CSS entry, or the Vite entry module, imports the mode's token file, `@egdev/ui/styles.css` and, with effects, `@egdev/effects/styles.css`. Order is not checked. |
+| DS030 | error | Missing mode-appropriate tokens or component CSS, or combined mixed with either split stylesheet. For UI and effects together, use `@egdev/effects/combined.css` alone or both split stylesheets (either order). Checks the detected CSS and Vite module imports. |
 | DS031 | error | `theme.css` follows `@import "tailwindcss"`; `tokens.css` and `theme.css` are not both imported. |
 | DS040 | error | Guard: raw `<button`, `<input`, `<a`, `<label` in non-test `.tsx` under `sourceDirectory`, unless a sole `asChild` child, allowlisted, or an `<a` in a file that renders `Prose` (see [Guard allowlist](#guard-allowlist)). |
 | DS041 | error | Guard: `.eg-*` or `[role=tab]` selectors in CSS outside `themeDirectory`, or CSS that does not parse. |

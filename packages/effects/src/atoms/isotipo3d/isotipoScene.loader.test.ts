@@ -41,8 +41,11 @@ describe('Isotipo3D lazy three loading', () => {
     const stops: [number, string][] = [];
     const materialOptions: Record<string, unknown>[] = [];
     const materials: Material[] = [];
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-      createRadialGradient: () => ({ addColorStop: (offset: number, color: string) => stops.push([offset, color]) }),
+    const haloGradient = vi.fn(() => ({
+      addColorStop: (offset: number, color: string) => stops.push([offset, color])
+    }));
+    const haloContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      createRadialGradient: haloGradient,
       fillRect: vi.fn(),
       fillStyle: ''
     } as unknown as CanvasRenderingContext2D);
@@ -279,6 +282,8 @@ describe('Isotipo3D lazy three loading', () => {
     expect(materialOptions[4]).toMatchObject({ color: '#ff0036', transparent: true, depthWrite: false, opacity: 0.3 });
     expect(debris).toHaveLength(1);
     expect(sprites).toHaveLength(1);
+    expect(haloContext).toHaveBeenCalledExactlyOnceWith('2d');
+    expect(haloGradient).toHaveBeenCalledExactlyOnceWith(128, 128, 0, 128, 128, 128);
     expect(stops).toEqual([
       [0, 'rgba(255,255,255,1)'],
       [0.25, 'rgba(255,255,255,.42)'],

@@ -4,7 +4,9 @@ import type { ComponentPropsWithoutRef } from 'react';
 /** Reserved image proportions, or `auto` to reserve nothing and fill the host height. */
 export type PhotoFrameRatio = 'square' | 'portrait' | 'landscape' | 'auto';
 /** Material framing treatment. */
-export type PhotoFrameVariant = 'default' | 'framed';
+export type PhotoFrameVariant = 'default' | 'framed' | 'accented';
+/** Place the same native caption below the image or across its lower edge. */
+export type PhotoFrameCaptionPlacement = 'below' | 'overlay';
 /** Cover alignment within the image viewport, including the four physical corners. */
 export type PhotoFrameFocalPoint =
   | 'center'
@@ -74,7 +76,9 @@ export type PhotoFrameProps = PhotoFrameNativeProps &
      * @controlReason The preset/numeric union is not a finite extracted enum, so no select control can render it; see the Ratios and AutoHeight stories.
      */
     ratio?: PhotoFrameRatio | number;
-    /** Material framing treatment.
+    /** Material framing treatment. `framed` leans unless reduced motion is requested. `accented`
+     * stays level and adds a decorative rim and glow in the Pulso document register only; elsewhere
+     * it uses the neutral default paint. Unrecognised values fall back to default.
      * @default default
      * @control select
      */
@@ -96,6 +100,13 @@ export type PhotoFrameProps = PhotoFrameNativeProps &
      * @control text
      */
     imageCaption?: string;
+    /** Place a nonblank caption below the media or over its logical lower edge on a solid backing.
+     * Long overlay text wraps and can flow below the image. `auto`, reservations wider than 2:1, and
+     * unrecognised values keep the below layout.
+     * @default below
+     * @control select
+     */
+    captionPlacement?: PhotoFrameCaptionPlacement;
   };
 
 export const photoFrameRootVariants = cva(
@@ -112,6 +123,13 @@ export const photoFrameMediaVariants = cva('transition-none', {
   variants: {
     variant: {
       default: 'transform-none rotate-none',
+      accented: [
+        'transform-none rotate-none relative after:content-none',
+        'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit]',
+        'after:border after:border-solid after:border-alpha-red-22 after:[box-shadow:var(--shadow-pulso-glow,none)]',
+        'supports-[color:color-mix(in_srgb,black,transparent)]:[:root[data-eg-register=pulso]_&]:after:content-[""]',
+        'forced-colors:after:hidden [@media(prefers-reduced-transparency:reduce)]:after:hidden'
+      ],
       framed:
         'p-1.5 rotate-[calc(var(--tilt-max)/3)] motion-reduce:rotate-none motion-reduce:transform-none motion-reduce:transition-none'
     },
@@ -144,8 +162,25 @@ export const photoFrameImageVariants = cva(
   }
 );
 export const photoFrameCaptionVariants = cva(
-  'eg-photo__cap relative inset-auto z-auto m-0 block min-w-0 pointer-events-auto'
+  'eg-photo__cap relative inset-auto z-auto m-0 block min-w-0 pointer-events-auto',
+  {
+    variants: {
+      placement: {
+        below: '',
+        // Bound the overlap by both the token and a fraction of the available inline size.
+        // The minimum block size prevents short labels from shrinking the figure below the media.
+        overlay: 'z-10 flex items-start px-3 min-h-12 [margin-block-start:max(-12.5%,calc(-1*var(--space-12)))]'
+      }
+    },
+    defaultVariants: { placement: 'below' }
+  }
 );
-export const photoFrameLabelVariants = cva(
-  'eg-photo__label block min-w-0 font-display text-label-eyebrow uppercase text-inherit before:content-none'
-);
+export const photoFrameLabelVariants = cva('eg-photo__label block min-w-0 font-display text-label-eyebrow uppercase', {
+  variants: {
+    placement: {
+      below: 'text-inherit before:content-none',
+      overlay: 'before:content-none px-3 py-1.5 wrap-anywhere'
+    }
+  },
+  defaultVariants: { placement: 'below' }
+});

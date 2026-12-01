@@ -1,9 +1,12 @@
 /// <reference types="vite/client" />
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import diagnostic from '../../../../../docs/components/photo-frame/v0.3/fixtures/diagnostic.svg?url';
 import { PhotoFrame } from './PhotoFrame';
+import type { PhotoFrameProps } from './types';
 
-/** Passive editorial media. The host owns image rights, useful alt, crop and caption contrast.
+/** Passive editorial media. The host owns image rights, useful alt and crop; overlay captions use a solid backing.
  * Layout className applies only to the figure; no appearance overrides are supported.
  */
 const meta: Meta<typeof PhotoFrame> = { title: 'Atoms/PhotoFrame', component: PhotoFrame, tags: ['autodocs'] };
@@ -20,6 +23,68 @@ export const Decorative: Story = { args: { ...args, alt: '', imageCaption: 'Deco
 export const Framed: Story = { args: { ...args, variant: 'framed', imageCaption: 'Framed diagnostic grid' } };
 /** Portrait proportions exercise horizontal cropping. */
 export const Portrait: Story = { args: { ...args, ratio: 'portrait', focalPoint: 'left' } };
+
+const overlayArgs = { ...args, captionPlacement: 'overlay', imageCaption: 'Studio context' } as const;
+
+/** A short overlay label sits at the logical lower edge over a neutral frame. */
+export const CaptionOverlay: Story = { args: overlayArgs };
+/** The frame leans, but the selectable caption stays level. Emulate reduced motion to level the frame. */
+export const FramedOverlay: Story = { args: { ...overlayArgs, variant: 'framed' } };
+/** A localized caption wraps and flows past a constrained image instead of being clipped. */
+export const LongRtlOverlay: Story = {
+  args: {
+    ...overlayArgs,
+    dir: 'rtl',
+    lang: 'en-GB',
+    className: 'max-w-40',
+    imageCaption: 'A studio photograph with a longer description of the colour workshop and the neighbourhood gallery.'
+  }
+};
+/** The same overlay request stays below when the host supplies the frame height. */
+export const BelowFallback: Story = {
+  args: { ...overlayArgs, ratio: 'auto' },
+  render: (props) => (
+    <div className='grid h-96'>
+      <PhotoFrame {...props} />
+    </div>
+  )
+};
+
+function PulsoPortraitPreview(props: PhotoFrameProps) {
+  const [body, setBody] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <iframe
+        className='h-128 w-full border-0'
+        title='Portrait in the Pulso register'
+        srcDoc={'<!doctype html><html lang="en" data-eg-register="pulso"><body class="m-0 bg-bg-canvas"></body></html>'}
+        onLoad={({ currentTarget }) => {
+          const preview = currentTarget.contentDocument;
+          if (preview) {
+            // Reuse the actual preview cascade in this document without changing the enclosing register.
+            const styles = currentTarget.ownerDocument.head.querySelectorAll('style, link[rel="stylesheet"]');
+            preview.head.append(...Array.from(styles, (style) => style.cloneNode(true)));
+            setBody(preview.body);
+          }
+        }}
+      />
+      {body &&
+        createPortal(
+          <div className='mx-auto max-w-80 p-6'>
+            <PhotoFrame {...props} />
+          </div>,
+          body
+        )}
+    </>
+  );
+}
+
+/** One signature treatment: a level portrait with the Pulso rim and halo in an isolated document. */
+export const PulsoPortrait: Story = {
+  args: { ...overlayArgs, variant: 'accented', ratio: 'portrait' },
+  render: (props) => <PulsoPortraitPreview {...props} />
+};
+
 /** Square proportions retain the full square diagnostic source. */
 export const Square: Story = { args: { ...args, ratio: 'square' } };
 /** Request metadata is passed to the image, not the figure. */

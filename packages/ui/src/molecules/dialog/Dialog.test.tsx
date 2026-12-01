@@ -9,8 +9,16 @@ import {
   AlertDialogContent,
   AlertDialogTrigger
 } from '../alert-dialog';
-import { Dialog, DialogClose, DialogContent, DialogTrigger } from '.';
-import type { DialogCloseProps, DialogContentProps, DialogProps, DialogTriggerProps } from './types';
+import {
+  Dialog,
+  DialogClose,
+  type DialogCloseProps,
+  DialogContent,
+  type DialogContentProps,
+  type DialogProps,
+  DialogTrigger,
+  type DialogTriggerProps
+} from '.';
 import { dialogPanelVariants, dialogScrimVariants } from './types';
 
 // Compile-time fixtures protect the public boundary; these are never rendered.
@@ -759,6 +767,81 @@ describe('Dialog placement and compact body', () => {
     );
     expect(change).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('Dialog Content close autofocus', () => {
+  it.each([false, true])('runs once on actual close (preventDefault: %s)', async (prevent) => {
+    const user = userEvent.setup();
+    const closeAutoFocus = vi.fn((event: Event) => {
+      expect(event).toBeInstanceOf(Event);
+      expect(event.cancelable).toBe(true);
+      expect(event.defaultPrevented).toBe(false);
+      if (prevent) {
+        event.preventDefault();
+        fallback.focus();
+      }
+    });
+    const tree = (pending: boolean) => (
+      <>
+        <button type='button'>Continue to preferences</button>
+        <Dialog pending={pending}>
+          {(pending || !prevent) && <DialogTrigger>Open settings</DialogTrigger>}
+          <DialogContent title='Settings' onCloseAutoFocus={closeAutoFocus}>
+            <input aria-label='Name' />
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+    const view = render(tree(true));
+    const fallback = screen.getByRole('button', { name: 'Continue to preferences' });
+    const trigger = screen.getByRole('button', { name: 'Open settings' });
+    await user.click(trigger);
+    const panel = screen.getByRole('dialog', { name: 'Settings' });
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    expect(panel).not.toHaveAttribute('oncloseautofocus');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(panel).toBeInTheDocument();
+    expect(closeAutoFocus).not.toHaveBeenCalled();
+
+    view.rerender(tree(false));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(prevent ? fallback : trigger).toHaveFocus());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(closeAutoFocus).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Continue to preferences' })).toBe(fallback);
+  });
+
+  it('retains sheet dismissal, the focus loop and background release without a callback', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type='button'>Outside</button>
+        <Dialog>
+          <DialogTrigger>Open sheet</DialogTrigger>
+          <DialogContent title='Sheet' variant='sheet'>
+            <a href='#overview'>Overview</a>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    const trigger = screen.getByRole('button', { name: 'Open sheet' });
+    await user.click(trigger);
+    const overview = screen.getByRole('link', { name: 'Overview' });
+    const dismiss = screen.getByRole('button', { name: 'Close' });
+    // Radix's default mount autofocus skips anchors; they remain in its Tab loop.
+    expect(dismiss).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Outside' })).not.toBeInTheDocument();
+    await user.tab();
+    expect(overview).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(dismiss).toHaveFocus();
+    await user.click(dismiss);
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Outside' })).toBe(outside);
   });
 });
 

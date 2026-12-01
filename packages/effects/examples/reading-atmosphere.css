@@ -1,0 +1,7 @@
+/* Host example utilities, not part of @egdev/effects/styles.css. */
+@reference "@egdev/tokens/theme.css";
+@source "./reading-atmosphere.tsx";
+
+@layer utilities {
+  @tailwind utilities source(none);
+}
