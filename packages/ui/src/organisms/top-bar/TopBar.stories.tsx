@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { action } from 'storybook/actions';
 import { Button } from '../../atoms/button';
+import { Icon } from '../../atoms/icon';
+import { IconButton } from '../../atoms/icon-button';
 import { Link } from '../../atoms/link';
 import { Logo } from '../../atoms/logo';
 import { StatusDot } from '../../atoms/status-dot';
@@ -15,7 +18,7 @@ import {
   TopBarSearchFull,
   TopBarUserMenu
 } from './TopBar';
-import type { TopBarItem } from './types';
+import type { TopBarItem, TopBarMobileNavigation } from './types';
 
 const items: TopBarItem[] = [
   { id: 'home', label: 'Home', href: '#home', 'aria-current': 'page' },
@@ -54,7 +57,8 @@ const status = (
  * ## Usage guidelines
  * Supply direct parts or fragments; one brand is required, but a home link is optional.
  * Transparent and content are the runtime defaults. Scroll selects glass unless the host supplies
- * data-state. Reserve nav-height once, ensure backdrop contrast and manage dialog focus on resize.
+ * data-state. Reserve nav-height once and ensure backdrop contrast. Supply localized names to opt into
+ * compact navigation, or keep managing the dialog and resize focus when supplying a custom trigger.
  */
 const meta = {
   title: 'Organisms/TopBar',
@@ -137,7 +141,15 @@ export const Compact: Story = {
     )
   }
 };
-/** The full and compact launchers must provide equivalent actions. */
+/**
+ * The full and compact launchers must provide equivalent actions.
+ *
+ * At a measured TopBar container width of 899 or 900 CSS px, Tab through compact
+ * search and Menu; the desktop links are hidden. At 901 px, Tab through the
+ * desktop links and full search instead; the compact controls are hidden.
+ * For installed apps that also use effects, follow the
+ * [dual-package CSS setup](https://github.com/egdev6/egdev-design-system/blob/main/docs/distribution/install.md#component-stylesheets).
+ */
 export const ComposedControls: Story = {
   args: {
     children: (
@@ -195,6 +207,52 @@ export const MobileDialog: Story = {
     );
   }
 };
+const mobileNavigation: TopBarMobileNavigation = {
+  label: 'Open site menu',
+  title: 'Site menu',
+  dismissLabel: 'Close site menu'
+};
+
+/** At 900px or less, open the compact sheet to reach the same destinations and current page. */
+export const BuiltInMobileNavigation: Story = {
+  args: { mobileNavigation, onNavigate: action('navigate') }
+};
+
+/** End stays inline on wide headers and follows the destinations in the open compact sheet. */
+export const MobileNavigationWithEnd: Story = {
+  args: {
+    mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' },
+    children: (
+      <>
+        {brand}
+        <TopBarSearchCompact>
+          <IconButton label='Search' icon={<Icon name='search' />} size='lg' />
+        </TopBarSearchCompact>
+        <TopBarEnd>
+          <Link href='#languages' arrow={false}>
+            Language preferences
+          </Link>
+        </TopBarEnd>
+        <TopBarUserMenu>
+          <IconButton label='Account' icon={<Icon name='user' />} size='lg' />
+        </TopBarUserMenu>
+      </>
+    )
+  }
+};
+
+/** In a short compact viewport, long destination names wrap and the sheet body scrolls. */
+export const LongMobileNavigation: Story = {
+  args: {
+    mobileNavigation,
+    items: Array.from({ length: 14 }, (_, index) => ({
+      id: `guide-${index + 1}`,
+      href: `#guide-${index + 1}`,
+      label: `Guide ${index + 1}: Reference documentation and implementation examples for internationalized applications`
+    }))
+  }
+};
+
 /** Menu owns its portal, focus and dismissal. */
 export const UserMenu: Story = {
   args: {

@@ -80,6 +80,7 @@
 @source "../primitives/text/types.ts";
 @source "../templates/app-shell/types.ts";
 @source "../templates/section-shell/types.ts";
+@source "../templates/web-template/types.ts";
 @layer utilities {
   @tailwind utilities source(none);
 }

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { action } from 'storybook/actions';
 import { ButtonGroup } from '../../molecules/button-group';
 import { Icon } from '../icon';
+import { Link } from '../link';
 import { Button } from './Button';
 
 /**
@@ -109,6 +110,27 @@ export const AsChildLink: Story = {
     <Button asChild={true} icon={<Icon name='arrow-right' />}>
       <a href='#projects'>View projects</a>
     </Button>
+  )
+};
+
+/**
+ * Button owns the stationary start/end glyphs. Link's arrow={false} hides only its own arrow;
+ * external preserves the new-tab destination and notice.
+ */
+export const ExternalButtonLink: Story = {
+  render: () => (
+    <div className='flex flex-wrap items-center gap-4'>
+      <Button asChild={true} icon={<Icon name='arrow-right' />} iconPosition='start'>
+        <Link href='https://example.com/guide' external={true} arrow={false}>
+          Read the guide
+        </Link>
+      </Button>
+      <Button asChild={true} icon={<Icon name='arrow-right' />} iconPosition='end'>
+        <Link href='https://example.com/projects' external={true} arrow={false}>
+          Browse projects
+        </Link>
+      </Button>
+    </div>
   )
 };
 

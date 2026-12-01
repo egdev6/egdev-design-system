@@ -29,6 +29,7 @@ const expected = {
     children: false,
     actions: false,
     dismissLabel: 'text',
+    onCloseAutoFocus: false,
     variant: 'select',
     size: 'select',
     container: false,
@@ -66,6 +67,12 @@ describe('Dialog Storybook metadata and CSS', () => {
         expect(doc?.props.children?.required).toBe(true);
         expect(doc?.props.container?.required).toBe(false);
         expect(doc?.props.container?.tags).toMatchObject({ controlReason: expect.any(String) });
+        expect(doc?.props.onCloseAutoFocus).toMatchObject({
+          required: false,
+          defaultValue: null,
+          tags: { control: 'false', controlReason: expect.stringContaining('CloseAutoFocusFallback') }
+        });
+        expect(composed.argTypes.onCloseAutoFocus?.table?.defaultValue).toBeUndefined();
         expect(doc?.props.overlayScope?.defaultValue).toBeNull();
         expect(composed.argTypes.overlayScope?.table?.defaultValue).toBeUndefined();
         expect([...(composed.argTypes.overlayScope?.options ?? [])].sort()).toEqual(['container', 'viewport']);
@@ -104,7 +111,7 @@ describe('Dialog Storybook metadata and CSS', () => {
       ts.forEachChild(node, visit);
     };
     visit(file);
-    expect(count).toBe(29);
+    expect(count).toBe(30);
   });
 
   it('scans and emits container positioning and compact padding from production CVA', async () => {

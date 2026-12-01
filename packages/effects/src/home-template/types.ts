@@ -30,6 +30,13 @@ export type HomeTemplateProps = Omit<
    * @controlReason Zone records require the dedicated story examples.
    */
   zoneTable: readonly HomeTemplateZone[];
+  /**
+   * Travel uses scroll-driven pose and projection. Fixed keeps the mark in its measured slot, not fixed to the
+   * viewport, and animates its pose independently of scroll. This setting is not forwarded to the DOM.
+   * @control select
+   * @default travel
+   */
+  isotipoPlacement?: 'travel' | 'fixed';
   /** Consumer page content; see the Default story.
    * @control false
    * @controlReason React content requires the dedicated story examples.
@@ -61,7 +68,12 @@ export const canvasVariants = cva('fixed inset-0 block w-full h-full pointer-eve
   variants: {
     layer: {
       ambient: 'z-0 opacity-[var(--eg-home-ambient-opacity)]',
-      isotipo: 'z-[1] opacity-[var(--eg-home-isotipo-opacity)]'
+      isotipo: [
+        'z-[1] opacity-[var(--eg-home-isotipo-opacity)]',
+        '[:root[data-eg-register=pulso]_&]:[filter:drop-shadow(var(--shadow-pulso-glow))]',
+        '[:root[data-eg-register=pulso]_&]:forced-colors:[filter:none]',
+        '[:root[data-eg-register=pulso]_&]:[@media(prefers-reduced-transparency:reduce)]:[filter:none]'
+      ]
     }
   }
 });

@@ -42,6 +42,7 @@ function ControlledExample(props: NavListProps) {
  * ## Usage guidelines
  * The host owns the panel and routing. Mark at most one current page and omit unavailable links.
  * Keep ids stable; groups contain links only. className supports outer layout, not appearance.
+ * Optional lang and hrefLang describe each anchor independently, with no inferred values.
  * Intercept only unmodified primary clicks for client routing. External closure while a child
  * is focused requires application-owned focus restoration before hiding it.
  */
@@ -56,6 +57,24 @@ type Story = StoryObj<typeof NavList>;
 
 /** Native anchors with no current route or fabricated groups. */
 export const Default: Story = {};
+
+/** Label language and linked resource language are independent on both standalone and grouped anchors. */
+export const LocalizedDestinations: Story = {
+  args: {
+    items: [
+      { id: 'es', label: 'Guía', href: '#guide-es', lang: 'es' },
+      {
+        kind: 'group',
+        id: 'guides',
+        label: 'More guides',
+        items: [
+          { id: 'fr', label: 'French guide', href: '#guide-fr', hrefLang: 'fr' },
+          { id: 'en', label: 'English guide', href: '#guide-en', lang: 'en', hrefLang: 'en-GB' }
+        ]
+      }
+    ]
+  }
+};
 
 /** Current-page Material is supplied by Surface, not a copied row recipe. */
 export const CurrentPage: Story = {

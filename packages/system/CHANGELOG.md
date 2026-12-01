@@ -2,7 +2,34 @@
 
 ## Unreleased
 
+### Added
+
+- The artifact and reference document the eyebrow-only `Text tone="flood"` option and its shared label and diamond ink
+  for an opaque flood band. Other Text recipes and Heading behavior are unchanged. (#398)
+- The artifact and generated reference describe the `CommunityCardMarkImage` part, its four required inputs and its
+  contained image recipe. (#397)
+### Changed
+
+- The artifact and reference document the `SectionShell` height prop and sizing recipes, including the viewport
+  default and the approved `section-height` naming convention. (#621)
+- Publish the optional `ArticleFeatureCover.coverMark` prop, its marked layout recipes and the approved
+  `decorative-cover-mark` naming convention. (#619)
+- The artifact and system reference document Countdown's optional `actions` slot, its layout utilities and its use of
+  the existing `trailing-actions` convention. (#622)
+- The artifact and reference publish the optional `LiveBandVod` preview props and their approved naming
+  conventions. `LiveBand` remains the single catalog entry. (#620)
+- The Carousel contract and recipes document the centered rail, its emphasis and focus states, and the optional
+  trailing header action. The existing layouts and defaults remain published. (#617)
+- TipCard publishes its optional opaque caption overlay, unchanged default treatment and reused `visual-treatment`
+  convention. (#618)
+- The artifact and reference document the optional `DialogContent.onCloseAutoFocus` callback and its scoped
+  naming convention. Dialog defaults and the other modal APIs are unchanged. (#390)
+- The artifact and reference include TopBar's opt-in compact navigation and record its Dialog, trigger
+  and icon composition separately from the MobileMenu recipe. (#390)
+- The artifact and reference include `LanguageSwitcher`, its named-pair and item conventions, and the optional
+  native language metadata on `NavListLink`. (#391)
 - Describe the optional Pulso token scope separately from the unchanged default token rows.
+- Add the Pulso typography and usable content cap overrides to the artifact and Markdown reference (#612).
 
 ## 0.15.3
 

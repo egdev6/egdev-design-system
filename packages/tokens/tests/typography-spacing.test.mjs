@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { toDeclarationMap } from '../scripts/token-css.mjs';
+import { PULSO_SELECTOR, toDeclarationMap } from '../scripts/token-css.mjs';
 
 // Test-only contract for issue #10. The single value source is src/theme.css; the
 // literals below describe the expected contract and never feed production code.
@@ -160,6 +160,16 @@ test('static theme publishes the 13 typography recipes with Tailwind companion f
     [],
     'typography recipes must match the approved size/line/weight/tracking contract'
   );
+});
+
+test('Pulso preserves every typography companion, eyebrow and bespoke navigation size', () => {
+  const defaults = toDeclarationMap(themeSource);
+  const pulso = toDeclarationMap(themeSource, { selector: PULSO_SELECTOR });
+  for (const [name, value] of defaults) {
+    if (/^--text-.*--|^--text-(?:label-eyebrow|nav-)|^--font-/.test(name)) {
+      assert.equal(pulso.get(name), value, name);
+    }
+  }
 });
 
 test('static theme publishes the partial navigation row size and retains its reused tokens', () => {

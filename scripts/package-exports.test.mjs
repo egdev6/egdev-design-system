@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import childProcess, { spawn } from 'node:child_process';
+import { EventEmitter, once } from 'node:events';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
+import { setImmediate as flush } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { readPackedFile } from '../packages/cli/src/release.mjs';
+import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
+import { packReleaseSet, releaseMembers } from './lib/pack-packages.mjs';
+import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
 
-// Build first: these checks verify exported artifacts, not CSS consumption or React compatibility.
+// Build first: the export and browser checks use built artifacts. The React version matrix runs separately.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
@@ -230,6 +240,432 @@ test('SectionShell ships scanned utilities and named section SSR (SS-07)', async
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-section/);
 });
 
+test('SectionShell opt-in emits a real utility reset without moving the legacy rule (SS2-02)', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.match(css, /@layer theme,\s*base,\s*components,\s*utilities;/);
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  const legacy = cssBlock(cssBlock(css, /@layer components\s*\{/), /\.eg-section\s*\{/);
+  assert.match(legacy, /min-height:\s*var\(--section-min-height\)/);
+  assert.match(legacy, /padding-block:\s*calc\(var\(--nav-height\) \+ var\(--space-8\)\)/);
+  assert.match(cssBlock(utilities, /\.min-h-0\s*\{/), /min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/);
+  assert.match(cssBlock(utilities, /\.pt-8\s*\{/), /padding-top:\s*var\(--space-8\)/);
+});
+
+const CHROMIUM_STARTUP_TIMEOUT = 60_000;
+const CHROMIUM_STARTUP_ATTEMPTS = 2;
+class ChromiumCommandTimeout extends Error {}
+
+// Use Chromium's DevTools pipe so this fixture needs no server, browser driver or Tailwind compiler.
+function chromeCommands(browser) {
+  const [, , , commands, replies] = browser.stdio;
+  let id = 0;
+  let buffer = '';
+  let receive;
+  replies.setEncoding('utf8');
+  replies.on('data', (chunk) => {
+    buffer += chunk;
+    const messages = buffer.split('\0');
+    buffer = messages.pop();
+    for (const message of messages) {
+      const reply = JSON.parse(message);
+      if (reply.id === id) {
+        receive?.(reply);
+      }
+    }
+  });
+  commands.on('error', (error) => receive?.({ error }));
+  return (method, params = {}, sessionId, timeout = 5_000) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        receive = undefined;
+        reject(new ChromiumCommandTimeout(`Chromium did not respond to ${method}`));
+      }, timeout);
+      receive = ({ result, error }) => {
+        clearTimeout(timer);
+        receive = undefined;
+        if (error) {
+          reject(new Error(`${method}: ${error.message}`));
+        } else {
+          resolve(result);
+        }
+      };
+      commands.write(`${JSON.stringify({ id: ++id, method, params, sessionId })}\0`);
+    });
+}
+
+// Runs inside the real browser, across repeated SSR renders of the public package export.
+function measureSectionShell() {
+  const section = (id) => document.getElementById(id);
+  const measure = (element) => {
+    const style = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    const wrap = element.querySelector(':scope > .eg-section__wrap');
+    const gutter = wrap && getComputedStyle(wrap).paddingInlineStart;
+    return {
+      size: [box.width, box.height],
+      pad: [style.paddingTop, style.paddingBottom],
+      min: style.minHeight,
+      wrap: wrap && [wrap.offsetWidth, gutter, getComputedStyle(wrap).maxWidth],
+      childHeight: element.firstElementChild.getBoundingClientRect().height,
+      paint: [style.backgroundColor, style.backgroundImage, style.color],
+      inFlow:
+        style.position === 'relative' && style.overflowY === 'visible' && element.scrollHeight === element.clientHeight,
+      forwardedHeight: element.hasAttribute('height')
+    };
+  };
+  const bar = document.querySelector('nav');
+  const tokens = getComputedStyle(document.documentElement);
+  const first = section('broadcast');
+  const following = section('archive');
+  const rect = (element) => element.getBoundingClientRect();
+  const named = following.matches('section[data-zone=recordings][aria-labelledby=recordings-title]');
+  const adjacent = rect(first).bottom === rect(following).top;
+  const view = { first: measure(first), archive: measure(following), adjacent, named };
+  const registers = [...document.querySelectorAll('[data-register]')].map(measure);
+  return {
+    view,
+    registers,
+    width: innerWidth,
+    height: innerHeight,
+    space: parseFloat(tokens.getPropertyValue('--space-8')),
+    nav: parseFloat(tokens.getPropertyValue('--nav-height')),
+    surface: getComputedStyle(bar).backgroundColor,
+    reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches
+  };
+}
+
+function sectionShellScenes(SectionShell, createElement, renderToString) {
+  const h = createElement;
+  const section = (props, content) => h(SectionShell, props, content);
+  const content = (long) =>
+    h(
+      'div',
+      null,
+      h('h2', { id: 'recordings-title' }, 'Archive'),
+      h('button', { id: 'browse', type: 'button' }, 'Browse recordings'),
+      long &&
+        h(
+          'p',
+          null,
+          Array.from({ length: 90 }, (_, index) => h('span', { key: index }, 'Recording details', h('br')))
+        )
+    );
+  const registerFixtures = ['pro', 'show', 'flood', 'deep', 'grafito'].flatMap((register) =>
+    [true, false].flatMap((wrap) =>
+      [undefined, 'content'].map((height) =>
+        section(
+          { key: `${register}-${wrap}-${height}`, register, wrap, height, 'data-register': register },
+          h('div', null, 'Sample')
+        )
+      )
+    )
+  );
+  return Object.fromEntries(
+    [
+      ['omitted', undefined, false],
+      ['viewport', 'viewport', false],
+      ['invalid', 123, false],
+      ['compact', 'content', false],
+      ['viewportLong', undefined, true],
+      ['compactLong', 'content', true]
+    ].map(([name, height, long]) => [
+      name,
+      renderToString(
+        h(
+          'main',
+          null,
+          section(
+            { id: 'broadcast', 'aria-label': 'Broadcast', register: 'flood' },
+            h('button', { id: 'watch', type: 'button' }, 'Watch live')
+          ),
+          section(
+            { id: 'archive', 'aria-labelledby': 'recordings-title', 'data-zone': 'recordings', height },
+            content(long)
+          ),
+          ...registerFixtures
+        )
+      )
+    ])
+  );
+}
+
+async function startSectionShellBrowser(scratch, context, spawnChrome = spawn) {
+  for (let attempt = 1; attempt <= CHROMIUM_STARTUP_ATTEMPTS; attempt++) {
+    const browser = spawnChrome(
+      'google-chrome',
+      [
+        '--headless',
+        '--no-first-run',
+        '--disable-gpu',
+        '--disable-dev-shm-usage',
+        '--disable-background-networking',
+        '--disable-component-update',
+        `--user-data-dir=${join(scratch, `chrome-${attempt}`)}`,
+        '--remote-debugging-pipe',
+        'about:blank'
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+    );
+    let errors = '';
+    browser.stderr.on('data', (chunk) => {
+      errors = (errors + chunk).slice(-3000);
+    });
+    const exited = new Promise((resolve) => browser.once('close', resolve));
+    const stop = async () => {
+      browser.kill();
+      await exited;
+    };
+    try {
+      await once(browser, 'spawn');
+      const command = chromeCommands(browser);
+      const startup = (method, params) => command(method, params, undefined, CHROMIUM_STARTUP_TIMEOUT);
+      const { product } = await startup('Browser.getVersion');
+      const { targetId } = await startup('Target.createTarget', { url: 'about:blank' });
+      return { command, product, targetId, stop, stderr: () => errors };
+    } catch (error) {
+      await stop();
+      if (attempt === 1 && error.code === 'ENOENT') {
+        context.skip('google-chrome unavailable; real-browser evidence is pending');
+        return;
+      }
+      if (errors && error instanceof ChromiumCommandTimeout) {
+        context.diagnostic(errors);
+      }
+      if (!(error instanceof ChromiumCommandTimeout) || attempt === CHROMIUM_STARTUP_ATTEMPTS) {
+        throw error;
+      }
+      context.diagnostic(`${error.message}; retrying with a fresh Chromium profile`);
+    }
+  }
+}
+
+test('SectionShell Chromium startup tolerates slow probes and retries at most once', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const simulate = (delay) => {
+    const launches = [];
+    const stopped = [];
+    const diagnostics = [];
+    const startupContext = {
+      diagnostic: (message) => diagnostics.push(message),
+      skip: (message) => assert.fail(message)
+    };
+    const spawnChrome = (_file, args) => {
+      const attempt = launches.push(args);
+      const commands = new PassThrough();
+      const replies = new PassThrough();
+      const stderr = new PassThrough();
+      const browser = Object.assign(new EventEmitter(), {
+        stdio: [null, null, stderr, commands, replies],
+        stderr,
+        kill() {
+          stopped.push(attempt);
+          this.emit('close');
+        }
+      });
+      commands.on('data', (message) => {
+        const { id, method } = JSON.parse(message.toString().slice(0, -1));
+        context.mock.timers.tick(delay(attempt, method));
+        const result = method === 'Browser.getVersion' ? { product: 'Chrome/test' } : { targetId: 'fixture' };
+        replies.write(`${JSON.stringify({ id, result })}\0`);
+      });
+      queueMicrotask(() => browser.emit('spawn'));
+      return browser;
+    };
+    return {
+      launches,
+      stopped,
+      diagnostics,
+      start: () => startSectionShellBrowser(tmpdir(), startupContext, spawnChrome)
+    };
+  };
+
+  const slow = simulate((attempt, method) => {
+    if (attempt === 2) {
+      return 6_000;
+    }
+    return method === 'Target.createTarget' ? 60_000 : 0;
+  });
+  const browser = await slow.start();
+  try {
+    assert.deepEqual([browser.product, browser.targetId], ['Chrome/test', 'fixture']);
+    assert.deepEqual(slow.stopped, [1]);
+    const profiles = slow.launches.map((args) => {
+      assert.ok(args.includes('--disable-gpu'));
+      assert.ok(args.includes('--disable-dev-shm-usage'));
+      const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+      assert.ok(profile);
+      return profile;
+    });
+    assert.equal(profiles.length, 2);
+    assert.notEqual(profiles[0], profiles[1]);
+    await assert.rejects(browser.command('Target.createTarget', { url: 'about:blank' }), {
+      message: 'Chromium did not respond to Target.createTarget'
+    });
+    assert.equal(slow.launches.length, 2);
+  } finally {
+    await browser.stop();
+  }
+  assert.deepEqual(slow.stopped, [1, 2]);
+  assert.deepEqual(slow.diagnostics, [
+    'Chromium did not respond to Target.createTarget; retrying with a fresh Chromium profile'
+  ]);
+
+  const stalled = simulate(() => 60_000);
+  await assert.rejects(stalled.start(), { message: 'Chromium did not respond to Browser.getVersion' });
+  assert.equal(stalled.launches.length, 2);
+  assert.deepEqual(stalled.stopped, [1, 2]);
+  assert.deepEqual(stalled.diagnostics, [
+    'Chromium did not respond to Browser.getVersion; retrying with a fresh Chromium profile'
+  ]);
+});
+
+test('SectionShell packed CSS preserves viewport layout and fits the archive in a real browser (SS2-01–03)', {
+  // Allow both startup probes per launch without consuming the fixture's original budget.
+  timeout: 2 * CHROMIUM_STARTUP_TIMEOUT * CHROMIUM_STARTUP_ATTEMPTS + 60_000
+}, async (context) => {
+  const { SectionShell } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const scenes = sectionShellScenes(SectionShell, createElement, renderToString);
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-section-shell-browser-'));
+  let browser;
+  try {
+    browser = await startSectionShellBrowser(scratch, context);
+    if (!browser) {
+      return;
+    }
+    const packed = packReleaseSet({
+      root,
+      destination: scratch,
+      members: releaseMembers(root).filter(({ name }) => ['@egdev/tokens', '@egdev/ui'].includes(name))
+    });
+    const packedFile = (name, target) => {
+      const member = packed.find((entry) => entry.name === `@egdev/${name}`);
+      assert.ok(member, `Missing packed ${name} package`);
+      const content = readPackedFile(member.path, `package/${target.slice(2)}`);
+      assert.ok(content, `Missing packed ${name} export ${target}`);
+      assert.ok(content.equals(readFileSync(artifact(name, target))), `Packed ${name} export differs from the build`);
+      return content;
+    };
+    // The SSR fixture uses the built JS, byte-identical to the packed entry, and consumes the packed CSS directly.
+    packedFile('ui', ui.exports['.'].import);
+    const tokenCSS = packedFile('tokens', tokens.exports['./tokens.css']).toString('utf8');
+    const uiCSS = packedFile('ui', ui.exports['./styles.css']).toString('utf8');
+    const { command, product } = browser;
+    context.diagnostic(product);
+    context.diagnostic(packed.map(({ name, version }) => `${name}@${version}`).join(', '));
+    for (const [index, [width, height]] of [
+      [390, 700],
+      [1280, 900]
+    ].entries()) {
+      // A fresh page prevents the previous viewport's fragment from selecting the initial tab position.
+      const targetId =
+        index === 0 ? browser.targetId : (await command('Target.createTarget', { url: 'about:blank' })).targetId;
+      const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
+      const send = (method, params) => command(method, params, sessionId);
+      const evaluate = async (expression) => {
+        const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+        assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.exception?.description);
+        return result.result.value;
+      };
+      const {
+        frameTree: {
+          frame: { id: frameId }
+        }
+      } = await send('Page.getFrameTree');
+      const readScene = async (name) => {
+        await send('Page.setDocumentContent', {
+          frameId,
+          html: `<!doctype html><style>
+${tokenCSS}\n${uiCSS}
+html { scroll-padding-top: var(--nav-height); }
+body { margin: 0; }
+nav { position: fixed; inset: 0 0 auto; z-index: 1; height: var(--nav-height); background: var(--color-surface-0); }
+</style><nav><a id="skip" href="#archive">Go to archive</a></nav>${scenes[name]}`
+        });
+        return evaluate(`(${measureSectionShell.toString()})()`);
+      };
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      const baseline = await readScene('omitted');
+      const { first, archive } = baseline.view;
+      assert.deepEqual(
+        [baseline.width, baseline.height, first.min, first.size[1]],
+        [width, height, `${height}px`, height]
+      );
+      assert.deepEqual(first.pad.map(parseFloat), [baseline.nav + baseline.space, baseline.space]);
+      assert.ok(first.wrap[0] <= first.size[0] && parseFloat(first.wrap[1]) > 0);
+      assert.ok(first.inFlow && baseline.view.adjacent && baseline.view.named);
+      assert.ok((await readScene('viewportLong')).view.archive.size[1] > height);
+      await context.test(`viewport baseline ${width}×${height}`, () => {
+        assert.equal(archive.min, first.min);
+        assert.deepEqual(archive.pad, first.pad);
+        assert.equal(first.forwardedHeight || archive.forwardedHeight, false);
+      });
+      await context.test(`viewport fallback ${width}×${height}`, async () => {
+        for (const mode of ['viewport', 'invalid']) {
+          assert.deepEqual((await readScene(mode)).view, baseline.view);
+        }
+      });
+      await context.test(`content layout and focus ${width}×${height}`, async () => {
+        const compact = await readScene('compact');
+        const frame = compact.view.archive;
+        assert.equal(frame.min, '0px');
+        assert.deepEqual(frame.pad.map(parseFloat), [baseline.space, baseline.space]);
+        assert.ok(frame.size[1] < height && Math.abs(frame.size[1] - frame.childHeight - 2 * baseline.space) < 0.1);
+        assert.deepEqual(frame.wrap, archive.wrap);
+        assert.deepEqual(compact.view.first, first);
+        assert.ok(frame.inFlow && compact.view.adjacent && compact.view.named && !frame.forwardedHeight);
+        for (const active of ['skip', 'watch', 'browse']) {
+          for (const type of ['keyDown', 'keyUp']) {
+            await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+          }
+          assert.equal(await evaluate('document.activeElement.id'), active);
+        }
+        assert.equal(await evaluate('document.getElementById("skip").click(); location.hash'), '#archive');
+        const [top, heading, focusTop, focusBottom, barBottom, focused] = await evaluate(`(() => {
+          const button = document.getElementById('browse');
+          button.focus({ preventScroll: true });
+          return [document.getElementById('archive').getBoundingClientRect().top,
+            document.getElementById('recordings-title').getBoundingClientRect().top,
+            button.getBoundingClientRect().top, button.getBoundingClientRect().bottom,
+            document.querySelector('nav').getBoundingClientRect().bottom, document.activeElement === button];
+        })()`);
+        assert.ok(
+          Math.abs(top - barBottom) < 1 &&
+            heading >= barBottom &&
+            focusTop >= barBottom &&
+            focusBottom < height &&
+            focused
+        );
+        const long = (await readScene('compactLong')).view.archive;
+        assert.ok(long.inFlow && long.size[1] > height && long.min === '0px');
+      });
+      await context.test(`paint and wrap parity ${width}×${height}`, async () => {
+        for (const value of ['no-preference', 'reduce']) {
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value }] });
+          const { registers, surface, reduced } = await readScene('compact');
+          assert.equal(reduced, value === 'reduce');
+          for (let index = 0; index < registers.length; index += 2) {
+            assert.deepEqual(registers[index + 1].paint, registers[index].paint);
+            assert.deepEqual(registers[index + 1].wrap, registers[index].wrap);
+          }
+          assert.equal(registers[16].paint[0] === surface, reduced, 'grafito switches to the opaque surface');
+        }
+      });
+      await command('Target.closeTarget', { targetId });
+    }
+  } catch (error) {
+    const errors = browser?.stderr();
+    if (errors && error instanceof ChromiumCommandTimeout) {
+      context.diagnostic(errors);
+    }
+    throw error;
+  } finally {
+    await browser?.stop();
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test('TopBar ships ordered native navigation and every scanned utility', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
@@ -265,7 +701,34 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
   } finally {
     dom.window.close();
   }
-  for (const name of ['useTopBar', 'useTopBarPart', 'topBarVariants']) {
+  const mobile = new JSDOM(
+    renderToString(
+      createElement(exported.TopBar, {
+        label: 'Main',
+        items: [{ id: 'home', label: 'Home', href: '#home' }],
+        mobileNavigation: { label: 'Open site menu', title: 'Site menu', dismissLabel: 'Close site menu' },
+        children: createElement(exported.TopBarBrand, null, 'Brand')
+      })
+    )
+  );
+  try {
+    const doc = mobile.window.document;
+    const trigger = doc.querySelector('header.eg-topbar button[aria-haspopup="dialog"]');
+    assert.ok(trigger);
+    assert.equal(trigger.textContent, 'Open site menu');
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(trigger.querySelector('button'), null);
+    assert.equal(doc.querySelector('[role="dialog"], [mobilenavigation]'), null);
+  } finally {
+    mobile.window.close();
+  }
+  for (const name of [
+    'useTopBar',
+    'useTopBarPart',
+    'topBarVariants',
+    'topBarSheetLinkVariants',
+    'TopBarMobileNavigation'
+  ]) {
     assert.equal(exported[name], undefined);
   }
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
@@ -329,6 +792,19 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
     reducedBlocks.some((block) => block.includes('.' + reducedName.replace(/[^\w-]/g, '\\$&'))),
     'Glass fallback must sit inside a prefers-reduced-transparency block'
   );
+  assert.match(rule('min-h-14'), /min-height:\s*var\(--space-14[,)]/);
+  assert.match(rule('min-w-14'), /min-width:\s*var\(--space-14[,)]/);
+  assert.match(rule('aria-[current=page]:underline'), /\[aria-current=["']?page["']?\]/);
+  assert.match(rule('aria-[current=page]:underline'), /text-decoration-line:\s*underline/);
+  assert.match(rule('focus-visible:outline-focus-ring'), /outline-color:\s*var\(--color-focus-ring/);
+  const logicalEnd = 'supports-[justify-self:self-end]:[justify-self:self-end]';
+  const supported = cssBlock(utilities, /@supports\s*\(justify-self:\s*self-end\)\s*\{/);
+  assert.ok(supported.includes('.' + logicalEnd.replace(/[^\w-]/g, '\\$&')));
+  assert.match(rule(logicalEnd), /justify-self:\s*self-end\s*;/);
+  const overlay = '[:has(>_&)]:z-50';
+  const panelSelector = ('.' + overlay.replace(/[^\w-]/g, '\\$&')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(utilities, new RegExp(String.raw`^\s*\*?:has\(\s*>\s*${panelSelector}\)\s*\{`, 'm'));
+  assert.match(rule(overlay), /z-index:\s*50/);
   const reduced = rule(reducedName);
   assert.match(reduced, /\[data-state[=\s]+["']?glass/);
   assert.match(reduced, /background-color:\s*var\(--color-surface-2[,)]/);
@@ -665,6 +1141,42 @@ test('Isotipo3D exports its component and CSS without eager three or private hel
   ]) {
     assert.ok(isotipoCss.includes(isotipoValue), `Missing Isotipo3D CSS ${isotipoValue}`);
   }
+});
+
+test('combined CSS ships one utility stream with TopBar variants after the shared hidden rule', () => {
+  assert.equal(effects.exports['./combined.css'], './dist/combined.css');
+  const css = readFileSync(artifact('effects', effects.exports['./combined.css']), 'utf8');
+  const splitUI = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.equal([...css.matchAll(/@layer theme, base, components, utilities;/g)].length, 1);
+  const components = /@layer components\s*\{/g;
+  assert.equal([...css.matchAll(components)].length, [...splitUI.matchAll(components)].length);
+  assert.equal(cssBlock(css, /@layer components\s*\{/), cssBlock(splitUI, /@layer components\s*\{/));
+  assert.equal([...css.matchAll(/@keyframes eg-status-dot-pulse\s*\{/g)].length, 1);
+  assert.doesNotMatch(
+    css,
+    /@(import|reference|source|tailwind|theme|apply)\b|@layer base\s*\{|--color-primitive-red-neon\s*:/
+  );
+
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  assert.equal([...css.matchAll(/^\s*\.hidden\s*\{/gm)].length, 1);
+  assert.equal([...css.matchAll(/@layer utilities\s*\{/g)].length, 1);
+  const hidden = cssBlock(utilities, /\.hidden\s*\{/);
+  assert.match(hidden, /display:\s*none/);
+  for (const [condition, prefix] of [
+    [/@container\s*\(width\s*<\s*900px\)\s*\{/, '@max-[900px]:'],
+    [/@container\s*\(width\s*=\s*900px\)\s*\{/, '[@container_(width=900px)]:']
+  ]) {
+    const block = cssBlock(utilities, condition);
+    assert.ok(utilities.indexOf(block) > utilities.indexOf(hidden));
+    for (const name of ['block', 'hidden']) {
+      const selector = '.' + (prefix + name).replace(/[^\w-]/g, '\\$&');
+      const declaration = name === 'block' ? 'display: block' : 'display: none';
+      assert.ok(block.includes(selector), 'Missing ' + selector);
+      assert.ok(block.slice(block.indexOf(selector)).split('}')[0].includes(declaration), selector);
+    }
+  }
+  assert.ok(utilities.includes(String.raw`.forced-colors\:hidden`), 'Effects-only forced-colors utility');
+  assert.ok(!utilities.includes(String.raw`.w-\[900px\]`), 'Story-only width is not compiled');
 });
 
 // Read a complete emitted block, including nested supports/media rules and quoted values.
@@ -3538,14 +4050,21 @@ test('LiveBand ships every recipe utility in its bounded responsive blocks', () 
   }
   assert.doesNotMatch(utilities, /\.eg-live-band\s*\{/);
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-live-band/);
+  assert.match(utilities, /grid-template-rows:\s*auto\s+clamp\(0px,\s*calc\(28\.125cqi\s*-\s*var\(--space-7\)\)/);
+  assert.match(cssBlock(utilities, /\.bg-surface-2\s*\{/), /background-color:\s*var\(--color-surface-2\b/);
+  assert.match(cssBlock(utilities, /\.object-cover\s*\{/), /object-fit:\s*cover/);
 });
 
-test('LiveBand package SSR preserves field, recording and semantic archive order', async () => {
+test('LiveBand package SSR preserves archive order with children-only and managed recording links', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  for (const empty of [false, true]) {
+  for (const [empty, managed] of [
+    [false, false],
+    [true, false],
+    [false, true]
+  ]) {
     const row = h(exported.LiveBandRow, {
       children: h(exported.ListItem, {
         variant: 'editorial-divided',
@@ -3571,7 +4090,10 @@ test('LiveBand package SSR preserves field, recording and semantic archive order
             h(exported.LiveBandVod, {
               key: 'vod',
               href: '#vod',
-              children: [h('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording']
+              ...(managed && { thumbnail: { src: '/cover.png', alt: 'Workbench' }, durationText: ' 30 minutes ' }),
+              children: managed
+                ? h('strong', null, 'Recording')
+                : [h('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording']
             }),
             list
           ]
@@ -3591,7 +4113,20 @@ test('LiveBand package SSR preserves field, recording and semantic archive order
       assert.ok(vod.parentElement.classList.contains('[@media(width<=1080px)]:grid-cols-1'));
       assert.ok(vod.classList.contains('eg-surface'));
       assert.ok(vod.querySelector('[aria-hidden="true"]'));
-      assert.equal(vod.querySelector('a'), null);
+      assert.equal(vod.querySelector('a, button'), null);
+      if (managed) {
+        const image = vod.querySelector('img');
+        assert.equal(image.getAttribute('alt'), 'Workbench');
+        assert.equal(image.closest('figure').dataset.ratio, String(16 / 9));
+        assert.ok(vod.querySelector('svg[aria-hidden="true"][focusable="false"]')?.classList.contains('fill-current'));
+        assert.equal(vod.textContent, '30 minutesRecording');
+        assert.equal(vod.lastElementChild.textContent, 'Recording');
+        assert.ok(!vod.hasAttribute('thumbnail') && !vod.hasAttribute('durationtext'));
+      } else {
+        assert.equal(vod.querySelector('figure, svg'), null);
+        assert.equal(vod.firstElementChild.textContent, '▶');
+        assert.equal(vod.lastChild.nodeValue, 'Recording');
+      }
       assert.deepEqual(
         [...doc.querySelectorAll('a')].map((a) => a.getAttribute('href')),
         empty ? ['#vod', '#archive'] : ['#vod', '#row', '#archive']
@@ -4561,7 +5096,17 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
           id: 'open',
           label: 'Open',
           defaultOpen: true,
-          items: [{ id: 'draft', label: 'Draft', href: '#draft', tag: { children: 'New' }, warning: 'Needs attention' }]
+          items: [
+            {
+              id: 'draft',
+              label: 'Draft',
+              href: '#draft',
+              lang: 'en-GB',
+              hrefLang: 'es-ES',
+              tag: { children: 'New' },
+              warning: 'Needs attention'
+            }
+          ]
         }
       ]
     })
@@ -4585,6 +5130,7 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
   assert.match(html, /Voting live/);
   assert.match(html, /eg-badge/);
   assert.match(html, /Needs attention/);
+  assert.match(html, /<a href="#draft"[^>]*\blang="en-GB"[^>]*\bhreflang="es-ES"/i);
   assert.match(html, /text-nav-count[^\"]*text-fg-muted/);
   assert.match(html, /min-w-\[calc\(var\(--space-1\)\*7\.5\)\]/);
   assert.doesNotMatch(html, /min-h-\[calc\(var\(--space-1\)\*13\.75\)\]/);
@@ -4592,6 +5138,50 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
   for (const name of ['useNavList', 'navListLinkVariants', 'navListTriggerVariants']) {
     assert.equal(Object.hasOwn(exported, name), false, `${name} stays internal`);
   }
+});
+
+test('LanguageSwitcher ships named native destinations and their static CSS without private exports', async () => {
+  const exported = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { JSDOM } = await import('jsdom');
+  assert.equal(typeof exported.LanguageSwitcher, 'function');
+  assert.equal(exported.useLanguageSwitcher, undefined);
+  assert.equal(exported.languageSwitcherVariants, undefined);
+  const html = renderToStaticMarkup(
+    createElement(exported.LanguageSwitcher, {
+      label: 'Language',
+      items: [
+        { href: '/en', label: 'English', lang: 'en-GB', 'aria-current': 'true' },
+        { href: '/fr', label: 'French', lang: 'en-GB', hrefLang: 'fr-FR' }
+      ]
+    })
+  );
+  const dom = new JSDOM(html);
+  try {
+    const group = dom.window.document.querySelector('div.eg-language-switcher[role="group"][aria-label="Language"]');
+    assert.ok(group?.classList.contains('eg-surface'));
+    const attributes = ['href', 'lang', 'hreflang', 'aria-current', 'target'];
+    assert.deepEqual(
+      [...group.querySelectorAll('ul > li > a.eg-chip')].map((a) => [
+        a.textContent,
+        ...attributes.map((key) => a.getAttribute(key))
+      ]),
+      [
+        ['English', '/en', 'en-GB', 'en-GB', 'true', null],
+        ['French', '/fr', 'en-GB', 'fr-FR', null, null]
+      ]
+    );
+    assert.equal(group.querySelectorAll('svg[aria-hidden="true"]').length, 1);
+  } finally {
+    dom.window.close();
+  }
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.ok(css.includes(String.raw`.group-aria-\[current\=true\]\/language-link\:block`));
+  assert.ok(css.includes(String.raw`.forced-colors\:group-focus-visible\/language-link\:underline`));
+  assert.match(css, /\.min-w-14\s*\{[^}]*min-width:\s*var\(--space-14[,)]/);
+  assert.match(css, /\.wrap-anywhere\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  assert.doesNotMatch(css, /\.eg-language-switcher\s*\{/);
 });
 
 test('transition utility guard accepts only the exact approved emitted selectors', () => {
@@ -5468,7 +6058,8 @@ test('UI ships PhotoFrame declarations and native utility resets', async () => {
     'PhotoFrameRatio',
     'PhotoFrameVariant',
     'PhotoFrameFocalPoint',
-    'PhotoFrameFit'
+    'PhotoFrameFit',
+    'PhotoFrameCaptionPlacement'
   ]) {
     assert.match(declarations, new RegExp(`export (?:declare )?type ${name}\\b`));
   }
@@ -5492,6 +6083,218 @@ test('UI ships PhotoFrame declarations and native utility resets', async () => {
     assert.ok(utilities.includes(selector), `Missing PhotoFrame utility ${selector}`);
   }
   assert.ok(css.indexOf('.eg-photo{') < css.indexOf('@layer utilities'));
+});
+
+const chromeMissing = !existsSync(chromePath) && 'Chrome not installed';
+
+test('PhotoFrame native CSS layout and paint', { skip: chromeMissing }, async (context) => {
+  const { PhotoFrame } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const tokenCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  const swatch = (fill) =>
+    `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="40"><rect width="20" height="40" fill="${fill}"/></svg>`
+    )}`;
+  const sampleProps = { src: swatch('white'), loading: 'eager', imageCaption: 'Studio', captionPlacement: 'overlay' };
+  const photo = (id, props) =>
+    renderToStaticMarkup(createElement(PhotoFrame, { ...sampleProps, id, alt: id, ...props }));
+  const markup = [
+    photo('short'),
+    photo('below', { captionPlacement: 'below' }),
+    photo('framed', { src: swatch('black'), variant: 'framed', fit: 'contain' }),
+    photo('portrait', { variant: 'accented', ratio: 'portrait' }),
+    photo('neutral', { ratio: 'portrait' }),
+    photo('thin', { ratio: 20 }),
+    photo('long', {
+      dir: 'rtl',
+      lang: 'en-GB',
+      fit: 'contain',
+      focalPoint: 'top',
+      src: 'data:image/png,invalid',
+      imageCaption: 'The colour workshop photograph shows the studio and its neighbourhood gallery. '.repeat(5)
+    }),
+    photo('rtl', { dir: 'rtl' }),
+    '<figure class="eg-photo eg-photo--square"><img class="eg-photo__img" alt="Legacy"></figure>'
+  ].join('');
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-photo-frame-browser-'));
+  try {
+    await withPilotBrowser(temporary, async ({ page, evaluate, product }) => {
+      context.diagnostic(product);
+      const viewport = (width, height) =>
+        page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(1440, 900);
+      const { frameTree } = await page('Page.getFrameTree');
+      const host = `<main data-eg-register="pulso" style="max-width:320px">${markup}</main>`;
+      await page('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: `<!doctype html><style>${tokenCss}</style><style>${css}</style>${host}`
+      });
+      const read = (id) =>
+        evaluate(`(() => {
+        const figure = document.getElementById(${JSON.stringify(id)});
+        const media = figure.firstElementChild, image = figure.querySelector('img');
+        const caption = figure.lastElementChild, label = caption.firstElementChild;
+        const rect = (node) => node.getBoundingClientRect().toJSON();
+        const paint = (node) => getComputedStyle(node);
+        const rim = getComputedStyle(media, '::after');
+        const { backgroundColor, backgroundImage, borderColor, boxShadow, rotate } = paint(media);
+        return {
+          figure: rect(figure), image: rect(image), label: rect(label),
+          frame: [backgroundColor, backgroundImage, borderColor, boxShadow, rotate],
+          rim: [rim.content, rim.display, rim.boxShadow, rim.borderColor, rim.pointerEvents],
+          filter: paint(image).filter, fit: paint(image).objectFit, focalPoint: paint(image).objectPosition,
+          text: [paint(label).color, paint(label).backgroundColor, paint(label).backgroundImage],
+          captionRotate: paint(caption).rotate, selection: paint(label).userSelect,
+          uncut: label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight,
+          loaded: image.complete && image.naturalWidth > 0, failed: image.complete && image.naturalWidth === 0
+        };
+      })()`);
+      const channels = (color) => color.match(/[\d.]+/g).map((value) => Number(value) / 255);
+      const assertContrast = ({ text: [ink, fill, sheen] }) => {
+        assert.match(fill, /^rgb\(/, 'label fill must be opaque');
+        const gradient = sheen.match(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/);
+        const backing = gradient
+          ? composite(
+              gradient.slice(1, 4).map((value) => Number(value) / 255),
+              Number(gradient[4]),
+              channels(fill)
+            )
+          : channels(fill);
+        assert.ok(contrast(channels(ink), backing) >= 4.5, `${ink} on ${fill} / ${sheen}`);
+      };
+      const assertNeutral = async (sample) => {
+        assert.deepEqual(sample.frame, (await read('neutral')).frame);
+        assert.equal(sample.filter, 'none');
+        assert.match(sample.frame[3], /inset/);
+        const layers = (sample.frame[3].match(/rgba?\([^)]*\)/g) ?? []).filter((color) => !color.endsWith(', 0)'));
+        assert.equal(layers.length, 3, 'light edge plus two visible shadows');
+        assert.equal(sample.frame[4], 'none');
+      };
+      const register = (value) => evaluate(`document.documentElement.dataset.egRegister = '${value}'`);
+      const preferences = (...names) =>
+        page('Emulation.setEmulatedMedia', {
+          features: names.map((name) => ({ name, value: name === 'forced-colors' ? 'active' : 'reduce' }))
+        });
+      await context.test('PF6-02: short and RTL overlay, shallow fallback and zoomed long reflow', async () => {
+        const short = await read('short');
+        const below = await read('below');
+        assert.ok(short.label.bottom <= short.image.bottom && short.label.top > short.image.top);
+        assert.equal(short.image.height, below.image.height);
+        assert.ok(short.figure.bottom >= short.image.bottom);
+        assert.ok((await read('rtl')).label.left > short.image.left + short.image.width / 2);
+        const thin = await read('thin');
+        assert.ok(thin.label.top > thin.image.bottom);
+        await viewport(390, 844);
+        for (const zoom of [2, 4]) {
+          await evaluate(`document.body.style.zoom = ${zoom}`);
+          const long = await read('long');
+          assert.ok(long.label.top > long.image.top && long.label.bottom > long.image.bottom);
+          assert.ok(long.uncut && long.label.right <= long.figure.right && long.figure.bottom >= long.label.bottom);
+          assert.ok(Math.abs(long.image.height / long.image.width - 0.75) < 0.01);
+          assert.deepEqual([long.fit, long.focalPoint], ['contain', '50% 0%']);
+        }
+      });
+      await evaluate("document.body.style.zoom = ''; window.scrollTo(0, 0)");
+      await context.test('PF6-03: Pulso-only additive rim/glow with legacy and missing token fallbacks', async () => {
+        for (const value of ['', 'unknown']) {
+          await register(value);
+          const sample = await read('portrait');
+          await assertNeutral(sample);
+          assert.equal(sample.rim[0], 'none');
+        }
+        await register('pulso');
+        const pulso = await read('portrait');
+        assert.equal(pulso.rim[0], '""');
+        assert.notEqual(pulso.rim[2], 'none');
+        await assertNeutral(pulso);
+        assert.equal(pulso.rim[3], 'rgba(255, 0, 54, 0.22)');
+        assert.equal(pulso.rim[4], 'none');
+        assert.equal((await read('neutral')).rim[0], 'none');
+        assert.notEqual(
+          await evaluate("getComputedStyle(document.querySelector('.eg-photo--square img')).filter"),
+          'none'
+        );
+        await evaluate("document.documentElement.style.setProperty('--shadow-pulso-glow', 'initial')");
+        const missing = await read('portrait');
+        assert.equal(missing.rim[2], 'none');
+        await assertNeutral(missing);
+        await evaluate("document.documentElement.style.removeProperty('--shadow-pulso-glow')");
+      });
+      await context.test('PF6-04: framed pose, contrast and preferences', async () => {
+        await register('pulso');
+        const framed = await read('framed');
+        assert.equal(framed.frame[4], '2deg');
+        assert.equal(framed.captionRotate, 'none');
+        assert.notEqual(framed.selection, 'none');
+        await evaluate("document.querySelector('#framed').scrollIntoView()");
+        const point = await evaluate(`(() => {
+          const r = document.querySelector('#framed img').getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        })()`);
+        await page('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+        assert.equal(await evaluate("document.querySelector('#framed > div').matches(':hover')"), true);
+        assert.equal((await read('framed')).frame[4], '2deg');
+        for (const value of ['', 'pulso']) {
+          await register(value);
+          for (const id of ['short', 'framed', 'long']) {
+            const sample = await read(id);
+            assert.equal(id === 'long' ? sample.failed : sample.loaded, true, id);
+            assertContrast(sample);
+          }
+        }
+        await preferences('prefers-reduced-motion', 'prefers-reduced-transparency');
+        assert.equal((await read('framed')).frame[4], 'none');
+        const reduced = await read('portrait');
+        assert.equal(reduced.rim[1], 'none');
+        await assertNeutral(reduced);
+        assertContrast(reduced);
+        await preferences('forced-colors');
+        const forced = await read('portrait');
+        assert.equal(forced.rim[1], 'none');
+        assertContrast(forced);
+      });
+    });
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
+
+const storybook = resolve(root, 'storybook-static');
+const storybookMissing = !existsSync(join(storybook, 'index.html')) && 'Run pnpm storybook-build first';
+
+test('PhotoFrame live Storybook controls (PF6-05)', { skip: chromeMissing || storybookMissing }, async (context) => {
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-photo-frame-controls-'));
+  try {
+    await withBuiltDocs(storybook, (origin) =>
+      withPilotBrowser(temporary, async ({ page, evaluate, product }) => {
+        context.diagnostic(product);
+        await page('Page.navigate', { url: `${origin}/index.html?path=/story/atoms-photoframe--default` });
+        const selects = await evaluate(`new Promise((resolve) => {
+          const inspect = () => ['captionPlacement', 'variant'].map((name) => {
+            const select = document.querySelector('select#control-' + name);
+            return select ? [...select.options].filter((option) => !option.disabled).map((option) => option.text) : null;
+          });
+          const timer = setInterval(() => {
+            const rows = inspect();
+            if (rows.every(Boolean)) { clearInterval(timer); resolve(rows); }
+          }, 50);
+          setTimeout(() => { clearInterval(timer); resolve(inspect()); }, 8000);
+        })`);
+        context.diagnostic(`Extracted widget options: ${JSON.stringify(selects)}`);
+        assert.deepEqual(
+          selects.map((options) => options?.sort()),
+          [
+            ['below', 'overlay'],
+            ['accented', 'default', 'framed']
+          ]
+        );
+      })
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 });
 
 test('UI ships PullQuote quote recipes, logical filet and measure without preflight', () => {
@@ -5929,6 +6732,10 @@ test('UI ships the Countdown digit, spacing and label token utilities without a 
   assert.match(rule('.mt-3'), /margin-top:\s*var\(--space-3\)\s*;/);
   assert.match(rule('.min-w-0'), /min-width:\s*var\(--space-0\)\s*;/);
   assert.match(rule('.flex-wrap'), /flex-wrap:\s*wrap\s*;/);
+  assert.match(rule('.gap-x-3'), /column-gap:\s*var\(--space-3\)\s*;/);
+  assert.match(rule('.ms-auto'), /margin-inline-start:\s*auto\s*;/);
+  assert.match(rule('.text-end'), /text-align:\s*end\s*;/);
+  assert.match(rule('.wrap-anywhere'), /overflow-wrap:\s*anywhere\s*;/);
   assert.match(rule('.tabular-nums'), /font-variant-numeric:[^;]*--tw-numeric-spacing/);
   assert.match(rule('.not-italic'), /font-style:\s*normal\s*;/);
   assert.match(rule('.text-inherit'), /color:\s*inherit\s*;/);
@@ -6485,6 +7292,18 @@ test('UI ships Link token recipes, scoped motion and legacy resets without a new
   assert.equal(markerRules(css), markerRules(legacy), 'Link adds no marker stylesheet rules');
 });
 
+test('UI keeps both legacy Link hover motion selectors scoped to non-Button glyphs', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const glyph = String.raw`\.eg-icon:where\(:not\(\.eg-link\.eg-btn\s*>\s*\.eg-btn__icon\s+\*\)\)`;
+  const rule = new RegExp(
+    String.raw`^[ \t]*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`,
+    'm'
+  );
+  const match = rule.exec(css);
+  assert.ok(match, 'Both legacy Link hover motion selectors must exclude glyphs in the direct Button icon slot');
+  assert.deepEqual(enclosingBlocks(css, match.index), ['@layer components']);
+});
+
 test('UI Link exports safe native and slotted navigation with decorative small Icons', async () => {
   const { Link } = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
@@ -6786,7 +7605,21 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(renderToString(createElement(Text, { truncate: true, children: 'Complete eyebrow copy' })));
+  const dom = new JSDOM(
+    renderToString(
+      createElement(
+        'div',
+        null,
+        createElement(Text, { truncate: true, children: 'Complete eyebrow copy' }),
+        createElement(Text, { variant: 'eyebrow', tone: 'flood', id: 'flood-ink' }, 'Live'),
+        createElement(
+          Text,
+          { tone: 'flood', asChild: true, truncate: true },
+          createElement('span', { id: 'flood-slot' }, 'Full label')
+        )
+      )
+    )
+  );
   try {
     const text = dom.window.document.querySelector('p.eg-text');
     assert.ok(text);
@@ -6796,9 +7629,26 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
     }
     assert.equal(text.classList.contains('inline-flex'), false);
     assert.equal(text.hasAttribute('truncate'), false);
+    const doc = dom.window.document;
+    for (const [id, tag, copy] of [
+      ['flood-ink', 'P', 'Live'],
+      ['flood-slot', 'SPAN', 'Full label']
+    ]) {
+      const root = doc.getElementById(id);
+      assert.equal(root.tagName, tag);
+      assert.equal(root.textContent, copy);
+      assert.equal(root.children.length, 0);
+      assert.ok(root.classList.contains('text-fg-on-flood'));
+      assert.ok(root.classList.contains('before:bg-fg-on-flood'));
+      assert.ok(
+        !root.classList.contains('text-fg-secondary') && !root.classList.contains('before:bg-fg-brand-default')
+      );
+      assert.equal(root.hasAttribute('tone'), false);
+    }
   } finally {
     dom.window.close();
   }
+  assert.match(rule(String.raw`.before\:bg-fg-on-flood::before`), /background-color:\s*var\(--color-fg-on-flood[,)]/);
   assert.match(rule('.block'), /display:\s*block/);
   assert.match(rule('.min-w-0'), /min-width:\s*var\(--space-0[,)]/);
   const truncateRule = rule('.truncate');
@@ -7392,6 +8242,12 @@ test('TerminalCard ships scanned band, wrap, tone and caret pulse utilities with
   ]) {
     assert.ok(utilities.includes(selector), `Missing TerminalCard utility ${selector}`);
   }
+  const rim = rule(String.raw`.\[\:root\[data-eg-register\=pulso\]_\&\]\:border-alpha-red-22`);
+  assert.match(
+    rim,
+    /border-color:\s*var\(--color-alpha-red-22[,)]/,
+    'The Pulso rim ships as a scanned utility (TC2-04)'
+  );
   assert.match(rule('.grid-cols-\\[auto_1fr\\]'), /grid-template-columns:\s*auto\s+1fr/);
   assert.match(rule('.\\[overflow-wrap\\:anywhere\\]'), /overflow-wrap:\s*anywhere/);
   assert.match(
@@ -7415,6 +8271,214 @@ test('TerminalCard ships scanned band, wrap, tone and caret pulse utilities with
   assert.match(source, /surfaceVariants\(/);
   assert.doesNotMatch(source, /Panel|ModuleCard|background:|backdrop-filter:/);
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/terminal-card/terminal-card.css')));
+});
+
+test('pilot Chrome bounds retries to the startup handshake', async (t) => {
+  for (const stalled of ['Browser.getVersion', 'Target.createTarget', 'Runtime.evaluate']) {
+    await t.test(stalled, async (t) => {
+      const startup = stalled !== 'Runtime.evaluate';
+      const recovers = stalled === 'Browser.getVersion';
+      const deadline = startup ? 60_000 : 15_000;
+      const temporary = mkdtempSync(join(tmpdir(), 'egdev-pilot-browser-'));
+      const launches = [];
+      const replies = {
+        'Browser.getVersion': { product: 'Chrome/test' },
+        'Target.createTarget': { targetId: 'target' },
+        'Target.attachToTarget': { sessionId: 'session' }
+      };
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      t.mock.method(childProcess, 'spawn', (command, args) => {
+        assert.equal(command, chromePath);
+        const chrome = new EventEmitter();
+        const input = new PassThrough();
+        const output = new PassThrough();
+        const launch = { args, previousClosed: launches.at(-1)?.closed, closed: false };
+        launches.push(launch);
+        chrome.stdio = [null, null, new PassThrough(), input, output];
+        chrome.kill = () => {
+          launch.closed = true;
+          chrome.emit('close');
+        };
+        input.setEncoding('utf8').on('data', (message) => {
+          const { id, method } = JSON.parse(message.slice(0, -1));
+          const result = replies[method];
+          if (result && (method !== stalled || (recovers && launches.length === 2))) {
+            output.write(`${JSON.stringify({ id, result })}\0`);
+          }
+        });
+        return chrome;
+      });
+      syncBuiltinESMExports();
+      t.after(() => {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+        rmSync(temporary, { recursive: true, force: true });
+      });
+
+      let runs = 0;
+      const result = withPilotBrowser(temporary, async ({ evaluate, product }) => {
+        runs += 1;
+        assert.equal(product, 'Chrome/test');
+        await evaluate('1');
+      }).catch((error) => error);
+      await flush();
+      const closed = () => launches.map((launch) => launch.closed);
+      t.mock.timers.tick(deadline - 1);
+      await flush();
+      assert.deepEqual(closed(), [false], `${stalled} must retain its ${deadline} ms deadline`);
+      t.mock.timers.tick(1);
+      await flush();
+
+      if (startup) {
+        assert.deepEqual(closed(), [true, false]);
+        assert.equal(launches[1].previousClosed, true);
+        const profiles = launches.map(({ args }) => {
+          assert.ok(args.includes('--disable-gpu'));
+          assert.ok(args.includes('--disable-dev-shm-usage'));
+          const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+          assert.ok(profile);
+          return profile;
+        });
+        assert.notEqual(profiles[0], profiles[1]);
+        t.mock.timers.tick(recovers ? 15_000 : 60_000);
+        await flush();
+      }
+      assert.deepEqual(closed(), startup ? [true, true] : [true]);
+      assert.equal((await result)?.message, `${recovers ? 'Runtime.evaluate' : stalled} timed out: `);
+      assert.equal(runs, !startup || recovers ? 1 : 0);
+    });
+  }
+});
+
+test('TerminalCard native CSS preserves default paint and scopes the rim to Pulso (TC2-01/02/03)', {
+  skip: !existsSync(chromePath) && 'Chrome not installed'
+}, async (t) => {
+  const { createElement: h } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { Grid, GridItem, SectionShell, TerminalCard, TerminalCardBar, TerminalCardList } = await import(
+    artifact('ui', ui.exports['.'].import)
+  );
+  const items = [
+    {
+      term: 'Deployment target region',
+      value: 'eu-west-1-primary-with-secondary-failover-and-managed-replication',
+      caret: true
+    },
+    { term: 'Status', value: 'Online', tone: 'success' }
+  ];
+  const card = h(
+    TerminalCard,
+    { label: 'Profile' },
+    h(TerminalCardBar, { shell: 'zsh' }, '~/egdev/very-long-project-directory-name'),
+    h(TerminalCardList, { items })
+  );
+  const grid = h(
+    Grid,
+    { columnCount: 12, gap: 10, collapseBelow: 860 },
+    h(GridItem, { id: 'media', span: 5 }, 'About the studio'),
+    h(GridItem, { id: 'column', span: 7 }, card)
+  );
+  const markup = renderToStaticMarkup(h(SectionShell, { register: 'pro', 'aria-label': 'About' }, grid));
+  const tokenCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  const uiCss = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-terminal-browser-'));
+  t.after(() => rmSync(temporary, { recursive: true, force: true }));
+  await withPilotBrowser(temporary, async ({ page, evaluate }) => {
+    const { frameTree } = await page('Page.getFrameTree');
+    await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    function sample() {
+      const card = document.querySelector('[role=group]');
+      const bar = card.firstElementChild;
+      const column = document.getElementById('column');
+      const styles = (node) => getComputedStyle(node);
+      const paint = (node) => {
+        const css = styles(node);
+        return {
+          fill: css.backgroundColor,
+          rim: css.borderBottomColor,
+          sheen: css.backgroundImage,
+          shadow: css.boxShadow,
+          borderWidth: css.borderBottomWidth,
+          radius: css.borderTopLeftRadius,
+          sizing: css.boxSizing,
+          filter: css.backdropFilter
+        };
+      };
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      const tokens = ['surface-1', 'surface-2', 'border-hairline', 'alpha-red-22'].map((token) => {
+        probe.style.color = `var(--color-${token})`;
+        return styles(probe).color;
+      });
+      probe.remove();
+      const ink = (selector) => [...card.querySelectorAll(selector)].map((node) => styles(node).color);
+      return {
+        frame: paint(card),
+        band: paint(bar),
+        tokens,
+        ink: { frame: ink('dt, dd'), band: ink('.eg-terminal-card__bar span') },
+        caret: styles(card.querySelector('.eg-terminal-card__caret')).animationName,
+        widths: [card, column].map((node) => node.getBoundingClientRect().width),
+        stacked: column.offsetTop > document.getElementById('media').offsetTop,
+        overflow: [document.documentElement, card, bar, card.querySelector('dl')].some(
+          (node) => node.scrollWidth > node.clientWidth
+        )
+      };
+    }
+    const preview = async (register, width) => {
+      await page('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      const root = register && register !== 'nested' ? ` data-eg-register="${register}"` : '';
+      const body = register === 'nested' ? `<div data-eg-register="pulso">${markup}</div>` : markup;
+      await page('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: `<!doctype html><html${root}><style>${tokenCss}\n${uiCss}</style><body>${body}</body></html>`
+      });
+      return evaluate(`(${sample.toString()})()`);
+    };
+    for (const width of [1440, 390, 260]) {
+      const grafito = await preview('', width);
+      const [grafitoFrame, grafitoBand, hairline] = grafito.tokens;
+      assert.deepEqual([grafito.frame.fill, grafito.frame.rim], [grafitoFrame, hairline]);
+      assert.deepEqual([grafito.band.fill, grafito.band.rim], [grafitoBand, hairline]);
+      for (const register of ['unknown', 'nested']) {
+        assert.deepEqual(await preview(register, width), grafito, register);
+      }
+      const pulso = await preview('pulso', width);
+      const [frameFill, bandFill, innerRim, outerRim] = pulso.tokens;
+      assert.notEqual(frameFill, grafitoFrame);
+      assert.notEqual(bandFill, grafitoBand);
+      assert.match(grafito.frame.sheen, /^linear-gradient/);
+      assert.match(grafito.frame.shadow, /inset/);
+      assert.equal(grafito.frame.borderWidth, '1px');
+      assert.deepEqual(pulso.band, { ...grafito.band, fill: bandFill, rim: innerRim });
+      for (const result of [grafito, pulso]) {
+        assert.equal(result.widths[0], result.widths[1], 'The card fills the track without its own cap');
+        assert.equal(result.stacked, width <= 860);
+        assert.equal(result.overflow, false, 'Long path and definitions fit');
+        assert.equal(result.caret, 'none', 'Reduced motion stops the pulse');
+      }
+      const channels = (color) => color.match(/[\d.]+/g).map(Number);
+      for (const part of ['frame', 'band']) {
+        const fill = channels(pulso[part].fill).map((value) => value / 255);
+        const [r, g, b, alpha] = channels(pulso[part].sheen.match(/rgba\([^)]+\)/)[0]);
+        const brightest = composite([r / 255, g / 255, b / 255], alpha, fill);
+        for (const color of pulso.ink[part]) {
+          const ink = channels(color).map((value) => value / 255);
+          assert.ok(Math.min(contrast(ink, fill), contrast(ink, brightest)) >= 4.5, color);
+        }
+      }
+      assert.deepEqual(
+        pulso.frame,
+        { ...grafito.frame, fill: frameFill, rim: outerRim },
+        'Only the frame color and outer rim change'
+      );
+    }
+    await page('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const forced = await preview('pulso', 390);
+    for (const part of ['frame', 'band']) {
+      assert.ok(forced.ink[part].every((color) => color !== forced[part].fill));
+    }
+  });
 });
 
 test('ProjectCard ships named passive article SSR and keeps its composition recipes private', async () => {
@@ -7684,6 +8748,32 @@ test('CommunityCard ships named banded article SSR with the consumer mark and on
   assert.match(titleOnly, /<h3[^>]*>Title only<\/h3>/);
 });
 
+test('CommunityCardMarkImage ships native SSR markup and no markup for an invalid source', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { CommunityCard, CommunityCardMark, CommunityCardMarkImage } = await import(
+    artifact('ui', ui.exports['.'].import)
+  );
+  assert.equal(typeof CommunityCardMarkImage, 'function');
+  const props = { src: '/diagnostic.svg', alt: 'Diagnostic mark', width: 96, height: 48 };
+  const html = renderToStaticMarkup(
+    createElement(
+      CommunityCard,
+      { title: 'Packed community' },
+      createElement(CommunityCardMark, { children: createElement(CommunityCardMarkImage, props) })
+    )
+  );
+  assert.match(html, /<div class="eg-community-card__mark [^"]*"><img[^>]*\/><\/div>/);
+  const images = html.match(/<img[^>]*>/g) ?? [];
+  assert.equal(images.length, 1);
+  for (const [name, value] of Object.entries(props)) {
+    assert.ok(images[0].includes(`${name}="${value}"`));
+  }
+  assert.match(images[0], /eg-community-card__mark-image/);
+  assert.doesNotMatch(images[0], /tabindex=|style=|role=/);
+  assert.equal(renderToStaticMarkup(createElement(CommunityCardMarkImage, { ...props, src: ' ' })), '');
+});
+
 test('CommunityCard ships scanned band, typography and mark-image utilities without a stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -7732,6 +8822,20 @@ test('CommunityCard ships scanned band, typography and mark-image utilities with
   // Supplied mark image CSS emission: the consumer image keeps its aspect inside the token cap.
   assert.match(rule(String.raw`.\[\&\>img\]\:object-contain`), /object-fit:\s*contain/);
   assert.match(rule('.max-h-16'), /max-height:\s*var\(--space-16\)/);
+  assert.match(
+    rule(String.raw`.max-w-\[calc\(var\(--space-24\)\*2\)\]`),
+    /max-width:\s*calc\(var\(--space-24\)\s*\*\s*2\)/
+  );
+  for (const [selector, declaration] of [
+    ['.w-auto', /width:\s*auto/],
+    ['.h-auto', /height:\s*auto/],
+    ['.min-w-0', /min-width:\s*(?:var\(--space-0\)|0)/],
+    ['.max-w-full', /max-width:\s*100%/],
+    ['.object-contain', /object-fit:\s*contain/],
+    ['.shrink', /flex-shrink:\s*1/]
+  ]) {
+    assert.match(rule(selector), declaration);
+  }
   assert.match(rule('.backdrop-filter-none'), /backdrop-filter:\s*none/);
   // The authorized local breakpoint must emit a real media query at 48rem (no default md exists).
   const mediumMedia = cssBlock(utilities, /@media \(width\s*>?=\s*48rem\)/);
@@ -7772,6 +8876,17 @@ test('ArticleFeature ships one whole-card anchor SSR with reserved cover and pai
   assert.ok(html.includes('Read article'), 'The paint-only action label renders');
   assert.equal((html.match(/<a\b/g) ?? []).length, 1, 'The whole card is a single anchor');
   assert.doesNotMatch(html, /<button\b|tabindex=/);
+  // Only the marked cover adds a hidden sibling after the existing decorative word.
+  const logo = createElement(exported.Logo, { variant: 'mark', size: 'lg', label: 'Editorial mark' });
+  const renderCover = (props) => renderToStaticMarkup(createElement(exported.ArticleFeatureCover, props));
+  const wordOnly = renderCover({ coverWord: '/src' });
+  const marked = renderCover({ coverWord: '/src', coverMark: logo });
+  assert.match(
+    marked,
+    /aria-hidden="true"[^>]*>\/src<\/span><span aria-hidden="true"[^>]*><span[^>]*aria-label="Editorial mark"/
+  );
+  assert.equal(renderCover({ coverWord: '/src', coverMark: null }), wordOnly);
+  assert.doesNotMatch(marked, /coverMark=|eg-article-feature__mark/);
   // Media branch: the supplied auto PhotoFrame fills the same reserved region.
   const media = renderToStaticMarkup(
     createElement(exported.ArticleFeature, {
@@ -7807,6 +8922,7 @@ test('ArticleFeature ships one whole-card anchor SSR with reserved cover and pai
     'articleFeatureCoverVariants',
     'articleFeaturePlateVariants',
     'articleFeatureWordVariants',
+    'articleFeatureMarkVariants',
     'articleFeatureBadgeVariants',
     'articleFeatureMetaVariants',
     'articleFeatureEyebrowVariants',
@@ -7861,6 +8977,8 @@ test('TipCard ships passive 2:3 poster SSR and keeps its composition recipes pri
     'tipCardVariants',
     'tipCardCapVariants',
     'tipCardTitleVariants',
+    'tipCardStageVariants',
+    'tipCardCoverVariants',
     'TipCardNativeProps'
   ]) {
     assert.equal(Object.hasOwn(exported, name), false, name);
@@ -7898,6 +9016,11 @@ test('ArticleFeature ships scanned token utilities without a new stylesheet', ()
     assert.ok(utilities.includes(selector), `Missing ArticleFeature utility ${selector}`);
   }
   // Token rules keep their var() arguments; fallbacks may accompany the token reference.
+  assert.match(cssBlock(utilities, /\.gap-2\s*\{/), /gap:\s*var\(--space-2/);
+  assert.match(cssBlock(utilities, /\.whitespace-nowrap\s*\{/), /white-space:\s*nowrap/);
+  assert.match(cssBlock(utilities, /\.overflow-hidden\s*\{/), /overflow:\s*hidden/);
+  assert.match(cssBlock(utilities, /\.flex-1\s*\{/), /flex:\s*1/);
+  assert.match(cssBlock(utilities, /\.shrink-0\s*\{/), /flex-shrink:\s*0/);
   const heading = cssBlock(utilities, /\.text-heading-small[^{]*\{/);
   assert.match(heading, /font-size:\s*var\(--text-heading-small/);
   const ghost = cssBlock(utilities, /\.text-alpha-white-07[^{]*\{/);
@@ -7948,9 +9071,345 @@ test('TipCard emits its raised frame, in-flow caption and legacy resets without 
   assert.match(rule('.transform-flat'), /transform-style:\s*flat/);
   assert.match(rule('.opacity-100'), /opacity:\s*1/);
   assert.match(rule('.bg-none'), /background-image:\s*none/);
+  assert.match(
+    rule(String.raw`.grid-rows-\[auto_var\(--space-16\)_auto\]`),
+    /grid-template-rows:\s*auto var\(--space-16\) auto/
+  );
+  assert.match(rule('.bg-surface-0'), /background-color:\s*var\(--color-surface-0[,)]/);
+  for (const target of ['./theme.css', './tokens.css']) {
+    assert.doesNotMatch(
+      readFileSync(artifact('tokens', tokens.exports[target]), 'utf8'),
+      /--color-bg-media-caption-scrim/
+    );
+  }
   assert.doesNotMatch(utilities, /\.eg-tip-card[^{}]*\{/);
   assert.ok(css.includes('.eg-tip-card'), 'Legacy coverflow rules remain untouched in the components layer');
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/tip-card/tip-card.css')));
+});
+
+// Optional browser proof against shipped CSS, without a consumer Tailwind compiler.
+test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#618)', {
+  skip: !process.env.EGDEV_CAROUSEL_CHROME
+}, async (context) => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { Carousel, TipCard } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const webTokens = process.env.EGDEV_TIPCARD_PULSO_TOKENS;
+  const styles = [
+    readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8'),
+    readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8'),
+    webTokens ?? ''
+  ].join('\n');
+
+  const cover = (first, second = first) =>
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">' +
+        `<rect width="100" height="100" fill="${first}"/><rect x="50" width="50" height="100" fill="${second}"/></svg>`
+    );
+  const white = cover('white');
+  const broken = 'data:image/png;base64,';
+  const long = 'Keep the full title on a narrow poster even with Supercalifragilisticexpialidocious '.repeat(2);
+  const card = (title, src, variant = 'overlay', badge = 'Tip') =>
+    createElement(TipCard, { title, src, variant, badge, alt: 'Contrast fixture', focalPoint: 'left' });
+  const fixtures = [
+    ['default', card('Below the poster', white, 'default'), 320, 1],
+    ['white', card('Cache hits', white), 320, 1],
+    ['black', card('Test coverage', cover('black'), 'overlay', ''), 240, 1],
+    ['busy', card('Timing budgets', cover('white', 'black')), 240, 1],
+    ['failed', card(long, broken), 160, 2],
+    [
+      'rail',
+      createElement(Carousel, {
+        label: 'Field notes',
+        items: ['Alpha', 'Beta', 'Gamma'].map((label) => ({
+          value: label,
+          label,
+          children: card(label === 'Beta' ? long : label, white)
+        })),
+        value: 'Beta',
+        trackLayout: 'rail',
+        variant: 'current-emphasis'
+      }),
+      160,
+      2
+    ]
+  ];
+  // One SSR root keeps useId relationships unique across every fixture on the page.
+  const markup = renderToStaticMarkup(
+    createElement(
+      'main',
+      null,
+      fixtures.map(([id, content, width, zoom]) =>
+        createElement('div', { key: id, id, style: { width, zoom, '--ad': '0.5', '--d': '1' } }, content)
+      )
+    )
+  );
+
+  const measure = async () => {
+    const luminance = ([r, g, b]) =>
+      [r, g, b]
+        .map((n) => n / 255)
+        .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const channels = (color) => (color.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const contrast = (fg, bg) => {
+      const pair = [luminance(channels(fg)), luminance(channels(bg))].sort((a, b) => b - a);
+      return (pair[0] + 0.05) / (pair[1] + 0.05);
+    };
+    const observations = {};
+    for (const host of document.querySelectorAll('main > div')) {
+      const selected = host.querySelector('[aria-roledescription="slide"][aria-current="true"]');
+      selected?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      const card = (selected ?? host).querySelector('article');
+      const heading = document.getElementById(card.getAttribute('aria-labelledby'));
+      const caption = heading.parentElement;
+      const stage = caption.parentElement;
+      caption.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+      const image = card.querySelector('img');
+      await image.decode().catch(() => undefined);
+      const photo = card.querySelector('[data-radix-aspect-ratio-wrapper]').getBoundingClientRect();
+      const cover = card.querySelector('figure').getBoundingClientRect();
+      const cap = caption.getBoundingClientRect();
+      const well = stage.getBoundingClientRect();
+      const title = getComputedStyle(heading);
+      const backing = getComputedStyle(caption);
+      const badge = caption.querySelector('.eg-badge');
+      const pill = badge && getComputedStyle(badge);
+      const text = document.createRange();
+      text.selectNodeContents(heading);
+      const lines = [...text.getClientRects()];
+      const atOverlap = document.elementFromPoint((cap.left + cap.right) / 2, Math.max(cap.top, photo.top) + 1);
+      const rootStyle = getComputedStyle(card);
+      selected?.focus({ preventScroll: true });
+      const slide = selected && getComputedStyle(selected);
+      const view = selected?.parentElement.getBoundingClientRect();
+      const slideBounds = selected?.getBoundingClientRect();
+      observations[host.id] = {
+        overlap: photo.bottom - cap.top,
+        spill: cap.bottom - cover.bottom,
+        ratio: photo.width / photo.height,
+        dimensions: [photo.width, photo.height, cap.width, cap.height],
+        tracks: getComputedStyle(stage).gridTemplateRows,
+        stacked: caption.contains(atOverlap),
+        well: [getComputedStyle(stage).isolation, getComputedStyle(stage).overflow],
+        cap: [backing.position, backing.backgroundImage, backing.getPropertyValue('backdrop-filter')],
+        background: backing.backgroundColor,
+        stageBackground: getComputedStyle(stage).backgroundColor,
+        opaque: (channels(backing.backgroundColor)[3] ?? 1) === 1,
+        text: contrast(title.color, backing.backgroundColor),
+        badge: pill && contrast(pill.color, pill.backgroundColor),
+        fontSize: title.fontSize,
+        sameRow: badge && heading.getBoundingClientRect().top < badge.getBoundingClientRect().bottom,
+        lines: lines.length,
+        textInside:
+          lines.every(
+            ({ top, bottom, left, right }) =>
+              top >= cap.top && bottom <= cap.bottom && left >= cap.left && right <= cap.right
+          ) && cap.bottom <= well.bottom + 1,
+        image: [getComputedStyle(image).filter, getComputedStyle(image).objectFit, image.naturalWidth],
+        passive: [rootStyle.transform, rootStyle.opacity, rootStyle.transitionProperty],
+        rail: slide && {
+          focus: document.activeElement === selected && selected.matches(':focus-visible'),
+          shadow: slide.getPropertyValue('--tw-shadow').replace(/\s/g, ''),
+          expected: [slide.getPropertyValue('--shadow-focus'), slide.getPropertyValue('--shadow-glow-base')]
+            .join(',')
+            .replace(/\s/g, ''),
+          outline: slide.outlineStyle,
+          centered: Math.abs((view.left + view.right - slideBounds.left - slideBounds.right) / 2) < 1,
+          room: slideBounds.left - view.left
+        }
+      };
+    }
+    const legacy = document.querySelector('#legacy .eg-tip-card__cap');
+    document.querySelector('#evidence').textContent = JSON.stringify({
+      observations,
+      pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      legacy: [
+        getComputedStyle(legacy).position,
+        getComputedStyle(legacy).backgroundImage.startsWith('linear-gradient')
+      ],
+      forced: matchMedia('(forced-colors: active)').matches,
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches
+    });
+  };
+
+  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-tip-card-browser-'));
+  try {
+    for (const register of webTokens ? ['grafito', 'pulso'] : ['grafito']) {
+      const fixture = resolve(scratch, register + '.html');
+      writeFileSync(
+        fixture,
+        `<!doctype html><html data-eg-register="${register}"><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+        <style>${styles}</style><body>${markup}
+        <article id="legacy" class="eg-tip-card"><div class="eg-tip-card__cap">Legacy caption</div></article>
+        <pre id="evidence"></pre><script>void (${measure.toString()})();</script>`
+      );
+      for (const forced of [false, true]) {
+        const result = spawnSync(
+          process.env.EGDEV_CAROUSEL_CHROME,
+          [
+            '--headless',
+            '--disable-background-networking',
+            '--no-first-run',
+            '--no-default-browser-check',
+            '--window-size=390,900',
+            '--virtual-time-budget=5000',
+            `--user-data-dir=${resolve(scratch, 'profile')}`,
+            ...(forced ? ['--force-high-contrast', '--force-prefers-reduced-motion'] : []),
+            '--dump-dom',
+            fixture
+          ],
+          { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
+        );
+        assert.equal(result.status, 0, String(result.error ?? result.stderr));
+        const encoded = /<pre id="evidence">([^<]+)<\/pre>/.exec(result.stdout)?.[1];
+        assert.ok(encoded, 'Chromium did not return TipCard geometry');
+        const { observations, pageOverflow, legacy, forced: highContrast, reduced } = JSON.parse(encoded);
+        const { white: light, failed, rail } = observations;
+        context.diagnostic(JSON.stringify({ register, forced, light, failed, rail }));
+        assert.equal(highContrast, forced);
+        assert.equal(reduced, forced);
+        assert.equal(pageOverflow, false);
+        assert.equal(legacy[0], 'absolute');
+        if (!forced) {
+          assert.equal(legacy[1], true);
+        }
+        for (const [id, sample] of Object.entries(observations)) {
+          const label = register + ' / ' + id + (forced ? ' / forced colors' : '');
+          assert.ok(Math.abs(sample.ratio - 2 / 3) < 0.001, label + ': keeps 2:3');
+          assert.deepEqual(sample.image.slice(0, 2), ['none', 'cover'], label + ': unfiltered cover');
+          assert.deepEqual(sample.passive, ['none', '1', 'none'], label + ': no legacy motion or dimming');
+          assert.equal(sample.fontSize, register === 'pulso' ? '14px' : '11.2px', label);
+          if (id === 'default') {
+            assert.ok(sample.overlap <= 0 && !sample.opaque, label + ': unpainted below-cover caption');
+            continue;
+          }
+          assert.ok(
+            sample.overlap > 0 && sample.overlap < sample.dimensions[1] && sample.stacked,
+            `${label}: caption paints over the lower edge ${JSON.stringify(sample)}`
+          );
+          assert.deepEqual(sample.well, ['isolate', 'hidden'], label);
+          assert.deepEqual(sample.cap, ['relative', 'none', 'none'], label + ': no gradient or filter');
+          assert.ok(sample.opaque && sample.textInside, label + ': text remains within the backing and well');
+          assert.equal(sample.background, sample.stageBackground, label + ': well-toned backing');
+          assert.ok(sample.text >= 4.5 && (sample.badge === null || sample.badge >= 4.5), label + ': contrast');
+          assert.equal(sample.image[2], id === 'failed' ? 0 : 100, label + ': loaded or deliberately broken');
+          if (id === 'failed' || id === 'rail') {
+            assert.ok(sample.spill > 0 && sample.lines > 2, label + ': long title grows past the image');
+          } else {
+            assert.ok(Math.abs(sample.spill) < 1 && sample.lines === 1, label + ': short caption meets the lower edge');
+            assert.equal(sample.sameRow, id === 'black' ? null : true, label + ': badge and title share the row');
+          }
+          if (id === 'rail') {
+            assert.ok(sample.rail.focus && sample.rail.centered && sample.rail.room > 4, label);
+            if (forced) {
+              assert.equal(sample.rail.outline, 'solid', label);
+            } else {
+              assert.equal(sample.rail.shadow, sample.rail.expected, label);
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('TipCard shows the actual variant select in built Storybook Docs (#618)', {
+  skip: !process.env.EGDEV_CAROUSEL_CHROME || process.env.EGDEV_TIPCARD_STORYBOOK !== '1'
+}, async (context) => {
+  const { execFile } = await import('node:child_process');
+  const { once } = await import('node:events');
+  const { createReadStream, mkdtempSync, realpathSync, rmSync } = await import('node:fs');
+  const { createServer } = await import('node:http');
+  const { tmpdir } = await import('node:os');
+  const { extname, sep } = await import('node:path');
+  const { promisify } = await import('node:util');
+  const { JSDOM } = await import('jsdom');
+  const built = realpathSync(resolve(root, 'storybook-static'));
+  const mime = {
+    '.js': 'text/javascript',
+    '.css': 'text/css',
+    '.html': 'text/html',
+    '.json': 'application/json',
+    '.svg': 'image/svg+xml'
+  };
+  const selector = 'select[id$="--default-variant"]';
+  // dump-dom serializes attributes, not the live selectedIndex of a controlled select.
+  const recordSelection = `<script>
+    const observer = new MutationObserver(() => {
+      const control = document.querySelector(${JSON.stringify(selector)});
+      if (control?.options.length === 3) {
+        control.dataset.observedSelectedIndex = control.selectedIndex;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  </script>`;
+  const server = createServer((request, response) => {
+    const file = resolve(built, `.${new URL(request.url, 'http://127.0.0.1').pathname}`);
+    const type = mime[extname(file)];
+    if (!type || !file.startsWith(built + sep) || !existsSync(file) || !realpathSync(file).startsWith(built + sep)) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': type });
+    if (file === resolve(built, 'iframe.html')) {
+      response.end(readFileSync(file, 'utf8').replace('</body>', `${recordSelection}</body>`));
+      return;
+    }
+    createReadStream(file).pipe(response);
+  });
+  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-tip-card-storybook-'));
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const { stdout } = await promisify(execFile)(
+      process.env.EGDEV_CAROUSEL_CHROME,
+      [
+        '--headless',
+        '--disable-background-networking',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+        '--virtual-time-budget=8000',
+        `--user-data-dir=${scratch}`,
+        '--dump-dom',
+        `http://127.0.0.1:${server.address().port}/iframe.html?id=molecules-tipcard--docs&viewMode=docs`
+      ],
+      { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
+    );
+    const dom = new JSDOM(stdout);
+    try {
+      const { document } = dom.window;
+      const select = document.querySelector(selector);
+      const controls = [...document.querySelectorAll('select')].map((control) => [control.id, control.name]);
+      assert.ok(
+        select,
+        `Built Docs renders a native select for variant. Page: ${document.title}. Selects: ${JSON.stringify(controls)}`
+      );
+      const options = [...select.options].map((option) => option.textContent);
+      assert.deepEqual(options.slice(1).sort(), ['default', 'overlay']);
+      assert.equal(select.dataset.observedSelectedIndex, '0', 'The Default story does not inject a variant arg');
+      const cells = [...(select.closest('tr')?.cells ?? [])];
+      assert.ok(
+        cells.some((cell) => /^"?default"?$/.test(cell.textContent.trim())),
+        'Docs shows the runtime default'
+      );
+      context.diagnostic(`TipCard Docs select order: ${options.join(' → ')}`);
+    } finally {
+      dom.window.close();
+    }
+  } finally {
+    server.close();
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });
 
 test('SectionHeader emits every local CVA utility and its exact static breakpoint without a stylesheet', () => {
@@ -8088,6 +9547,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'CommunityCard',
       'CommunityCardAction',
       'CommunityCardMark',
+      'CommunityCardMarkImage',
       'Countdown',
       'DetailHeader',
       'Dialog',
@@ -8119,6 +9579,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'Kbd',
       'LabStage',
       'Label',
+      'LanguageSwitcher',
       'Link',
       'ListItem',
       'ListItemActions',
@@ -8457,6 +9918,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'Countdown',
@@ -8555,6 +10018,9 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'Label',
     'LabelProps',
     'LabelVariant',
+    'LanguageSwitcher',
+    'LanguageSwitcherItem',
+    'LanguageSwitcherProps',
     'LayoutAlignItems',
     'LayoutGap',
     'LayoutJustifyContent',
@@ -8668,6 +10134,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'PanelTone',
     'PanelVariant',
     'PhotoFrame',
+    'PhotoFrameCaptionPlacement',
     'PhotoFrameFit',
     'PhotoFrameFocalPoint',
     'PhotoFrameProps',
@@ -8851,6 +10318,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'TopBarBrand',
     'TopBarEnd',
     'TopBarItem',
+    'TopBarMobileNavigation',
     'TopBarMobileTrigger',
     'TopBarPartProps',
     'TopBarProps',
@@ -8923,11 +10391,13 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   for (const name of [
     'useCommunityCard',
     'useCommunityCardMark',
+    'useCommunityCardMarkImage',
     'useCommunityCardAction',
     'communityCardVariants',
     'communityCardBandVariants',
     'communityCardTopRowVariants',
     'communityCardMarkVariants',
+    'communityCardMarkImageVariants',
     'communityCardTitleVariants',
     'communityCardBodyVariants',
     'communityCardActionVariants',
@@ -9134,6 +10604,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'ProgressBarVariant',
     'progressBarVariants',
     'PhotoFrame',
+    'PhotoFrameCaptionPlacement',
     'PhotoFrameFit',
     'PhotoFrameFocalPoint',
     'PhotoFrameProps',
@@ -9212,6 +10683,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'LayoutAlignItems',
@@ -9302,6 +10775,26 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   assert.match(invalidCountdownHtml, /data-state="unavailable"/);
   assert.match(invalidCountdownHtml, />Time unavailable<\/p><\/div>$/);
   assert.doesNotMatch(invalidCountdownHtml, /<time/);
+  const launch = { deadline: 0, deadlineText: 'Jan 1, 1970 UTC' };
+  assert.equal(
+    renderToString(createElement(exported.Countdown, { ...launch, actions: null })),
+    renderToString(createElement(exported.Countdown, launch))
+  );
+  const footerHtml = renderToString(
+    createElement(exported.Countdown, {
+      ...launch,
+      id: 'with-action',
+      actions: createElement(exported.Link, { href: '#event', arrow: false }, 'Event details')
+    })
+  );
+  assert.match(
+    footerHtml,
+    /^<div id="with-action" data-state="initializing" class="eg-countdown [^"]*"><div role="timer"/
+  );
+  assert.match(footerHtml, /Calculating time remaining<\/p><\/div><div[^>]*><a[^>]*>Event details<\/a><time\b/);
+  assert.equal((footerHtml.match(/<time\b/g) ?? []).length, 1);
+  assert.match(footerHtml, /dateTime="1970-01-01T00:00:00.000Z"[^>]*>Jan 1, 1970 UTC<\/time>/i);
+  assert.doesNotMatch(footerHtml, /\bactions=|<footer\b/);
   const statHtml = renderToString(
     createElement(exported.Stat, { label: 'Subs', value: 4, delta: '+1 10 s ago', highlighted: true, id: 'subs' })
   );
@@ -10213,6 +11706,237 @@ test('Carousel ships static layout, snap, drag, focus and token geometry without
   assert.equal(existsSync(resolve(root, 'packages/ui/src/molecules/carousel/carousel.css')), false);
 });
 
+// Optional local browser evidence from the shipped artifacts. No browser dependency, Tailwind compiler or server.
+// Set EGDEV_CAROUSEL_CHROME to an installed Chromium executable and run pnpm test:package-exports.
+test('Carousel measures real centering and endpoint range in its shipped CSS (#617)', {
+  skip: !process.env.EGDEV_CAROUSEL_CHROME
+}, async (context) => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { Button, Carousel, TipCard } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const styles = [artifact('tokens', tokens.exports['./tokens.css']), artifact('ui', ui.exports['./styles.css'])]
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n');
+  const posters = ['Alpha', 'Beta', 'Gamma'].map((label) => ({
+    value: label,
+    label,
+    children: createElement(TipCard, { title: label, badge: 'Tip', src: 'data:,', alt: `${label} cover` })
+  }));
+  const cases = [
+    ['default', 'default', 320, 'ltr', 1],
+    ['default', 'current-emphasis', 320, 'ltr', 1],
+    ['full-width', 'default', 320, 'ltr', 1],
+    ['full-width', 'current-emphasis', 320, 'ltr', 1],
+    ['rail', 'current-emphasis', 960, 'ltr', 1],
+    ['rail', 'current-emphasis', 320, 'ltr', 1],
+    ['rail', 'current-emphasis', 320.5, 'rtl', 1],
+    ['rail', 'current-emphasis', 320, 'rtl', 2]
+  ];
+  const actions = createElement(
+    Button,
+    { asChild: true, size: 'lg', labelWrap: true, className: 'max-w-full' },
+    createElement('a', { href: '#archive' }, 'Browse the complete archive of read-only poster cards')
+  );
+  const markup = cases
+    .map(([trackLayout, variant, width, dir, zoom]) => {
+      const carousel = createElement(Carousel, {
+        label: 'Field notes',
+        items: posters,
+        value: 'Beta',
+        trackLayout,
+        variant,
+        dir,
+        actions: trackLayout === 'rail' ? actions : undefined
+      });
+      return renderToStaticMarkup(createElement('div', { className: 'fixture', style: { width, zoom } }, carousel));
+    })
+    .join('');
+  const measure = () => {
+    const observations = [...document.querySelectorAll('.fixture')].map((host) => {
+      const slides = [...host.querySelectorAll('[aria-roledescription="slide"]')];
+      const track = slides[0].parentElement;
+      const computed = getComputedStyle(track);
+      const sample = (index) => {
+        const bounds = track.getBoundingClientRect();
+        const box = slides[index].getBoundingClientRect();
+        return {
+          drift: Math.abs((box.left + box.right - bounds.left - bounds.right) / 2),
+          width: box.width,
+          scroll: Math.abs(track.scrollLeft)
+        };
+      };
+      track.scrollLeft = 0;
+      const start = sample(0);
+      slides[1].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      const middle = sample(1);
+      const bounds = track.getBoundingClientRect();
+      const visible = slides.map((slide) => {
+        const box = slide.getBoundingClientRect();
+        return Math.max(0, Math.min(box.right, bounds.right) - Math.max(box.left, bounds.left));
+      });
+      const selected = slides[1];
+      const part = getComputedStyle(selected);
+      const property = (name) => part.getPropertyValue(name).replace(/\s/g, '');
+      const glow = property('--tw-shadow') === property('--shadow-glow-base');
+      const outline = () => `${part.outlineStyle} ${part.outlineColor} ${part.outlineOffset}`;
+      const idleOutline = outline();
+      const motion = part.transitionProperty;
+      const box = selected.getBoundingClientRect();
+      const room = Math.min(
+        box.left - bounds.left,
+        bounds.right - box.right,
+        box.top - bounds.top,
+        bounds.bottom - box.bottom
+      );
+      selected.focus({ preventScroll: true });
+      const focused = property('--tw-shadow') === `${property('--shadow-focus')},${property('--shadow-glow-base')}`;
+      const focusedOutline = outline();
+      const boxShadow = part.boxShadow;
+      const zoom = Number(host.style.zoom);
+      const action = host.querySelector('a')?.getBoundingClientRect();
+      const target = action && {
+        height: action.height / zoom,
+        inside: action.left >= bounds.left - 1 && action.right <= bounds.right + 1,
+        separated: [...host.querySelectorAll('button')].every((button) => {
+          const box = button.getBoundingClientRect();
+          const size = parseFloat(getComputedStyle(button, '::after').width) * zoom;
+          const x = (box.left + box.right) / 2;
+          const y = (box.top + box.bottom) / 2;
+          return (
+            action.bottom <= y - size / 2 ||
+            action.top >= y + size / 2 ||
+            action.right <= x - size / 2 ||
+            action.left >= x + size / 2
+          );
+        })
+      };
+      track.scrollLeft = computed.direction === 'rtl' ? -track.scrollWidth : track.scrollWidth;
+      return {
+        start,
+        middle,
+        end: sample(2),
+        visible,
+        glow,
+        focused,
+        idleOutline,
+        focusedOutline,
+        boxShadow,
+        motion,
+        room: room / zoom,
+        target,
+        width: bounds.width,
+        range: track.scrollWidth - track.clientWidth,
+        padding: computed.paddingInlineStart,
+        gap: computed.columnGap,
+        scrollbar: computed.scrollbarWidth,
+        overflow: computed.overflowX
+      };
+    });
+    document.querySelector('#evidence').textContent = JSON.stringify({
+      observations,
+      pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      forcedColors: matchMedia('(forced-colors: active)').matches,
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches
+    });
+  };
+  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-carousel-browser-'));
+  try {
+    const fixture = resolve(scratch, 'rail.html');
+    writeFileSync(
+      fixture,
+      `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><style>${styles}</style>${markup}<pre id="evidence"></pre><script>(${measure.toString()})();</script>`
+    );
+    const probe = (flags = []) => {
+      const result = spawnSync(
+        process.env.EGDEV_CAROUSEL_CHROME,
+        [
+          '--headless',
+          '--disable-background-networking',
+          '--no-first-run',
+          '--no-default-browser-check',
+          '--window-size=1280,900',
+          `--user-data-dir=${resolve(scratch, 'profile')}`,
+          ...flags,
+          '--dump-dom',
+          fixture
+        ],
+        { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
+      );
+      assert.equal(result.status, 0, String(result.error ?? result.stderr));
+      const encoded = /<pre id="evidence">([^<]+)<\/pre>/.exec(result.stdout)?.[1];
+      assert.ok(encoded, 'Chromium did not return geometry evidence');
+      return JSON.parse(encoded);
+    };
+    const { observations, pageOverflow } = probe();
+    assert.equal(pageOverflow, false);
+    const old = observations.slice(0, 4).map(({ padding, gap, scrollbar, overflow, middle }) => ({
+      padding,
+      gap,
+      scrollbar,
+      overflow,
+      width: middle.width
+    }));
+    context.diagnostic(`Legacy computed geometry: ${JSON.stringify(old)}`);
+    assert.deepEqual(
+      old.map(({ width, ...geometry }) => ({ ...geometry, width: Math.round(width * 10) / 10 })),
+      [
+        { padding: '6.4px', gap: '22.4px', scrollbar: 'auto', overflow: 'auto', width: 307.2 },
+        { padding: '19.2px', gap: '22.4px', scrollbar: 'auto', overflow: 'auto', width: 281.6 },
+        { padding: '0px', gap: '0px', scrollbar: 'none', overflow: 'auto', width: 320 },
+        { padding: '0px', gap: '0px', scrollbar: 'none', overflow: 'auto', width: 320 }
+      ]
+    );
+    for (const [index, rail] of observations.slice(4).entries()) {
+      context.diagnostic(`Rail ${cases[index + 4].slice(2).join(' / ')}: ${JSON.stringify(rail)}`);
+      assert.equal(rail.scrollbar, 'auto');
+      for (const frame of [rail.start, rail.middle, rail.end]) {
+        assert.ok(frame.drift < 1, 'Real slides stay centered at both endpoints and in the middle');
+        assert.equal(frame.width, rail.middle.width);
+      }
+      assert.ok(Math.abs(rail.end.scroll - rail.range) < 1);
+      assert.ok(rail.range > 0);
+      assert.ok(rail.glow, 'The accepted rail poster has the glow');
+      assert.ok(rail.focused, 'The focus ring paints above the accepted glow');
+      assert.ok(rail.room > 4, 'There is room for the whole focus ring within the scrollport');
+      assert.ok(rail.target.height >= 44 && rail.target.inside && rail.target.separated);
+      if (index === 0) {
+        assert.ok(rail.visible.every((width) => width >= rail.middle.width - 1));
+      } else {
+        assert.ok(rail.visible[0] > 0 && rail.visible[0] < rail.middle.width);
+      }
+    }
+    const forced = probe(['--force-high-contrast', '--force-prefers-reduced-motion']);
+    assert.ok(forced.forcedColors && forced.reducedMotion);
+    for (const { boxShadow, focusedOutline, idleOutline, motion } of forced.observations.slice(4)) {
+      assert.equal(boxShadow, 'none');
+      assert.equal(motion, 'none');
+      assert.match(focusedOutline, /^solid .+ 2px$/);
+      assert.notEqual(focusedOutline, idleOutline);
+    }
+    context.diagnostic('Chromium forced colors: distinct focus outline and no shadow; reduced motion: no transition.');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('Carousel ships centering, logical bookends and a forced-color rail focus cue (#617)', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.ok(/--eg-carousel-rail-basis:\s*min\([^;]+var\(--space-20\)[^;]+var\(--space-24\)/.test(css));
+  assert.ok(/flex-basis:\s*var\(--eg-carousel-rail-basis\)/.test(css));
+  for (const edge of ['before', 'after']) {
+    const index = css.indexOf(String.raw`.not-empty\:${edge}\:flex-`);
+    assert.ok(index >= 0, `Missing rail ${edge} bookend`);
+    const rule = css.slice(index, index + 350);
+    assert.match(rule, /:not\(\*?:empty\)/);
+    assert.match(rule, /flex:\s*0 0 calc\([^;]+var\(--eg-carousel-rail-basis\)/);
+  }
+  assert.ok(css.includes(String.raw`.\[\&\>\*\+\*\]\:ms-7`));
+  assert.ok(css.includes(String.raw`.forced-colors\:focus-visible\:outline-offset-\(--focus-width\)`));
+});
+
 test('Carousel ships the current-slide emphasis utilities, painted only under aria-current (#557)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const block = (selector) => cssBlock(css, new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{`));
@@ -10318,6 +12042,12 @@ test('Carousel public exports preserve deterministic named groups and composed a
   const emphasised = render({ variant: 'current-emphasis', 'data-example': 'retained', defaultValue: 'beta' });
   const fullWidthEmphasis = render({ variant: 'current-emphasis', trackLayout: 'full-width' });
   const fullWidthPlain = render({ trackLayout: 'full-width' });
+  const rail = render({
+    trackLayout: 'rail',
+    variant: 'current-emphasis',
+    defaultValue: 'beta',
+    actions: createElement('a', { href: '#archive' }, 'Browse archive')
+  });
   try {
     const parts = (dom) => {
       const document = dom.window.document;
@@ -10369,8 +12099,21 @@ test('Carousel public exports preserve deterministic named groups and composed a
       parts(fullWidthEmphasis).slides.map((slide) => slide.className),
       parts(fullWidthPlain).slides.map((slide) => slide.className)
     );
+    const poster = parts(rail);
+    const link = poster.group.querySelector('a[href="#archive"]');
+    assert.equal(link?.textContent, 'Browse archive');
+    assert.equal(poster.track.contains(link), false);
+    for (const attr of ['tracklayout', 'variant', 'actions']) {
+      assert.equal(poster.group.hasAttribute(attr), false);
+    }
+    assert.equal(poster.slides.length, 3);
+    assert.equal(poster.slides[1].getAttribute('aria-current'), 'true');
+    for (const slide of poster.slides) {
+      assert.ok(slide.classList.contains('basis-(--eg-carousel-rail-basis)'));
+      assert.ok(slide.classList.contains('aria-[current=true]:shadow-[var(--shadow-glow-base)]'));
+    }
   } finally {
-    for (const dom of [plain, emphasised, fullWidthEmphasis, fullWidthPlain]) {
+    for (const dom of [plain, emphasised, fullWidthEmphasis, fullWidthPlain, rail]) {
       dom.window.close();
     }
   }
@@ -10515,14 +12258,15 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(
-    renderToString(
-      h(effectsModule.HomeTemplate, {
-        zoneTable: [],
-        children: h(effectsModule.HomeTemplateAnchor, { zone: 'intro', children: 'Fallback' })
-      })
-    )
-  );
+  const props = {
+    zoneTable: [{ id: 'intro', isotipo: true, scene: 'hero' }],
+    children: h(effectsModule.HomeTemplateAnchor, { zone: 'intro', children: 'Fallback' })
+  };
+  const html = renderToString(h(effectsModule.HomeTemplate, props));
+  for (const isotipoPlacement of ['fixed', 'travel']) {
+    assert.equal(renderToString(h(effectsModule.HomeTemplate, { ...props, isotipoPlacement })), html);
+  }
+  const dom = new JSDOM(html);
   try {
     const root = dom.window.document.querySelector('.eg-home-template');
     assert.ok(root);
@@ -10566,6 +12310,8 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
       }
     }
     assert.equal(anchor.textContent, 'Fallback');
+    assert.equal(anchor.firstElementChild.hasAttribute('data-state'), false);
+    assert.equal(root.hasAttribute('isotipoplacement'), false);
     for (const layer of [ambient, vignette, isotipo]) {
       assert.equal(layer.getAttribute('aria-hidden'), 'true');
     }
@@ -10578,7 +12324,8 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
     'rootVariants',
     'canvasVariants',
     'homeDirector',
-    'homeTravel'
+    'homeTravel',
+    'computeFixed'
   ]) {
     assert.equal(Object.hasOwn(effectsModule, name), false, name);
   }
@@ -10590,6 +12337,20 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
     'data-[state=painted]:opacity-0'
   ]) {
     assert.ok(css.includes('.' + name.replace(/[^\w-]/g, '\\$&')), 'Missing emitted class ' + name);
+  }
+});
+
+test('ISO7-01/02 HomeTemplate ships the Pulso canvas filter and both scoped preference overrides', () => {
+  const css = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
+  assert.ok(/^\s*filter:\s*drop-shadow\(var\(--shadow-pulso-glow\)\);/m.test(css), 'Missing emitted Pulso drop-shadow');
+  const scope = '[:root[data-eg-register=pulso]_&]:';
+  for (const recipe of [
+    '[filter:drop-shadow(var(--shadow-pulso-glow))]',
+    'forced-colors:[filter:none]',
+    '[@media(prefers-reduced-transparency:reduce)]:[filter:none]'
+  ]) {
+    const selector = '.' + (scope + recipe).replace(/[^\w-]/g, '\\$&');
+    assert.ok(css.includes(selector), 'Missing emitted scoped rule ' + recipe);
   }
 });
 

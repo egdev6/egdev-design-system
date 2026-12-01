@@ -54,6 +54,21 @@ test('scoped facts have a separate Pulso table without changing default token ro
   ]);
 });
 
+test('the published scope distinguishes usable Pulso width and type from app values', () => {
+  const [, scoped] = golden.split('## Pulso token scope');
+  assert.ok(scoped);
+  for (const [name, pulso, app] of [
+    ['--content-max', '1200px', '1024px'],
+    ['--text-body-default', '16px', '12.8px'],
+    ['--text-quote-display', 'clamp(48px, 6.2vw, 100px)', 'clamp(38.4px, 4.96vw, 80px)']
+  ]) {
+    assert.ok(
+      scoped.includes(`| \`${name}\` | \`${pulso}\` | \`${app}\` | tokenScopes[] · packages/tokens/src/theme.css |`),
+      name
+    );
+  }
+});
+
 test('output provenance and token references are traceable to the artifact', () => {
   const names = new Set([
     ...artifact.tokens.map((token) => token.name),

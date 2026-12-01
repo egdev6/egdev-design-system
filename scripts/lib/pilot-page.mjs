@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import { AmbientBackground } from '@egdev/effects';
 import { createAccentTheme } from '@egdev/tokens/accent';
-import { Button, ChipGroup, CommunityCard, Field, Footer, FooterBrand, Input, Link, ListItem, ListItemBody, ListItemContent, Notice, NowCard, NowCardBody, NowCardFooter, ProjectCard, ProjectCardFooter, SectionShell, Surface, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, TopBar, TopBarBrand, WebSection, WebTemplate } from '@egdev/ui';
+import { AppShell, Button, ChipGroup, CommunityCard, Countdown, Field, Footer, FooterBrand, Heading, Input, Link, ListItem, ListItemBody, ListItemContent, Notice, NowCard, NowCardBody, NowCardFooter, Popover, PopoverContent, PopoverTrigger, ProjectCard, ProjectCardFooter, PullQuote, SectionNav, SectionShell, Surface, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, TopBar, TopBarBrand, WebSection, WebTemplate } from '@egdev/ui';
 import './mode.css';
 
 export function App() {
@@ -29,6 +29,47 @@ export function App() {
           <ListItem><ListItemBody><ListItemContent>Review the consumer page.</ListItemContent></ListItemBody></ListItem></>} /></section>
     </>}
     footer={<footer>EGDEV Foundation pilot</footer>} />;
+}
+
+function TypographySpecimen({ full }: { full: boolean }) {
+  const items = [
+    { id: 'type-heading', href: '#type-heading', label: 'Typography' },
+    { id: 'type-quote', href: '#type-quote', label: 'Quotation' }
+  ];
+  return <div data-pilot-type>
+    <TopBar label="Type pilot navigation" items={items} contentWidth={full ? 'full' : 'content'}>
+      <TopBarBrand><a href="/">EGDEV Foundation</a></TopBarBrand>
+    </TopBar>
+    <AppShell>
+      <div data-pilot-column>
+        <Heading level={1} variant="hero" data-pilot-step="hero">The type register</Heading>
+        <Heading id="type-heading" variant="section" data-pilot-step="section">A practical scale for editorial work</Heading>
+        <Heading variant="show" lang="de" data-pilot-step="show">Gemeinsam gestalten wir verständliche Benutzeroberflächen</Heading>
+        <Heading variant="display" data-pilot-step="display">Build for people</Heading>
+        <SectionShell register="flood" aria-label="Flood title" data-pilot-flood>
+          <Heading variant="inverse" data-pilot-step="inverse">Live from the studio</Heading>
+        </SectionShell>
+        <div data-eg-register="pulso">
+          <Text variant="body" data-pilot-step="body">Ordinary copy for a design system that stays readable.</Text>
+          <Text data-pilot-step="eyebrow">Build notes</Text>
+        </div>
+        <PullQuote id="type-quote" variant="display" text="Small choices shape the whole experience." source="Design notes" cite="https://example.org/notes" data-pilot-quote="displayQuote" />
+        <PullQuote text="Make the simple things clear." data-pilot-quote="pull" />
+        <Countdown deadline={Date.UTC(2099, 0, 1)} deadlineText="1 January 2099, UTC" data-pilot-timer="md" />
+        <Countdown deadline={Date.UTC(2099, 0, 1)} deadlineText="1 January 2099, UTC" size="sm" data-pilot-timer="sm" />
+        <Popover>
+          <PopoverTrigger>Inspect app overlay</PopoverTrigger>
+          <PopoverContent label="Pilot typography overlay">
+            <Text variant="body" data-pilot-step="portal">Body copy in a real popover.</Text>
+            <Input aria-label="Typography overlay entry" />
+          </PopoverContent>
+        </Popover>
+      </div>
+      <SectionShell register="pro" wrap aria-label="Wrapped section">A wrapped reading section</SectionShell>
+      <SectionNav label="Type pilot index" disclosureLabel="Open type index" nextLabel="Go to quote" items={items} activeId="type-heading" value={25} />
+    </AppShell>
+    <Footer register="none" wrap><FooterBrand>EGDEV pilot</FooterBrand></Footer>
+  </div>;
 }
 
 function RegisterSpecimen() {
@@ -108,7 +149,9 @@ if (typeof document !== 'undefined') {
       document.documentElement.style.setProperty(name, value);
     }
   }
-  createRoot(document.getElementById('root')!).render(specimen ? <RegisterSpecimen /> : <App />);
+  createRoot(document.getElementById('root')!).render(
+    options.has('type') ? <TypographySpecimen full={options.has('full')} /> : specimen ? <RegisterSpecimen /> : <App />
+  );
 }
 `;
 
@@ -124,6 +167,15 @@ main { display: grid; gap: var(--space-6); }
 section, .eg-web-section, [data-pilot-surface] { min-width: 0; }
 .eg-web-template { position: relative; }
 [data-pilot-overlay] { position: fixed; inset-inline-end: var(--gutter); inset-block-end: var(--space-6); z-index: 20; }
+[data-pilot-type] main, [data-pilot-type] header, [data-pilot-type] footer { padding: 0; }
+[data-pilot-type] main { padding-block-start: var(--nav-height); }
+[data-pilot-column] {
+  inline-size: min(var(--content-max), calc(100% - var(--gutter) - var(--gutter)));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
 @supports (color: color-mix(in srgb, black, transparent)) {
   @media (prefers-reduced-transparency: no-preference) {
     :root[data-eg-register="pulso"] [data-pilot-card] { background-color: var(--color-surface-pulso-card, var(--color-surface-1)); }

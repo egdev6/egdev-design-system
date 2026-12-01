@@ -2,6 +2,7 @@ import { render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CSSProperties } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { Carousel } from '../carousel';
 import { TipCard } from './TipCard';
 import type { TipCardProps } from './types';
 import { useTipCard } from './useTipCard';
@@ -254,5 +255,96 @@ describe('TipCard public contract', () => {
     // scrim and padding; the approved recipe keeps it below the cover with no paint.
     expect(caption).toHaveClass('relative', 'inset-auto', 'p-0', 'bg-none');
     expect(caption).not.toHaveClass('absolute');
+  });
+});
+
+describe('TipCard v0.2 caption treatment', () => {
+  it.each([undefined, 'default', 'unknown'])('preserves the unpainted caption with variant=%s (TC-01)', (variant) => {
+    render(<TipCard {...injected({ ...base, variant, badge: '   ', focalPoint: 'left', className: 'mt-6' })} />);
+    const article = screen.getByRole('article', { name: base.title });
+    const heading = within(article).getByRole('heading', { name: base.title, level: 3 });
+    const figure = within(article).getByRole('figure');
+    const caption = heading.parentElement;
+    expect(article).toHaveClass('eg-tip-card', 'bg-surface-1', 'mt-6');
+    expect(article).toHaveAttribute('aria-labelledby', heading.id);
+    expect(article).not.toHaveAttribute('variant');
+    expect([...article.children]).toEqual([figure, caption]);
+    expect(caption).toHaveClass('eg-tip-card__cap', 'flex-col', 'bg-none', 'p-0');
+    expect(caption).not.toHaveClass('bg-surface-0');
+    expect([...(caption?.children ?? [])]).toEqual([heading]);
+    expect(within(figure).getByRole('img', { name: base.alt })).toHaveClass('object-left');
+  });
+
+  it('groups the one fixed cover and the badge-first caption for overlay (TC-02)', () => {
+    render(<TipCard {...base} variant='overlay' badge='Tip' />);
+    const article = screen.getByRole('article', { name: base.title });
+    const heading = within(article).getByRole('heading', { name: base.title });
+    const figure = within(article).getByRole('figure');
+    const badge = within(article).getByText('Tip');
+    expect(article.children).toHaveLength(1);
+    expect([...(article.firstElementChild?.children ?? [])]).toEqual([figure, heading.parentElement]);
+    expect(heading.parentElement).toHaveClass('eg-tip-card__cap', 'flex-wrap');
+    expect(badge.nextElementSibling).toBe(heading);
+    expect(figure).toHaveAttribute('data-ratio', String(2 / 3));
+    expect(figure.querySelector('[data-radix-aspect-ratio-wrapper]')).toHaveStyle({ paddingBottom: '150%' });
+    expect(within(figure).getByRole('img', { name: base.alt })).toHaveAttribute('src', base.src);
+  });
+
+  it('keeps full wrapping text with no empty badge on a failed narrow poster (TC-02/03)', () => {
+    const title = 'A long title with a word that must break: Supercalifragilisticexpialidocious';
+    render(<TipCard {...base} title={title} src='missing.webp' variant='overlay' badge='   ' className='w-48' />);
+    const article = screen.getByRole('article', { name: title });
+    const figure = within(article).getByRole('figure');
+    const heading = within(article).getByRole('heading', { name: title });
+    expect(heading).toHaveClass('wrap-anywhere');
+    expect(heading).not.toHaveClass('truncate', 'text-ellipsis', 'whitespace-nowrap');
+    expect(heading.parentElement?.parentElement).toBe(figure.parentElement);
+    expect([...(heading.parentElement?.children ?? [])]).toEqual([heading]);
+    expect(within(figure).getByRole('img', { name: base.alt })).toHaveAttribute('src', 'missing.webp');
+    expect(figure).toHaveAttribute('data-ratio', String(2 / 3));
+  });
+
+  it('keeps the opaque backing local to the caption and isolated by a clipped well (TC-03)', () => {
+    render(<TipCard {...base} variant='overlay' badge='Tip' />);
+    const article = screen.getByRole('article', { name: base.title });
+    const figure = within(article).getByRole('figure');
+    const caption = within(article).getByRole('heading').parentElement;
+    expect(figure.parentElement).not.toBe(article);
+    expect(figure.parentElement).toHaveClass(
+      'eg-surface',
+      'bg-surface-0',
+      'shadow-[var(--shadow-well)]',
+      'isolate',
+      'overflow-hidden'
+    );
+    expect(caption).toHaveClass('relative', 'inset-auto', 'bg-none', 'bg-surface-0');
+    expect(caption).not.toHaveAttribute('style');
+    expect(figure).not.toHaveClass('bg-surface-0');
+  });
+
+  it('keeps the named poster passive while the rail owns focus and selection (TC-04)', async () => {
+    const user = userEvent.setup();
+    const items = ['First poster', 'Second poster'].map((title) => ({
+      value: title,
+      label: title,
+      children: <TipCard {...base} title={title} level={4} variant='overlay' />
+    }));
+    render(<Carousel label='Tips' items={items} trackLayout='rail' variant='current-emphasis' />);
+    const first = screen.getByRole('group', { name: '1 of 2: First poster' });
+    const second = screen.getByRole('group', { name: '2 of 2: Second poster' });
+    const poster = within(first).getByRole('article', { name: 'First poster' });
+    const heading = within(poster).getByRole('heading', { name: 'First poster', level: 4 });
+    expect(poster).toHaveAttribute('aria-labelledby', heading.id);
+    expect(within(poster).getAllByRole('img', { name: base.alt })).toHaveLength(1);
+    expect(poster.querySelector('a, button, [role], [tabindex], [contenteditable]')).toBeNull();
+    expect(poster).not.toHaveAttribute('tabindex');
+    expect(poster).not.toHaveAttribute('aria-current');
+    expect(poster).not.toHaveAttribute('variant');
+    expect(first).toHaveAttribute('aria-current', 'true');
+    first.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(first).not.toHaveAttribute('aria-current');
+    expect(second).toHaveAttribute('aria-current', 'true');
+    expect(second).toHaveFocus();
   });
 });

@@ -35,11 +35,16 @@ const track = (fixture) => {
   scratch.push(fixture.root);
   return fixture;
 };
-const release = (selected = FULL_SET, commit = COMMIT) => {
-  const directory = releaseFixture(selected, commit);
+const release = (selected = FULL_SET, commit = COMMIT, manifests = MANIFESTS) => {
+  const directory = releaseFixture(selected, commit, { manifests });
   scratch.push(directory);
   return directory;
 };
+const combinedRelease = () =>
+  release(FULL_SET, COMMIT, {
+    ...MANIFESTS,
+    effects: { ...MANIFESTS.effects, exports: { './combined.css': './dist/combined.css' } }
+  });
 const read = (path) => readFileSync(path, 'utf8');
 const readJson = (path) => JSON.parse(read(path));
 const editJson = (path, edit) => writeFileSync(path, json(edit(readJson(path))));
@@ -49,6 +54,7 @@ const file = (pkg, commit = C7) => `vendor/egdev/egdev-${pkg}-${MANIFESTS[pkg].v
 const spec = (pkg) => `file:./${file(pkg)}`;
 const line = (verb, path, detail) => `  ${verb.padEnd(8)}${path}${detail ? `  ${detail}` : ''}`;
 const copy = (pkg) => line('copy', file(pkg), `sha256 ${sha256(tarball(MANIFESTS[pkg])).slice(0, 12)}…`);
+const styleLine = (target) => line('edit', 'src/app/globals.css', `+@import "${target}"`);
 const MCP = { command: 'node', args: ['node_modules/@egdev/mcp/dist/index.js'] };
 const nextSteps = (doctorScript) => [
   'Next steps:',
@@ -618,9 +624,14 @@ test('AC7 a second init at the same commit is a no-op: Already at, exit 0, files
   assert.deepEqual(calls, []);
 });
 
-test('AC6 pnpm+Next.js+tailwind init with effects: workspace overrides, packageManager, three, theme.css; doctor passes', async () => {
+test('AC6 legacy dual init retains both split imports and doctor passes', () => dualTailwindInit(false));
+
+test('#392 fresh Tailwind dual init uses only combined and passes doctor', () => dualTailwindInit(true));
+
+async function dualTailwindInit(combined) {
   const fixture = track(freshPnpmNext());
-  const from = release();
+  const from = combined ? combinedRelease() : release();
+  const styles = combined ? ['@egdev/effects/combined.css'] : ['@egdev/ui/styles.css', '@egdev/effects/styles.css'];
   const { calls, runner } = fakeInstaller();
   const selected = ['tokens', 'ui', 'effects', 'system', 'mcp', 'cli'];
   const result = await init(fixture, ['--from', from, '--packages', 'tokens,ui,effects,system,mcp'], runner);
@@ -628,7 +639,10 @@ test('AC6 pnpm+Next.js+tailwind init with effects: workspace overrides, packageM
     status: 0,
     stdout: [
       `egdev-ds init . (pnpm, next, tailwind) from ${from} at ${C7}`,
-      ...selected.map(copy),
+      ...selected.map((pkg) => {
+        const hash = sha256(readFileSync(join(from, `egdev-${pkg}-${MANIFESTS[pkg].version}.tgz`)));
+        return line('copy', file(pkg), `sha256 ${hash.slice(0, 12)}…`);
+      }),
       line('edit', 'package.json', `dependencies.@egdev/tokens = ${spec('tokens')}`),
       line('edit', 'package.json', `dependencies.@egdev/ui = ${spec('ui')}`),
       line('edit', 'package.json', `dependencies.@egdev/effects = ${spec('effects')}`),
@@ -642,9 +656,7 @@ test('AC6 pnpm+Next.js+tailwind init with effects: workspace overrides, packageM
       line('edit', 'package.json', 'packageManager = pnpm@10.34.6'),
       ...selected.map((pkg) => line('edit', 'pnpm-workspace.yaml', `overrides.@egdev/${pkg} = ${spec(pkg)}`)),
       line('edit', 'pnpm-workspace.yaml', 'strictPeerDependencies = true'),
-      line('edit', 'src/app/globals.css', '+@import "@egdev/tokens/theme.css"'),
-      line('edit', 'src/app/globals.css', '+@import "@egdev/ui/styles.css"'),
-      line('edit', 'src/app/globals.css', '+@import "@egdev/effects/styles.css"'),
+      ...['@egdev/tokens/theme.css', ...styles].map(styleLine),
       line('create', 'egdev-ds.json', 'localRepo=site'),
       line('create', '.mcp.json', 'mcpServers.egdev-design-system'),
       line('create', 'CONTRIBUTING.md', 'consumer requests summary'),
@@ -708,8 +720,7 @@ test('AC6 pnpm+Next.js+tailwind init with effects: workspace overrides, packageM
     [
       "@import 'tailwindcss';",
       '@import "@egdev/tokens/theme.css";',
-      '@import "@egdev/ui/styles.css";',
-      '@import "@egdev/effects/styles.css";',
+      ...styles.map((target) => `@import "${target}";`),
       '',
       'body { margin: 0; }',
       ''
@@ -727,6 +738,75 @@ test('AC6 pnpm+Next.js+tailwind init with effects: workspace overrides, packageM
   });
   const again = await init(fixture, ['--from', from, '--packages', 'tokens,ui,effects,system,mcp'], runner);
   assert.equal(again.stdout.split('\n')[1], `Already at ${C7}; 6 vendored integrities verified; no changes.`);
+}
+
+test('#392 capable native init preserves prewired split CSS and module imports', () => {
+  const from = combinedRelease();
+  const tokens = '@egdev/tokens/tokens.css';
+  const ui = '@egdev/ui/styles.css';
+  const effects = '@egdev/effects/styles.css';
+  for (const entry of ['fresh CSS', 'split CSS', 'split module', 'explicit CSS entry']) {
+    const fixture = track(freshNpmVite());
+    const css = join(fixture.project, 'src/index.css');
+    const explicit = entry === 'explicit CSS entry';
+    const target = explicit ? join(fixture.project, 'src/extra.css') : css;
+    const main = join(fixture.project, 'src/main.tsx');
+    const originalCss = read(css);
+    const split = [tokens, effects, ui];
+    if (entry === 'split CSS' || explicit) {
+      write(css, split.map((specifier) => `@import '${specifier}';\n`).join('') + originalCss);
+    } else if (entry === 'split module') {
+      write(main, split.map((specifier) => `import '${specifier}';\n`).join('') + read(main));
+    }
+    if (explicit) {
+      write(main, `${read(main)}import './extra.css';\n`);
+      write(target, originalCss);
+    }
+    const beforeMain = read(main);
+    const beforeCss = read(target);
+    const args = [
+      'init',
+      fixture.argument,
+      '--from',
+      from,
+      '--packages',
+      'tokens,ui,effects',
+      '--no-install',
+      ...(explicit ? ['--css-entry', 'src/extra.css'] : [])
+    ];
+    const result = runBin(args, fixture.root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    const cssActions = {
+      'fresh CSS': [`+${tokens}`, '+@egdev/effects/combined.css'],
+      'split CSS': [tokens, ui, effects],
+      'split module': [],
+      'explicit CSS entry': []
+    }[entry];
+    assert.deepEqual(
+      result.stdout
+        .split('\n')
+        .filter((item) => item.includes('src/index.css'))
+        .map((item) => item.replace(/^.*?\s+(\+?)@import "([^"]+)"$/, '$1$2')),
+      cssActions
+    );
+    assert.equal(read(main), beforeMain);
+    assert.equal(
+      read(target),
+      entry === 'fresh CSS' ? `@import "${tokens}";\n@import "@egdev/effects/combined.css";\n${beforeCss}` : beforeCss
+    );
+    assert.equal(
+      sha256(readFileSync(join(fixture.project, file('effects')))),
+      sha256(readFileSync(join(from, `egdev-effects-${MANIFESTS.effects.version}.tgz`)))
+    );
+    const after = treeHash(fixture.root);
+    assert.deepEqual(runBin(args, fixture.root), {
+      status: 0,
+      stdout: `egdev-ds init apps/hub (npm, vite, native) from ${from} at ${C7}\nAlready at ${C7}; integrities unverified (--no-install); no changes.\n`,
+      stderr: ''
+    });
+    assert.equal(treeHash(fixture.root), after);
+  }
 });
 
 test('AC6 npm+Vite+tailwind inserts theme.css after @import "tailwindcss"; doctor passes', async () => {
