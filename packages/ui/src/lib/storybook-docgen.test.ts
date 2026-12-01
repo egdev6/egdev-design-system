@@ -2731,6 +2731,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'CommunityCard',
       'CommunityCardAction',
       'CommunityCardMark',
+      'CommunityCardMarkImage',
       'Countdown',
       'DetailHeader',
       'Dialog',
@@ -6635,13 +6636,14 @@ describe('PreviewFrame metadata contract', () => {
 });
 
 describe('CommunityCard metadata contract', () => {
-  // All three public types share the same control map; every own declaration is annotated once.
+  const imageControls = { src: 'text', alt: 'text', width: 'number', height: 'number' };
   const controls: Record<string, string> = {
     title: 'text',
     level: 'select',
     eyebrow: 'text',
     children: 'false',
-    className: 'text'
+    className: 'text',
+    ...imageControls
   };
   const parts: { name: string; native: string[]; own: string[] }[] = [
     {
@@ -6651,13 +6653,17 @@ describe('CommunityCard metadata contract', () => {
       own: ['title', 'level', 'eyebrow', 'children', 'className']
     },
     { name: 'CommunityCardMark', native: [], own: ['children', 'className'] },
-    { name: 'CommunityCardAction', native: [], own: ['children', 'className'] }
+    { name: 'CommunityCardAction', native: [], own: ['children', 'className'] },
+    { name: 'CommunityCardMarkImage', native: [], own: Object.keys(imageControls) }
   ];
 
   it('annotates every own declaration and binds false-control reasons to real stories', () => {
     const file = ast(source('molecules/community-card/types.ts'));
-    const properties = ownProps(file, ['CommunityCardProps', 'CommunityCardMarkProps', 'CommunityCardActionProps']);
-    expect(properties).toHaveLength(9);
+    const properties = ownProps(
+      file,
+      parts.map(({ name }) => `${name}Props`)
+    );
+    expect(properties).toHaveLength(13);
     expect([...new Set(properties.map((property) => property.name.getText(file)))].sort()).toEqual(
       Object.keys(controls).sort()
     );
@@ -6687,6 +6693,9 @@ describe('CommunityCard metadata contract', () => {
     expect(names).toEqual([
       'Default',
       'WithImageMark',
+      'WithMarkImagePart',
+      'WithDecorativeMarkImagePart',
+      'MarkImageFit',
       'WithWordmarkMark',
       'DecorativeMark',
       'WithoutEyebrow',
@@ -6738,18 +6747,30 @@ describe('CommunityCard metadata contract', () => {
       expect(partDoc?.props.children, part).toMatchObject({ required: true, tags: { control: 'false' } });
       expect(partDoc?.props.className, part).toMatchObject({ required: false, tags: { control: 'text' } });
     }
+    const image = extracted.find(({ displayName }) => displayName === 'CommunityCardMarkImage');
+    for (const [name, control] of Object.entries(imageControls)) {
+      expect(image?.props[name], name).toMatchObject({
+        required: true,
+        defaultValue: null,
+        type: { name: control === 'text' ? 'string' : 'number' },
+        tags: { control }
+      });
+    }
     expect(defaults(source('molecules/community-card/useCommunityCard.ts'), false)).toEqual({ level: '3' });
     expect(publicAPI.CommunityCard).toBeDefined();
     expect(publicAPI.CommunityCardMark).toBeDefined();
     expect(publicAPI.CommunityCardAction).toBeDefined();
+    expect(publicAPI.CommunityCardMarkImage).toBeDefined();
     for (const name of [
       'useCommunityCard',
       'useCommunityCardMark',
+      'useCommunityCardMarkImage',
       'useCommunityCardAction',
       'communityCardVariants',
       'communityCardBandVariants',
       'communityCardTopRowVariants',
       'communityCardMarkVariants',
+      'communityCardMarkImageVariants',
       'communityCardTitleVariants',
       'communityCardBodyVariants',
       'communityCardActionVariants',

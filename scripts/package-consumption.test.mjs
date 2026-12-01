@@ -209,7 +209,7 @@ import type { MenuProps, MenuEntry, MenuActionItem, MenuLinkItem, MenuSeparatorI
 import { createElement, createRef, forwardRef, Fragment } from 'react';
 import type { ChangeEvent, ComponentProps, ComponentPropsWithoutRef, ComponentRef, ReactElement } from 'react';
 import { ToastProvider, useToast } from '@egdev/ui';
-import { ArticleFeature, ArticleFeatureCover, AspectRatio, AttachmentField, Avatar, Badge, Button, ButtonGroup, Carousel, Checkbox, Chip, ChipGroup, Cluster, CommunityCard, CommunityCardAction, CommunityCardMark, Countdown, Divider, Dropzone, Field, FieldMessage, Gauge, Grid, GridItem, Heading, Icon, IconButton, Input, Kbd, Label, Link, ListItem, ListItemActions, ListItemBody, ListItemContent, ListItemFooter, ListItemLeading, ListItemMedia, ListItemMeta, ListItemTitle, ListItemTrailing, Logo, MeterRow, ModuleCard, NavList, Notice, NowCard, NowCardBody, NowCardDetail, NowCardFooter, PageHeader, Popover, PopoverClose, PopoverContent, PopoverTrigger, PreviewFrame, ProgressBar, ProjectCard, ProjectCardCode, ProjectCardFooter, ProjectCardTags, PullQuote, RadioGroup, SearchTrigger, SectionHeader, Select, SelectTile, Skeleton, Slider, Slot, Slottable, SocialLinks, Spinner, Stack, Stat, StatusDot, Surface, Switch, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, Textarea, Timeline, TipCard, Toggle, Tooltip, VisuallyHidden, badgeVariants, chipVariants, dropzoneVariants, navListVariants, noticeVariants, progressBarVariants, radioGroupVariants, sliderVariants, statVariants, surfaceVariants, tabsVariants, tooltipVariants } from '@egdev/ui';
+import { ArticleFeature, ArticleFeatureCover, AspectRatio, AttachmentField, Avatar, Badge, Button, ButtonGroup, Carousel, Checkbox, Chip, ChipGroup, Cluster, CommunityCard, CommunityCardAction, CommunityCardMark, CommunityCardMarkImage, Countdown, Divider, Dropzone, Field, FieldMessage, Gauge, Grid, GridItem, Heading, Icon, IconButton, Input, Kbd, Label, Link, ListItem, ListItemActions, ListItemBody, ListItemContent, ListItemFooter, ListItemLeading, ListItemMedia, ListItemMeta, ListItemTitle, ListItemTrailing, Logo, MeterRow, ModuleCard, NavList, Notice, NowCard, NowCardBody, NowCardDetail, NowCardFooter, PageHeader, Popover, PopoverClose, PopoverContent, PopoverTrigger, PreviewFrame, ProgressBar, ProjectCard, ProjectCardCode, ProjectCardFooter, ProjectCardTags, PullQuote, RadioGroup, SearchTrigger, SectionHeader, Select, SelectTile, Skeleton, Slider, Slot, Slottable, SocialLinks, Spinner, Stack, Stat, StatusDot, Surface, Switch, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, Textarea, Timeline, TipCard, Toggle, Tooltip, VisuallyHidden, badgeVariants, chipVariants, dropzoneVariants, navListVariants, noticeVariants, progressBarVariants, radioGroupVariants, sliderVariants, statVariants, surfaceVariants, tabsVariants, tooltipVariants } from '@egdev/ui';
 import type {
   ArticleFeatureCoverProps,
   AttachmentFieldMessages,
@@ -286,6 +286,7 @@ import type {
   PageHeaderLevel,
   CommunityCardProps,
   CommunityCardMarkProps,
+  CommunityCardMarkImageProps,
   CommunityCardActionProps,
   CommunityCardLevel,
   ProjectCardProps,
@@ -2534,9 +2535,28 @@ export const communityCardProps: CommunityCardProps = {
     })
   ]
 };
+const imageMark: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', width: 64, height: 42 };
+// @ts-expect-error Source is required.
+const noImageSource: CommunityCardMarkImageProps = { alt: '', width: 64, height: 42 };
+// @ts-expect-error Alt is required even for a decorative image.
+const noImageAlt: CommunityCardMarkImageProps = { src: communityLogoSrc, width: 64, height: 42 };
+// @ts-expect-error Both intrinsic dimensions are required.
+const noImageWidth: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', height: 42 };
+// @ts-expect-error Both intrinsic dimensions are required.
+const noImageHeight: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', width: 64 };
+// @ts-expect-error Native string dimension syntax is intentionally not accepted.
+const stringImageWidth: CommunityCardMarkImageProps = { ...imageMark, width: '64' };
+// @ts-expect-error The image accepts no ref.
+const imageRef: CommunityCardMarkImageProps = { ...imageMark, ref: createRef<HTMLImageElement>() };
+// @ts-expect-error The image is a void element with no children API.
+const imageChildren: CommunityCardMarkImageProps = { ...imageMark, children: 'Injected' };
 export function CommunityCardSamples() {
   return createElement(Fragment, null,
     createElement(CommunityCard, { key: 'named', ...communityCardProps }),
+    createElement(CommunityCard, {
+      key: 'mark-image', id: 'consumer-mark-image', title: 'Packed image part',
+      children: createElement(CommunityCardMark, { children: createElement(CommunityCardMarkImage, imageMark) })
+    }),
     createElement(CommunityCard, {
       key: 'decorative',
       title: 'Decorative only',
@@ -6624,6 +6644,21 @@ function assertSectionShellConsumerCSS(css) {
   assert.match(css, /prefers-reduced-transparency:\s*reduce/);
 }
 
+function assertCommunityMarkImage(document) {
+  const card = document.getElementById('consumer-mark-image');
+  assert.equal(card.tagName, 'ARTICLE');
+  assert.equal(document.getElementById(card.getAttribute('aria-labelledby')).textContent, 'Packed image part');
+  const slot = card.querySelector('.eg-community-card__band .eg-community-card__mark');
+  assert.equal(slot.children.length, 1);
+  const img = slot.firstElementChild;
+  assert.ok(img.matches('img.eg-community-card__mark-image.object-contain'));
+  assert.match(img.getAttribute('src'), /^data:image\/svg\+xml,/);
+  assert.equal(img.getAttribute('width'), '64');
+  assert.equal(img.getAttribute('height'), '42');
+  assert.equal(img.getAttribute('alt'), '');
+  assert.deepEqual(img.getAttributeNames().sort(), ['alt', 'class', 'height', 'src', 'width']);
+}
+
 function assertCommunityCardConsumerCSS(css) {
   // Preserve legacy component-layer CSS; the new recipe must add only scanned utilities.
   assert.ok(css.includes('@layer utilities {'), 'Packed CSS must contain its utilities layer');
@@ -6640,6 +6675,10 @@ function assertCommunityCardConsumerCSS(css) {
     '.border-b',
     '.ms-auto',
     '.max-h-16',
+    '.max-w-full',
+    '.object-contain',
+    '.w-auto',
+    '.h-auto',
     '.shrink-0',
     '.backdrop-filter-none',
     '.\\[\\&\\>img\\]\\:max-h-16',
@@ -6876,6 +6915,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'CommunityCard',
   'CommunityCardAction',
   'CommunityCardMark',
+  'CommunityCardMarkImage',
   'Countdown',
   'DetailHeader',
   'Dialog',
@@ -7303,6 +7343,11 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 import { AspectRatio, Divider, Gauge } from '@egdev/ui';
+import { CommunityCardSamples } from './consumer.ts';
+${assertCommunityMarkImage.toString()}
+const communityMarkup = new JSDOM(renderToString(createElement(CommunityCardSamples)));
+try { assertCommunityMarkImage(communityMarkup.window.document); }
+finally { communityMarkup.window.close(); }
 const { ColorSwatchGroupSamples } = await import('./consumer.ts');
 const colorSwatchDOM = new JSDOM(renderToString(createElement(ColorSwatchGroupSamples)));
 try {
@@ -9931,6 +9976,11 @@ const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, Bu
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
+  const { CommunityCardSamples } = await import('./consumer.ts');
+  ${assertCommunityMarkImage.toString()}
+  await act(async () => root.render(createElement(CommunityCardSamples)));
+  assertCommunityMarkImage(document);
+  await act(async () => root.render(null));
   // Grid client render: both parts mount without a wrapper, and a rerender swaps the utility of a changed prop.
   const { GridSamples } = await import('./consumer.ts');
   const { Grid, GridItem } = await import('@egdev/ui');
@@ -12208,6 +12258,9 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       const install = ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies'];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
+      } else {
+        // Online verification may populate a store and metadata cache; keep both inside test scratch.
+        install.push('--store-dir', join(temporary, 'store'), `--config.cache-dir=${join(temporary, 'cache')}`);
       }
       run(fixture, 'pnpm', install, 120_000);
       await context.test('command-palette typed consumer and type-level negatives', () => {

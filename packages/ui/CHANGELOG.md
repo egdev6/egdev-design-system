@@ -10,6 +10,9 @@ a local tarball from `pnpm release:pack`.
 
 - `Text` eyebrows accept `tone="flood"` to use on-flood ink for both the label and its decorative diamond on an
   opaque flood band. The default eyebrow, display and body recipes, and `Heading` are unchanged. (#398)
+- `CommunityCardMarkImage` renders a contained native image in the existing `CommunityCardMark` slot. Supply `src`,
+  explicit `alt` and positive integer intrinsic `width` and `height`; invalid inputs render no image. Raw images,
+  custom wordmarks and the fixed header band are unchanged. (#397)
 
 ## 0.13.0
 
