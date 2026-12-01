@@ -6917,6 +6917,18 @@ test('UI ships Link token recipes, scoped motion and legacy resets without a new
   assert.equal(markerRules(css), markerRules(legacy), 'Link adds no marker stylesheet rules');
 });
 
+test('UI keeps both legacy Link hover motion selectors scoped to non-Button glyphs', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const glyph = String.raw`\.eg-icon:where\(:not\(\.eg-link\.eg-btn\s*>\s*\.eg-btn__icon\s+\*\)\)`;
+  const rule = new RegExp(
+    String.raw`^[ \t]*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`,
+    'm'
+  );
+  const match = rule.exec(css);
+  assert.ok(match, 'Both legacy Link hover motion selectors must exclude glyphs in the direct Button icon slot');
+  assert.deepEqual(enclosingBlocks(css, match.index), ['@layer components']);
+});
+
 test('UI Link exports safe native and slotted navigation with decorative small Icons', async () => {
   const { Link } = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');

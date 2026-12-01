@@ -2844,6 +2844,18 @@ export function LinkSamples({ external = true }: { external?: boolean }) {
     createElement(Link, { asChild: true, external, rel: 'author', ref: linkSlotRef, newTabText: '(new window)',
       children: createElement(RouterLink, { href: '#router', id: 'link-router', ref: linkChildRef, target: '_self', rel: 'help' }, 'Router documentation') }));
 }
+export const composedButtonLinkRefs = [createRef<HTMLAnchorElement>(), createRef<HTMLAnchorElement>()];
+export function ComposedButtonLinkSamples() {
+  return createElement('section', { 'aria-label': 'Button-style external links' },
+    (['start', 'end'] as const).map((iconPosition, index) => createElement(Button, {
+      key: iconPosition, asChild: true, iconPosition, icon: createElement(Icon, { name: 'arrow-right' }),
+      children: createElement(Link, {
+        ref: composedButtonLinkRefs[index], href: '#guide-' + iconPosition, external: true, arrow: false,
+        rel: 'author author noopener', newTabText: '(new window)', children: 'Read the ' + iconPosition + ' guide'
+      })
+    }))
+  );
+}
 // @ts-expect-error A native link requires its destination.
 const missingLinkDestination: LinkProps = { children: 'Docs' };
 // @ts-expect-error asChild delegates href to the child, never to Link.
@@ -7298,6 +7310,16 @@ function assertCarouselCSS(css) {
 }
 
 function assertLinkCSS(css) {
+  const components = css.match(/^@layer components\s*\{[\s\S]*?^\}/m)?.[0];
+  const glyph = String.raw`\.eg-icon:where\(:not\(\.eg-link\.eg-btn\s*>\s*\.eg-btn__icon\s+\*\)\)`;
+  const motion = new RegExp(
+    String.raw`^[ \t]*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`,
+    'm'
+  );
+  assert.ok(
+    components && motion.test(components),
+    'Packed Link motion must guard both selectors in the components layer'
+  );
   for (const selector of [
     '.border-0',
     '.text-link-default',
@@ -7329,6 +7351,24 @@ function assertLinkCSS(css) {
   assert.match(css, /transition-duration:\s*var\(--duration-fast\)/);
   assert.match(css, /@media \(prefers-reduced-motion:\s*no-preference\)/);
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
+}
+
+function assertComposedButtonLinkDOM(section) {
+  const anchors = [...section.querySelectorAll('a')];
+  assert.equal(anchors.length, 2);
+  for (const [index, position] of ['start', 'end'].entries()) {
+    const anchor = anchors[index];
+    assert.equal(anchor.parentElement, section);
+    assert.ok(anchor.matches('a.eg-btn.eg-link:not([role]):not([tabindex])'));
+    assert.equal(anchor.getAttribute('href'), '#guide-' + position);
+    assert.equal(anchor.getAttribute('target'), '_blank');
+    assert.equal(anchor.rel, 'author noopener noreferrer');
+    assert.equal(anchor.textContent.trim(), 'Read the ' + position + ' guide (new window)');
+    const slot = anchor.querySelector(':scope > .eg-btn__icon[aria-hidden="true"]');
+    assert.ok(slot?.querySelector('svg.eg-icon[aria-hidden="true"][focusable="false"]'));
+    assert.equal(anchor.querySelectorAll('svg').length, 1, 'Link must not add its own arrow');
+  }
+  return anchors;
 }
 
 function assertListItemCSS(css) {
@@ -7372,6 +7412,14 @@ const communityMarkup = new JSDOM(renderToString(createElement(CommunityCardSamp
 try { assertCommunityMarkImage(communityMarkup.window.document); }
 finally { communityMarkup.window.close(); }
 const { ColorSwatchGroupSamples } = await import('./consumer.ts');
+const { ComposedButtonLinkSamples } = await import('./consumer.ts');
+${assertComposedButtonLinkDOM.toString()}
+const composedLinkDOM = new JSDOM(renderToString(createElement(ComposedButtonLinkSamples)));
+try {
+  assertComposedButtonLinkDOM(composedLinkDOM.window.document.querySelector('section'));
+} finally {
+  composedLinkDOM.window.close();
+}
 const colorSwatchDOM = new JSDOM(renderToString(createElement(ColorSwatchGroupSamples)));
 try {
   const doc = colorSwatchDOM.window.document;
@@ -10017,6 +10065,13 @@ const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, Bu
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
+  const { ComposedButtonLinkSamples, composedButtonLinkRefs } = await import('./consumer.ts');
+  ${assertComposedButtonLinkDOM.toString()}
+  await act(async () => root.render(createElement(ComposedButtonLinkSamples)));
+  const composedLinks = assertComposedButtonLinkDOM(document.querySelector('section'));
+  assert.ok(composedButtonLinkRefs.every(({ current }, index) => current === composedLinks[index]));
+  await act(async () => root.render(null));
+  assert.ok(composedButtonLinkRefs.every(({ current }) => current === null));
   const { CommunityCardSamples } = await import('./consumer.ts');
   ${assertCommunityMarkImage.toString()}
   await act(async () => root.render(createElement(CommunityCardSamples)));
