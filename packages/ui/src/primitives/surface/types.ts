@@ -32,7 +32,9 @@ export const surfaceVariants = cva('eg-surface box-border border border-solid te
         'border-border-hairline-strong shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)]',
         '[@media(prefers-reduced-transparency:reduce)]:bg-surface-2',
         '[@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none',
-        'not-supports-[backdrop-filter]:bg-surface-2'
+        'not-supports-[backdrop-filter]:bg-surface-2',
+        '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:bg-surface-2',
+        '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:backdrop-filter-none'
       ]
     },
     // Elevation paints only through the raised-tone compounds below.

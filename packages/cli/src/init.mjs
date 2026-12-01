@@ -5,7 +5,7 @@ import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { assertSafeTarget, transact } from './apply.mjs';
 import { RefusedError } from './args.mjs';
-import { cssImports, designSystemImports, findCssEntry, insertCssImports } from './css.mjs';
+import { cssImports, designSystemImports, findCssEntry, insertCssImports, providesCombinedCss } from './css.mjs';
 import {
   collectSpecifiers,
   commitOf,
@@ -704,12 +704,22 @@ export async function runInit({ argument, project, from, releaseDir, release, op
   }
 
   if (cssFile !== null && cssText !== null) {
-    const wanted = designSystemImports(cssMode, packages);
-    const inserted = insertCssImports(cssText, cssFile, cssMode, wanted);
+    const combinedAvailable = providesCombinedCss(selected.find(({ pkg }) => pkg === 'effects')?.packed);
+    // An explicit write target can coexist with imports already wired through the detected entry.
+    const detected = combinedAvailable && options.cssEntry !== undefined ? findCssEntry(project, framework) : null;
+    const externalImports = detected
+      ? [...detected.moduleImports, ...(detected.file === cssFile ? [] : detected.cssImports)]
+      : [];
+    const wanted = designSystemImports(cssMode, packages, {
+      imports: [...externalImports, ...cssImports(cssText)],
+      combinedAvailable
+    });
+    const localImports = wanted.filter((target) => !externalImports.includes(target));
+    const inserted = insertCssImports(cssText, cssFile, cssMode, wanted, localImports);
     if (inserted.error !== undefined) {
       throw new RefusedError(inserted.error);
     }
-    for (const target of wanted) {
+    for (const target of localImports) {
       const verb = inserted.added.includes(target) ? 'edit' : 'keep';
       actions.push({ verb, path: cssFile, detail: `${verb === 'edit' ? '+' : ''}@import "${target}"` });
     }

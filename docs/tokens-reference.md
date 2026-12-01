@@ -2,6 +2,24 @@
 
 Las 13 recetas heredadas se publican como variables CSS y utilidades Tailwind en [#10](https://github.com/egdev6/egdev-design-system/issues/10), sin portar componentes ni rediseñar la tipografía. La única fuente autoritativa de valores es `packages/tokens/src/theme.css`. Esta referencia conserva el snapshot aprobado, familias, muestras y procedencia; no genera tokens.
 
+## Document registers
+
+Grafito remains the default. For Pulso, put `<html data-eg-register="pulso">` in the initial website markup. Missing, empty or unknown values, and attributes on descendants, do not opt in. Use the existing `@egdev/tokens/tokens.css` entry without a compiler, or import `tailwindcss`, `@egdev/tokens/theme.css`, and the component styles in that order for Tailwind. Body-level portals and effects inherit the selected document tokens.
+
+The host owns document paint; `WebTemplate` stays transparent:
+
+```css
+body {
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font-family: var(--font-sans);
+}
+```
+
+Pulso uses a black canvas and ambient base, warm tonal surfaces 0–3, red-200 raised ink and a black focus gap. The typography and spacing declarations are unchanged by this palette. Grafito runtime accent overrides still work; combining them with Pulso on the same host is not supported.
+
+The canonical [scope declarations](../packages/tokens/src/theme.css) are also listed by `@egdev/system`. `--color-surface-pulso-card` and `--shadow-pulso-glow` have no default values. Use only in approved compositions, with solid level 1 or no glow as the corresponding fallbacks. See [Material](MATERIAL.md) for focus, contrast, and transparency constraints.
+
 ## Procedencia
 
 Baseline anterior a T1: commit `13cb1252e205c080ea831666aa2ee29f432b4af4`, esquema de origen versión 2. Metadatos originales: `{"source": "Penpot · Foundation / Token Contract"}`. Las familias exportadas siguen siendo autoritativas en `packages/tokens/src/theme.css`; esta tabla usa sus identificadores, no copias de sus valores.

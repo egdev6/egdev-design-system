@@ -18,6 +18,25 @@ test('loads the carrier artifact and preserves version identity', () => {
   );
 });
 
+test('optional token scope rows load without altering defaults; invalid rows fail closed', () => {
+  const old = { ...data };
+  delete old.tokenScopes;
+  const read = (value) => () => JSON.stringify(value);
+  assert.deepEqual(loadArtifact(path, read(old)), old);
+  const tokenScopes = [
+    {
+      selector: ':root[data-eg-register="pulso"]',
+      overrides: [{ name: '--exclusive', value: 'var(--color-bg-canvas)' }]
+    }
+  ];
+  assert.deepEqual(loadArtifact(path, read({ ...old, tokenScopes })), { ...old, tokenScopes });
+  for (const invalid of [null, [null], [{ ...tokenScopes[0], overrides: [{ name: '--exclusive' }] }]]) {
+    assert.throws(() => loadArtifact('scoped.json', read({ ...old, tokenScopes: invalid })), {
+      message: 'scoped.json: missing or invalid tokenScopes'
+    });
+  }
+});
+
 test('startup fails closed with exact diagnostics for missing, malformed and incomplete artifacts', () => {
   const directory = mkdtempSync(join(tmpdir(), 'egdev-mcp-startup-'));
   try {
