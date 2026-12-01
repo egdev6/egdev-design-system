@@ -30,6 +30,45 @@ function artifact(name, target) {
   return path;
 }
 
+test('SectionPanel ships a named native section and its band utilities without private exports (#624)', async () => {
+  const uiModule = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { JSDOM } = await import('jsdom');
+  for (const name of [
+    'useSectionPanel',
+    'useModuleCard',
+    'sectionPanelVariants',
+    'sectionPanelHeadVariants',
+    'sectionPanelBodyVariants',
+    'bandHeadVariants',
+    'bandBodyVariants',
+    'moduleCardBandOverlayVariants'
+  ]) {
+    assert.equal(uiModule[name], undefined, name);
+  }
+  const dom = new JSDOM(
+    renderToString(createElement(uiModule.SectionPanel, { title: 'Settings', level: 3, variant: 'banded' }, 'Body'))
+  );
+  try {
+    const section = dom.window.document.querySelector('section.eg-section-panel');
+    const heading = section.querySelector('h3');
+    assert.ok(heading.id);
+    assert.equal(section.getAttribute('aria-labelledby'), heading.id);
+    assert.equal(heading.textContent, 'Settings');
+    assert.equal(section.getAttribute('data-variant'), 'banded');
+    assert.ok(section.querySelector('.eg-section-panel__head').classList.contains('bg-surface-2'));
+    assert.equal(section.querySelector('.eg-section-panel__body').textContent, 'Body');
+  } finally {
+    dom.window.close();
+  }
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.match(css, /\.bg-surface-2\s*\{[^}]*background-color:\s*var\(--color-surface-2/);
+  assert.match(css, /\.rounded-t-xl\s*\{[^}]*border-top-left-radius:\s*var\(--radius-xl/);
+  assert.match(css, /\.py-3\\\.5\s*\{[^}]*padding-block:\s*calc\(var\(--(?:space-1|spacing)\)\s*\*\s*3\.5\)/);
+  assert.match(css, /\.text-heading-small\s*\{[^}]*font-size:\s*var\(--text-heading-small/);
+});
+
 test('ColorSwatchGroup exports named controls and ships its scanned utilities', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
@@ -10254,6 +10293,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'SearchTrigger',
       'SectionHeader',
       'SectionNav',
+      'SectionPanel',
       'SectionShell',
       'Select',
       'SelectTile',
@@ -10818,6 +10858,10 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'SectionNav',
     'SectionNavItem',
     'SectionNavProps',
+    'SectionPanel',
+    'SectionPanelLevel',
+    'SectionPanelProps',
+    'SectionPanelVariant',
     'SectionShell',
     'SectionShellProps',
     'SectionShellRegister',
@@ -11192,6 +11236,10 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'SectionHeaderTextRun',
     'SectionHeaderTone',
     'SectionHeaderVariant',
+    'SectionPanel',
+    'SectionPanelLevel',
+    'SectionPanelProps',
+    'SectionPanelVariant',
     'Divider',
     'DividerOrientation',
     'DividerProps',

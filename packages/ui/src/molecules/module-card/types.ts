@@ -170,15 +170,12 @@ export const moduleCardVariants = cva([
   'data-[state=stopped]:border-dashed data-[state=stopped]:border-border-control'
 ]);
 
-/** Header geometry; bands keep Surface's light edge and only their bottom separator. */
-export const moduleCardHeadVariants = cva('eg-module-card__head flex flex-wrap items-center gap-2.5 min-w-0', {
-  variants: {
-    banded: {
-      true: 'border-x-0 border-t-0 border-b rounded-t-xl py-3.5 px-6 group-data-[tone=overlay]/module-card:px-5',
-      false: ''
-    }
-  }
-});
+/** Shared band geometry leaves Surface's light edge and bottom separator. */
+export const bandHeadVariants = cva('border-x-0 border-t-0 border-b rounded-t-xl py-3.5 px-6');
+export const bandBodyVariants = cva('gap-4 pt-5 px-6 pb-6');
+
+export const moduleCardHeadVariants = cva('eg-module-card__head flex flex-wrap items-center gap-2.5 min-w-0');
+export const moduleCardBandOverlayVariants = cva('group-data-[tone=overlay]/module-card:px-5');
 
 /** Wrapper resets legacy SVG-only paint; the supplied glyph owns its geometry/paint. */
 export const moduleCardIconVariants = cva(
@@ -197,12 +194,7 @@ export const moduleCardNameVariants = cva(
 
 /** Free body stays transparent; last-part rounding never clips descendant focus. */
 export const moduleCardBodyVariants = cva(
-  'eg-module-card__body flex flex-col flex-1 min-w-0 gap-3 font-sans text-body-default text-fg-secondary wrap-anywhere last:rounded-b-xl',
-  {
-    variants: {
-      banded: { true: 'gap-4 pt-5 px-6 pb-6 group-data-[tone=overlay]/module-card:px-5', false: '' }
-    }
-  }
+  'eg-module-card__body flex flex-col flex-1 min-w-0 gap-3 font-sans text-body-default text-fg-secondary wrap-anywhere last:rounded-b-xl'
 );
 
 /** Logical last-of-multiple alignment resets the source's physical margin in RTL. */

@@ -336,6 +336,10 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/molecules/module-card/types.ts#ModuleCardProps'
   })),
+  ...['heading-title', 'heading-level', 'heading-eyebrow', 'visual-treatment'].map((conventionId) => ({
+    conventionId,
+    source: 'packages/ui/src/molecules/section-panel/types.ts#SectionPanelProps'
+  })),
   ...[
     'accessible-name',
     'field-hint',
@@ -2211,6 +2215,26 @@ test('Breadcrumb reuses three approved conventions as usages only and binds its 
     assert.equal(usage.source.revision, revision);
   }
   validate(registry);
+});
+
+test('SectionPanel adds only the four reviewed existing usages (#624)', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const path = 'packages/ui/src/molecules/section-panel/types.ts';
+  const source = { path, symbol: 'SectionPanelProps', revision: digest(fs.readFileSync(resolve(root, path))) };
+  const expected = {
+    'heading-title': 'string (required, complete region name)',
+    'heading-level': 'SectionPanelLevel (1 to 6; default 2)',
+    'heading-eyebrow': 'string (optional; omitted when blank)',
+    'visual-treatment': "SectionPanelVariant ('default' | 'banded'; default 'default')"
+  };
+  const uses = registry.flatMap(({ id, usages }) =>
+    usages.filter(({ component }) => component === 'SectionPanel').map((usage) => [id, usage])
+  );
+  assert.equal(uses.length, 4);
+  for (const [id, usage] of uses) {
+    assert.ok(Object.hasOwn(expected, id), id);
+    assert.deepEqual(usage, { component: 'SectionPanel', type: expected[id], status: 'existing', source });
+  }
 });
 
 test('NavList v0.4 binds the owner-approved action callback and preserves unregistered count (#605)', () => {

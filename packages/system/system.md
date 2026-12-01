@@ -1450,20 +1450,23 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Progress (via Progres
 catalog[] · docs/catalog.json · @egdev/ui · molecule · —
 - ModuleCard (components[] · packages/ui/src/molecules/module-card/types.ts)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - bandBodyVariants base: gap-4 → --spacing-4
+    - bandBodyVariants base: pt-5 → --spacing-5
+    - bandBodyVariants base: px-6 → --spacing-6
+    - bandBodyVariants base: pb-6 → --spacing-6
+    - bandHeadVariants base: rounded-t-xl → --radius-xl
+    - bandHeadVariants base: py-3.5 → --spacing
+    - bandHeadVariants base: px-6 → --spacing-6
     - moduleCardActionsVariants base: gap-2 → --spacing-2
     - moduleCardActionsVariants base: last:rounded-b-xl → --radius-xl
     - moduleCardActionsVariants banded=true: px-6 → --spacing-6
     - moduleCardActionsVariants banded=true: pb-5 → --spacing-5
     - moduleCardActionsVariants banded=true: group-data-[tone=overlay]/module-card:px-5 → --spacing-5
+    - moduleCardBandOverlayVariants base: group-data-[tone=overlay]/module-card:px-5 → --spacing-5
     - moduleCardBodyVariants base: gap-3 → --spacing-3
     - moduleCardBodyVariants base: font-sans → --font-sans
     - moduleCardBodyVariants base: text-body-default → --text-body-default
     - moduleCardBodyVariants base: last:rounded-b-xl → --radius-xl
-    - moduleCardBodyVariants banded=true: gap-4 → --spacing-4
-    - moduleCardBodyVariants banded=true: pt-5 → --spacing-5
-    - moduleCardBodyVariants banded=true: px-6 → --spacing-6
-    - moduleCardBodyVariants banded=true: pb-6 → --spacing-6
-    - moduleCardBodyVariants banded=true: group-data-[tone=overlay]/module-card:px-5 → --spacing-5
     - moduleCardFootVariants base: gap-2 → --spacing-2
     - moduleCardFootVariants base: font-sans → --font-sans
     - moduleCardFootVariants base: text-label-default → --text-label-default
@@ -1474,10 +1477,6 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
     - moduleCardFootVariants banded=true: pe-3 → --spacing-3
     - moduleCardFootVariants banded=true: group-data-[tone=overlay]/module-card:px-5 → --spacing-5
     - moduleCardHeadVariants base: gap-2.5 → --spacing
-    - moduleCardHeadVariants banded=true: rounded-t-xl → --radius-xl
-    - moduleCardHeadVariants banded=true: py-3.5 → --spacing
-    - moduleCardHeadVariants banded=true: px-6 → --spacing-6
-    - moduleCardHeadVariants banded=true: group-data-[tone=overlay]/module-card:px-5 → --spacing-5
     - moduleCardNameVariants banded=true: font-display → --font-display
     - moduleCardNameVariants banded=true: text-heading-small → --text-heading-small
     - moduleCardNameVariants banded=false: font-sans → --font-sans
@@ -1724,6 +1723,21 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
   - titleId: string; Consumer-supplied document-unique heading ID for external relationships, distinct from root id. Blank IDs are omitted; no ID is generated. (components[] · packages/ui/src/molecules/section-header/types.ts)
   - tone: enum; Accent context: canvas neon or raised brand on surface-1 through surface-3 and overlays. (components[] · packages/ui/src/molecules/section-header/types.ts)
   - variant: enum; Editorial arrangement. Split without a lede and inline without an eyebrow resolve to stack. (components[] · packages/ui/src/molecules/section-header/types.ts)
+### SectionPanel
+catalog[] · docs/catalog.json · @egdev/ui · molecule · —
+- SectionPanel (components[] · packages/ui/src/molecules/section-panel/types.ts)
+  - Visual anatomy (source classes; unresolved is not a guessed value):
+    - sectionPanelBodyVariants variant=banded: bandBodyVariants() → unresolved
+    - sectionPanelHeadVariants variant=banded: bandHeadVariants() → unresolved
+    - sectionPanelVariants variant=default: gap-4 → --spacing-4
+    - sectionPanelVariants variant=default: p-5 → --spacing-5
+    - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/section-panel/useSectionPanel.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/section-panel/useSectionPanel.ts; see Surface anatomy
+  - children: ReactNode; Free body content. Consumers own the controls inside. (components[] · packages/ui/src/molecules/section-panel/types.ts)
+  - eyebrow: string; Optional context above the title, outside the accessible name. Blank or non-string input is omitted. (components[] · packages/ui/src/molecules/section-panel/types.ts)
+  - level: enum; Native heading rank only. Invalid ranks fall back to 2; typography never changes with rank. (components[] · packages/ui/src/molecules/section-panel/types.ts)
+  - title: string; Visible heading and complete region name. A blank title warns in development and renders nothing. (components[] · packages/ui/src/molecules/section-panel/types.ts)
+  - variant: enum; Regular inset panel or separate tonal head. Invalid values use the regular treatment. (components[] · packages/ui/src/molecules/section-panel/types.ts)
 ### SelectTile
 catalog[] · docs/catalog.json · @egdev/ui · molecule · RadioGroup.Item / ToggleGroup.Item
 - SelectTile (components[] · packages/ui/src/molecules/select-tile/types.ts)
@@ -2806,6 +2820,8 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · Slot
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }) · packages/ui/src/molecules/project-card/useProjectCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/project-card/useProjectCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'sm', radius: 'md' }) · packages/ui/src/molecules/project-card/useProjectCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/section-panel/useSectionPanel.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/section-panel/useSectionPanel.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }) · packages/ui/src/molecules/select-tile/useSelectTile.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }) · packages/ui/src/molecules/select-tile/useSelectTile.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }) · packages/ui/src/molecules/table/useTable.ts; see Surface anatomy
@@ -3524,6 +3540,8 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }) · packages/ui/src/molecules/project-card/useProjectCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/project-card/useProjectCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'sm', radius: 'md' }) · packages/ui/src/molecules/project-card/useProjectCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/section-panel/useSectionPanel.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/section-panel/useSectionPanel.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }) · packages/ui/src/molecules/select-tile/useSelectTile.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }) · packages/ui/src/molecules/select-tile/useSelectTile.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }) · packages/ui/src/molecules/table/useTable.ts; see Surface anatomy
@@ -3943,10 +3961,10 @@ Not exported:
 - group-caption: caption; approved; SocialLinks (propNaming[] · skills/_shared/prop-naming.json)
 - guide-zones: zones; approved; PreviewFrame (propNaming[] · skills/_shared/prop-naming.json)
 - header-status-text: statusText; approved; DialogContent (propNaming[] · skills/_shared/prop-naming.json)
-- heading-eyebrow: eyebrow; approved; ArticleFeature, ChapterBreak, Closing, CommunityCard, DetailHeader, Hero, LabStage, PageHeader, ProjectCard, SectionHeader (propNaming[] · skills/_shared/prop-naming.json)
+- heading-eyebrow: eyebrow; approved; ArticleFeature, ChapterBreak, Closing, CommunityCard, DetailHeader, Hero, LabStage, PageHeader, ProjectCard, SectionHeader, SectionPanel (propNaming[] · skills/_shared/prop-naming.json)
 - heading-id: titleId; approved; SectionHeader (propNaming[] · skills/_shared/prop-naming.json)
-- heading-level: level; approved; ArticleFeature, CalendarGrid, ChapterBreak, Closing, CommunityCard, DetailHeader, EmptyState, FooterNavigation, Heading, Hero, LabStage, ListItemTitle, ModuleCard, NowCard, PageHeader, ProjectCard, SectionHeader, TipCard (propNaming[] · skills/_shared/prop-naming.json)
-- heading-title: title; approved; AlertDialogContent, ArticleFeature, ChapterBreak, Closing, CommunityCard, DetailHeader, DialogContent, EmptyState, Hero, LabStage, ModuleCard, NowCard, PageHeader, ProjectCard, SectionHeader, TipCard, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
+- heading-level: level; approved; ArticleFeature, CalendarGrid, ChapterBreak, Closing, CommunityCard, DetailHeader, EmptyState, FooterNavigation, Heading, Hero, LabStage, ListItemTitle, ModuleCard, NowCard, PageHeader, ProjectCard, SectionHeader, SectionPanel, TipCard (propNaming[] · skills/_shared/prop-naming.json)
+- heading-title: title; approved; AlertDialogContent, ArticleFeature, ChapterBreak, Closing, CommunityCard, DetailHeader, DialogContent, EmptyState, Hero, LabStage, ModuleCard, NowCard, PageHeader, ProjectCard, SectionHeader, SectionPanel, TipCard, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - heading-title-variant: titleVariant; approved; ChapterBreak, Closing, Hero, LabStage (propNaming[] · skills/_shared/prop-naming.json)
 - host-fill: fill; approved; Panel, Tabs (propNaming[] · skills/_shared/prop-naming.json)
 - icon-glyph-name: name; approved; Icon (propNaming[] · skills/_shared/prop-naming.json)
@@ -4065,7 +4083,7 @@ Not exported:
 - value-context: delta; approved; Stat (propNaming[] · skills/_shared/prop-naming.json)
 - value-readout: readout; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
 - viewport-max-height: maxHeight; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
-- visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, ScrollReveal, SectionHeader, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard (propNaming[] · skills/_shared/prop-naming.json)
+- visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, ScrollReveal, SectionHeader, SectionPanel, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-label: hideLabel; approved; Field, Table (propNaming[] · skills/_shared/prop-naming.json)
 - web-section-body-slot: body; approved; WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - zone-change: onZoneChange; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)

@@ -131,6 +131,8 @@ export type {
   SectionHeaderVariant
 } from './molecules/section-header';
 export { SectionHeader } from './molecules/section-header';
+export type { SectionPanelLevel, SectionPanelProps, SectionPanelVariant } from './molecules/section-panel';
+export { SectionPanel } from './molecules/section-panel';
 export * from './molecules/select-tile';
 export * from './molecules/social-links';
 export * from './molecules/table';

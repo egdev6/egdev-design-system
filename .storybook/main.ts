@@ -218,6 +218,7 @@ const documentedNativeProps: Record<string, readonly string[]> = {
   ],
   input: ['id', 'name', 'placeholder', 'disabled', 'readOnly', 'required', 'className'],
   sectionHeader: ['id', 'dir', 'lang', 'aria-describedby', 'aria-labelledby', 'className', 'style', 'onClick'],
+  sectionPanel: ['id', 'dir', 'lang', 'aria-describedby', 'aria-busy', 'className'],
   detailHeader: ['id', 'dir', 'lang', 'aria-describedby', 'className', 'onClick'],
   searchTrigger: [
     'id',

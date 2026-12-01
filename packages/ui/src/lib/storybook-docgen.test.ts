@@ -2779,6 +2779,7 @@ describe('Storybook TypeScript docgen contract', () => {
       './molecules/popover',
       './molecules/project-card',
       './molecules/section-header',
+      './molecules/section-panel',
       './molecules/select-tile',
       './molecules/social-links',
       './molecules/table',
@@ -2952,6 +2953,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'SearchTrigger',
       'SectionHeader',
       'SectionNav',
+      'SectionPanel',
       'SectionShell',
       'Select',
       'SelectTile',
@@ -3216,6 +3218,47 @@ describe('Storybook TypeScript docgen contract', () => {
       'CustomIcon'
     ]);
     expect(readFileSync(source('molecules/toast/Toast.stories.tsx'), 'utf8')).not.toMatch(/argTypes:|\bplay:/);
+  });
+
+  it('extracts SectionPanel own controls, constant defaults and exactly the documented native rows (AC-09)', () => {
+    const path = 'molecules/section-panel';
+    const doc = parser
+      .parse(source(`${path}/SectionPanel.tsx`))
+      .find(({ displayName }) => displayName === 'SectionPanel');
+    const props = doc?.props ?? {};
+    const expected = {
+      title: ['text', true, undefined],
+      level: ['select', false, '2'],
+      eyebrow: ['text', false, undefined],
+      variant: ['select', false, 'default'],
+      children: ['false', true, undefined]
+    } as const;
+    const declarations = ownProps(ast(source(`${path}/types.ts`)), ['SectionPanelProps']);
+    expect(declarations.map(({ name }) => name.getText()).sort()).toEqual(Object.keys(expected).sort());
+    expect(Object.keys(props).sort()).toEqual(
+      [...Object.keys(expected), 'id', 'dir', 'lang', 'aria-describedby', 'aria-busy', 'className'].sort()
+    );
+    for (const declaration of declarations) {
+      const name = declaration.name.getText() as keyof typeof expected;
+      const [control, required, value] = expected[name];
+      const tags = ts.getJSDocTags(declaration);
+      const tag = (key: string) =>
+        tags.filter(({ tagName }) => tagName.text === key).map(({ comment }) => ts.getTextOfJSDocComment(comment));
+      expect(tag('control'), name).toEqual([control]);
+      expect(tag('default'), name).toEqual(value ? [value] : []);
+      expect(props[name], name).toMatchObject({ required, tags: { control } });
+      expect(props[name]?.description, name).toMatch(/\S/);
+      expect(props[name]?.defaultValue?.value, name).toBe(value);
+      if (name === 'children') {
+        expect(tag('controlReason')).toEqual([expect.stringMatching(/ReactNode.*Default and Banded/)]);
+        expect(props[name]?.tags).toMatchObject({
+          controlReason: expect.stringMatching(/ReactNode.*Default and Banded/)
+        });
+      }
+    }
+    const stories = ast(source(`${path}/SectionPanel.stories.tsx`));
+    expect(exportedStoryNames(stories)).toEqual(['Default', 'Banded', 'WithEyebrow']);
+    expect(stories.getText()).not.toMatch(/\b(?:argTypes|play|render)\s*:/);
   });
 
   it('extracts SectionHeader own controls, defaults, native boundary and documented stories', () => {

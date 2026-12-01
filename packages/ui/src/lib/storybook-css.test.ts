@@ -1128,6 +1128,24 @@ describe('Storybook preview CSS', () => {
     expect(arc).toMatch(/(?:black|#000(?:000)?) calc\(100% - var\(--eg-gauge-stroke\) \+ 0?\.5px\)/);
   });
 
+  it('compiles SectionPanel tonal paint, band geometry and compact type without a stylesheet (AC-06)', () => {
+    for (const [token, declaration] of [
+      ['bg-surface-1', /background-color:\s*var\(--color-surface-1/],
+      ['bg-surface-2', /background-color:\s*var\(--color-surface-2/],
+      ['border-x-0', /border-inline-width:\s*0/],
+      ['border-b', /border-bottom-width:\s*1px/],
+      ['rounded-t-xl', /border-top-left-radius:\s*var\(--radius-xl/],
+      ['py-3.5', /padding-block:\s*calc\(var\(--(?:space-1|spacing)\)\s*\*\s*3\.5\)/],
+      ['px-6', /padding-inline:\s*var\(--space-6/],
+      ['pt-5', /padding-top:\s*var\(--space-5/],
+      ['p-5', /padding:\s*var\(--space-5/],
+      ['text-heading-small', /font-size:\s*var\(--text-heading-small/]
+    ] as const) {
+      expect(rule(classSelector(token)), token).toMatch(declaration);
+    }
+    expect(css).not.toMatch(/\.eg-section-panel[\w-]*\s*[{,]/);
+  });
+
   it('compiles ModuleCard production states and molecule story layout without a stylesheet', () => {
     expect(rule('.col-span-full')).toMatch(/grid-column:\s*1\s*\/\s*-1/);
     expect(rule('.grid-cols-2')).toMatch(/grid-template-columns:/);

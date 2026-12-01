@@ -1119,7 +1119,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -1421,6 +1421,16 @@
           "symbol": "TipCardProps",
           "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
         }
+      },
+      {
+        "component": "SectionPanel",
+        "type": "SectionPanelVariant ('default' | 'banded'; default 'default')",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/section-panel/types.ts",
+          "symbol": "SectionPanelProps",
+          "revision": "sha256:d9c9ee4d56a9ca7a0df9892ff160ded16d7232d59b2fb7165da967addee0b646"
+        }
       }
     ]
   },
@@ -1487,7 +1497,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -2826,7 +2836,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -4445,7 +4455,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -5298,7 +5308,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -5650,7 +5660,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -5762,6 +5772,16 @@
           "symbol": "DetailHeaderProps",
           "revision": "sha256:cd14ba16c3a5a11235a9435192f9e48a7b8417d5a6e670a3840ff32e8c9ab85f"
         }
+      },
+      {
+        "component": "SectionPanel",
+        "type": "string (required, complete region name)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/section-panel/types.ts",
+          "symbol": "SectionPanelProps",
+          "revision": "sha256:d9c9ee4d56a9ca7a0df9892ff160ded16d7232d59b2fb7165da967addee0b646"
+        }
       }
     ]
   },
@@ -5797,7 +5817,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -5959,6 +5979,16 @@
           "symbol": "DetailHeaderProps",
           "revision": "sha256:cd14ba16c3a5a11235a9435192f9e48a7b8417d5a6e670a3840ff32e8c9ab85f"
         }
+      },
+      {
+        "component": "SectionPanel",
+        "type": "SectionPanelLevel (1 to 6; default 2)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/section-panel/types.ts",
+          "symbol": "SectionPanelProps",
+          "revision": "sha256:d9c9ee4d56a9ca7a0df9892ff160ded16d7232d59b2fb7165da967addee0b646"
+        }
       }
     ]
   },
@@ -6055,7 +6085,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -6142,7 +6172,7 @@
         "source": {
           "path": "packages/ui/src/molecules/module-card/types.ts",
           "symbol": "ModuleCardProps",
-          "revision": "sha256:ed7adc13e5eb72795fbfdd83ee8108b291cefd94708e6b4f3642293357139c53"
+          "revision": "sha256:e765107128518fcfeffb5969691ad1eff475c585fc9c87042d4dd0ca6c728929"
         }
       },
       {
@@ -6317,6 +6347,16 @@
           "path": "packages/ui/src/molecules/detail-header/types.ts",
           "symbol": "DetailHeaderProps",
           "revision": "sha256:cd14ba16c3a5a11235a9435192f9e48a7b8417d5a6e670a3840ff32e8c9ab85f"
+        }
+      },
+      {
+        "component": "SectionPanel",
+        "type": "string (optional; omitted when blank)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/section-panel/types.ts",
+          "symbol": "SectionPanelProps",
+          "revision": "sha256:d9c9ee4d56a9ca7a0df9892ff160ded16d7232d59b2fb7165da967addee0b646"
         }
       }
     ]
