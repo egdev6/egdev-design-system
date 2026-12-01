@@ -3634,8 +3634,8 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
   // ArticleFeatureCover v0.3 adds one approved decorative-mark convention.
   // SectionShell v0.2 adds one approved sizing policy.
-  assert.equal(actual.length, 198);
-  assert.equal(beforeIndicatorConventions(actual).length, 195);
+  assert.equal(actual.length, 199);
+  assert.equal(beforeIndicatorConventions(actual).length, 196);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
