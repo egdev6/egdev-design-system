@@ -8,6 +8,7 @@ a local tarball from `pnpm release:pack`.
 
 ### Added
 
+- Added the `eg-field-readout` marker and extended token-backed typography scoping for Field labels, messages and readouts to any layout. Defaults are unchanged. (Refs #668)
 - Added optional `sm`, `md` and `lg` Switch size presets and the `SwitchSize` type. The default `md` geometry is unchanged. (#669)
 - Added a scoped row typography example for Field's `choice-trailing` layout. The text scale is opt-in; defaults are unchanged. (#668)
 - Added `SectionPanel`, a neutral named section with a compact heading, optional eyebrow, and opt-in banded treatment. (#624)

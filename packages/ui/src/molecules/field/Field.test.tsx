@@ -231,6 +231,26 @@ describe('Field public contract', () => {
     expect(screen.getByText('Ring size')).toHaveAttribute('for', 'ring-size');
   });
 
+  it('pins the Field v0.6 readout classes without changing any other stacked part', () => {
+    const props = {
+      label: 'Ring size',
+      hint: 'Choose a size',
+      counter: { value: 2, max: 3 },
+      children: <Slider label='Ring size' defaultValue={56} id='ring-size' />
+    };
+    const { container, rerender } = render(<Field {...props} />);
+    const withoutReadout = container.innerHTML;
+    rerender(<Field {...props} readout='56 px' />);
+    const readout = screen.getByRole('status');
+    expect(readout).toHaveTextContent(/^56 px$/);
+    expect(readout).toHaveAttribute('for', 'ring-size');
+
+    const otherParts = container.cloneNode(true) as HTMLElement;
+    otherParts.querySelector('output')?.remove();
+    expect(otherParts.innerHTML).toBe(withoutReadout);
+    expect(readout).toHaveClass('eg-field-readout text-label-default tabular-nums text-fg-default', { exact: true });
+  });
+
   it.each([
     { child: <Checkbox />, role: 'checkbox' },
     { child: <Switch />, role: 'switch' }

@@ -18,9 +18,9 @@ import { Field } from './Field';
  * Slider needs its own matching label. Both choice layouts omit readout/counter; groups need a fieldset.
  * Choice-trailing puts text first; its visible label is the coarse-pointer target. When hidden,
  * the consumer must provide an equivalent usable target. Blank root space does not toggle.
- * className supports root width, margins and outer grid placement. Only choice-trailing permits
- * a root-scoped eg-label/eg-field-message typography rule using font tokens; CSS cascade determines
- * its precedence, not cn. Control internals, geometry and colors are not override surfaces.
+ * className supports root width, margins and outer grid placement. In any layout, a root-scoping
+ * class may target eg-label, eg-field-message and eg-field-readout for token-backed typography.
+ * CSS cascade determines precedence, not cn. Control internals, geometry and colors are not override surfaces.
  */
 const meta: Meta<typeof Field> = {
   title: 'Molecules/Field',
@@ -204,6 +204,43 @@ export const TrailingRowScale: Story = {
           font-weight: var(--text-row-label--font-weight);
         }
         .settings-row.eg-field .eg-field-message {
+          font-size: var(--text-row-description);
+          line-height: var(--text-row-description--line-height);
+          font-weight: var(--text-row-description--font-weight);
+        }
+      `}</style>
+        <div className='flex flex-wrap gap-4'>
+          {(['ltr', 'rtl'] as const).map((dir) => (
+            <div key={dir} className='w-48' dir={dir}>
+              <Story />
+            </div>
+          ))}
+        </div>
+      </>
+    )
+  ]
+};
+
+/** The stacked Slider row scales its label, readout and guidance in both directions without styling the Slider. */
+export const SliderRowScale: Story = {
+  args: {
+    label: 'Ring size',
+    readout: '56 px',
+    hint: 'Adjust the ring diameter.',
+    className: 'settings-slider-row',
+    children: <Slider label='Ring size' defaultValue={56} />
+  },
+  decorators: [
+    (Story) => (
+      <>
+        <style>{`
+        .settings-slider-row.eg-field .eg-label,
+        .settings-slider-row.eg-field .eg-field-readout {
+          font-size: var(--text-row-label);
+          line-height: var(--text-row-label--line-height);
+          font-weight: var(--text-row-label--font-weight);
+        }
+        .settings-slider-row.eg-field .eg-field-message {
           font-size: var(--text-row-description);
           line-height: var(--text-row-description--line-height);
           font-weight: var(--text-row-description--font-weight);

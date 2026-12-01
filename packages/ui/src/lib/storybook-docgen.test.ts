@@ -2417,21 +2417,26 @@ describe('Storybook TypeScript docgen contract', () => {
         'TrailingLongText',
         'TrailingRtl',
         'TrailingScopedTypography',
-        'TrailingRowScale'
+        'TrailingRowScale',
+        'SliderRowScale'
       ])
     );
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
     const contract = file.statements
       .find((node) => ts.isTypeAliasDeclaration(node) && node.name.text === 'FieldProps')
-      ?.getFullText(file);
-    expect(contract).toMatch(/In choice-trailing only, a root-scoping class may target eg-label and eg-field-message/);
+      ?.getFullText(file)
+      .replace(/\n \* /g, ' ');
+    expect(contract).toContain(
+      'A root-scoping class may target eg-label, eg-field-message and eg-field-readout in any Field layout'
+    );
+    expect(contract).toContain('for token-backed font family, size, weight and line-height');
     expect(contract).toContain('not colors, geometry or control parts');
     expect(contract).toContain('CSS layer and specificity determine precedence');
-    for (const [root, token] of [
-      ['eg-label', '--text-row-label'],
+    for (const [parts, token] of [
+      ['eg-label and eg-field-readout', '--text-row-label'],
       ['eg-field-message', '--text-row-description']
     ] as const) {
-      const row = contract?.split('\n').find((line) => line.includes(root) && line.includes(`${token},`));
+      const row = contract?.split('. ').find((sentence) => sentence.includes(parts) && sentence.includes(`${token},`));
       expect(row).toContain(`${token}--line-height`);
       expect(row).toContain(`${token}--font-weight`);
     }
