@@ -2734,6 +2734,26 @@ const invalidNavActions: NavListEntry[] = [
   // @ts-expect-error Only an action can mark the current in-view section.
   { ...navHome, kind: 'link', 'aria-current': 'true' }
 ];
+// SectionPanel stays outside App so the intrinsic focus harness remains unchanged.
+import { SectionPanel } from '@egdev/ui';
+import type { SectionPanelLevel, SectionPanelProps, SectionPanelVariant } from '@egdev/ui';
+const panelRank: SectionPanelLevel = 3;
+const sectionPanelProps: SectionPanelProps = {
+  id: 'packed-section-panel', title: 'Alert settings', level: panelRank,
+  children: createElement('button', { type: 'button' }, 'Save settings')
+};
+export function SectionPanelSample({ variant = 'banded' }: { variant?: SectionPanelVariant }) {
+  return createElement(SectionPanel, { ...sectionPanelProps, variant });
+}
+// @ts-expect-error The body is required.
+const bodylessSectionPanel: SectionPanelProps = { title: 'Alerts' };
+// @ts-expect-error The visible heading owns the name.
+const relabelledSectionPanel: SectionPanelProps = { ...sectionPanelProps, 'aria-label': 'Other' };
+// @ts-expect-error The panel does not expose a Material tone.
+const overlaySectionPanel: SectionPanelProps = { ...sectionPanelProps, tone: 'overlay' };
+// @ts-expect-error No public ref is available on either React major.
+const referencedSectionPanel: SectionPanelProps = { ...sectionPanelProps, ref: createRef<HTMLElement>() };
+
 // SectionHeader stays outside App so the intrinsic focus harness remains unchanged.
 const sectionVariant: SectionHeaderVariant = 'split';
 const sectionLevel: SectionHeaderLevel = 3;
@@ -5604,6 +5624,19 @@ function assertPullQuoteCSS(css) {
   assert.match(css, /padding-inline-start:\s*calc\(var\(--space-1\)\s*\*\s*4\.5\)/);
 }
 
+function assertSectionPanelSample(doc, variant) {
+  const panel = doc.getElementById('packed-section-panel');
+  assert.equal(panel.tagName, 'SECTION');
+  const heading = panel.querySelector('h3');
+  assert.ok(heading.id);
+  assert.equal(panel.getAttribute('aria-labelledby'), heading.id);
+  assert.equal(heading.textContent, 'Alert settings');
+  assert.equal(panel.dataset.variant, variant);
+  assert.equal(panel.firstElementChild.classList.contains('bg-surface-2'), variant === 'banded');
+  assert.equal(panel.querySelector('.eg-section-panel__body button').textContent, 'Save settings');
+  return panel;
+}
+
 function assertModuleCardCSS(css) {
   for (const selector of [
     String.raw`.data-\[state\=stopped\]\:bg-transparent`,
@@ -7421,6 +7454,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'SearchTrigger',
   'SectionHeader',
   'SectionNav',
+  'SectionPanel',
   'SectionShell',
   'Select',
   'SelectTile',
@@ -8755,6 +8789,14 @@ try {
   }
 } finally {
   pageDocument.window.close();
+}
+import { SectionPanelSample } from './consumer.ts';
+${assertSectionPanelSample.toString()}
+const sectionPanelDocument = new JSDOM(renderToString(createElement(SectionPanelSample)));
+try {
+  assertSectionPanelSample(sectionPanelDocument.window.document, 'banded');
+} finally {
+  sectionPanelDocument.window.close();
 }
 import { ModuleCardSamples } from './consumer.ts';
 const moduleDocument = new JSDOM(renderToString(createElement(ModuleCardSamples, { status: 'error' })));
@@ -10586,7 +10628,8 @@ const { CountdownActionSample } = await import('./consumer.ts');
 const { ToastSamples, packedToast, packedToastOptions, toastActions } = await import('./consumer.ts');
 const { PageHeaderSamples } = await import('./consumer.ts');
 const { photoFrameNumericSamples, photoFrameSamples } = await import('./consumer.ts');
-const { ModuleCardSamples, moduleCardClicks } = await import('./consumer.ts');
+const { ModuleCardSamples, moduleCardClicks, SectionPanelSample } = await import('./consumer.ts');
+${assertSectionPanelSample.toString()}
 const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, ButtonGroupSamples, CarouselSamples, ChipGroupSamples, CountdownSamples, DropzoneSamples, FieldSamples, fieldControlRef, ListItemSamples, MeterRowSamples, NavListSamples, navRequests, navNavigations, NoticeSamples, PopoverSamples, popoverTriggerRef, popoverCloseRef, PullQuoteSamples, RadioGroupSamples, SearchTriggerSamples, SectionHeaderSamples, SocialLinksSamples, StatSamples, SwitchSamples, TabsSamples, TimelineSamples, TooltipSamples, aspectWideRef, buttonLinkRef, buttonRef, carouselChanges, checkboxRef, chipChanges, chipGroupMultipleChanges, chipGroupSingleChanges, chipRecipe, countdownExpirations, hiddenNoteRef, iconButtonCalls, iconButtonLinkRef, iconButtonRef, inputChanges, inputRef, itemActivations, itemChildRef, linkChildRef, linkNativeRef, linkSlotRef, noticeActivations, receivedFiles, searchActivations, searchTriggerProps, searchTriggerRef, selectRef, sliderCommits, sliderEvents, slottedHeadingRef, surfaceArticleChildRef, surfaceArticleRef, surfaceDivRef, surfaceSectionRef, switchRef, tabsChanges, textareaChanges, textareaRef, toggleRef, tooltipRecipe } = await import('./consumer.ts');
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
@@ -11939,6 +11982,12 @@ try {
   assert.equal(moduleAction.getAttribute('data-state'), 'idle');
   await act(async () => root.render(null));
   stage('module-card:complete');
+  await act(async () => root.render(createElement(SectionPanelSample)));
+  const sectionPanel = assertSectionPanelSample(document, 'banded');
+  const sectionPanelHeadingId = sectionPanel.getAttribute('aria-labelledby');
+  await act(async () => root.render(createElement(SectionPanelSample, { variant: 'default' })));
+  assert.equal(assertSectionPanelSample(document, 'default'), sectionPanel);
+  assert.equal(sectionPanel.getAttribute('aria-labelledby'), sectionPanelHeadingId);
   stage('nav-list:disclosure:start');
   await act(async () => root.render(createElement(NavListSamples)));
   const navigation = document.getElementById('consumer-nav');
@@ -13406,6 +13455,9 @@ ${assertTabsCSS.toString()}
 ${assertPullQuoteCSS.toString()}
 ${assertModuleCardCSS.toString()}
 assertModuleCardCSS(emitted);
+assert.match(emitted, /\\.bg-surface-2\\s*\\{[^}]*background-color:\\s*var\\(--color-surface-2/);
+assert.match(emitted, /\\.py-3\\\\\\.5\\s*\\{[^}]*padding-block:\\s*calc\\(var\\(--(?:space-1|spacing)\\)\\s*\\*\\s*3\\.5\\)/);
+assert.match(emitted, /--color-surface-2:\\s*[^;]+;/);
 ${assertProjectCardCSS.toString()}
 assertProjectCardCSS(emitted);
 assertIconButtonCSS(emitted);
@@ -14460,7 +14512,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true })));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample)));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];

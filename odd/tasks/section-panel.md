@@ -8,7 +8,7 @@ Consumer request #624 (Quorb Settings sections; unwanted "Ready" badge from Modu
 
 ## Tasks
 
-- T0 — spec + plan docs commit — inline — pending
+- T0 — spec + plan docs commit — inline — done (e192da1)
 - T1 — S1 SectionPanel implementation (single unit) — worker — pending
 - T2 — independent verification (Risk: item 3, ModuleCard shared internals) — verify — pending
 - T3 — PR, required checks, merge — inline — pending (needs owner grant)

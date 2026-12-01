@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { jsdocControlsEnhancer, mapJSDocControls } from '../../../../.storybook/jsdoc-controls';
 import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
+import { Banded, Default, WithEyebrow } from '../molecules/section-panel/SectionPanel.stories';
 
 const components = [
   ['ModuleCard', 'molecules/module-card'],
@@ -58,6 +59,7 @@ const components = [
   ['SearchTrigger', 'atoms/search-trigger'],
   ['SocialLinks', 'molecules/social-links'],
   ['SectionHeader', 'molecules/section-header'],
+  ['SectionPanel', 'molecules/section-panel'],
   ['DetailHeader', 'molecules/detail-header'],
   ['Notice', 'molecules/notice'],
   ['Input', 'atoms/input'],
@@ -491,6 +493,7 @@ const expected: Record<string, Record<string, string | false>> = {
     trackLayout: 'select',
     variant: 'select'
   },
+  sectionpanel: { title: 'text', eyebrow: 'text', level: 'select', variant: 'select', children: false },
   sectionheader: {
     title: false,
     eyebrow: false,
@@ -915,6 +918,7 @@ const ownPropCounts: Record<string, number> = {
   detailheader: 9,
   sociallinks: 8,
   sectionheader: 9,
+  sectionpanel: 5,
   notice: 7,
   switch: 7,
   tooltip: 4,
@@ -1763,6 +1767,20 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     for (const name of ['PanelHeader', 'PanelBody', 'PanelFooter']) {
       expect(story(name).argTypes.accentEdge, name).toBeUndefined();
     }
+  });
+
+  it('shows only SectionPanel constants and keeps the disabled children row documented (AC-09)', () => {
+    const { argTypes } = story('SectionPanel');
+    expect(argTypes.level?.options).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(argTypes.variant?.options).toEqual(['default', 'banded']);
+    expect(argTypes.level?.table?.defaultValue?.summary).toBe('2');
+    expect(argTypes.variant?.table?.defaultValue?.summary).toBe('"default"');
+    expect(argTypes.children).toMatchObject({ control: false, type: { required: true } });
+    expect(argTypes.children?.table?.disable).toBeUndefined();
+    expect(Object.keys(Default.args ?? {}).sort()).toEqual(['children', 'title']);
+    expect(Object.keys(Banded.args ?? {}).sort()).toEqual(['children', 'title', 'variant']);
+    expect(Banded.args?.variant).toBe('banded');
+    expect(Object.keys(WithEyebrow.args ?? {}).sort()).toEqual(['children', 'eyebrow', 'title']);
   });
 
   it('offers SectionShell height as an unset optional dropdown in extractor order (SS2-04)', () => {

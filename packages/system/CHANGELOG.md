@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Published `SectionPanel` with its catalog entry, native landmark contract, and prop metadata. (#624)
+
 ### Changed
 
 - The Icon reference now describes a 52-glyph set. Its required `name` prop remains an `enum` without a list of

@@ -4,10 +4,13 @@ import type { IconProps } from '../../atoms/icon';
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
 import {
+  bandBodyVariants,
+  bandHeadVariants,
   type ModuleCardLevel,
   type ModuleCardProps,
   type ModuleCardStatus,
   moduleCardActionsVariants,
+  moduleCardBandOverlayVariants,
   moduleCardBodyVariants,
   moduleCardFootVariants,
   moduleCardHeadVariants,
@@ -124,11 +127,15 @@ export function useModuleCard({
             padding: 'none',
             radius: 'none'
           }),
-        moduleCardHeadVariants({ banded })
+        moduleCardHeadVariants(),
+        banded && bandHeadVariants(),
+        banded && moduleCardBandOverlayVariants()
       )
     },
     iconProps: { className: cn(moduleCardIconVariants()), 'aria-hidden': true },
-    bodyProps: { className: cn(moduleCardBodyVariants({ banded })) },
+    bodyProps: {
+      className: cn(moduleCardBodyVariants(), banded && bandBodyVariants(), banded && moduleCardBandOverlayVariants())
+    },
     actionsProps: { className: cn(moduleCardActionsVariants({ banded })) },
     footProps: {
       className: cn(

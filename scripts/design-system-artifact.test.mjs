@@ -68,6 +68,51 @@ function artifactWithFiles(files) {
 
 const buttonFixture = { path: 'packages/ui/src/atoms/button/types.ts', alias: 'ButtonProps' };
 
+test('SectionPanel publishes its bounded API and the extracted ModuleCard band geometry (#624)', () => {
+  const { components, catalog, propNaming } = read('packages/system/design-system.json');
+  const panel = components.find(({ name }) => name === 'SectionPanel');
+  assert.equal(panel.package, '@egdev/ui');
+  const row = catalog.find(({ name }) => name === 'SectionPanel');
+  assert.deepEqual(row, {
+    name: 'SectionPanel',
+    level: 'molecule',
+    package: '@egdev/ui',
+    radix: '—',
+    composes: ['Surface, Heading, Text'],
+    action: 'nuevo',
+    available: true
+  });
+  const props = panel.props.map(({ name, type, required, default: value }) => [name, type, required, value]);
+  assert.deepEqual(props, [
+    ['children', 'ReactNode', true, null],
+    ['eyebrow', 'string', false, null],
+    ['level', 'enum', false, '2'],
+    ['title', 'string', true, null],
+    ['variant', 'enum', false, 'default']
+  ]);
+  const recipes = panel.variants.map(({ name, classes }) => [name, classes.filter(Boolean)]);
+  assert.deepEqual(recipes, [
+    ['sectionPanelBodyVariants', ['eg-section-panel__body', 'flex flex-col']],
+    ['sectionPanelHeadVariants', ['eg-section-panel__head']],
+    ['sectionPanelVariants', ['eg-section-panel flex flex-col', 'gap-4 p-5']]
+  ]);
+  const composition = panel.composedOf.map(({ name }) => name);
+  assert.deepEqual(composition, ['Heading', 'Text']);
+  const paint = panel.surfaceUsage.map(({ arguments: args }) => args);
+  assert.deepEqual(paint, [
+    "{ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }",
+    "{ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }"
+  ]);
+  const moduleCard = components.find(({ name }) => name === 'ModuleCard');
+  const bands = moduleCard.variants.filter(({ name }) => name.startsWith('band'));
+  assert.deepEqual(bands, [
+    { name: 'bandBodyVariants', classes: ['gap-4 pt-5 px-6 pb-6'] },
+    { name: 'bandHeadVariants', classes: ['border-x-0 border-t-0 border-b rounded-t-xl py-3.5 px-6'] }
+  ]);
+  const conventions = propNaming.filter((entry) => entry.components.includes('SectionPanel')).map((entry) => entry.id);
+  assert.deepEqual(conventions.sort(), ['heading-eyebrow', 'heading-level', 'heading-title', 'visual-treatment']);
+});
+
 test('Icon name remains a required enum without inventing a glyph-value list', () => {
   const artifact = read('packages/system/design-system.json');
   const icon = artifact.components.find(({ name }) => name === 'Icon');

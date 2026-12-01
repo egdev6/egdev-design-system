@@ -726,6 +726,17 @@
     "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/91): passive article named by its generated h1–h6, readable status Badge, free body and independent actions/footer. Solid/overlay Material and tonal bands compose Surface recipes; error retains Material with a danger border, stopped is an unpainted dashed frame. Wide is parent grid placement. No Panel composition or migration, stylesheet, ref, asChild, process state or whole-card activation. Legacy styles unchanged; visual conformity not evaluated."
   },
   {
+    "actual": "—",
+    "nivelActual": "—",
+    "nombre": "SectionPanel",
+    "nivel": "molecule",
+    "destino": "ui",
+    "radix": "—",
+    "compone": "Surface, Heading, Text",
+    "accion": "nuevo",
+    "notas": "Implemented React molecule under the [approved v0.1 contract](components/section-panel/v0.1/spec.md): a native section named by its compact heading, with an optional eyebrow and a consumer-owned body. Default inset or opt-in tonal head band, without status or a stylesheet. Request [#624](https://github.com/egdev6/egdev-design-system/issues/624)."
+  },
+  {
     "actual": "SectionHeader",
     "nivelActual": "molécula",
     "nombre": "SectionHeader",
