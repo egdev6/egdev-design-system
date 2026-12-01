@@ -926,7 +926,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · AlertDialog
 ### ArticleFeature
 catalog[] · docs/catalog.json · @egdev/ui · molecule · —
 - ArticleFeature (components[] · packages/ui/src/molecules/article-feature/types.ts)
-  - ArticleFeatureCover: Reserved 16:8 cover region: the generative recessed plate with the aria-hidden word, or the supplied `PhotoFrame ratio="auto"` filling the reservation, plus the optional overlay badge. Children: Cover region props: one generative plate or exactly one `PhotoFrame ratio="auto"`. Exactly one PhotoFrame composed with ratio="auto": the cover region reserves the 16:8 proportion and the auto media fills the reserved height. A child with its own ratio breaks the reservation; that composition error is documented and warned about in development, not rejected by the type. (components[].parts · packages/ui/src/molecules/article-feature/ArticleFeature.tsx)
+  - ArticleFeatureCover: Reserved 16:8 cover region: the recessed plate with the aria-hidden word and optional mark, or the supplied `PhotoFrame ratio="auto"` filling the reservation. The overlay badge is independent. Children: Cover region props: one generative plate or exactly one `PhotoFrame ratio="auto"`. Exactly one PhotoFrame composed with ratio="auto": the cover region reserves the 16:8 proportion and the auto media fills the reserved height. A child with its own ratio breaks the reservation; that composition error is documented and warned about in development, not rejected by the type. (components[].parts · packages/ui/src/molecules/article-feature/ArticleFeature.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - articleFeatureActionVariants base: gap-1.5 → --spacing
     - articleFeatureActionVariants base: text-label-default → --text-label-default
@@ -2800,8 +2800,11 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
 ### ArticleFeatureCover
 - ArticleFeatureCover (components[] · packages/ui/src/molecules/article-feature/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - articleFeaturePlateVariants marked=true: gap-2 → --spacing-2
+    - articleFeaturePlateVariants marked=true: px-4 → --spacing-4
     - articleFeatureWordVariants base: px-4 → --spacing-4
     - articleFeatureWordVariants base: text-title-display → --text-title-display
+    - articleFeatureWordVariants marked=true: px-0 → --spacing-0
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }) · packages/ui/src/molecules/article-feature/useArticleFeature.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'none' }) · packages/ui/src/molecules/article-feature/useArticleFeature.ts; see Surface anatomy
 ### BlogGridArchive
@@ -3746,6 +3749,7 @@ Not exported:
 - deadline-expiration: onExpire; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - deadline-instant: deadline; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - decorative-center-content: center; approved; Gauge, GaugeGroup (propNaming[] · skills/_shared/prop-naming.json)
+- decorative-cover-mark: coverMark; approved; ArticleFeatureCover (propNaming[] · skills/_shared/prop-naming.json)
 - decorative-cover-word: coverWord; approved; ArticleFeatureCover (propNaming[] · skills/_shared/prop-naming.json)
 - decorative-index: index; approved; ProjectCard (propNaming[] · skills/_shared/prop-naming.json)
 - decorative-separation: decorative; approved; Divider (propNaming[] · skills/_shared/prop-naming.json)

@@ -1547,6 +1547,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.description?.control).toEqual({ type: 'text' });
     // Cover-only fields never leak into the root Controls; the anchor keeps its native rows.
     expect(argTypes.coverWord).toBeUndefined();
+    expect(argTypes.coverMark).toBeUndefined();
     expect(argTypes.badge).toBeUndefined();
     for (const name of [
       'id',
@@ -1565,6 +1566,10 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       expect(argTypes[name], name).toBeUndefined();
     }
     const cover = story('ArticleFeatureCover');
+    expect(cover.argTypes.coverMark).toMatchObject({ control: false });
+    expect(cover.argTypes.coverMark?.type?.required).not.toBe(true);
+    expect(cover.argTypes.coverMark?.table?.disable).toBeUndefined();
+    expect(cover.argTypes.coverMark?.table?.defaultValue).toBeUndefined();
     expect(cover.argTypes.coverWord?.control).toEqual({ type: 'text' });
     expect(cover.argTypes.badge?.control).toEqual({ type: 'text' });
     expect(cover.argTypes.children?.control).toBe(false);

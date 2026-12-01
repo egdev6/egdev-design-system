@@ -19,6 +19,8 @@ a local tarball from `pnpm release:pack`.
 
 - A Button rendered `asChild` through Link keeps its start or end icon still on hover. Link's own arrow and
   standalone Link motion are unchanged. Icon sizing and hover ink are outside this fix. (Refs #607)
+- `ArticleFeatureCover` accepts an optional decorative `coverMark` beside a nonblank generative word. It is hidden
+  from assistive technology, ignored when media is supplied and does not change unmarked covers. (#619)
 
 ## 0.13.0
 

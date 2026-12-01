@@ -3140,7 +3140,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -5546,7 +5546,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -5733,7 +5733,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -6092,7 +6092,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -7384,7 +7384,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       },
       {
@@ -8538,7 +8538,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]
@@ -8565,7 +8565,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]
@@ -8592,7 +8592,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]
@@ -8619,7 +8619,34 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:7adcf6ea1db188214aaa20f1e8c9a8706ac7a7d206d5d306ac4b5bf8d71294ac"
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+        }
+      }
+    ]
+  },
+  {
+    "id": "decorative-cover-mark",
+    "name": "coverMark",
+    "meaning": "One noninteractive decorative artwork element beside the generative cover word, never replacement media, a badge or a source of meaning.",
+    "whenToUse": "Place an unfocusable decorative element beside a nonblank word in a generative cover.",
+    "avoid": "Replacement media, badges, meaningful content, linked artwork or focusable descendants.",
+    "status": "approved",
+    "aliases": [],
+    "exceptions": [],
+    "approval": {
+      "reference": "docs/components/article-feature/v0.3/prop-naming-approval.json",
+      "scope": "convention:decorative-cover-mark",
+      "contentHash": "sha256:0f8744538bb6e04aca24f6e439a1b5bc44d93590a64cb97b949a00bfe49038e7"
+    },
+    "usages": [
+      {
+        "component": "ArticleFeatureCover",
+        "type": "ReactElement | null",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/article-feature/types.ts",
+          "symbol": "ArticleFeatureCoverProps",
+          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
         }
       }
     ]

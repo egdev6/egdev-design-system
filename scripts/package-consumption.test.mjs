@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { EventEmitter, once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 import { packReleaseSet } from './lib/pack-packages.mjs';
@@ -11970,6 +11974,409 @@ const tailwindClasses = [
   ...spacingClasses
 ].join(' ');
 
+// A separate strict fixture makes the new public assignments independently testable on the built tarballs.
+const articleFeatureFixture = `
+import { ArticleFeature, ArticleFeatureCover, Logo, PhotoFrame } from '@egdev/ui';
+import type { ArticleFeatureCoverProps, ArticleFeatureProps } from '@egdev/ui';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const mark = h(Logo, { variant: 'mark', size: 'lg', label: 'Editorial mark' });
+const word = { coverWord: '/DESIGN-SYSTEM/DESIGN-SYSTEM', badge: 'Featured' };
+const unmarked: ArticleFeatureCoverProps = word;
+const noMark: ArticleFeatureCoverProps = { ...word, coverMark: null };
+const marked: ArticleFeatureCoverProps = { ...word, coverMark: mark };
+// @ts-expect-error Only a React element or null can be a cover mark.
+const invalid: ArticleFeatureCoverProps = { ...word, coverMark: 'Editorial mark' };
+// @ts-expect-error Only the cover part accepts coverMark, not the card's native anchor.
+const invalidCard: ArticleFeatureProps = { title: 'Article', href: '#article', coverMark: mark };
+// @ts-expect-error The cover does not inherit native attributes.
+const invalidCover: ArticleFeatureCoverProps = { coverMark: mark, tabIndex: 0 };
+export type CoverMarkNegatives = [typeof invalid, typeof invalidCard, typeof invalidCover];
+
+const description = 'Article summary';
+const cover = (props: ArticleFeatureCoverProps) => h(ArticleFeatureCover, props);
+const media = h(PhotoFrame, {
+  ratio: 'auto',
+  loading: 'eager',
+  alt: 'Editorial photograph',
+  src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22640%22 height=%22320%22/%3E'
+});
+console.log(renderToStaticMarkup(h('main', null,
+  h(ArticleFeature, { id: 'narrow', title: 'Narrow article', description, href: '#narrow-target' }, cover(marked)),
+  h(ArticleFeature, { asChild: true, title: 'Wide article', description },
+    h('a', { id: 'wide', href: '#wide-target' }, cover(marked))),
+  h(ArticleFeature, { id: 'word-only', title: 'Word only', description, href: '#unmarked' }, cover(unmarked)),
+  h(ArticleFeature, { id: 'null-mark', title: 'Null mark', href: '#null' }, cover(noMark)),
+  h(ArticleFeature, { id: 'media', title: 'Media article', href: '#media-target' },
+    cover({ badge: 'Featured', coverMark: mark, children: media })),
+  h(ArticleFeature, { id: 'media-unmarked', title: 'Media article', href: '#media-target' },
+    cover({ badge: 'Featured', children: media })))));
+`;
+
+class ChromeCommandTimeout extends Error {}
+
+function launchArticleFeatureChrome(executable, profile, spawnBrowser) {
+  const chrome = spawnBrowser(
+    executable,
+    [
+      '--headless',
+      '--no-first-run',
+      '--disable-background-networking',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--remote-debugging-pipe',
+      '--window-size=900,900',
+      '--user-data-dir=' + profile
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+  );
+  const closed = new Promise((resolve) => chrome.once('close', resolve));
+  let stderr = '';
+  chrome.stderr.setEncoding('utf8').on('data', (chunk) => {
+    stderr = (stderr + chunk).slice(-4_000);
+  });
+  let id = 0;
+  const actions = new Map();
+  const fail = (error) => {
+    for (const { reject } of actions.values()) {
+      reject(error);
+    }
+  };
+  chrome.on('error', fail);
+  chrome.stdio[3].on('error', fail);
+  chrome.on('close', (code) => fail(new Error(`Chrome exited (${code}): ${stderr}`)));
+  let buffer = '';
+  chrome.stdio[4].setEncoding('utf8').on('data', (chunk) => {
+    const messages = (buffer + chunk).split('\0');
+    buffer = messages.pop();
+    for (const message of messages) {
+      const { id, error, result } = JSON.parse(message);
+      const action = actions.get(id);
+      if (action) {
+        if (error) {
+          action.reject(new Error(error.message));
+        } else {
+          action.resolve(result);
+        }
+      }
+    }
+  });
+  const send = async (method, params = {}, { sessionId, timeout = 10_000 } = {}) => {
+    const requestId = ++id;
+    let timer;
+    const response = new Promise((resolve, reject) => {
+      actions.set(requestId, { resolve, reject });
+      timer = setTimeout(() => reject(new ChromeCommandTimeout(`Chrome ${method} timed out: ${stderr}`)), timeout);
+      chrome.stdio[3].write(JSON.stringify({ id: requestId, sessionId, method, params }) + '\0');
+    });
+    try {
+      return await response;
+    } finally {
+      clearTimeout(timer);
+      actions.delete(requestId);
+    }
+  };
+  const close = async (signal) => {
+    chrome.kill(signal);
+    if (signal === 'SIGKILL') {
+      // A subprocess can still hold an inherited pipe open after the browser exits.
+      for (const stream of chrome.stdio.slice(2)) {
+        stream.destroy();
+      }
+    }
+    // The temp profile must no longer be in use when the fixture's teardown removes it.
+    await closed;
+  };
+  return { send, close };
+}
+
+async function startArticleFeatureChrome(executable, temporary, spawnBrowser = spawn) {
+  for (let attempt = 1; ; attempt++) {
+    const chrome = launchArticleFeatureChrome(executable, join(temporary, `chrome-${attempt}`), spawnBrowser);
+    try {
+      // The first CDP response includes Chrome's cold startup latency on CI runners.
+      const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank' }, { timeout: 60_000 });
+      return { ...chrome, targetId };
+    } catch (error) {
+      const timedOut = error instanceof ChromeCommandTimeout;
+      // Don't wait for a stalled startup to handle graceful termination before retrying.
+      await chrome.close(timedOut ? 'SIGKILL' : undefined);
+      if (!timedOut || attempt === 2) {
+        throw error;
+      }
+    }
+  }
+}
+
+function emulateChrome(reply) {
+  const launches = [];
+  return {
+    launches,
+    spawnBrowser(_executable, args) {
+      assert.ok(
+        launches.every(({ closed }) => closed),
+        'Wait for Chrome to close before relaunching it'
+      );
+      const attempt = launches.length + 1;
+      const launch = { args, closed: false };
+      launches.push(launch);
+      const chrome = new EventEmitter();
+      const input = new PassThrough();
+      const output = new PassThrough();
+      chrome.stderr = new PassThrough();
+      chrome.stdio = [null, null, chrome.stderr, input, output];
+      chrome.kill = (signal) => {
+        queueMicrotask(() => {
+          // Simulate subprocesses retaining the write ends after the main process is killed.
+          if (signal === 'SIGKILL' && chrome.stdio.slice(2).some((stream) => !stream.destroyed)) {
+            return;
+          }
+          launch.closed = true;
+          chrome.emit('close', null);
+        });
+      };
+      input.setEncoding('utf8').on('data', (message) => {
+        const { id, method } = JSON.parse(message.slice(0, -1));
+        const answer = reply(attempt, method);
+        if (answer) {
+          output.write(JSON.stringify({ id, ...answer }) + '\0');
+        }
+      });
+      return chrome;
+    }
+  };
+}
+
+test('ArticleFeature Chrome gives the first target 60s and retries with a fresh profile', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { launches, spawnBrowser } = emulateChrome((attempt, method) =>
+    attempt === 2 && method === 'Target.createTarget' ? { result: { targetId: 'target' } } : undefined
+  );
+  const opening = startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser);
+  // Observe rejection even while advancing the simulated clock.
+  const outcome = opening.then(
+    (chrome) => ({ chrome }),
+    (error) => ({ error })
+  );
+  context.mock.timers.tick(59_999);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [false],
+    'Chrome must have 60s to create its first target'
+  );
+  context.mock.timers.tick(1);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true, false]
+  );
+  const { chrome, error } = await outcome;
+  assert.ifError(error);
+  try {
+    assert.equal(chrome.targetId, 'target');
+    const profiles = launches.map(({ args }) => {
+      assert.ok(args.includes('--disable-gpu'));
+      assert.ok(args.includes('--disable-dev-shm-usage'));
+      const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+      assert.ok(profile);
+      return profile;
+    });
+    assert.notEqual(profiles[0], profiles[1]);
+    const attach = assert.rejects(chrome.send('Target.attachToTarget', { targetId: chrome.targetId, flatten: true }), {
+      message: 'Chrome Target.attachToTarget timed out: '
+    });
+    context.mock.timers.tick(10_000);
+    await attach;
+    assert.equal(launches.length, 2);
+  } finally {
+    await chrome.close();
+  }
+});
+
+test('ArticleFeature Chrome stops after the second startup timeout', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { launches, spawnBrowser } = emulateChrome(() => undefined);
+  const outcome = startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser).catch((error) => error);
+  context.mock.timers.tick(60_000);
+  await nextTurn();
+  context.mock.timers.tick(60_000);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true, true]
+  );
+  assert.equal((await outcome).message, 'Chrome Target.createTarget timed out: ');
+});
+
+test('ArticleFeature Chrome does not retry a DevTools error', async () => {
+  const { launches, spawnBrowser } = emulateChrome(() => ({ error: { message: 'Cannot create target' } }));
+  await assert.rejects(startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser), {
+    message: 'Cannot create target'
+  });
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true]
+  );
+});
+
+// Exercise the prebuilt CSS and server markup in the native browser (no consumer compiler).
+async function checkArticleFeatureBrowser(context, fixture, temporary) {
+  const executable = 'google-chrome';
+  const version = spawnSync(executable, ['--version'], { encoding: 'utf8', timeout: 5_000 });
+  if (version.error?.code === 'ENOENT') {
+    context.skip('Google Chrome is not installed; native layout and accessibility verification is pending.');
+    return;
+  }
+  assert.equal(version.status, 0, String(version.error ?? version.stderr));
+  const html = run(fixture, process.execPath, ['article-feature.ts'], 20_000);
+  const tokens = readFileSync(join(fixture, 'node_modules/@egdev/tokens/dist/tokens.css'), 'utf8');
+  const ui = readFileSync(join(fixture, 'node_modules/@egdev/ui/dist/styles.css'), 'utf8');
+  const server = createServer((req, res) => {
+    if (req.url === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="/native.css">
+        <style>body{background:var(--color-bg-canvas)}
+        #narrow,#word-only,#null-mark{width:240px}#wide,#media,#media-unmarked{width:460px}</style></head>
+        <body>${html}</body></html>`);
+    } else if (req.url === '/native.css') {
+      res.writeHead(200, { 'Content-Type': 'text/css' });
+      res.end(tokens + '\n' + ui);
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+  const listening = once(server, 'listening');
+  server.listen(0, '127.0.0.1');
+  await listening;
+  let chrome;
+  try {
+    chrome = await startArticleFeatureChrome(executable, temporary);
+    const { sessionId } = await chrome.send('Target.attachToTarget', { targetId: chrome.targetId, flatten: true });
+    const send = (method, params) => chrome.send(method, params, { sessionId });
+    const evaluate = async (expression) => {
+      const { result, exceptionDetails } = await send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise: true
+      });
+      assert.equal(exceptionDetails, undefined, result.description);
+      return result.value;
+    };
+    await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+    await evaluate(`new Promise(resolve => document.readyState === 'complete'
+      ? resolve() : addEventListener('load', () => resolve(), { once: true }))`);
+    await evaluate('Promise.all(Array.from(document.images, (image) => image.decode()))');
+    const details = await evaluate(`Array.from(document.querySelectorAll('main > a'), card => {
+      const well = card.querySelector('[data-radix-aspect-ratio-wrapper]');
+      const padding = parseFloat(getComputedStyle(well).paddingBottom);
+      const word = well.querySelector('span[aria-hidden="true"]');
+      const mark = well.querySelector('[aria-label="Editorial mark"]')?.parentElement;
+      const plate = word?.parentElement;
+      const { width, height } = well.getBoundingClientRect();
+      const gap = plate && parseFloat(getComputedStyle(plate).columnGap);
+      const space = parseFloat(getComputedStyle(card).getPropertyValue('--space-2'));
+      return { id: card.id, width, height, padding, marked: !!mark, gap, space,
+        overflow: card.scrollWidth > card.clientWidth,
+        badgeOutside: !well.contains(card.querySelector('.eg-badge')),
+        wordClipped: !!word && word.scrollWidth > word.clientWidth,
+        ordered: !!mark && word.nextElementSibling === mark,
+        fits: !!mark && word.getBoundingClientRect().right + gap <= mark.getBoundingClientRect().left + 1
+          && mark.getBoundingClientRect().right <= plate.getBoundingClientRect().right,
+        clip: word && getComputedStyle(word).overflowX,
+        mediaHeight: well.querySelector('figure')?.getBoundingClientRect().height };
+    })`);
+    assert.deepEqual(
+      details.map(({ id }) => id),
+      ['narrow', 'wide', 'word-only', 'null-mark', 'media', 'media-unmarked']
+    );
+    for (const item of details) {
+      assert.ok(
+        Math.abs(item.width / 2 - item.height) < 1 && Math.abs(item.padding - item.height) < 1,
+        JSON.stringify(item)
+      );
+      assert.ok(!item.overflow && item.badgeOutside, JSON.stringify(item));
+    }
+    const [narrow, wide, wordOnly, nullMark, media, unmarkedMedia] = details;
+    for (const item of [narrow, wide]) {
+      assert.ok(
+        item.marked && item.ordered && item.fits && item.clip === 'hidden' && item.gap === item.space,
+        'The word must yield to the decorative mark: ' + JSON.stringify(item)
+      );
+    }
+    assert.ok(narrow.wordClipped && wide.width > narrow.width);
+    assert.deepEqual({ ...wordOnly, id: nullMark.id }, nullMark);
+    assert.equal(narrow.width, wordOnly.width);
+    assert.ok(!wordOnly.marked && !media.marked && Math.abs(media.mediaHeight - media.height) < 1);
+    assert.deepEqual({ ...media, id: unmarkedMedia.id }, unmarkedMedia);
+    const { nodes } = await send('Accessibility.getFullAXTree');
+    const visible = nodes.filter(({ ignored }) => !ignored);
+    assert.deepEqual(
+      visible.filter(({ role }) => role.value === 'link').map(({ name }) => name.value),
+      [
+        'Featured Narrow article Article summary',
+        'Featured Wide article Article summary',
+        'Featured Word only Article summary',
+        'Featured Null mark',
+        // Chromium exposes the PhotoFrame alt as its own named image under the figure.
+        // The native link name is the same with or without the ignored mark.
+        'Featured Media article',
+        'Featured Media article'
+      ]
+    );
+    assert.deepEqual(
+      visible.filter(({ role }) => role.value === 'image').map(({ name }) => name.value),
+      ['Editorial photograph', 'Editorial photograph']
+    );
+    const key = async (key, windowsVirtualKeyCode, modifiers = 0) => {
+      for (const type of ['rawKeyDown', 'keyUp']) {
+        await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode, modifiers });
+      }
+    };
+    const unfocused = await evaluate('getComputedStyle(document.querySelector("#narrow")).boxShadow');
+    const host = await evaluate('getComputedStyle(document.body).backgroundColor');
+    const luminance = (rgb) => {
+      assert.match(rgb, /^rgb\(/);
+      const weights = [0.2126, 0.7152, 0.0722];
+      return rgb.match(/\d+/g).reduce((total, value, index) => {
+        const channel = Number(value) / 255;
+        const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        return total + linear * weights[index];
+      }, 0);
+    };
+    const ratios = [];
+    for (const id of ['narrow', 'wide']) {
+      await key('Tab', 9);
+      assert.equal(await evaluate('document.activeElement.id'), id);
+      assert.equal(await evaluate('document.activeElement.matches(":focus-visible")'), true);
+      const focused = await evaluate('getComputedStyle(document.activeElement).boxShadow');
+      assert.notEqual(focused, unfocused);
+      const outerRing = focused.match(/rgb\([^)]+\)/g)?.at(-1);
+      assert.ok(outerRing, focused);
+      const levels = [luminance(outerRing), luminance(host)].sort((a, b) => b - a);
+      const ratio = (levels[0] + 0.05) / (levels[1] + 0.05);
+      assert.ok(ratio >= 3, `Focus ring against the token canvas: ${ratio}:1`);
+      ratios.push(ratio);
+      await key('Enter', 13);
+      assert.equal(await evaluate('location.hash'), `#${id}-target`);
+    }
+    await key('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'word-only');
+    await key('Tab', 9, 8);
+    assert.equal(await evaluate('document.activeElement.id'), 'wide');
+    context.diagnostic(
+      `${version.stdout.trim()}: ${narrow.width}px / ${wide.width}px wells, no overlap or overflow; exact AX names, native focus/Enter and ≥${Math.min(...ratios).toFixed(2)}:1 ring contrast`
+    );
+  } finally {
+    try {
+      await chrome?.close();
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }
+}
+
 const css = `
 import assert from 'node:assert/strict';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -12332,6 +12739,11 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         include: ['consumer.ts']
       });
       write('consumer.ts', consumer);
+      write('article-feature.ts', articleFeatureFixture);
+      writeJSON('tsconfig.article-feature.json', {
+        extends: './tsconfig.json',
+        include: ['article-feature.ts']
+      });
       for (const [name, source] of Object.entries({ entries, ssr, csr, css })) {
         write(`${name}.mjs`, source);
       }
@@ -12371,6 +12783,12 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       await context.test('command-palette typed consumer and type-level negatives', () => {
         run(fixture, 'pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], 30_000);
       });
+      await context.test('ArticleFeature coverMark has separate strict public types', () => {
+        run(fixture, 'pnpm', ['exec', 'tsc', '-p', 'tsconfig.article-feature.json'], 30_000);
+      });
+      await context.test('ArticleFeature marked layout and accessibility with native packed CSS', (browser) =>
+        checkArticleFeatureBrowser(browser, fixture, temporary)
+      );
       const timeouts = { entries: 20_000, types: 30_000, ssr: 20_000, csr: 60_000, css: 60_000 };
       for (const [name, timeout] of Object.entries(timeouts)) {
         await context.test(name, () => {

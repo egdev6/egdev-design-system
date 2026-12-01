@@ -539,6 +539,15 @@ describe('Storybook preview CSS', () => {
     css = String(stylesheet.source).replace(/\/\*[\s\S]*?\*\//g, '');
   }, 30_000);
 
+  it('compiles the marked ArticleFeature cover spacing, flexible word clip and fixed mark', () => {
+    expect(rule('.gap-2')).toMatch(/gap:\s*var\(--space-2[,)]/);
+    expect(rule('.flex-1')).toMatch(/flex:\s*1\b/);
+    expect(rule('.min-w-0')).toMatch(/min-width:\s*var\(--space-0[,)]/);
+    expect(rule('.overflow-hidden')).toMatch(/overflow:\s*hidden/);
+    expect(rule('.whitespace-nowrap')).toMatch(/white-space:\s*nowrap/);
+    expect(rule('.shrink-0')).toMatch(/flex-shrink:\s*0\b/);
+  });
+
   it.each([
     ['.w-75', /width:\s*calc\(var\(--space-1\)\s*\*\s*75\)/],
     [String.raw`.min-w-\[calc\(var\(--space-1\)\*7\.5\)\]`, /min-width:\s*calc\(var\(--space-1\)\s*\*\s*7\.5\)/],

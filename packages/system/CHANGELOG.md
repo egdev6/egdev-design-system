@@ -12,6 +12,8 @@
 
 - The artifact and reference document the `SectionShell` height prop and sizing recipes, including the viewport
   default and the approved `section-height` naming convention. (#621)
+- Publish the optional `ArticleFeatureCover.coverMark` prop, its marked layout recipes and the approved
+  `decorative-cover-mark` naming convention. (#619)
 
 ## 0.15.3
 

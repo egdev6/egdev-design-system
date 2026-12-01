@@ -828,7 +828,7 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/molecules/article-feature/types.ts#ArticleFeatureProps'
   })),
-  ...['cover-badge', 'decorative-cover-word'].map((conventionId) => ({
+  ...['cover-badge', 'decorative-cover-word', 'decorative-cover-mark'].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/article-feature/types.ts#ArticleFeatureCoverProps'
   })),
@@ -3632,9 +3632,10 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
+  // ArticleFeatureCover v0.3 adds one approved decorative-mark convention.
   // SectionShell v0.2 adds one approved sizing policy.
-  assert.equal(actual.length, 198);
-  assert.equal(beforeIndicatorConventions(actual).length, 195);
+  assert.equal(actual.length, 199);
+  assert.equal(beforeIndicatorConventions(actual).length, 196);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
@@ -3816,7 +3817,8 @@ const receiptChain = [
   'docs/components/dialog/v0.2/prop-naming-approval.json',
   'docs/components/panel/v0.3/heading-foreground-exception-approval.json',
   'docs/components/color-swatch-group/v0.1/prop-naming-approval.json',
-  'docs/components/footer/v0.4/prop-naming-approval.json'
+  'docs/components/footer/v0.4/prop-naming-approval.json',
+  'docs/components/article-feature/v0.3/prop-naming-approval.json'
 ];
 function laterReceipts(reference) {
   const later = new Map();
@@ -5025,6 +5027,46 @@ test('cover-badge naming receipt binds the scoped owner decision without rewriti
 });
 
 const articleFeatureReference = 'docs/components/article-feature/v0.1/prop-naming-approval.json';
+test('ArticleFeatureCover coverMark binds the separate #619 naming receipt and reviewed declaration', () => {
+  const reference = 'docs/components/article-feature/v0.3/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  validate(registry);
+  assert.equal(receipt.kind, 'human-approval-record');
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.channel, 'odd/tasks/website-backlog-v2.md L9');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  assert.ok(laterReceipts(articleFeatureReference).has(reference));
+  for (const { path, wholeFileSHA256 } of receipt.priorReceipts) {
+    assert.equal(digest(fs.readFileSync(resolve(root, path))), wholeFileSHA256, path);
+  }
+  const entry = registry.find(({ id }) => id === 'decorative-cover-mark');
+  assert.ok(entry);
+  const { approval, usages, ...convention } = entry;
+  assert.equal(convention.name, 'coverMark');
+  assert.equal(convention.status, 'approved');
+  assert.deepEqual(convention.aliases, []);
+  assert.deepEqual(convention.exceptions, []);
+  const scope = 'convention:decorative-cover-mark';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+  const path = 'packages/ui/src/molecules/article-feature/types.ts';
+  assert.deepEqual(usages, [
+    {
+      component: 'ArticleFeatureCover',
+      type: 'ReactElement | null',
+      status: 'existing',
+      source: {
+        path,
+        symbol: 'ArticleFeatureCoverProps',
+        revision: digest(fs.readFileSync(resolve(root, path)))
+      }
+    }
+  ]);
+  assert.deepEqual(historicalRegistry([entry])[0].usages, []);
+});
+
 test('ArticleFeature naming receipt binds the approved #280 conventions without rewriting historical approvals', () => {
   const receipt = JSON.parse(fs.readFileSync(resolve(root, articleFeatureReference), 'utf8'));
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
@@ -5118,7 +5160,7 @@ test('ArticleFeature naming receipt binds the approved #280 conventions without 
       .filter((entry) => entry.usages.some(({ component }) => component === 'ArticleFeatureCover'))
       .map(({ id }) => id)
       .sort(),
-    ['cover-badge', 'decorative-cover-word']
+    ['cover-badge', 'decorative-cover-mark', 'decorative-cover-word']
   );
   // The retracted thumbnail-badge reuse stays retracted and option-metadata stays unwidened.
   const thumbnail = registry.find(({ id }) => id === 'thumbnail-badge');
