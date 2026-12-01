@@ -2,8 +2,10 @@ import type { ComponentPropsWithoutRef } from 'react';
 import { useId } from 'react';
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
-import type { NavListEntry, NavListLink, NavListProps, NavListSignal, NavListTag } from './types';
+import type { NavListEntry, NavListItem, NavListProps, NavListSignal } from './types';
 import {
+  navListActionRestVariants,
+  navListActionVariants,
   navListCaptionVariants,
   navListChevronVariants,
   navListCountVariants,
@@ -19,16 +21,13 @@ import {
   navListWarningVariants
 } from './types';
 
-type LinkModel = {
-  kind: 'link';
-  id: string;
-  label: string;
-  icon: NavListLink['icon'];
-  count: number | undefined;
-  tag: NavListTag | undefined;
-  warning: string | undefined;
-  anchorProps: ComponentPropsWithoutRef<'a'>;
-};
+type RowContent = Pick<NavListItem, 'id' | 'label' | 'icon' | 'count' | 'tag' | 'warning'>;
+
+type RowModel = RowContent &
+  (
+    | { kind: 'link'; anchorProps: ComponentPropsWithoutRef<'a'> }
+    | { kind: 'action'; buttonProps: ComponentPropsWithoutRef<'button'> }
+  );
 
 type GroupModel = {
   kind: 'group' | 'collapsible-group';
@@ -37,13 +36,13 @@ type GroupModel = {
   count: number | undefined;
   signal: NavListSignal | undefined;
   captionId: string;
-  items: LinkModel[];
+  items: RowModel[];
   disclosureProps: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void };
 };
 
 export type UseNavListResult = {
   rootProps: ComponentPropsWithoutRef<'nav'>;
-  entries: (LinkModel | GroupModel)[];
+  entries: (RowModel | GroupModel)[];
   listClassName: string;
   labelClassName: string;
   iconClassName: string;
@@ -80,32 +79,47 @@ export function useNavList(props: NavListProps): UseNavListResult {
     'aria-labelledby'?: unknown;
   };
 
-  const link = (item: NavListLink): LinkModel => ({
-    kind: 'link',
-    id: item.id,
-    label: item.label,
-    icon: item.icon,
-    count: countText(item.count),
-    tag: item.tag?.children.trim() ? item.tag : undefined,
-    warning: item.warning?.trim() ? item.warning : undefined,
-    anchorProps: {
-      href: item.href,
-      lang: item.lang,
-      hrefLang: item.hrefLang,
-      'aria-current': item['aria-current'],
-      onClick: onNavigate ? (event) => onNavigate(item, event) : undefined,
-      className: cn(
-        item['aria-current'] === 'page' &&
-          surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }),
-        navListLinkVariants(),
-        item['aria-current'] === 'page' && navListCurrentVariants()
-      )
-    }
-  });
+  const row = (item: NavListItem): RowModel => {
+    const content: RowContent = {
+      id: item.id,
+      label: item.label,
+      icon: item.icon,
+      count: countText(item.count),
+      tag: item.tag?.children.trim() ? item.tag : undefined,
+      warning: item.warning?.trim() ? item.warning : undefined
+    };
+    const isAction = item.kind === 'action';
+    const current = item['aria-current'] === (isAction ? 'true' : 'page');
+    const className = cn(
+      current && surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }),
+      navListLinkVariants(),
+      current && navListCurrentVariants(),
+      isAction && navListActionVariants(),
+      isAction && !current && navListActionRestVariants()
+    );
+    return isAction
+      ? {
+          ...content,
+          kind: 'action',
+          buttonProps: { 'aria-current': current ? 'true' : undefined, onClick: item.onSelect, className }
+        }
+      : {
+          ...content,
+          kind: 'link',
+          anchorProps: {
+            href: item.href,
+            lang: item.lang,
+            hrefLang: item.hrefLang,
+            'aria-current': item['aria-current'],
+            onClick: onNavigate ? (event) => onNavigate(item, event) : undefined,
+            className
+          }
+        };
+  };
 
-  const entry = (item: NavListEntry, index: number): LinkModel | GroupModel => {
+  const entry = (item: NavListEntry, index: number): RowModel | GroupModel => {
     if (item.kind !== 'group' && item.kind !== 'collapsible-group') {
-      return link(item);
+      return row(item);
     }
     return {
       kind: item.kind,
@@ -114,7 +128,7 @@ export function useNavList(props: NavListProps): UseNavListResult {
       count: countText(item.count),
       signal: item.signal?.text.trim() ? item.signal : undefined,
       captionId: `${instanceId}-caption-${index}`,
-      items: item.items.map(link),
+      items: item.items.map(row),
       disclosureProps:
         item.kind === 'collapsible-group'
           ? { open: item.open, defaultOpen: item.defaultOpen, onOpenChange: item.onOpenChange }

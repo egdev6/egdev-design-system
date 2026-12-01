@@ -856,6 +856,45 @@ test('LanguageSwitcher records the composed locale pair and the additive NavList
   assert.match(navList.props.find(({ name }) => name === 'items').description, /lang and hrefLang with no defaults/);
 });
 
+test('NavList documents mixed native rows without changing the root schema (#605)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const nav = artifact.components.find(({ name }) => name === 'NavList');
+  assert.deepEqual(
+    nav.props.map(({ name, required, default: value }) => [name, required, value]),
+    [
+      ['items', true, null],
+      ['label', true, null],
+      ['onNavigate', false, null]
+    ]
+  );
+  const items = nav.props.find(({ name }) => name === 'items');
+  assert.match(
+    items.description,
+    /destination links, in-view action buttons and one-level groups that can contain both/
+  );
+  assert.match(items.description, /lang and hrefLang with no defaults/);
+  assert.match(nav.props.find(({ name }) => name === 'onNavigate').type, /NavListLink.*MouseEvent<HTMLAnchorElement/);
+  const classes = (recipe) =>
+    nav.anatomy.find(({ name }) => name === recipe).base.map((id) => artifact.anatomyUtilities[id].className);
+  assert.deepEqual(classes('navListActionVariants'), ['text-start', 'font-[family-name:inherit]']);
+  // The token anatomy omits the native reset; compiled CSS checks cover its actual declarations.
+  assert.deepEqual(classes('navListActionRestVariants'), []);
+  assert.ok(classes('navListLinkVariants').includes('text-nav-row'));
+  assert.ok(classes('navListMarkerVariants').includes('rounded-md'));
+  assert.deepEqual(
+    artifact.propNaming.find(({ id }) => id === 'entry-action-select'),
+    {
+      id: 'entry-action-select',
+      name: 'onSelect',
+      status: 'approved',
+      components: ['Menu', 'NavListAction']
+    }
+  );
+  const catalog = read('docs/catalog.json').find(({ nombre }) => nombre === 'NavList');
+  assert.equal(catalog.nivel, 'molecule');
+  assert.match(catalog.notas, /top level and in both group kinds.*aria-current="true".*aria-current="page"/);
+});
+
 test('WebTemplate composition is derived from used public source imports', () => {
   const template = read('packages/system/design-system.json').components.find(({ name }) => name === 'WebTemplate');
   assert.ok(template.composedOf.some(({ name, source }) => name === 'Button' && source.endsWith('/WebTemplate.tsx')));
@@ -2972,6 +3011,7 @@ test('all L9 naming types retain their source and owner', () => {
     ['LanguageSwitcherItem', 'LanguageSwitcher'],
     ['MenuEntry', 'Menu'],
     ['MenuSubmenuItem', 'Menu'],
+    ['NavListAction', 'NavList'],
     ['SelectTileOption', 'SelectTile'],
     ['SocialLinkItem', 'SocialLinks'],
     ['TabBarItem', 'TabBar'],

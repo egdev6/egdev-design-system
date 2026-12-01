@@ -711,12 +711,19 @@ describe('Storybook preview CSS', () => {
     const hover = css.indexOf(String.raw`.hover\:bg-surface-2`);
     expect(hover).toBeGreaterThanOrEqual(0);
     expect(css.slice(hover, hover + 300)).toMatch(/background-color:\s*var\(--color-surface-2[,)]/);
-    for (const selector of [
-      String.raw`.group-aria-\[current\=page\]\/nav-link\:block`,
-      String.raw`.focus-visible\:outline-\[var\(--color-focus-ring-inverse\)\]`
-    ]) {
-      expect(css, selector).toContain(selector);
+    for (const current of ['page', 'true']) {
+      const row = classSelector(`aria-[current=${current}]:text-fg-default`);
+      const marker = classSelector(`group-aria-[current=${current}]/nav-link:block`);
+      expect(css).toContain(row);
+      expect(css).toContain(marker);
+      expect(css.slice(css.indexOf(row)).split('}')[0]).toMatch(/color:\s*var\(--color-fg-default\b/);
+      expect(css.slice(css.indexOf(marker)).split('}')[0]).toMatch(/display:\s*block/);
     }
+    expect(css).toContain(String.raw`.focus-visible\:outline-\[var\(--color-focus-ring-inverse\)\]`);
+    expect(rule('.w-full')).toMatch(/width:\s*100%/);
+    expect(rule('.text-start')).toMatch(/text-align:\s*start/);
+    expect(rule(classSelector('font-[family-name:inherit]'))).toMatch(/font-family:\s*inherit/);
+    expect(rule('.bg-transparent')).toMatch(/background-color:\s*(?:transparent|#0000)/);
   });
 
   it('emits TopBar v0.3 typography, bottom indicator, Surface backing and state overrides', () => {
