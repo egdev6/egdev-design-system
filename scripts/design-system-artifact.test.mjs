@@ -1955,6 +1955,22 @@ test('Heading and Text expose only their own and shared recipes', () => {
   );
 });
 
+test('Text publishes both eyebrow ink recipes without a global tone default or a Heading change', () => {
+  const { components } = read('packages/system/design-system.json');
+  const text = components.find(({ name }) => name === 'Text');
+  const heading = components.find(({ name }) => name === 'Heading');
+  const tone = text.props.find(({ name }) => name === 'tone');
+  assert.equal(tone.required, false);
+  assert.equal(tone.default, null);
+  assert.match(tone.description, /eyebrow.*solid flood/);
+  const recipe = text.variants.find(({ name }) => name === 'textVariants');
+  assert.ok(recipe.classes.includes('text-fg-secondary before:bg-fg-brand-default'));
+  assert.ok(recipe.classes.includes('text-fg-on-flood before:bg-fg-on-flood'));
+  const headingTone = heading.props.find(({ name }) => name === 'tone');
+  assert.equal(headingTone.default, 'canvas');
+  assert.doesNotMatch(headingTone.description, /eyebrow/);
+});
+
 test('AlertDialog placement and pending are attributed only to the affected public parts', () => {
   const artifact = read('packages/system/design-system.json');
   const root = artifact.components.find(({ name }) => name === 'AlertDialog');

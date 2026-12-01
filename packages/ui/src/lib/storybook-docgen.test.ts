@@ -4080,8 +4080,13 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(props.variant?.type.name).toBe('enum');
       expect(values('variant')).toEqual(variants);
       expect(normalize(props.variant?.defaultValue?.value)).toBe(variantDefault);
-      expect(values('tone')).toEqual(['canvas', 'raised']);
-      expect(normalize(props.tone?.defaultValue?.value)).toBe('canvas');
+      expect(values('tone')).toEqual(name === 'Text' ? ['canvas', 'flood', 'raised'] : ['canvas', 'raised']);
+      if (name === 'Text') {
+        expect(props.tone?.defaultValue).toBeNull();
+        expect(props.tone?.description).toMatch(/eyebrow.*solid flood/);
+      } else {
+        expect(normalize(props.tone?.defaultValue?.value)).toBe('canvas');
+      }
       expect(props.accent?.type.name).toBe('string');
       expect(props.accent?.defaultValue, `${name}.accent absence is described, not a fixed default`).toBeNull();
       expect(props.accent?.description).toMatch(/whitespace-only text renders no\s+accent/);
@@ -4157,6 +4162,11 @@ describe('Storybook TypeScript docgen contract', () => {
     };
     // All Text/Heading union branches and shared accent declarations are annotated.
     expect(properties).toHaveLength(34);
+    const eyebrowTone = ownProps(file, ['TextVisualProps']).find(
+      (property) => property.name.getText(file) === 'tone' && property.type?.getText(file) === "'flood'"
+    );
+    expect(eyebrowTone?.questionToken).toBeDefined();
+    expect(eyebrowTone && ts.getJSDocTags(eyebrowTone).some(({ tagName }) => tagName.text === 'default')).toBe(false);
     const truncation = properties.filter((property) => property.name.getText(file) === 'truncate');
     expect(truncation).toHaveLength(1);
     const declaration = truncation[0];

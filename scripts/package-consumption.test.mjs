@@ -3088,10 +3088,27 @@ const invalidTruncation: TextProps = { children: 'Copy', truncate: 'true' };
 // @ts-expect-error Heading does not expose Text truncation.
 const headingTruncation: HeadingProps = { children: 'Heading', truncate: true };
 export type TextTruncationNegatives = [typeof invalidTruncation, typeof headingTruncation];
+const floodEyebrow: TextProps = { variant: 'eyebrow', tone: 'flood', id: 'flood-eyebrow', children: 'Live' };
+const floodEyebrowSlot: TextProps = { tone: 'flood', asChild: true, truncate: true, children: createElement('span', { id: 'flood-eyebrow-slot', lang: 'en' }, 'Complete flood label') };
+// @ts-expect-error Canvas is for title accents, not eyebrows.
+const canvasEyebrow: TextProps = { tone: 'canvas', children: 'No' };
+// @ts-expect-error Flood does not widen title accents.
+const floodTextTone: TextTone = 'flood';
+// @ts-expect-error Display recipes cannot select the eyebrow treatment.
+const floodTitle: TextProps = { variant: 'hero', tone: 'flood', children: 'No' };
+// @ts-expect-error Body copy uses foreground, not tone.
+const floodBody: TextProps = { variant: 'body', tone: 'flood', children: 'No' };
+// @ts-expect-error Heading does not gain the eyebrow tone.
+const floodHeading: HeadingProps = { tone: 'flood', children: 'No' };
+type FloodEyebrowNegatives = [typeof canvasEyebrow, typeof floodTextTone, typeof floodTitle, typeof floodBody, typeof floodHeading];
 type TypographySampleProps = { headingLevel?: HeadingLevel };
 export function TypographySamples({ headingLevel = 1 }: TypographySampleProps) {
   return createElement('section', { 'aria-labelledby': 'title-hero' },
     createElement(Text, { variant: textVariant, id: 'title-eyebrow', children: 'Weekly stream' }),
+    createElement(SectionShell, { register: 'flood', children: [
+      createElement(Text, { ...floodEyebrow, key: 'eyebrow' }),
+      createElement(Text, { ...floodEyebrowSlot, key: 'slot' })
+    ] }),
     createElement(Heading, { ...headingHero, level: headingLevel }),
     createElement(Heading, headingCompact),
     createElement(Heading, { variant: 'display', accent: '.', accentBreak: false, id: 'title-punctuation', children: 'Talk' }),
@@ -4244,6 +4261,31 @@ function assertPopoverCSS(css) {
   assert.match(css, /outline-color:\s*var\(--color-focus-ring[,)]/);
   assert.match(css, /max-height:\s*var\(--radix-popover-content-available-height\)/);
   assert.doesNotMatch(css, /\.eg-popover\s*[,{]/, 'Popover has no authored stylesheet');
+}
+
+function assertFloodEyebrows(document) {
+  for (const [id, tag, copy] of [
+    ['flood-eyebrow', 'P', 'Live'],
+    ['flood-eyebrow-slot', 'SPAN', 'Complete flood label']
+  ]) {
+    const root = document.getElementById(id);
+    assert.equal(root.tagName, tag);
+    assert.equal(root.textContent, copy);
+    assert.equal(root.children.length, 0);
+    assert.ok(root.closest('section.bg-bg-flood.bg-none'));
+    for (const name of ['eg-text', 'text-label-eyebrow', 'text-fg-on-flood', 'before:bg-fg-on-flood']) {
+      assert.ok(root.classList.contains(name), id + ' must select ' + name);
+    }
+    for (const name of ['text-fg-secondary', 'before:bg-fg-brand-default']) {
+      assert.ok(!root.classList.contains(name), id + ' must omit ' + name);
+    }
+    for (const name of ['tone', 'truncate', 'role', 'aria-live', 'tabindex', 'style']) {
+      assert.equal(root.hasAttribute(name), false);
+    }
+  }
+  const slot = document.getElementById('flood-eyebrow-slot');
+  assert.equal(slot.getAttribute('lang'), 'en');
+  assert.ok(slot.classList.contains('truncate') && slot.classList.contains('before:inline-block'));
 }
 
 function assertSurfaceCSS(css) {
@@ -6797,6 +6839,8 @@ for (const name of ['block', 'min-w-0', 'truncate', 'before:inline-block', 'befo
   const selector = '.' + name.replace(/[^a-zA-Z0-9_-]/g, (char) => String.fromCharCode(92) + char);
   assert.ok(shippedStyles.includes(selector), 'Packed styles must include Text truncation utility ' + name);
 }
+const floodMark = shippedStyles.match(/\\.before\\\\:bg-fg-on-flood::before\\s*\\{([^}]*)\\}/);
+assert.match(floodMark?.[1] ?? '', /background-color:\\s*var\\(--color-fg-on-flood[,)]/);
 const truncationStart = shippedStyles.indexOf('.truncate');
 const truncationRule = shippedStyles.slice(truncationStart, truncationStart + 200).replaceAll(' ', '').replaceAll(String.fromCharCode(10), '');
 for (const declaration of ['overflow:hidden', 'text-overflow:ellipsis', 'white-space:nowrap']) {
@@ -9680,6 +9724,8 @@ for (const frame of [square, wide]) {
     assert.ok(layout.className.includes('min-w-0'));
   }
   // Text/Heading: native semantics, level independent of recipe, accent placement and tone.
+  ${assertFloodEyebrows.toString()}
+  assertFloodEyebrows(document);
   const eyebrow = document.getElementById('title-eyebrow');
   assert.equal(eyebrow.tagName, 'P');
   assert.ok(eyebrow.classList.contains('eg-text') && eyebrow.classList.contains('text-label-eyebrow'));
@@ -10046,6 +10092,8 @@ try {
   alertHost.remove();
   const { TypographySamples, textTruncatedChildRef } = await import('./consumer.ts');
   await act(async () => root.render(createElement(TypographySamples)));
+  ${assertFloodEyebrows.toString()}
+  assertFloodEyebrows(document);
   const truncatedSlot = document.getElementById('text-truncated-slot');
   assert.equal(textTruncatedChildRef.current, truncatedSlot);
   assert.equal(truncatedSlot.textContent, 'Complete glow');
