@@ -285,6 +285,31 @@ describe('Footer contract', () => {
       expect(link).toHaveFocus();
     }
   });
+  it('renders the supplied section paragraph directly in the motto stage (FT5-03)', () => {
+    const { Footer: SiteFooter, FooterMotto: Motto, Text } = publicUi;
+    render(
+      <SiteFooter>
+        <Motto>
+          <Text variant='section'>Make room for better ideas.</Text>
+        </Motto>
+      </SiteFooter>
+    );
+    const paragraph = screen.getByText('Make room for better ideas.');
+    const footer = screen.getByRole('contentinfo');
+    const stage = footer.firstElementChild;
+    expect(footer.children).toHaveLength(1);
+    expect(stage).toHaveClass('eg-footer__stage');
+    expect(stage?.children).toHaveLength(1);
+    expect(stage?.firstElementChild).toBe(paragraph);
+    expect(paragraph.tagName).toBe('P');
+    expect(paragraph).toHaveClass('eg-text', 'text-title-section');
+    expect(paragraph.childElementCount).toBe(0);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(stage).toHaveClass(
+      '[:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]'
+    );
+  });
+
   it('keeps breakpoint and hairline utilities on their intended parts (FT-06, FT-07)', () => {
     render(
       <Footer>
@@ -843,13 +868,18 @@ describe('Footer v0.4 wrap, register and quiet links', () => {
   it('renders the args of every story, existing and new, without a React key warning (FT-32)', () => {
     const entries = Object.entries(stories).filter(([name]) => name !== 'default') as [string, FooterStory][];
     expect(entries.map(([name]) => name)).toEqual(
-      expect.arrayContaining(['Wrapped', 'Grafito', 'WrappedGrafito', 'HostFade'])
+      expect.arrayContaining(['Wrapped', 'Grafito', 'WrappedGrafito', 'HostFade', 'PulsoMotto', 'PulsoMottoNarrow'])
     );
-    expect(entries).toHaveLength(15);
+    expect(entries).toHaveLength(17);
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    for (const [, story] of entries) {
+    for (const [name, story] of entries) {
       const { unmount } = render(renderStory(story));
-      expect(screen.getAllByRole('contentinfo').length).toBeGreaterThan(0);
+      if (name.startsWith('PulsoMotto')) {
+        expect(screen.getByTitle('Pulso footer preview').getAttribute('srcdoc')).toContain('data-eg-register="pulso"');
+        expect(document.documentElement).not.toHaveAttribute('data-eg-register');
+      } else {
+        expect(screen.getAllByRole('contentinfo').length).toBeGreaterThan(0);
+      }
       unmount();
     }
     const keyWarnings = error.mock.calls.filter(([message]) => String(message).includes('unique "key" prop'));

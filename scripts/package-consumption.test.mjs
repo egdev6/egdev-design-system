@@ -7020,6 +7020,10 @@ function assertCommunityCardConsumerCSS(css) {
   );
 }
 
+const footerMottoUtility =
+  '[:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]';
+const footerMottoSelector = `:root[data-eg-register=pulso] .${footerMottoUtility.replace(/[^\w-]/g, '\\$&')} > .eg-text`;
+
 const entries = `
 import assert from 'node:assert/strict';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -7169,10 +7173,13 @@ const emphasisSelector = '.' + emphasisClass.replace(/[^a-zA-Z0-9_-]/g, (char) =
 const emphasisIndex = shippedStyles.indexOf(emphasisSelector);
 assert.ok(emphasisIndex >= 0, 'Packed CSS must retain the escaped strong selector');
 assert.ok(shippedStyles.slice(emphasisIndex, emphasisIndex + 400).includes('font-weight: var(--text-heading-small--font-weight)'), 'Packed strong weight must use the token');
-const uncomposed = shippedStyles
-  .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
-  .replace(${JSON.stringify(heroCapSelector + ' {')}, '');
-assert.doesNotMatch(uncomposed, /\\.eg-(?:text|heading)\\s*[,{]/, 'Text/Heading markers must not become shipped CSS rules');
+const pulsoMotto = ${JSON.stringify(footerMottoSelector)};
+const scopedStyles = shippedStyles.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+assert.ok(scopedStyles.includes(pulsoMotto + ' {'), 'Packed CSS must retain the scoped Footer motto selector');
+const uncomposed = scopedStyles
+  .replace(${JSON.stringify(heroCapSelector + ' {')}, '')
+  .replace(pulsoMotto + ' {', '');
+assert.doesNotMatch(uncomposed, /\\.eg-(?:text|heading)\\s*[,{]/, 'Text/Heading markers must not become global shipped CSS rules');
 ${assertSurfaceCSS.toString()}
 assertSurfaceCSS(shippedStyles);
 ${assertColorSwatchGroupCSS.toString()}
@@ -13320,7 +13327,7 @@ const inventory = (css, selector) => [...new Set(extractTokenDeclarations(css)
   .filter((entry) => entry.selector === selector).map(({ name }) => name))].sort();
 const names = inventory(shipped, null);
 const scoped = inventory(shipped, PULSO_SELECTOR);
-assert.equal(scoped.length, 34, 'Packed native artifact must expose 34 Pulso roles');
+
 const typeOverrides = (css) => extractTokenDeclarations(css)
   .filter(({ name, selector }) => selector === PULSO_SELECTOR && (name === '--content-max' || name.startsWith('--text-')))
   .map(({ name, value, conditions }) => [name, value.replace(/\\s+/g, ''), conditions])
@@ -13331,7 +13338,7 @@ assert.ok(scopedType.every(([, , conditions]) => conditions.length === 0));
 assert.deepEqual(scopedType.find(([name]) => name === '--content-max'), ['--content-max', '1200px', []]);
 assert.deepEqual(scopedType.find(([name]) => name === '--text-title-section'), ['--text-title-section', 'clamp(40px,5.6vw,64px)', []]);
 assert.deepEqual(typeOverrides(emitted), scopedType, 'native consumption must retain approved scoped sizes');
-assert.deepEqual(scoped.filter((name) => !names.includes(name)), ['--color-surface-pulso-card', '--shadow-pulso-glow']);
+
 const typography = ${JSON.stringify(typographyNames)};
 const partialTypography = ${JSON.stringify(partialTypography)};
 // #70 Stat adds --text-display-stat and --text-display-stat-sm with three companions each: 255 + 8 = 263.
@@ -13518,6 +13525,14 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
     assert.match(scopedCss.slice(index, scopedCss.indexOf('}', index)), declaration, mode + ': incorrect Hero declaration');
   }
 }
+writeFileSync('footer-native.css', emitted);
+writeFileSync('footer-tailwind.css', twCss);
+assert.equal(scoped.length, 35, 'Packed native artifact must expose 35 Pulso roles');
+assert.deepEqual(scoped.filter((name) => !names.includes(name)), ['--color-surface-pulso-card', '--container-footer-motto', '--shadow-pulso-glow']);
+for (const sheet of [shipped, emitted, twCss]) {
+  const measure = extractTokenDeclarations(sheet).filter(({ name }) => name === '--container-footer-motto');
+  assert.deepEqual(measure.map(({ selector, value, conditions }) => [selector, value, conditions]), [[PULSO_SELECTOR, '18ch', []]]);
+}
 console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: emitted.length, nativeTokens: names.length, tailwindAssets: twAssets.length, combinedModes: ['native', 'tailwind'], bundleInstances: { react: 1, 'react-dom': 1 } }));
 `;
 
@@ -13605,6 +13620,172 @@ async function assertPackedHomeGlow(temporary, fixture, context) {
         assert.match(paint.background, /^rgba\(\d+, \d+, \d+, 0\)$/, label);
         assert.ok(paint.unfiltered && paint.fallback && paint.focused, label);
       }
+    }
+  });
+}
+
+// Use actual packed React output and both emitted CSS modes. The English fixture is not site copy.
+const footerFixture = `
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Footer, FooterBrand, FooterMotto, FooterNavigation, Text } from '@egdev/ui';
+const copy = 'We build tools that make room for better ideas.';
+const footer = (wrap, label, content) => h(Footer, { wrap, register: wrap ? 'none' : 'grafito' },
+  h(FooterMotto, null, h(Text, { variant: 'section' }, content)),
+  h(FooterBrand, null, 'Independent project'),
+  h(FooterNavigation, { label, items: [{ href: '#current', label: 'Current project', 'aria-current': 'page' }] }));
+console.log(renderToStaticMarkup(h('div', { 'data-footer-fixture': '' },
+  footer(true, 'Explore', copy),
+  footer(false, 'Learn', 'Interdisciplinary tooling for multilingual communities and long-form maintenance.'),
+  h(Text, { variant: 'section' }, copy),
+  h(FooterMotto, null, h('div', null, h(Text, { variant: 'section' }, copy))))));
+`;
+
+function footerMetrics() {
+  const root = document.documentElement;
+  const rect = (element) => element.getBoundingClientRect();
+  const css = (element) => getComputedStyle(element);
+  return [...document.querySelectorAll('footer')].map((footer) => {
+    const stage = footer.querySelector('.eg-footer__stage');
+    const text = stage.firstElementChild;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const lines = [...range.getClientRects()];
+    const meter = document.createElement('span');
+    meter.style.cssText = 'position: absolute; inline-size: 18ch;';
+    text.append(meter);
+    const cap = rect(meter).width;
+    meter.remove();
+    return {
+      stage: rect(stage).width,
+      width: rect(text).width,
+      cap,
+      max: css(text).maxInlineSize,
+      size: css(text).fontSize,
+      weight: css(text).fontWeight,
+      family: css(text).fontFamily,
+      chars: text.textContent.length,
+      lines: new Set(lines.map(({ top }) => top)).size,
+      overflow: root.scrollWidth > root.clientWidth || lines.some(({ right }) => right > rect(stage).right + 1),
+      fullWidth: Math.abs(rect(footer).width - root.clientWidth) < 1,
+      wrapped: footer.firstElementChild.classList.contains('eg-footer__wrap'),
+      tracks: css(footer.querySelector('.eg-footer__grid')).gridTemplateColumns.split(' ').length,
+      hairlines: ['borderTopStyle', 'borderBottomStyle'].every((side) => css(footer)[side] === 'solid'),
+      natural: css(footer).minHeight === '0px' && css(text).overflow === 'visible',
+      paint: css(footer).backgroundColor
+    };
+  });
+}
+
+async function checkFooterBrowser(context, directory, fixture, html) {
+  await withPilotBrowser(directory, async ({ page, evaluate, product }) => {
+    const { frameTree } = await page('Page.getFrameTree');
+    const resize = (width, height) =>
+      page('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: false
+      });
+    const measure = () => evaluate(`(${footerMetrics})()`);
+    const setRegister = (value) => evaluate(`document.documentElement.dataset.egRegister = '${value}'`);
+    await page('DOM.enable');
+    await page('CSS.enable');
+    for (const mode of ['native', 'tailwind']) {
+      const sheet = readFileSync(join(fixture, `footer-${mode}.css`), 'utf8');
+      await resize(1440, 900);
+      await page('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: `<!doctype html><style>${sheet}</style><style>body{margin:0}</style>${html}`
+      });
+      const app = await measure();
+      await context.test(`${mode} FT5-03: no cap without a root opt-in`, async () => {
+        assert.equal(app[0].max, 'none');
+        assert.equal(app[0].width, app[0].stage);
+        assert.equal(app[0].size, '51.2px');
+        const withoutUtility = await evaluate(`(() => {
+          const stages = [...document.querySelectorAll('.eg-footer__stage')];
+          const classes = stages.map((stage) => stage.className);
+          for (const stage of stages) {
+            for (const token of [...stage.classList]) {
+              if (token.includes('--container-footer-motto')) stage.classList.remove(token);
+            }
+          }
+          const result = (${footerMetrics})();
+          stages.forEach((stage, index) => { stage.className = classes[index]; });
+          return result;
+        })()`);
+        assert.deepEqual(withoutUtility, app, 'default geometry and paint are unchanged by the inert class');
+        await setRegister('future');
+        assert.deepEqual(await measure(), app);
+        await evaluate(`delete document.documentElement.dataset.egRegister;
+          document.body.dataset.egRegister = 'pulso';
+          document.body.style.setProperty('--container-footer-motto', '18ch')`);
+        assert.deepEqual(await measure(), app);
+        await evaluate(`delete document.body.dataset.egRegister;
+          document.body.style.removeProperty('--container-footer-motto')`);
+        await setRegister('pulso');
+        const [wide] = await measure();
+        assert.ok(wide.width < wide.stage, 'only a root opt-in narrows the motto');
+        assert.deepEqual(
+          await evaluate(`[...document.querySelectorAll('[data-footer-fixture] > .eg-text, [data-footer-fixture] > .eg-footer__stage .eg-text')]
+          .map((node) => getComputedStyle(node).maxInlineSize)`),
+          ['none', 'none']
+        );
+      });
+      await setRegister('pulso');
+      await evaluate('document.fonts.ready.then(() => true)');
+      await context.test(`${mode} FT5-01: 64px and three natural lines`, async () => {
+        const [wide, unwrapped] = await measure();
+        const { root } = await page('DOM.getDocument');
+        const { nodeId } = await page('DOM.querySelector', { nodeId: root.nodeId, selector: 'footer .eg-text' });
+        const { fonts } = await page('CSS.getPlatformFontsForNode', { nodeId });
+        context.diagnostic(
+          `${product} ${mode} 1440x900: ${wide.chars} chars, ${wide.family} / ${fonts.map((font) => font.familyName).join(', ')}, ${wide.size}/${wide.weight}, cap ${wide.cap}px, width ${wide.width}px, ${wide.lines} lines`
+        );
+        assert.equal(wide.size, '64px');
+        assert.equal(wide.stage, 1136);
+        assert.ok(Math.abs(wide.width - wide.cap) < 1);
+        assert.equal(wide.lines, 3);
+        assert.ok(wide.natural && unwrapped.natural);
+        assert.equal(wide.paint, 'rgba(0, 0, 0, 0)');
+        assert.notEqual(unwrapped.paint, wide.paint);
+      });
+      await context.test(`${mode} FT5-02/04: narrow reflow, wrap, grid and targets`, async () => {
+        for (const width of [320, 390, 860, 861]) {
+          await resize(width, 844);
+          const layout = await measure();
+          assert.deepEqual(
+            layout.map(({ wrapped }) => wrapped),
+            [true, false]
+          );
+          for (const item of layout) {
+            assert.notEqual(item.max, 'none', 'Pulso applies the available-width constraint');
+            assert.ok(Math.abs(item.width - Math.min(item.cap, item.stage)) < 1);
+            assert.equal(item.tracks, width <= 860 ? 2 : 3);
+            assert.ok(!item.overflow && item.fullWidth && item.hairlines && item.natural);
+          }
+        }
+        await resize(390, 844);
+        await evaluate("document.documentElement.style.setProperty('--container-footer-motto', 'initial')");
+        for (const item of await measure()) {
+          assert.equal(item.width, item.stage);
+        }
+        await evaluate("document.documentElement.style.removeProperty('--container-footer-motto')");
+        const key = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
+        await page('Input.dispatchKeyEvent', { ...key, type: 'rawKeyDown' });
+        await page('Input.dispatchKeyEvent', { ...key, type: 'keyUp' });
+        assert.deepEqual(
+          await evaluate(`(() => {
+          const link = document.querySelector('nav a');
+          const {x, y, width, height} = link.getBoundingClientRect();
+          return [link.textContent, link.getAttribute('aria-current'), link.classList.contains('text-fg-default'),
+            link.matches(':focus-visible'), width >= 44 && height >= 44,
+            document.elementFromPoint(x + width / 2, y + height / 2)?.closest('a') === link];
+        })()`),
+          ['Current project', 'page', true, true, true, true]
+        );
+      });
     }
   });
 }
@@ -13757,6 +13938,16 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
           }
         );
       }
+      await context.test(
+        'Footer composition in the native and Tailwind bundles',
+        {
+          skip: !existsSync(chromePath) && 'Chrome not installed'
+        },
+        async (browser) => {
+          write('footer.mjs', footerFixture);
+          await checkFooterBrowser(browser, temporary, fixture, run(fixture, process.execPath, ['footer.mjs'], 20_000));
+        }
+      );
     } finally {
       // Only remove the unique directory owned by this invocation, including on failure.
       rmSync(temporary, { recursive: true, force: true });

@@ -45,6 +45,8 @@ a local tarball from `pnpm release:pack`.
 - Opt in on `<html data-eg-register="pulso">` and choose `Hero titleVariant="show"` for a fluid heading capped at 96px.
   Split copy aligns to the row start beside media above 860px. The existing `social` slot can host round
   `SocialLinks variant="outline" size="lg" inline`. The default app register is unchanged. (#613)
+- Give a direct `Text` in `FooterMotto` a short measure in opted-in Pulso documents. Compose it with
+  `Text variant="section"` for the website section step; app styling and Footer props are unchanged. (#611)
 
 ## 0.13.0
 

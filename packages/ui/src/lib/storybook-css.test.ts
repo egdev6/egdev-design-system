@@ -1082,6 +1082,15 @@ describe('Storybook preview CSS', () => {
     expect(rule('.min-w-0')).toMatch(/min-width:\s*var\(--space-0[,)]/);
   });
 
+  it('emits the available-width Footer cap only on a direct Text under the Pulso root (FT5-02/04)', () => {
+    const utility =
+      '[:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]';
+    const flat = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso').replaceAll(' > ', '>');
+    expect(emitted(`:root[data-eg-register=pulso] ${classSelector(utility)}>.eg-text`, flat)).toMatch(
+      /max-inline-size:\s*min\(100%,\s*var\(--container-footer-motto,\s*100%\)\)/
+    );
+  });
+
   it('compiles the Footer HostFade host utility only because the preview scans the story source (#565)', () => {
     // HostFade documents the host-owned fade: the host hides the footer's own wash through the stable eg-footer marker.
     // Production code never uses this utility, so it exists only when the preview scans Footer.stories.tsx.

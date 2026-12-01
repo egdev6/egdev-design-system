@@ -635,6 +635,7 @@
   --text-quote-pull: clamp(19px, 1.7vw, 23px);
   --text-quote-display: clamp(48px, 6.2vw, 100px);
   --content-max: 1200px;
+  --container-footer-motto: 18ch;
 }
 
 @supports (color: color-mix(in srgb, black, transparent)) {
