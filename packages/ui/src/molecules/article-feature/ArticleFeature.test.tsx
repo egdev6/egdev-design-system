@@ -1,12 +1,13 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PhotoFrame } from '../../atoms/photo-frame';
+import { ArticleFeature, ArticleFeatureCover, Logo, PhotoFrame } from '../../index';
 import * as publicAPI from '.';
-import { ArticleFeature, ArticleFeatureCover } from './ArticleFeature';
 import { useArticleFeature, useArticleFeatureCover } from './useArticleFeature';
 
 const mediaChild = <PhotoFrame ratio='auto' src='data:image/svg+xml;base64,ZGlhZ25vc3RpYw==' alt='' />;
+const mark = { coverMark: <Logo variant='mark' size='lg' label='Editorial mark' /> };
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -14,6 +15,141 @@ afterEach(() => {
 });
 
 describe('ArticleFeature public contract', () => {
+  it('places the decorative mark after the word inside the reserved well, not inside the badge (AF3-01)', () => {
+    const { container } = render(<ArticleFeatureCover coverWord='/design-system' badge='Featured' {...mark} />);
+    const cover = container.querySelector('.eg-article-feature__cover');
+    const reservation = cover?.querySelector('[data-radix-aspect-ratio-wrapper]');
+    const word = screen.getByText('/design-system');
+    const logo = cover?.querySelector('[aria-label="Editorial mark"]');
+    expect(cover).toHaveAttribute('data-cover', 'generative');
+    expect(reservation).toHaveStyle({ paddingBottom: '50%' });
+    expect(reservation).toContainElement(word);
+    expect(word.parentElement).toHaveClass('h-full', 'overflow-hidden');
+    expect(logo).toBeInTheDocument();
+    const wrapper = logo?.parentElement;
+    expect(wrapper?.tagName).toBe('SPAN');
+    expect(word.nextElementSibling).toBe(wrapper);
+    expect(word).toHaveAttribute('aria-hidden', 'true');
+    expect(wrapper).toHaveAttribute('aria-hidden', 'true');
+    expect(wrapper).not.toHaveAttribute('class', expect.stringContaining('eg-article-feature__mark'));
+    const badge = screen.getByText('Featured');
+    expect(cover).toContainElement(badge);
+    expect(reservation).not.toContainElement(badge);
+  });
+
+  it('preserves the word-only and empty covers without extra markup or warnings (AF3-02)', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { container, rerender } = render(<ArticleFeatureCover coverWord='/src' />);
+    const wordOnly = container.cloneNode(true);
+    const word = screen.getByText('/src');
+    expect(word.parentElement?.children).toHaveLength(1);
+    expect(word.parentElement).toHaveClass('h-full', 'items-end', 'overflow-hidden');
+    expect(word).toHaveClass('px-4', 'text-title-display', 'text-alpha-white-07');
+    const absent = { coverMark: null };
+    const invalid = { coverMark: 'not an element' as unknown as ReactElement };
+    for (const extra of [absent, invalid]) {
+      rerender(<ArticleFeatureCover coverWord='/src' {...extra} />);
+      expect(container.isEqualNode(wordOnly)).toBe(true);
+    }
+    rerender(<ArticleFeatureCover />);
+    const empty = container.cloneNode(true);
+    expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
+    rerender(<ArticleFeatureCover {...mark} />);
+    expect(container.isEqualNode(empty)).toBe(true);
+    for (const coverWord of ['', '  \t']) {
+      rerender(<ArticleFeatureCover coverWord={coverWord} {...mark} />);
+      expect(container.isEqualNode(empty)).toBe(true);
+    }
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('keeps media precedence, naming and the exact development warnings with both inputs (AF3-02)', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const wordWarning =
+      'ArticleFeatureCover ignores coverWord when a media child is supplied; the media cover wins the cover region.';
+    const ratioWarning =
+      'ArticleFeatureCover requires the composed PhotoFrame to use ratio="auto"; a child with its own ratio breaks the reserved 16:8 cover.';
+    const card = (ratio: 1 | 'auto', withWord: boolean, withMark: boolean) => (
+      <ArticleFeature title='Title' href='#media' description='Description'>
+        <ArticleFeatureCover badge='Featured' coverWord={withWord ? '/src' : undefined} {...(withMark && mark)}>
+          <PhotoFrame ratio={ratio} src='data:image/svg+xml;base64,ZGlhZ25vc3RpYw==' alt='Editorial photograph' />
+        </ArticleFeatureCover>
+      </ArticleFeature>
+    );
+    const { container, rerender } = render(card('auto', false, false));
+    const unmarked = container.cloneNode(true);
+    rerender(card('auto', false, true));
+    expect(warn.mock.calls).toEqual([]);
+    expect(container.isEqualNode(unmarked)).toBe(true);
+    rerender(card('auto', true, true));
+    expect(warn.mock.calls).toEqual([[wordWarning]]);
+    expect(container.isEqualNode(unmarked)).toBe(true);
+    const cover = container.querySelector('.eg-article-feature__cover');
+    expect(cover).toHaveAttribute('data-cover', 'media');
+    expect(cover?.querySelector('[data-radix-aspect-ratio-wrapper]')).toHaveStyle({ paddingBottom: '50%' });
+    expect(screen.getByRole('figure')).toHaveAttribute('data-ratio', 'auto');
+    expect(screen.getByRole('link', { name: 'Editorial photograph Featured Title Description' })).toBeInTheDocument();
+    warn.mockClear();
+    rerender(card(1, true, true));
+    expect(warn.mock.calls).toEqual([[ratioWarning], [wordWarning]]);
+    expect(cover).toHaveAttribute('data-cover', 'media');
+    expect(screen.getByRole('figure')).toHaveAttribute('data-ratio', '1');
+    expect(cover?.querySelector('[aria-label="Editorial mark"], [coverMark]')).toBeNull();
+    expect(screen.queryByText('/src')).not.toBeInTheDocument();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('keeps the name and native activation (AF3-03, asChild=%s)', async (asChild) => {
+    const user = userEvent.setup();
+    const card = (marked: boolean, label?: string) => {
+      const cover = <ArticleFeatureCover coverWord='/src' badge='Featured' {...(marked && mark)} />;
+      const common = { title: 'Title', description: 'Description', actionLabel: 'Read', 'aria-label': label };
+      return asChild ? (
+        <ArticleFeature {...common} asChild={true}>
+          <a href='#article'>{cover}</a>
+        </ArticleFeature>
+      ) : (
+        <ArticleFeature {...common} href='#article'>
+          {cover}
+        </ArticleFeature>
+      );
+    };
+    const { rerender } = render(card(false));
+    const name = 'Featured Title Description Read';
+    const assertNativeLink = async () => {
+      const link = screen.getByRole('link', { name });
+      expect(screen.getAllByRole('link')).toEqual([link]);
+      expect(link).toHaveAttribute('href', '#article');
+      await user.tab();
+      expect(link).toHaveFocus();
+      await user.tab();
+      expect(document.body).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(link).toHaveFocus();
+      const activated = vi.fn((event: Event) => event.preventDefault());
+      link.addEventListener('click', activated, { once: true });
+      await user.keyboard('{Enter}');
+      expect(activated).toHaveBeenCalledTimes(1);
+      await user.tab();
+      expect(document.body).toHaveFocus();
+      return link;
+    };
+    const link = await assertNativeLink();
+    expect(link.querySelector('[aria-label="Editorial mark"]')).toBeNull();
+    rerender(card(true));
+    const logo = link.querySelector('[role="img"][aria-label="Editorial mark"]');
+    expect(logo).toBeInTheDocument();
+    expect(logo?.parentElement).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('img', { name: 'Editorial mark' })).not.toBeInTheDocument();
+    expect(await assertNativeLink()).toBe(link);
+    expect(screen.getByRole('heading', { level: 3, name: 'Title' })).toBeInTheDocument();
+    rerender(card(true, 'Custom name'));
+    expect(screen.getByRole('link', { name: 'Custom name' })).toBe(link);
+  });
+
   it('renders a description between the heading and action on both anchor branches', async () => {
     const user = userEvent.setup();
     const { rerender } = render(

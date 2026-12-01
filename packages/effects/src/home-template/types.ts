@@ -30,6 +30,13 @@ export type HomeTemplateProps = Omit<
    * @controlReason Zone records require the dedicated story examples.
    */
   zoneTable: readonly HomeTemplateZone[];
+  /**
+   * Travel uses scroll-driven pose and projection. Fixed keeps the mark in its measured slot, not fixed to the
+   * viewport, and animates its pose independently of scroll. This setting is not forwarded to the DOM.
+   * @control select
+   * @default travel
+   */
+  isotipoPlacement?: 'travel' | 'fixed';
   /** Consumer page content; see the Default story.
    * @control false
    * @controlReason React content requires the dedicated story examples.

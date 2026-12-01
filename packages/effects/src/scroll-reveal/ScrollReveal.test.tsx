@@ -386,6 +386,47 @@ describe('AC-04 once-only invariant', () => {
     expect(root).not.toHaveAttribute('data-state', 'hidden');
   });
 
+  it('reveals separate section groups independently and keeps the first visible on return', () => {
+    stubIntersectionObserver();
+    stubMatchMedia(false);
+    mockElementRect(1200);
+    const { getByRole } = render(
+      <>
+        <section id='reading' aria-label='Reading'>
+          <ScrollReveal>
+            <p>Reading notes</p>
+          </ScrollReveal>
+        </section>
+        <section aria-label='Projects'>
+          <ScrollReveal>
+            <a href='#reading'>Read the notes</a>
+          </ScrollReveal>
+        </section>
+      </>
+    );
+    const reading = getByRole('region', { name: 'Reading' }).firstElementChild as HTMLElement;
+    const projects = getByRole('region', { name: 'Projects' }).firstElementChild as HTMLElement;
+    const readingObserver = FakeIntersectionObserver.instances.find((observer) => observer.observed.has(reading));
+    expect(readingObserver).toBeDefined();
+    expect(reading).toHaveAttribute('data-state', 'hidden');
+    expect(projects).toHaveAttribute('data-state', 'hidden');
+
+    act(() => readingObserver?.intersect([reading]));
+    expect(reading).toHaveAttribute('data-state', 'revealed');
+    act(() => readingObserver?.intersect([reading], false));
+    expect(reading).toHaveAttribute('data-state', 'revealed');
+    act(() => readingObserver?.intersect([reading]));
+    expect(reading).toHaveAttribute('data-state', 'revealed');
+    expect(projects).toHaveAttribute('data-state', 'hidden');
+
+    const contentLink = getByRole('link', { name: 'Read the notes' });
+    act(() => contentLink.focus());
+    expect(contentLink).toHaveFocus();
+    expect(contentLink).toHaveAttribute('href', '#reading');
+    expect(projects).toHaveAttribute('data-state', 'revealed');
+    expect(reading).toHaveAttribute('data-state', 'revealed');
+  });
+
   it('exposes no once replay prop', () => {
     type HasOnce = 'once' extends keyof ScrollRevealProps ? true : false;
     expectTypeOf<HasOnce>().toEqualTypeOf<false>();

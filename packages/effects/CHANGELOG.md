@@ -6,6 +6,14 @@ a local tarball from `pnpm release:pack`.
 
 ## Unreleased
 
+- Add opt-in `HomeTemplate` `isotipoPlacement="fixed"` to keep the 3D mark in its media slot and animate its pose
+  independently of scroll. Reduced motion uses a static pose; the default `travel` behavior is unchanged. (#641)
+- Add `@egdev/effects/combined.css` for apps that use UI and effects together. It compiles their
+  utilities in one pass so the TopBar container queries are not overridden by a second base
+  utility. Load tokens separately; the split exports remain available. Refs #392.
+
+## Unreleased
+
 - In the Pulso website register, `HomeTemplate` uses the scoped soft glow on its projected mark instead of
   the halo sprite. The mark is bare when glow is unavailable or suppressed. Fallbacks, standalone
   `Isotipo3D`, and the default register are unchanged. (#642)

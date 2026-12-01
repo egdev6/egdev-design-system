@@ -1,20 +1,27 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import tokenSource from '../../packages/tokens/src/theme.css?raw';
+import { PULSO_SELECTOR, toDeclarationMap } from '../../packages/tokens/scripts/token-css.mjs';
+import { RegisterPreview } from '../../.storybook/register-preview';
 
 <Meta title="Foundations/Layout" />
 
 <div className="eg-docs">
-  <header className="eg-docs-hero"><div className="eg-docs-eyebrow">Foundations / 03</div><h1><span className="eg-docs-title">Space makes structure</span></h1><div className="eg-docs-lead">A four-pixel base, deliberate rhythm and layouts that wrap before they squeeze.</div></header>
+  <header className="eg-docs-hero"><div className="eg-docs-eyebrow">Foundations / 03</div><h1><span className="eg-docs-title">Space makes structure</span></h1><div className="eg-docs-lead">A shared spacing scale, deliberate rhythm and layouts that wrap before they squeeze.</div></header>
+  <RegisterPreview>
+    {(register) => {
+      const values = toDeclarationMap(tokenSource, register === 'pulso' ? { selector: PULSO_SELECTOR } : undefined);
+      return <>
   <section className="eg-docs-panel">
     <h2><span className="eg-docs-section-title">A shared spacing scale</span></h2>
-    <p>The published steps are 0, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80 and 96px. Token suffixes count four-pixel steps, not pixels.</p>
+    <p>The 3.2px base and the published spacing scale are shared by Grafito and Pulso. Suffixes count steps, not pixels. The original 4px base predates the #218 reduction.</p>
     <div className="eg-docs-spacing">
       {[
-        ['1', '4px', 'Icon-to-text minimum'], ['2', '8px', 'Compact gaps'],
-        ['4', '16px', 'Base padding'], ['6', '24px', 'Card padding'],
-        ['8', '32px', 'Between blocks'], ['16', '64px', 'Between sections'],
-        ['24', '96px', 'Broad section margins']
-      ].map(([step, value, use]) => (
-        <div className="eg-docs-space-row" key={step}><code>{`--space-${step}`}</code><span className="eg-docs-space-bar" data-space={step} aria-hidden="true" /><span>{value} · {use}</span></div>
+        ['1', 'Icon-to-text minimum'], ['2', 'Compact gaps'],
+        ['4', 'Base padding'], ['6', 'Card padding'],
+        ['8', 'Between blocks'], ['16', 'Between sections'],
+        ['24', 'Broad section margins']
+      ].map(([step, use]) => (
+        <div className="eg-docs-space-row" key={step}><code>{`--space-${step}`}</code><span className="eg-docs-space-bar" data-space={step} aria-hidden="true" /><span>{values.get(`--space-${step}`)} · {use}</span></div>
       ))}
     </div>
     <pre className="eg-docs-code"><code>{`/* Native CSS in your app */
@@ -22,14 +29,18 @@ padding: var(--space-6);
 gap: var(--space-4);
 
 /* Tailwind v4 equivalents: p-6 gap-4 */`}</code></pre>
-    <p className="eg-docs-note">The native and Tailwind scales are bound in px. Without local overrides, <code>p-4</code> stays 16px at a 16px or 20px root. Browser zoom is a separate accessibility mechanism.</p>
+    <p className="eg-docs-note">The native and Tailwind scales are bound in px. Without local overrides, <code>p-4</code> stays {values.get('--space-4')} at a 16px or 20px root. Browser zoom is a separate accessibility mechanism.</p>
   </section>
   <section className="eg-docs-panel">
     <h2><span className="eg-docs-section-title">Edges and containers</span></h2>
     <div className="eg-docs-grid">
-      <article className="eg-docs-card"><h3><span className="eg-docs-card-title">Radius</span></h3><p><code>--radius-none</code> 0 · <code>sm</code> 4 · <code>md</code> 12 · <code>lg</code> 16 · <code>xl</code> 22 · <code>2xl</code> 24px. <code>--radius-full</code> is for pills and circles; it is not a spacing value.</p></article>
-      <article className="eg-docs-card"><h3><span className="eg-docs-card-title">Page frame</span></h3><p><code>--content-max</code> 1280px caps the content. <code>--gutter</code> is <code>clamp(16px, 4vw, 40px)</code>. <code>--nav-height</code> is 68px; account for fixed navigation in the app.</p></article>
+      <article className="eg-docs-card"><h3><span className="eg-docs-card-title">Radius</span></h3><p>{['none', 'sm', 'md', 'lg', 'xl', '2xl'].map((size) => `${size}: ${values.get(`--radius-${size}`)}`).join(' · ')}. <code>--radius-full</code> is for pills and circles; it is not a spacing value.</p></article>
+      <article className="eg-docs-card"><h3><span className="eg-docs-card-title">Page frame</span></h3><p><code>--content-max</code> is <code data-layout-value="content-max">{values.get('--content-max')}</code>. <code>--gutter</code> stays <code data-layout-value="gutter">{values.get('--gutter')}</code>. <code>--nav-height</code> stays {values.get('--nav-height')}.</p></article>
     </div>
+    <figure className="eg-docs-layout-example">
+      <div className="eg-docs-layout-track"><div className="eg-docs-layout-column">Usable column · cap {values.get('--content-max')}</div></div>
+      <figcaption>The column takes the lesser of the selected cap and the space left after both gutters. Pulso allows 1200px usable inside the gutters. This specimen does not change TopBar or other component wrappers.</figcaption>
+    </figure>
     <h3><span className="eg-docs-card-title">Responsive reference points</span></h3>
     <div className="eg-docs-table-wrap">
       <table>
@@ -43,6 +54,9 @@ gap: var(--space-4);
     </div>
     <p>These tokens do not automatically configure Tailwind breakpoint variants. CSS custom properties cannot be used as ordinary media-query thresholds. Prefer intrinsic wrapping where it fits; explicit breakpoint rules need the documented values.</p>
   </section>
+      </>;
+    }}
+  </RegisterPreview>
   <section className="eg-docs-panel">
     <h2><span className="eg-docs-section-title">Make room, not a new component</span></h2>
     <p>App-owned grids can use <code>repeat(auto-fit, minmax(min(100%, var(--space-24)), 1fr))</code> and token gaps. Choose a minimum appropriate to the content; preserve reading order and allow long names to wrap.</p>

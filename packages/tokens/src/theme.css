@@ -612,6 +612,29 @@
   --color-surface-3: #381822;
   --color-fg-brand-raised: var(--color-primitive-red-200);
   --shadow-focus: 0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring);
+  --text-display-hero: 56px;
+  --text-display-show: 96px;
+  --text-display-pro: 64px;
+  --text-display-stat: 36px;
+  --text-display-stat-sm: 28px;
+  --text-heading-section: 40px;
+  --text-heading-small: 24px;
+  --text-body-large: 20px;
+  --text-body-default: 16px;
+  --text-body-muted: 20px;
+  --text-label-default: 14px;
+  --text-meta: 14px;
+  --text-cta-label: 16px;
+  --text-code: 14px;
+  --text-title-section: clamp(40px, 5.6vw, 64px);
+  --text-title-hero: clamp(60px, 9vw, 140px);
+  --text-title-show: clamp(56px, 8.2vw, 132px);
+  --text-title-display: clamp(64px, 9.6vw, 164px);
+  --text-countdown-md: clamp(52px, 6vw, 96px);
+  --text-countdown-sm: clamp(36px, 4vw, 56px);
+  --text-quote-pull: clamp(19px, 1.7vw, 23px);
+  --text-quote-display: clamp(48px, 6.2vw, 100px);
+  --content-max: 1200px;
 }
 
 @supports (color: color-mix(in srgb, black, transparent)) {

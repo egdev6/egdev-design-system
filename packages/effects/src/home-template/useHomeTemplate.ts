@@ -6,7 +6,7 @@ import { isotipoCreateScene } from '../atoms/isotipo3d/isotipoScene';
 import { ambientSteps, createFrameBudget, type FrameBudget, isotipoSteps } from './frameBudget';
 import type { DirectorZone, ZoneGeometry } from './homeDirector';
 import { computeTargets, deriveBands, resolveZones } from './homeDirector';
-import { computeTravel, projectionVisible, sceneProgress } from './homeTravel';
+import { computeFixed, computeTravel, projectionVisible, sceneProgress } from './homeTravel';
 import type { HomeTemplateAnchorProps, HomeTemplateProps, HomeTemplateZone } from './types';
 import {
   anchorVariants,
@@ -35,7 +35,9 @@ const warn = (message: string) => {
 const opacity = (value: number) => (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0);
 
 export function useHomeTemplate(props: HomeTemplateProps) {
-  const { zoneTable, children, onZoneChange, className, ...rest } = props;
+  const { zoneTable, isotipoPlacement, children, onZoneChange, className, ...rest } = props;
+  const fixed = isotipoPlacement === 'fixed';
+  const placement = useRef(fixed);
   const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const ambientRef = useRef<HTMLCanvasElement>(null);
@@ -498,17 +500,21 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     let intro = 0;
     let size = '';
     let staticKey = '';
-    // Whether the canvas holds no isotipo pixels: before the first frame, and after a frame whose projection lies
-    // outside the viewport, which the confinement mask leaves transparent.
+    let wasFixed = placement.current;
+    let pendingPlacementPaint = false;
+    // The travel loop uses a final offscreen draw to clear the buffer. Fixed can suppress it until a new paint.
     let blank = true;
     const measured = new WeakMap<HTMLDivElement, Measured>();
-    let drawState: {
+    type DrawState = {
       name: NonNullable<DirectorZone['scene']>;
       progress: number;
-      travel: NonNullable<ReturnType<typeof computeTravel>>;
       nodes: HTMLDivElement[];
       refresh: () => ReturnType<typeof computeTravel>;
-    } | null = null;
+      fixed: boolean;
+      reduced: boolean;
+      opacity: string;
+    };
+    let drawState: DrawState | null = null;
     let coarse: MediaQueryList | undefined;
     const stop = () => {
       if (frame !== null) {
@@ -530,13 +536,22 @@ export function useHomeTemplate(props: HomeTemplateProps) {
         /* Fail open. */
       }
     };
+    const setOpacity = (value: string) => canvas.style.setProperty('--eg-home-isotipo-opacity', value);
+    const hide = () => {
+      paint([], false);
+      setOpacity('0');
+    };
+    const suspend = () => {
+      drawState = null;
+      stop();
+      staticKey = '';
+      hide();
+    };
     const fail = () => {
       active = false;
       controller.abort();
-      stop();
-      paint([], false);
+      suspend();
       dispose();
-      canvas.style.setProperty('--eg-home-isotipo-opacity', '0');
     };
     const moving = () => {
       const running = anchors.current.moving;
@@ -549,6 +564,18 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     };
     const unpainted = (nodes: readonly HTMLDivElement[]) =>
       nodes.some((node) => !entries.current.some((entry) => entry.node === node && entry.painted));
+    const commitPaint = (state: DrawState, visible: boolean) => {
+      if (!active || drawState !== state) {
+        return false;
+      }
+      blank = !visible;
+      if (pendingPlacementPaint || (state.fixed && unpainted(state.nodes))) {
+        setOpacity(state.opacity);
+        pendingPlacementPaint = false;
+      }
+      paint(state.nodes, true);
+      return true;
+    };
     // Anchor geometry is read from the layout only when something may have moved it (a new epoch or measurement) or
     // while a CSS motion runs, never on an idle frame. The sticky flag depends on styles, not on scrolling, so it is
     // read once per measurement.
@@ -589,7 +616,8 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     };
     const draw = (now: number) => {
       frame = null;
-      if (!active || !scene || !drawState) {
+      const state = drawState;
+      if (!active || !scene || !state || state.reduced) {
         return;
       }
       try {
@@ -606,27 +634,22 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           }
           skipNext = true;
         }
-        const travel = drawState.refresh();
+        const travel = state.refresh();
         if (!travel) {
-          paint([], false);
-          stop();
-          canvas.style.setProperty('--eg-home-isotipo-opacity', '0');
+          suspend();
           return;
         }
-        drawState.travel = travel;
-        elapse(now);
-        scene.render(
-          drawState.name,
-          drawState.progress,
-          false,
-          { time, intro, pose: drawState.travel.pose },
-          drawState.travel.projection
-        );
-        paint(drawState.nodes, true);
-        // A frame whose projection lies outside the viewport leaves the canvas transparent; no further frame is
-        // scheduled until an event brings the anchors back (or while a CSS motion may do so).
         const visible = projectionVisible(travel.projection);
-        blank = !visible;
+        elapse(now);
+        if (state.fixed && !visible) {
+          hide();
+        } else {
+          scene.render(state.name, state.progress, false, { time, intro, pose: travel.pose }, travel.projection);
+          if (!commitPaint(state, visible)) {
+            return;
+          }
+        }
+        // No further frame is scheduled until an event brings the slot back (or while a CSS motion may do so).
         if (visible || moving()) {
           frame = requestAnimationFrame(draw);
         } else {
@@ -644,15 +667,19 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       reduced,
       generation
     }) => {
-      if (!active || !scene || !targets || targets.isotipo <= 0 || document.hidden) {
-        paint([], false);
-        stop();
+      const fixed = placement.current;
+      if (fixed !== wasFixed) {
+        wasFixed = fixed;
+        pendingPlacementPaint = true;
         staticKey = '';
-        canvas.style.setProperty('--eg-home-isotipo-opacity', '0');
+        hide();
+      }
+      if (!active || !scene || !targets || targets.isotipo <= 0 || document.hidden) {
+        suspend();
         return;
       }
       try {
-        const endpoint = (id: string) => {
+        const eligible = (id: string) => {
           const index = rows.findIndex((zone) => zone.id === id);
           const zone = rows[index];
           const section = sections[index];
@@ -666,37 +693,46 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           ) {
             return null;
           }
+          return { id, scene: zone.scene, section, geometry: bounds };
+        };
+        const endpoint = ({ id, scene, section, geometry }: NonNullable<ReturnType<typeof eligible>>) => {
           const node = resolveAnchor(id);
           const anchor = node ? measureAnchor(node, section, generation) : null;
-          return {
-            scene: zone.scene,
-            node,
-            geometry: bounds,
-            anchor: anchor ? anchor.rect : null,
-            sticky: anchor?.sticky ?? false
-          };
+          return { scene, node, geometry, anchor: anchor?.rect ?? null, sticky: anchor?.sticky ?? false };
         };
-        const first = endpoint(targets.mix.a);
-        const second = endpoint(targets.mix.b);
-        const a = first ?? second;
-        const b = second ?? first;
-        if (!a || !b) {
-          paint([], false);
-          stop();
-          staticKey = '';
-          canvas.style.setProperty('--eg-home-isotipo-opacity', '0');
-          return;
-        }
+        const endpoints = () => {
+          const first = eligible(targets.mix.a);
+          const second = eligible(targets.mix.b);
+          const a = first ?? second;
+          const b = second ?? first;
+          if (!a || !b) {
+            return null;
+          }
+          if (fixed) {
+            // Select before measuring: missing geometry must not move ownership to the other slot.
+            const selected = endpoint(targets.mix.t < 0.5 ? a : b);
+            return { a: selected, b: selected };
+          }
+          const from = endpoint(a);
+          return { a: from, b: first && second ? endpoint(b) : from };
+        };
         const viewport = { width: window.innerWidth, height: window.innerHeight };
-        const travel = computeTravel(a, b, targets.mix.t, window.scrollY, viewport, reduced);
-        if (!travel) {
-          paint([], false);
-          stop();
-          staticKey = '';
-          canvas.style.setProperty('--eg-home-isotipo-opacity', '0');
+        const project = ({ a, b }: NonNullable<ReturnType<typeof endpoints>>) =>
+          fixed
+            ? computeFixed(a.scene, a.anchor, viewport)
+            : computeTravel(a, b, targets.mix.t, window.scrollY, viewport, reduced);
+        const pair = endpoints();
+        const travel = pair && project(pair);
+        if (!pair || !travel) {
+          suspend();
           return;
         }
-        const nodes = [a.node, b.node].filter((node): node is HTMLDivElement => node !== null);
+        const { a, b } = pair;
+        const nodes = (fixed ? [a.node] : [a.node, b.node]).filter((node): node is HTMLDivElement => node !== null);
+        const visible = projectionVisible(travel.projection);
+        if (fixed && (!visible || drawState?.reduced !== reduced)) {
+          paint([], false);
+        }
         paint(nodes, false);
         const ratio = window.devicePixelRatio || 1;
         const nextSize = `${viewport.width}:${viewport.height}:${ratio}:${coarse?.matches === true}`;
@@ -705,37 +741,42 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           size = nextSize;
         }
         const chosen = reduced && targets.mix.t >= 0.5 ? b : a;
-        const progress = sceneProgress(chosen.scene, chosen.geometry, window.scrollY, viewport.height, chosen.sticky);
-        canvas.style.setProperty('--eg-home-isotipo-opacity', String(opacity(targets.isotipo)));
+        const progress = fixed
+          ? 0
+          : sceneProgress(chosen.scene, chosen.geometry, window.scrollY, viewport.height, chosen.sticky);
+        const state: DrawState = {
+          name: chosen.scene,
+          progress,
+          nodes,
+          fixed,
+          reduced,
+          opacity: String(opacity(targets.isotipo)),
+          refresh: () => {
+            const current = endpoints();
+            // An eligibility change between updates cannot paint a different slot with this state's readiness.
+            return current && (!fixed || current.a.node === a.node) ? project(current) : null;
+          }
+        };
+        drawState = state;
+        const waiting = pendingPlacementPaint || (fixed && unpainted(nodes));
+        setOpacity(waiting ? '0' : state.opacity);
         if (reduced) {
           stop();
+          if (fixed && !visible) {
+            staticKey = '';
+            return;
+          }
           const key = JSON.stringify([chosen.scene, progress, travel.projection, nextSize, generation]);
-          if (key !== staticKey) {
+          if (key !== staticKey || (fixed && waiting)) {
             scene.render(chosen.scene, progress, true, { time: 0, intro: 1 }, travel.projection);
-            blank = !projectionVisible(travel.projection);
-            paint(nodes, true);
-            staticKey = key;
+            if (commitPaint(state, visible)) {
+              staticKey = key;
+            }
           }
         } else {
           staticKey = '';
-          drawState = {
-            name: a.scene,
-            progress,
-            travel,
-            nodes,
-            refresh: () => {
-              const currentFirst = endpoint(targets.mix.a);
-              const currentSecond = endpoint(targets.mix.b);
-              const currentA = currentFirst ?? currentSecond;
-              const currentB = currentSecond ?? currentFirst;
-              return currentA && currentB
-                ? computeTravel(currentA, currentB, targets.mix.t, window.scrollY, viewport, false)
-                : null;
-            }
-          };
-          // Frames run while the isotipo can be seen, while the canvas still shows a frame that must be cleared and
-          // while an anchor has not been painted yet; otherwise the loop rests until the next event.
-          if (projectionVisible(travel.projection) || moving() || !blank || unpainted(nodes)) {
+          // Travel still draws an offscreen frame to clear the canvas and preserve its original readiness policy.
+          if (visible || moving() || (!fixed && (!blank || unpainted(nodes)))) {
             if (frame === null) {
               frame = requestAnimationFrame(draw);
             }
@@ -839,8 +880,9 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     };
   }, [zoneTable]);
   useEffect(() => {
+    placement.current = fixed;
     remeasure.current?.();
-  }, [zoneTable, children]);
+  }, [zoneTable, children, fixed]);
   return {
     children,
     native,

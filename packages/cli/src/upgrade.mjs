@@ -7,7 +7,14 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertSafeTarget, codeOf, transact } from './apply.mjs';
 import { RefusedError } from './args.mjs';
-import { designSystemImports, findCssEntry, insertCssImports } from './css.mjs';
+import {
+  componentCssLayout,
+  designSystemImports,
+  findCssEntry,
+  insertCssImports,
+  providesCombinedCss,
+  STYLESHEETS
+} from './css.mjs';
 import {
   collectSpecifiers,
   DEPENDENCY_FIELDS,
@@ -462,11 +469,8 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
   /** @type {string[]} */
   const extraSteps = [];
   const cssMode = detectCssMode(manifest);
-  const addedCss = designSystemImports(
-    cssMode,
-    additions.map(({ pkg }) => pkg)
-  );
-  if (addedCss.length > 0) {
+  const addedPackages = additions.map(({ pkg }) => pkg);
+  if (designSystemImports(cssMode, addedPackages).length > 0) {
     const { framework, error } = detectFramework(manifest);
     if (!framework) {
       throw new RefusedError(error ?? 'Cannot detect the framework.');
@@ -475,33 +479,50 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     if (found.error) {
       throw new RefusedError(found.error);
     }
-    if (found.module && found.moduleImports.some((item) => item.startsWith('@egdev/') && item.endsWith('.css'))) {
-      for (const target of addedCss) {
-        if (found.moduleImports.includes(target)) {
-          actions.push({ verb: 'keep', path: found.module, detail: `import '${target}'` });
-        } else {
-          extraSteps.push(`  Import ${target} in ${found.module}.`);
+    const imports = [...found.moduleImports, ...found.cssImports];
+    const combinedAvailable = providesCombinedCss(selected.get('@egdev/effects')?.packed);
+    const manualSwitch = combinedAvailable && added.has('@egdev/effects') && !added.has('@egdev/ui');
+    if (manualSwitch) {
+      const layout = componentCssLayout(imports);
+      if (!layout.combined || layout.split) {
+        const { ui, combined, effects } = STYLESHEETS;
+        extraSteps.push(`  Replace ${ui} with ${combined} after the token stylesheet; remove ${effects} if present.`);
+      }
+    }
+    const choice = { imports, combinedAvailable };
+    const addedCss = designSystemImports(cssMode, addedPackages, choice).filter(
+      (target) => !manualSwitch || target !== STYLESHEETS.effects
+    );
+    if (addedCss.length > 0) {
+      if (found.module && found.moduleImports.some((item) => item.startsWith('@egdev/') && item.endsWith('.css'))) {
+        for (const target of addedCss) {
+          if (found.moduleImports.includes(target)) {
+            actions.push({ verb: 'keep', path: found.module, detail: `import '${target}'` });
+          } else {
+            extraSteps.push(`  Import ${target} in ${found.module}.`);
+          }
         }
+      } else if (found.file) {
+        const cssText = readText(join(project, found.file)) ?? '';
+        const all = designSystemImports(
+          cssMode,
+          [...selected.values()].map(({ pkg }) => pkg),
+          choice
+        );
+        const inserted = insertCssImports(cssText, found.file, cssMode, all, addedCss);
+        if (inserted.error !== undefined) {
+          throw new RefusedError(inserted.error);
+        }
+        for (const target of addedCss) {
+          const verb = inserted.added.includes(target) ? 'edit' : 'keep';
+          actions.push({ verb, path: found.file, detail: `${verb === 'edit' ? '+' : ''}@import "${target}"` });
+        }
+        if (inserted.text !== cssText) {
+          writes.push({ path: found.file, content: inserted.text });
+        }
+      } else {
+        throw new RefusedError(`No CSS entry: ${found.module} imports no local .css file; add the imports by hand.`);
       }
-    } else if (found.file) {
-      const cssText = readText(join(project, found.file)) ?? '';
-      const all = designSystemImports(
-        cssMode,
-        [...selected.values()].map(({ pkg }) => pkg)
-      );
-      const inserted = insertCssImports(cssText, found.file, cssMode, all, addedCss);
-      if (inserted.error !== undefined) {
-        throw new RefusedError(inserted.error);
-      }
-      for (const target of addedCss) {
-        const verb = inserted.added.includes(target) ? 'edit' : 'keep';
-        actions.push({ verb, path: found.file, detail: `${verb === 'edit' ? '+' : ''}@import "${target}"` });
-      }
-      if (inserted.text !== cssText) {
-        writes.push({ path: found.file, content: inserted.text });
-      }
-    } else {
-      throw new RefusedError(`No CSS entry: ${found.module} imports no local .css file; add the imports by hand.`);
     }
   }
   if (added.has('@egdev/cli')) {

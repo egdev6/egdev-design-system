@@ -13,7 +13,7 @@ export const Carousel: FC<CarouselProps> = (props) => {
     <div {...carousel.rootProps}>
       <div className={carousel.headerClassName}>
         <span {...carousel.labelProps}>{carousel.label}</span>
-        <div className={carousel.controlsClassName}>
+        <div {...carousel.controlsProps}>
           <span className={carousel.counterClassName} aria-hidden='true'>
             <span className={carousel.currentClassName}>{carousel.currentText}</span> / {carousel.totalText}
           </span>
@@ -32,6 +32,7 @@ export const Carousel: FC<CarouselProps> = (props) => {
             icon={<Icon name='arrow-right' className={carousel.nextIconClassName} />}
           />
         </div>
+        {carousel.actions && <div className={carousel.actionsClassName}>{carousel.actions}</div>}
       </div>
       <div {...carousel.trackProps}>
         {carousel.slides.map(({ item, props: slideProps }) => (

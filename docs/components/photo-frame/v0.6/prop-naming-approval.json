@@ -1,0 +1,37 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "owner-choice",
+  "decision": "Approve captionPlacement for the existing native PhotoFrame caption, as scoped by PhotoFrame v0.6.",
+  "evidence": {
+    "taskReference": "odd/tasks/website-backlog-v2.md#log",
+    "userStatements": [
+      {
+        "quote": "Aprobar las recomendadas",
+        "provenance": "L14 (2026-11-30), #614: the owner approved the recommended v0.6 spec and implementation plan and explicitly approved captionPlacement."
+      }
+    ],
+    "specPath": "docs/components/photo-frame/v0.6/spec.md",
+    "specContentSHA256": "sha256:40ac9ea689d838e2919660d6a92992ecbd9ceaa74550fe094c4f4dd8eb6a0c4f"
+  },
+  "limits": [
+    "Binds only placement of the existing native image caption, not its text, a new slot, or a name for other kinds of placement.",
+    "No existing convention or other component API changes."
+  ],
+  "entries": [
+    {
+      "scope": "convention:image-caption-placement",
+      "contentHash": "sha256:4080d53931630cc556625947f0ca868ff9c9b7817a3bef7daa1990e7a67a2159",
+      "convention": {
+        "id": "image-caption-placement",
+        "name": "captionPlacement",
+        "meaning": "Placement of the existing native image caption below the media or over its logical lower edge.",
+        "whenToUse": "An image figure lets the host position its existing plain-text caption in flow or on the framed image.",
+        "avoid": "Caption text or slots, figure naming, crop, arbitrary coordinates or captions for non-image collections.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

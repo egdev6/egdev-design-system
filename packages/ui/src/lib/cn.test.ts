@@ -1,11 +1,14 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { extractGroupedDeclarations, PULSO_SELECTOR, toDeclarationMap } from '../../../tokens/scripts/token-css.mjs';
 import { cn } from './cn';
 
 const theme = readFileSync(new URL('../../../tokens/src/theme.css', import.meta.url), 'utf8');
-// Tailwind's --text-shadow-* namespace is a glyph shadow, not a font size.
-const typographySizes = [...theme.matchAll(/--text-(?!shadow-)([a-z0-9]+(?:-[a-z0-9]+)*):/g)].map((match) => match[1]);
+// Tailwind's --text-shadow-* namespace and the double-hyphen companions are not font sizes.
+const sizeNames = (names: Iterable<string>) =>
+  [...names].flatMap((name) => /^--text-(?!shadow-)([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(name)?.slice(1) ?? []);
+const typographySizes = sizeNames(extractGroupedDeclarations(theme).map(({ name }) => name));
 const source = readFileSync(new URL('./cn.ts', import.meta.url), 'utf8');
 
 describe('cn', () => {
@@ -30,6 +33,7 @@ describe('cn token typography merging', () => {
     expect(typographySizes.length).toBeGreaterThan(0);
     expect(registered).toEqual(typographySizes);
     expect(new Set(registered).size).toBe(registered.length);
+    expect(sizeNames(toDeclarationMap(theme, { selector: PULSO_SELECTOR }).keys())).toEqual(registered);
   });
 
   it('keeps each typography size alongside foreground color and a token-backed weight', () => {

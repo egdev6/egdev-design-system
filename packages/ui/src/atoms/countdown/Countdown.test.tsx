@@ -4,6 +4,8 @@ import { StrictMode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Button } from '../button';
+import { Link } from '../link';
 import { Countdown } from './Countdown';
 import type { CountdownProps, CountdownUnits } from './types';
 import { useCountdown } from './useCountdown';
@@ -484,5 +486,242 @@ describe('Countdown appearance contract', () => {
     expect(screen.getByText('Next event in')).toHaveClass('text-fg-secondary');
     expect(document.querySelector('time')).toHaveClass('text-fg-secondary');
     expect(screen.getByText('Time reached')).toHaveClass('text-fg-secondary');
+  });
+});
+
+describe('Countdown footer action', () => {
+  it.each(['expired', 'unavailable'])('CD4-01: keeps the exact %s tree without a valid slot', (state) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error');
+    const deadline = state === 'expired' ? NOW - 1 : Number.NaN;
+    const props = { deadline, deadlineText: ' ', id: 'unchanged', size: 'sm', tone: 'canvas' } as const;
+    const { rerender, container } = render(<Countdown {...props} />);
+    const node = timer();
+    expect(container.firstElementChild).toBe(node);
+    expect(node).toHaveAttribute('data-state', state);
+    expect(node).toHaveClass('eg-countdown', 'text-fg-default');
+    expect([...node.children].map(({ tagName }) => tagName)).toEqual(
+      state === 'expired' ? ['P', 'DIV', 'TIME', 'P'] : ['P', 'P']
+    );
+    if (state === 'expired') {
+      expect(node.querySelector('time')).toHaveTextContent('2029-12-31T23:59:59.999Z');
+      expect(node.querySelector('.eg-countdown__value')).toHaveClass('text-countdown-sm');
+    }
+    const client = container.innerHTML;
+    const server = renderToString(<Countdown {...props} />);
+    for (const input of [null, 'not an action', false, []]) {
+      const actions = input as CountdownProps['actions'];
+      rerender(<Countdown {...props} actions={actions} />);
+      expect(node).not.toHaveAttribute('actions');
+      expect(container.innerHTML).toBe(client);
+      expect(renderToString(<Countdown {...props} actions={actions} />)).toBe(server);
+    }
+    expect(error).not.toHaveBeenCalled();
+    expect(warn.mock.calls).toEqual(
+      state === 'expired' ? [['Countdown: blank or invalid deadlineText; using the documented fallback.']] : []
+    );
+  });
+
+  it.each([base.deadlineText, ' '])('CD4-02: places the action before the one owned date (%j)', (deadlineText) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { container } = render(
+      <Countdown {...base} deadlineText={deadlineText} actions={<Button>Event details</Button>} />
+    );
+    const action = screen.getByRole('button', { name: 'Event details' });
+    const [date] = container.querySelectorAll('time');
+    const footer = action.parentElement;
+    expect(footer?.tagName).toBe('DIV');
+    expect(timer().querySelector('.eg-countdown__row')).toBeVisible();
+    expect(timer().nextElementSibling).toBe(footer);
+    expect([...(footer?.children ?? [])]).toEqual([action, date]);
+    expect(container.querySelectorAll('time')).toHaveLength(1);
+    expect(date).toHaveAttribute('datetime', '2030-01-02T01:01:01.000Z');
+    expect(date?.textContent).toBe(deadlineText.trim() || '2030-01-02T01:01:01.000Z');
+    expect(warn).toHaveBeenCalledTimes(deadlineText.trim() ? 0 : 1);
+  });
+
+  it.each([true, false])('CD4-03: hydrates without remounting the action (valid deadline: %s)', (valid) => {
+    const onExpire = vi.fn();
+    const deadline = NOW + 3500;
+    const props = {
+      ...base,
+      deadline: valid ? deadline : Number.NaN,
+      actions: <Button>Join event</Button>,
+      'aria-describedby': 'launch-hint launch-hint',
+      onExpire
+    };
+    const view = (instant: number) => (
+      <>
+        <p id='launch-hint'>Launch reminder</p>
+        <Countdown {...props} deadline={instant} />
+      </>
+    );
+    const clock = vi.spyOn(Date, 'now');
+    const html = renderToString(view(props.deadline));
+    expect(clock).not.toHaveBeenCalled();
+    expect(onExpire).not.toHaveBeenCalled();
+    const host = document.createElement('div');
+    host.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
+    document.body.append(host);
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      const action = screen.getByRole('button', { name: 'Join event' });
+      const date = host.querySelector('time');
+      const status = screen.getByText(valid ? 'Calculating time remaining' : 'Time unavailable');
+      const assertDescription = (...ids: (string | undefined)[]) => {
+        expect(timer()).toHaveAttribute('aria-describedby', ['launch-hint', ...ids.filter(Boolean)].join(' '));
+      };
+      expect(Boolean(date)).toBe(valid);
+      expect(row()).toBeNull();
+      assertDescription(date?.id, status.id);
+      action.focus();
+      vi.setSystemTime(NOW + 1200);
+      const onRecoverableError = vi.fn();
+      const error = vi.spyOn(console, 'error');
+      act(() => {
+        root = hydrateRoot(host, view(props.deadline), { onRecoverableError });
+      });
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+      const assertAction = () => {
+        expect(screen.getByRole('button', { name: 'Join event' })).toBe(action);
+        expect(action).toHaveFocus();
+      };
+      assertAction();
+      if (!valid) {
+        expect(host.querySelector('time')).toBeNull();
+        expect(row()).toBeNull();
+        expect(screen.getByText('Time unavailable')).toBe(status);
+        assertDescription(status.id);
+        expect(onExpire).not.toHaveBeenCalled();
+        return;
+      }
+      expect(values()).toEqual(['0', '00', '00', '03']);
+      expect(host.querySelector('time')).toBe(date);
+      assertDescription(date?.id);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(values()).toEqual(['0', '00', '00', '02']);
+      assertAction();
+      act(() => vi.advanceTimersByTime(4300));
+      expect(screen.getByText('Time reached')).toHaveAttribute('id', status.id);
+      expect(host.querySelector('time')).toBe(date);
+      assertDescription(date?.id, status.id);
+      expect(onExpire.mock.calls).toEqual([[deadline]]);
+      assertAction();
+      act(() => root?.render(view(Number.NaN)));
+      expect(screen.getByText('Time unavailable')).toHaveAttribute('id', status.id);
+      expect(host.querySelector('time')).toBeNull();
+      expect(row()).toBeNull();
+      assertDescription(status.id);
+      expect(onExpire.mock.calls).toEqual([[deadline]]);
+      assertAction();
+      act(() => root?.render(view(deadline)));
+      expect(screen.getByText('Time reached')).toHaveAttribute('id', status.id);
+      expect(host.querySelector('time')?.id).toBe(date?.id);
+      assertDescription(date?.id, status.id);
+      expect(onExpire.mock.calls).toEqual([[deadline], [deadline]]);
+      assertAction();
+    } finally {
+      act(() => root?.unmount());
+      host.remove();
+    }
+  });
+
+  it.each(['button', 'link'] as const)('CD4-04: keeps one operable %s outside the quiet timer', async (role) => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    const activate = vi.fn();
+    const label = 'Event details';
+    const actions =
+      role === 'button' ? (
+        <Button onClick={activate}>{label}</Button>
+      ) : (
+        <Link href='#schedule' onClick={activate}>
+          {label}
+        </Link>
+      );
+    const unsafe = {
+      role: 'alert',
+      'aria-label': 'Override',
+      'aria-labelledby': 'elsewhere',
+      'aria-live': 'assertive',
+      'aria-atomic': true,
+      'aria-hidden': true,
+      tabIndex: 0,
+      accessKey: 'c',
+      contentEditable: true,
+      children: 'Injected',
+      dangerouslySetInnerHTML: { __html: 'Injected' },
+      'data-state': 'forced'
+    } as unknown as Partial<CountdownProps>;
+    render(
+      <>
+        <button type='button'>Before</button>
+        <Countdown
+          {...unsafe}
+          deadline={0}
+          deadlineText='Jan 1, 1970 UTC'
+          actions={actions}
+          id='launch'
+          className='mt-4'
+          lang='en'
+          dir='ltr'
+          title='Launch'
+          data-testing='kept'
+        />
+        <button type='button' id='schedule'>
+          After
+        </button>
+      </>
+    );
+    const action = screen.getByRole(role, { name: label });
+    const readout = timer();
+    const outer = document.getElementById('launch');
+    expect(screen.getAllByRole('timer')).toEqual([readout]);
+    expect(readout.parentElement).toBe(outer);
+    expect(readout).not.toContainElement(action);
+    expect(readout).toHaveAttribute('aria-live', 'off');
+    expect(readout).toHaveAccessibleDescription('Jan 1, 1970 UTC Time reached');
+    expect(readout).not.toHaveAttribute('id');
+    expect(outer).toHaveClass('eg-countdown', 'mt-4');
+    expect(outer).not.toHaveTextContent('Injected');
+    for (const [attribute, value] of Object.entries({
+      lang: 'en',
+      dir: 'ltr',
+      title: 'Launch',
+      'data-testing': 'kept',
+      'data-state': 'expired'
+    })) {
+      expect(outer).toHaveAttribute(attribute, value);
+      expect(readout).not.toHaveAttribute(attribute);
+    }
+    for (const attribute of [
+      'aria-label',
+      'aria-atomic',
+      'aria-hidden',
+      'tabindex',
+      'accesskey',
+      'contenteditable',
+      'actions'
+    ]) {
+      expect(outer).not.toHaveAttribute(attribute);
+      expect(readout).not.toHaveAttribute(attribute);
+    }
+    expect(outer?.getAttributeNames().filter((name) => name === 'role' || name.startsWith('aria-'))).toEqual([]);
+    expect(action).not.toHaveAttribute('aria-describedby');
+    expect(action).not.toHaveAttribute('aria-live');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+    await user.tab();
+    expect(action).toHaveFocus();
+    await user.keyboard('{Enter}');
+    if (role === 'button') {
+      await user.keyboard(' ');
+    } else {
+      expect(action).toHaveAttribute('href', '#schedule');
+    }
+    expect(activate).toHaveBeenCalledTimes(role === 'button' ? 2 : 1);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
   });
 });

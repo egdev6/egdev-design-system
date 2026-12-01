@@ -179,6 +179,17 @@ export const TwoAnchorTravel: Story = {
   }
 };
 
+/** The marks stay in their own media slots. At narrow widths, the closing slot keeps its fallback. */
+export const FixedAnchors: Story = {
+  args: {
+    ...TwoAnchorTravel.args,
+    isotipoPlacement: 'fixed',
+    zoneTable: TwoAnchorTravel.args?.zoneTable?.map((zone) =>
+      zone.id === 'closing' ? { ...zone, mobileIsotipo: false } : zone
+    )
+  }
+};
+
 /**
  * The anchor's own `aspect-square w-full` makes its measured box equal the square scene frame; the unsized
  * contrast takes its height from its 638:612 fallback. Both fallbacks are block-level: the consumer keeps the

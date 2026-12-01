@@ -16,9 +16,17 @@ body {
 }
 ```
 
-Pulso uses a black canvas and ambient base, warm tonal surfaces 0–3, red-200 raised ink and a black focus gap. The typography and spacing declarations are unchanged by this palette. Grafito runtime accent overrides still work; combining them with Pulso on the same host is not supported.
+Pulso uses a black canvas and ambient base, warm tonal surfaces 0–3, red-200 raised ink and a black focus gap. Grafito runtime accent overrides still work; combining them with Pulso on the same host is not supported.
 
 The canonical [scope declarations](../packages/tokens/src/theme.css) are also listed by `@egdev/system`. `--color-surface-pulso-card` and `--shadow-pulso-glow` have no default values. Use only in approved compositions, with solid level 1 or no glow as the corresponding fallbacks. See [Material](MATERIAL.md) for focus, contrast, and transparency constraints.
+
+### Active typography and content width
+
+Grafito keeps the #218 ×0.8 app scale. [#612](proposals/website-v/612-web-type-scale.md#3-token-values) restores the approved fixed and fluid sizes on the same Pulso document root, including every term of each clamp. Regular copy uses `text-body-default` (12.8px in Grafito, 16px in Pulso); the fixed `heading-section` step is 32px / 40px and fluid `title-section` is `clamp(32px, 4.48vw, 51.2px)` / `clamp(40px, 5.6vw, 64px)`. Existing utilities and native CSS use the same token names. Leading ratios, weight, tracking, family, casing and relative measures are unchanged, as are the 11.2px eyebrow, bespoke navigation sizes and spacing.
+
+`--content-max` is 1024px by default and 1200px in Pulso. A website row can use `inline-size: min(var(--content-max), calc(100% - var(--gutter) - var(--gutter)))` with `margin-inline: auto` to keep the gutters outside the usable column. At 1440px that column runs from x=120 to x=1320. `--gutter` remains `clamp(12.8px, 3.2vw, 32px)` and `--nav-height` stays 54.4px. This does not change component wrapper recipes. In particular, the existing TopBar `content` row includes its padding inside the cap; alignment with the usable website column belongs to [#616](https://github.com/egdev6/egdev-design-system/issues/616).
+
+See [the generated token scope](../packages/system/system.md#pulso-token-scope) for the complete active inventory. `tokenScopes[]` and MCP `get_design_system_md` report Pulso separately; `tokens[]` and MCP `get_tokens` still describe app defaults.
 
 ## Procedencia
 
@@ -44,7 +52,7 @@ Baseline anterior a T1: commit `13cb1252e205c080ea831666aa2ee29f432b4af4`, esque
 
 ## Fluid Title recipes (Text/Heading #108)
 
-Owner-approved additions for the Text/Heading primitives ([#108](https://github.com/egdev6/egdev-design-system/issues/108) D8/D9). They preserve the exact legacy `.eg-title--*` clamps and tight leading; they do not replace the fixed `display-*` or `heading-section` recipes above. Family (`font-display`) and casing (`uppercase`) stay separate utilities.
+Historical full-scale sizes from the owner-approved Text/Heading additions ([#108](https://github.com/egdev6/egdev-design-system/issues/108) D8/D9). For current defaults and opt-in values, see [Active typography and content width](#active-typography-and-content-width). They preserve the exact legacy `.eg-title--*` clamps and tight leading; they do not replace the fixed `display-*` or `heading-section` recipes above. Family (`font-display`) and casing (`uppercase`) stay separate utilities.
 
 | Group | Name | Family | Size | Line height | Weight | Tracking |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -85,6 +93,8 @@ Los ejemplos no autorizan cambiar el aspecto de un componente `@egdev/ui` median
 ## Espaciado y tamaño raíz
 
 Se conservan `--space-0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24` en px. Sus alias `--spacing-N` viven en `@theme inline static` y las utilidades usan `var(--space-N)` directamente. La base `--spacing` referencia `--space-1` para pasos no enumerados y decimales.
+
+The following figures are the historical T2 examples before the #218 reduction, not the current Grafito values.
 
 | Caso sin overrides | Raíz 16px | Raíz 20px |
 | --- | --- | --- |
