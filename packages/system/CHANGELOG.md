@@ -24,6 +24,7 @@
   naming convention. Dialog defaults and the other modal APIs are unchanged. (#390)
 - The artifact and reference include TopBar's opt-in compact navigation and record its Dialog, trigger
   and icon composition separately from the MobileMenu recipe. (#390)
+- Describe the optional Pulso token scope separately from the unchanged default token rows.
 
 ## 0.15.3
 

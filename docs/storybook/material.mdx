@@ -1,4 +1,7 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { Surface } from '../../packages/ui/src';
+import { AmbientBackground } from '../../packages/effects/src';
+import { RegisterPreview } from '../../.storybook/register-preview';
 
 <Meta title="Foundations/Material" />
 
@@ -7,13 +10,42 @@ import { Meta } from '@storybook/addon-docs/blocks';
   <section className="eg-docs-panel">
     <h2><span className="eg-docs-section-title">Four planes, distinct jobs</span></h2>
     <div className="eg-docs-grid eg-docs-swatches">
-      <figure><span className="eg-docs-swatch" data-color="surface-0" /><figcaption><code>--color-surface-0</code><span>Canvas and recessed wells</span></figcaption></figure>
+      <figure><span className="eg-docs-swatch" data-color="surface-0" /><figcaption><code>--color-surface-0</code><span>Recessed wells; Grafito also uses this for the canvas</span></figcaption></figure>
       <figure><span className="eg-docs-swatch" data-color="surface-1" /><figcaption><code>--color-surface-1</code><span>Panels, cards and tables</span></figcaption></figure>
       <figure><span className="eg-docs-swatch" data-color="surface-2" /><figcaption><code>--color-surface-2</code><span>Raised headers and solid overlays</span></figcaption></figure>
       <figure><span className="eg-docs-swatch" data-color="surface-3" /><figcaption><code>--color-surface-3</code><span>Selected areas and floating headers</span></figcaption></figure>
     </div>
-    <p>Pure black is not the product canvas. Keep hairlines neutral; a red border is not a universal separation tool. Use <code>--color-border-control</code> when a control needs a perceivable boundary.</p>
+    <p>Grafito uses a graphite canvas; Pulso uses black behind transparent reading groups. Keep hairlines neutral; a red border is not a universal separation tool. Use <code>--color-border-control</code> when a control needs a perceivable boundary.</p>
   </section>
+  <RegisterPreview>
+    {(register) => (
+      <section className="eg-docs-panel">
+        <h2><span className="eg-docs-section-title">Compare Material on the document canvas</span></h2>
+        <div className="eg-docs-register-scene">
+          <AmbientBackground profile="read" />
+          <Surface data-register-card>
+            <Surface tone="surface-2" elevation={0} padding="sm" radius="none">Upper band</Surface>
+            <p>Raised body with the same sheen and light edge in either register.</p>
+            <Surface tone="well" padding="sm">Solid recessed well</Surface>
+          </Surface>
+          <Surface tone="overlay" data-register-overlay>Floating overlay; solid when transparency or blur is unavailable.</Surface>
+        </div>
+        {register === 'pulso' && (
+          <div className="eg-docs-signatures">
+            <p>One decorative signature at a time. Neither treatment is a focus ring or elevation.</p>
+            <details name="pulso-signature">
+              <summary>Box shadow specimen</summary>
+              <Surface data-register-glow="box">Keep edge and elevation beneath the glow.</Surface>
+            </details>
+            <details name="pulso-signature">
+              <summary>Drop shadow specimen</summary>
+              <p><span data-register-glow="filter" aria-hidden="true" /> Glow follows the silhouette.</p>
+            </details>
+          </div>
+        )}
+      </section>
+    )}
+  </RegisterPreview>
   <section className="eg-docs-panel">
     <h2><span className="eg-docs-section-title">Read the construction</span></h2>
     <div className="eg-docs-grid">

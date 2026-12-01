@@ -4,6 +4,7 @@
 
 - The component and reference tools expose the optional `LiveBandVod` preview props from the refreshed
   system artifact. No tool or schema change. (#620)
+- Expose the Pulso scope in `get_design_system_md`; `get_tokens` still queries default rows.
 
 ## 0.4.18
 

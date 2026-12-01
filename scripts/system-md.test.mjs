@@ -25,8 +25,40 @@ test('golden matches and detects artifact changes', () => {
   copy.tokens[0].value += '-changed';
   assert.notEqual(renderSystemMd(copy), golden);
 });
+test('scoped facts have a separate Pulso table without changing default token rows', () => {
+  const old = { ...artifact };
+  delete old.tokenScopes;
+  const defaults = renderSystemMd(old);
+  const selector = ':root[data-eg-register="pulso"]';
+  const scoped = renderSystemMd({
+    ...old,
+    tokenScopes: [
+      {
+        selector,
+        overrides: [
+          { name: '--z-scoped', value: 'var(--color-bg-canvas)' },
+          { name: '--color-bg-canvas', value: 'var(--color-primitive-black)' }
+        ]
+      }
+    ]
+  });
+  const extractDefaultRows = (md) => md.split('\n').filter((line) => /^\| --[a-z]/.test(line));
+  assert.deepEqual(extractDefaultRows(scoped), extractDefaultRows(defaults));
+  assert.ok(!/Pulso token scope|tokenScopes\[\]/.test(defaults), 'older artifacts omit the scope table');
+  assert.ok(scoped.includes('## Pulso token scope'), 'expected a labeled Pulso section');
+  assert.ok(scoped.includes(selector));
+  const rows = scoped.split('\n').filter((line) => line.startsWith('| `--'));
+  assert.deepEqual(rows, [
+    '| `--color-bg-canvas` | `var(--color-primitive-black)` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |',
+    '| `--z-scoped` | `var(--color-bg-canvas)` | No default | tokenScopes[] · packages/tokens/src/theme.css |'
+  ]);
+});
+
 test('output provenance and token references are traceable to the artifact', () => {
-  const names = new Set(artifact.tokens.map((token) => token.name));
+  const names = new Set([
+    ...artifact.tokens.map((token) => token.name),
+    ...(artifact.tokenScopes ?? []).flatMap(({ overrides }) => overrides.map(({ name }) => name))
+  ]);
   for (const token of artifact.tokens) {
     assert.ok(golden.includes(token.name));
     assert.ok(golden.includes(token.value.replaceAll('|', '\\|').replaceAll('\n', ' ')));

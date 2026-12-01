@@ -94,7 +94,9 @@ export const topBarVariants = cva(
     'data-[state=transparent]:border-transparent data-[state=transparent]:bg-transparent data-[state=transparent]:bg-none data-[state=transparent]:shadow-none',
     'data-[state=glass]:bg-none data-[state=glass]:bg-surface-overlay data-[state=glass]:border-border-hairline-strong data-[state=glass]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)]',
     'data-[state=glass]:[backdrop-filter:blur(var(--blur-overlay))_saturate(150%)] data-[state=glass]:[-webkit-backdrop-filter:blur(var(--blur-overlay))_saturate(150%)]',
-    '[@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:bg-surface-2 [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[backdrop-filter:none] [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[-webkit-backdrop-filter:none] motion-reduce:transition-none'
+    '[@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:bg-surface-2 [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[backdrop-filter:none] [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[-webkit-backdrop-filter:none] motion-reduce:transition-none',
+    '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-surface-2',
+    '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:backdrop-filter-none'
   ],
   {
     variants: {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
@@ -23,6 +24,10 @@ function artifactWithTags(entries) {
     const comment = ['/** Fixture type description.', ...tags.map((tag) => ` * ${tag}`), ' */'].join('\n');
     files.set(path, text.slice(0, jsDoc.getStart(source)) + comment + text.slice(jsDoc.getEnd()));
   }
+  return artifactWithFiles(files);
+}
+
+function artifactWithFiles(files) {
   const loader = `
     import fs from 'node:fs';
     import { syncBuiltinESMExports } from 'node:module';
@@ -2929,6 +2934,43 @@ test('--check detects a part removed from source without writing the artifact', 
   assert.equal(readFileSync('packages/system/design-system.json', 'utf8'), before);
 });
 
+test('the generator publishes only authored scope rows and preserves byte-identical default facts', () => {
+  const path = 'packages/tokens/src/theme.css';
+  const selector = ':root[data-eg-register="pulso"]';
+  const source = readFileSync(path, 'utf8').split(selector)[0];
+  const fixture = `${source}
+    ${selector} { --z-scoped: var(--color-bg-canvas); --color-bg-canvas: var(--color-primitive-black); }
+    @supports not (color: color-mix(in srgb, black, transparent)) {
+      ${selector} { --z-scoped: var(--color-surface-1); }
+    }`;
+  const result = artifactWithFiles(new Map([[path, fixture]]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  const candidate = JSON.parse(result.stdout);
+  assert.equal(candidate.schemaVersion, '1.0.0');
+  assert.deepEqual(candidate.tokenScopes, [
+    {
+      selector,
+      overrides: [
+        { name: '--color-bg-canvas', value: 'var(--color-primitive-black)' },
+        { name: '--z-scoped', value: 'var(--color-bg-canvas)' }
+      ]
+    }
+  ]);
+  const base = artifactWithFiles(new Map([[path, source]]));
+  assert.equal(base.status, 0, base.stderr);
+  assert.equal(base.stderr, '');
+  assert.ok(!Object.hasOwn(JSON.parse(base.stdout), 'tokenScopes'));
+  for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
+    // Exact sorted default rows of origin/main (1677c0c), independent of checkout history.
+    assert.equal(artifact.tokens.length, 314);
+    assert.equal(
+      createHash('sha256').update(JSON.stringify(artifact.tokens)).digest('hex'),
+      '09ab008a8820168cce48a31d42cd377322dfbbcfa410e875a22b08fb50f89922'
+    );
+  }
+});
+
 test('artifact schema and total ordering match the contract', () => {
   const artifact = read('packages/system/design-system.json');
   const keys = (item, expected) => assert.deepEqual(Object.keys(item).sort(), expected.slice().sort());
@@ -2949,9 +2991,21 @@ test('artifact schema and total ordering match the contract', () => {
     'compositionRecipes',
     'types',
     'tokens',
+    ...(artifact.tokenScopes ? ['tokenScopes'] : []),
     'materialRecipes',
     'propNaming'
   ]);
+  for (const scope of artifact.tokenScopes ?? []) {
+    keys(scope, ['selector', 'overrides']);
+    sorted(scope.overrides, 'name');
+    assert.ok(scope.overrides.length > 0);
+    for (const entry of scope.overrides) {
+      keys(entry, ['name', 'value']);
+    }
+  }
+  if (artifact.tokenScopes) {
+    sorted(artifact.tokenScopes, 'selector');
+  }
   assert.match(artifact.schemaVersion, /^\d+\.\d+\.\d+$/);
   for (const [field, key, fields] of [
     ['packages', 'name', ['name', 'version']],

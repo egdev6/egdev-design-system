@@ -80,6 +80,16 @@ pie:      background: var(--color-surface-0); border-top: 1px solid var(--color-
 - **Bandas.** Cabecera de TerminalCard y CommunityCard en `surface-2`; pie de NowCard en `surface-0`.
 - Historical location: `legacy/bundle.css`. Preserve these styles and consumers until visual parity and an explicitly approved migration; porting does not automatically authorize moving/deleting rules.
 
+## Pulso website register
+
+The old grey reading wash above is historical for the website; Grafito apps and legacy styles are unchanged. The Pulso host sets `data-eg-register="pulso"` on `<html>` before first paint and paints the body from the document tokens. Keep `WebTemplate`, `SectionShell register="pro"`, and `Footer register="none"` transparent in reading groups. Put scenic effects behind content; do not add washes or masks at reading seams.
+
+- Raise a level-1 body with the same neutral hairline, top sheen, light edge and two-layer elevation as Grafito. Level 2 remains the existing hover/upper band; level 3 remains the highest or selected band. Wells use solid level 0 and the inset shadow without sheen.
+- Floating overlays use the 90% level-2 fill, blur and saturation with the strong edge and elevation 3. Use solid level 2 with no filter when mixing or blur is unavailable or the user requests reduced transparency. Keep edge and elevation in the fallback.
+- The scoped 92% card finish can replace only the fill of an explicitly approved body over a controlled backdrop. Keep its bands, sheen and shadows. Do not add blur, whole-element opacity or hover to passive cards; fall back to solid level 1 outside that contract or when transparency is unavailable.
+- Reserve `--shadow-pulso-glow` for one signature per view (including a featured ProjectCard). It is a decorative `drop-shadow()` tuple or `box-shadow` layer, not elevation, focus, or text shadow; omit it in forced colors.
+- Use red-200 raised ink or neutral ink for small text on tint; keep link underlines and status cues. Neon is not a substitute for raised ink. The runtime `--shadow-focus` has a black gap and neon ring in Pulso; retain inverse focus on red. A precompiled shadow utility that embeds Grafito colors does not follow the scoped variable. Keep non-text boundaries at 3:1 and ordinary text at 4.5:1 against actual adjacent paint, not decorative hairlines or glow.
+
 ## Gauge-only transparent-frame exception
 
 The current Gauge contract is the [immutable v0.8 base](specs/gauge.md), [v0.9 composition amendment](components/gauge/v0.9/composition-amendment.md) and [v0.10 transparent-interior amendment](components/gauge/v0.10/transparent-interior-amendment.md), with a [bounded plan](components/gauge/v0.10/implementation-plan.md) and [separate approval](components/gauge/v0.10/approval.json). The v0.10 finish supersedes only Gauge's opaque background and recessed shadow; frozen v0.9 proposal wording is historical, interpreted through its approval record:

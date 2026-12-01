@@ -35,6 +35,7 @@ a local tarball from `pnpm release:pack`.
 - TopBar can reuse its page links in an opt-in compact Dialog sheet at container widths of 900 px or less.
   The sheet opens on the first link and can host End after the destinations; the supplied mobile trigger
   still wins and existing defaults are unchanged. (#390)
+- Use a solid overlay with no filter for Pulso when color mixing or backdrop blur is unavailable.
 
 ## 0.13.0
 
