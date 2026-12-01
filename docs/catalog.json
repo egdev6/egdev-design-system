@@ -63,7 +63,7 @@
     "radix": "Slot",
     "compone": "—",
     "accion": "fusionar",
-    "notas": "Implemented in @egdev/ui: Text (paragraph eyebrow by default, title recipes or body/body-large/lede with semantic foreground and native strong emphasis; Slot `asChild`) and Heading (native h1–h6 from `level`, independent of its `section`/`hero`/`show`/`display`/`inverse`/`compact` recipe). Compact pairs heading-small metrics with display font and inherits its host or selects semantic foreground; display accents retain canvas/raised tone. No stylesheet; legacy `.eg-title`/`.eg-eyebrow` rules are unchanged. Contract: [#108](https://github.com/egdev6/egdev-design-system/issues/108); amendments: [#396](https://github.com/egdev6/egdev-design-system/issues/396), [#424](https://github.com/egdev6/egdev-design-system/issues/424)."
+    "notas": "Implemented in @egdev/ui: Text (paragraph eyebrow by default, with eyebrow-only `tone=\"flood\"` for on-flood label and diamond ink on an opaque flood band; title recipes or body/body-large/lede with semantic foreground and native strong emphasis; Slot `asChild`) and Heading (native h1–h6 from `level`, independent of its `section`/`hero`/`show`/`display`/`inverse`/`compact` recipe). Compact pairs heading-small metrics with display font and inherits its host or selects semantic foreground; display accents retain canvas/raised tone. No stylesheet; legacy `.eg-title`/`.eg-eyebrow` rules are unchanged. Contract: [#108](https://github.com/egdev6/egdev-design-system/issues/108); amendments: [#396](https://github.com/egdev6/egdev-design-system/issues/396), [#424](https://github.com/egdev6/egdev-design-system/issues/424)."
   },
   {
     "actual": "—",
@@ -162,7 +162,7 @@
     "radix": "Slot + VisuallyHidden",
     "compone": "Icon",
     "accion": "mantener",
-    "notas": "Implemented in @egdev/ui: standalone borderless brand-colored native anchor with a centered 16px right arrow and reduced-motion-safe rightward hover movement, safe external new-tab semantics and a localizable hidden notice. Slot/Slottable support router anchors and forwarded refs. No stylesheet; legacy `.eg-link` remains unchanged. Contract: [#61](https://github.com/egdev6/egdev-design-system/issues/61). v0.3 ([#61](https://github.com/egdev6/egdev-design-system/issues/61)): opt-in `variant='underlined'` (1px `--color-border-brand` underline that turns neon on hover); the arrow keeps pointing right (the external up-right arrow was rejected). v0.4 ([underline on hover](components/link/v0.4/underline-hover-amendment.md)): every Link is underlined at rest in the link color; hover removes the underline without changing color while the arrow keeps moving; `underlined` is a deprecated alias of the default. v0.5 ([#562](https://github.com/egdev6/egdev-design-system/issues/562)): `variant='quiet'`, neutral ink with a brand underline for links inside cards and footer navigation; same label step, hover rule, arrow and motion as the default; `underlined` stays a deprecated alias; the footer adopts it through the Footer contract."
+    "notas": "Implemented in @egdev/ui: standalone borderless brand-colored native anchor with a centered 16px right arrow and reduced-motion-safe rightward hover movement, safe external new-tab semantics and a localizable hidden notice. Slot/Slottable support router anchors and forwarded refs. No stylesheet. Contract: [#61](https://github.com/egdev6/egdev-design-system/issues/61). v0.3 ([#61](https://github.com/egdev6/egdev-design-system/issues/61)): opt-in `variant='underlined'` (1px `--color-border-brand` underline that turns neon on hover); the arrow keeps pointing right (the external up-right arrow was rejected). v0.4 ([underline on hover](components/link/v0.4/underline-hover-amendment.md)): every Link is underlined at rest in the link color; hover removes the underline without changing color while the arrow keeps moving; `underlined` is a deprecated alias of the default. v0.5 ([#562](https://github.com/egdev6/egdev-design-system/issues/562)): `variant='quiet'`, neutral ink with a brand underline for links inside cards and footer navigation; same label step, hover rule, arrow and motion as the default; `underlined` stays a deprecated alias; the footer adopts it through the Footer contract. v0.6 ([#607](components/link/v0.6/spec.md)): the legacy hover and `.is-hover` motion selectors exclude glyphs inside the direct Button icon slot on a shared Link/Button root. Standalone Link motion and any separate Link-owned arrow are unchanged."
   },
   {
     "actual": "Icon",
@@ -822,7 +822,7 @@
     "radix": "—",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/82): passive role=timer readout (aria-live=off) of days/hours/minutes/seconds to a Unix-ms deadline, with readable deadlineText in a native time element. Deterministic SSR initializing text, client-only clock sampling, ceil rounding, latched expiry and onExpire once per deadline episode. Native elements with token recipes (`text-countdown-md/sm`, countdown spacing); Text is not composed (D11). No Radix, stylesheet, ref or asChild."
+    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/82): passive role=timer readout (aria-live=off) of days/hours/minutes/seconds to a Unix-ms deadline, with readable deadlineText in a native time element. The [v0.4 contract](components/countdown/v0.4/spec.md) optionally places one caller-owned Button or Link beside that same time, outside the quiet timer. Deterministic SSR initializing text, client-only clock sampling, ceil rounding, latched expiry and onExpire once per deadline episode. Native elements with token recipes (`text-countdown-md/sm`, countdown spacing); Text is not composed (D11). No Radix, stylesheet, ref or asChild."
   },
   {
     "actual": "TerminalCard",
@@ -932,7 +932,7 @@
     "radix": "—",
     "compone": "PhotoFrame, Badge, Icon; Surface recipe",
     "accion": "mover",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/280): whole-card anchor (native `a` or `asChild` Slot) with a reserved 16:8 cover (generative well + `aria-hidden` word, or `PhotoFrame ratio=\"auto\"`), optional brand badge, context row, generated heading and paint-only action label; `ListItem` anchor hover treatment. No halo, isotype mark, stylesheet, ref or nested action."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/280): whole-card anchor (native `a` or `asChild` Slot) with a reserved 16:8 cover (generative well or `PhotoFrame ratio=\"auto\"`), optional brand badge, context row, generated heading and paint-only action label; `ListItem` anchor hover treatment. An optional `coverMark` sits beside a nonblank decorative word in the generative well, never in the media cover. No halo, default isotype, stylesheet, ref or nested action."
   },
   {
     "actual": "ArticleItem",
@@ -963,9 +963,9 @@
     "nivel": "molecule",
     "destino": "ui",
     "radix": "—",
-    "compone": "Surface, Button; consumer-supplied mark slot",
+    "compone": "Surface, Button or Link; consumer mark slot",
     "accion": "mover",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/281): community article with a `surface-2` header band (public `Text` eyebrow role line + consumer named-or-decorative mark slot), generated display heading, free copy and one supplied `Button`/`Link` pinned with `mt-auto`. No avatar, wordmark artwork, stylesheet, ref or card-level interaction."
+    "notas": "Passive React molecule under the [v0.3 amendment](components/community-card/v0.3/spec.md): named article with a fixed `surface-2` band and a local two-line eyebrow. The trailing `CommunityCardMark` accepts a contained native `CommunityCardMarkImage` (consumer URL, alt and intrinsic dimensions), a raw image or a custom wordmark. The body retains its display heading, free copy and one supplied `Button` or `Link` pinned with `mt-auto`. No bundled artwork, stylesheet, ref or whole-card interaction."
   },
   {
     "actual": "—",
@@ -1383,7 +1383,7 @@
     "radix": "—",
     "compone": "Host-supplied children; host-composed group fades",
     "accion": "mover",
-    "notas": "Implemented v0.1 passive section frame with pro/show/flood/deep/grafito registers and an optional centered content wrapper. Group-edge fades are host-owned; the sticky Lab escape is excluded from v0.1. See [approved plan](components/section-shell/v0.1/implementation-plan.md). Browser and packed-consumer verification remain pending."
+    "notas": "Implemented v0.2 passive section frame with pro/show/flood/deep/grafito registers and an optional centered content wrapper. Viewport height remains the default; `height='content'` removes the viewport floor and extra nav reserve while retaining ordinary section padding. Group-edge fades remain host-owned; the sticky Lab escape is excluded. See [approved plan](components/section-shell/v0.2/implementation-plan.md)."
   },
   {
     "actual": "HomeTemplate",
