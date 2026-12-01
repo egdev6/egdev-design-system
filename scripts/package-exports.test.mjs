@@ -7218,7 +7218,21 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(renderToString(createElement(Text, { truncate: true, children: 'Complete eyebrow copy' })));
+  const dom = new JSDOM(
+    renderToString(
+      createElement(
+        'div',
+        null,
+        createElement(Text, { truncate: true, children: 'Complete eyebrow copy' }),
+        createElement(Text, { variant: 'eyebrow', tone: 'flood', id: 'flood-ink' }, 'Live'),
+        createElement(
+          Text,
+          { tone: 'flood', asChild: true, truncate: true },
+          createElement('span', { id: 'flood-slot' }, 'Full label')
+        )
+      )
+    )
+  );
   try {
     const text = dom.window.document.querySelector('p.eg-text');
     assert.ok(text);
@@ -7228,9 +7242,26 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
     }
     assert.equal(text.classList.contains('inline-flex'), false);
     assert.equal(text.hasAttribute('truncate'), false);
+    const doc = dom.window.document;
+    for (const [id, tag, copy] of [
+      ['flood-ink', 'P', 'Live'],
+      ['flood-slot', 'SPAN', 'Full label']
+    ]) {
+      const root = doc.getElementById(id);
+      assert.equal(root.tagName, tag);
+      assert.equal(root.textContent, copy);
+      assert.equal(root.children.length, 0);
+      assert.ok(root.classList.contains('text-fg-on-flood'));
+      assert.ok(root.classList.contains('before:bg-fg-on-flood'));
+      assert.ok(
+        !root.classList.contains('text-fg-secondary') && !root.classList.contains('before:bg-fg-brand-default')
+      );
+      assert.equal(root.hasAttribute('tone'), false);
+    }
   } finally {
     dom.window.close();
   }
+  assert.match(rule(String.raw`.before\:bg-fg-on-flood::before`), /background-color:\s*var\(--color-fg-on-flood[,)]/);
   assert.match(rule('.block'), /display:\s*block/);
   assert.match(rule('.min-w-0'), /min-width:\s*var\(--space-0[,)]/);
   const truncateRule = rule('.truncate');
@@ -8116,6 +8147,32 @@ test('CommunityCard ships named banded article SSR with the consumer mark and on
   assert.match(titleOnly, /<h3[^>]*>Title only<\/h3>/);
 });
 
+test('CommunityCardMarkImage ships native SSR markup and no markup for an invalid source', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { CommunityCard, CommunityCardMark, CommunityCardMarkImage } = await import(
+    artifact('ui', ui.exports['.'].import)
+  );
+  assert.equal(typeof CommunityCardMarkImage, 'function');
+  const props = { src: '/diagnostic.svg', alt: 'Diagnostic mark', width: 96, height: 48 };
+  const html = renderToStaticMarkup(
+    createElement(
+      CommunityCard,
+      { title: 'Packed community' },
+      createElement(CommunityCardMark, { children: createElement(CommunityCardMarkImage, props) })
+    )
+  );
+  assert.match(html, /<div class="eg-community-card__mark [^"]*"><img[^>]*\/><\/div>/);
+  const images = html.match(/<img[^>]*>/g) ?? [];
+  assert.equal(images.length, 1);
+  for (const [name, value] of Object.entries(props)) {
+    assert.ok(images[0].includes(`${name}="${value}"`));
+  }
+  assert.match(images[0], /eg-community-card__mark-image/);
+  assert.doesNotMatch(images[0], /tabindex=|style=|role=/);
+  assert.equal(renderToStaticMarkup(createElement(CommunityCardMarkImage, { ...props, src: ' ' })), '');
+});
+
 test('CommunityCard ships scanned band, typography and mark-image utilities without a stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -8164,6 +8221,20 @@ test('CommunityCard ships scanned band, typography and mark-image utilities with
   // Supplied mark image CSS emission: the consumer image keeps its aspect inside the token cap.
   assert.match(rule(String.raw`.\[\&\>img\]\:object-contain`), /object-fit:\s*contain/);
   assert.match(rule('.max-h-16'), /max-height:\s*var\(--space-16\)/);
+  assert.match(
+    rule(String.raw`.max-w-\[calc\(var\(--space-24\)\*2\)\]`),
+    /max-width:\s*calc\(var\(--space-24\)\s*\*\s*2\)/
+  );
+  for (const [selector, declaration] of [
+    ['.w-auto', /width:\s*auto/],
+    ['.h-auto', /height:\s*auto/],
+    ['.min-w-0', /min-width:\s*(?:var\(--space-0\)|0)/],
+    ['.max-w-full', /max-width:\s*100%/],
+    ['.object-contain', /object-fit:\s*contain/],
+    ['.shrink', /flex-shrink:\s*1/]
+  ]) {
+    assert.match(rule(selector), declaration);
+  }
   assert.match(rule('.backdrop-filter-none'), /backdrop-filter:\s*none/);
   // The authorized local breakpoint must emit a real media query at 48rem (no default md exists).
   const mediumMedia = cssBlock(utilities, /@media \(width\s*>?=\s*48rem\)/);
@@ -8520,6 +8591,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'CommunityCard',
       'CommunityCardAction',
       'CommunityCardMark',
+      'CommunityCardMarkImage',
       'Countdown',
       'DetailHeader',
       'Dialog',
@@ -8889,6 +8961,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'Countdown',
@@ -9355,11 +9429,13 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   for (const name of [
     'useCommunityCard',
     'useCommunityCardMark',
+    'useCommunityCardMarkImage',
     'useCommunityCardAction',
     'communityCardVariants',
     'communityCardBandVariants',
     'communityCardTopRowVariants',
     'communityCardMarkVariants',
+    'communityCardMarkImageVariants',
     'communityCardTitleVariants',
     'communityCardBodyVariants',
     'communityCardActionVariants',
@@ -9644,6 +9720,8 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'CommunityCardActionProps',
     'CommunityCardLevel',
     'CommunityCardMark',
+    'CommunityCardMarkImage',
+    'CommunityCardMarkImageProps',
     'CommunityCardMarkProps',
     'CommunityCardProps',
     'LayoutAlignItems',

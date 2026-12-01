@@ -222,7 +222,7 @@ import type { MenuProps, MenuEntry, MenuActionItem, MenuLinkItem, MenuSeparatorI
 import { createElement, createRef, forwardRef, Fragment } from 'react';
 import type { ChangeEvent, ComponentProps, ComponentPropsWithoutRef, ComponentRef, ReactElement } from 'react';
 import { ToastProvider, useToast } from '@egdev/ui';
-import { ArticleFeature, ArticleFeatureCover, AspectRatio, AttachmentField, Avatar, Badge, Button, ButtonGroup, Carousel, Checkbox, Chip, ChipGroup, Cluster, CommunityCard, CommunityCardAction, CommunityCardMark, Countdown, Divider, Dropzone, Field, FieldMessage, Gauge, Grid, GridItem, Heading, Icon, IconButton, Input, Kbd, Label, Link, ListItem, ListItemActions, ListItemBody, ListItemContent, ListItemFooter, ListItemLeading, ListItemMedia, ListItemMeta, ListItemTitle, ListItemTrailing, Logo, MeterRow, ModuleCard, NavList, Notice, NowCard, NowCardBody, NowCardDetail, NowCardFooter, PageHeader, Popover, PopoverClose, PopoverContent, PopoverTrigger, PreviewFrame, ProgressBar, ProjectCard, ProjectCardCode, ProjectCardFooter, ProjectCardTags, PullQuote, RadioGroup, SearchTrigger, SectionHeader, Select, SelectTile, Skeleton, Slider, Slot, Slottable, SocialLinks, Spinner, Stack, Stat, StatusDot, Surface, Switch, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, Textarea, Timeline, TipCard, Toggle, Tooltip, VisuallyHidden, badgeVariants, chipVariants, dropzoneVariants, navListVariants, noticeVariants, progressBarVariants, radioGroupVariants, sliderVariants, statVariants, surfaceVariants, tabsVariants, tooltipVariants } from '@egdev/ui';
+import { ArticleFeature, ArticleFeatureCover, AspectRatio, AttachmentField, Avatar, Badge, Button, ButtonGroup, Carousel, Checkbox, Chip, ChipGroup, Cluster, CommunityCard, CommunityCardAction, CommunityCardMark, CommunityCardMarkImage, Countdown, Divider, Dropzone, Field, FieldMessage, Gauge, Grid, GridItem, Heading, Icon, IconButton, Input, Kbd, Label, Link, ListItem, ListItemActions, ListItemBody, ListItemContent, ListItemFooter, ListItemLeading, ListItemMedia, ListItemMeta, ListItemTitle, ListItemTrailing, Logo, MeterRow, ModuleCard, NavList, Notice, NowCard, NowCardBody, NowCardDetail, NowCardFooter, PageHeader, Popover, PopoverClose, PopoverContent, PopoverTrigger, PreviewFrame, ProgressBar, ProjectCard, ProjectCardCode, ProjectCardFooter, ProjectCardTags, PullQuote, RadioGroup, SearchTrigger, SectionHeader, Select, SelectTile, Skeleton, Slider, Slot, Slottable, SocialLinks, Spinner, Stack, Stat, StatusDot, Surface, Switch, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, Textarea, Timeline, TipCard, Toggle, Tooltip, VisuallyHidden, badgeVariants, chipVariants, dropzoneVariants, navListVariants, noticeVariants, progressBarVariants, radioGroupVariants, sliderVariants, statVariants, surfaceVariants, tabsVariants, tooltipVariants } from '@egdev/ui';
 import type {
   ArticleFeatureCoverProps,
   AttachmentFieldMessages,
@@ -299,6 +299,7 @@ import type {
   PageHeaderLevel,
   CommunityCardProps,
   CommunityCardMarkProps,
+  CommunityCardMarkImageProps,
   CommunityCardActionProps,
   CommunityCardLevel,
   ProjectCardProps,
@@ -2547,9 +2548,28 @@ export const communityCardProps: CommunityCardProps = {
     })
   ]
 };
+const imageMark: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', width: 64, height: 42 };
+// @ts-expect-error Source is required.
+const noImageSource: CommunityCardMarkImageProps = { alt: '', width: 64, height: 42 };
+// @ts-expect-error Alt is required even for a decorative image.
+const noImageAlt: CommunityCardMarkImageProps = { src: communityLogoSrc, width: 64, height: 42 };
+// @ts-expect-error Both intrinsic dimensions are required.
+const noImageWidth: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', height: 42 };
+// @ts-expect-error Both intrinsic dimensions are required.
+const noImageHeight: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', width: 64 };
+// @ts-expect-error Native string dimension syntax is intentionally not accepted.
+const stringImageWidth: CommunityCardMarkImageProps = { ...imageMark, width: '64' };
+// @ts-expect-error The image accepts no ref.
+const imageRef: CommunityCardMarkImageProps = { ...imageMark, ref: createRef<HTMLImageElement>() };
+// @ts-expect-error The image is a void element with no children API.
+const imageChildren: CommunityCardMarkImageProps = { ...imageMark, children: 'Injected' };
 export function CommunityCardSamples() {
   return createElement(Fragment, null,
     createElement(CommunityCard, { key: 'named', ...communityCardProps }),
+    createElement(CommunityCard, {
+      key: 'mark-image', id: 'consumer-mark-image', title: 'Packed image part',
+      children: createElement(CommunityCardMark, { children: createElement(CommunityCardMarkImage, imageMark) })
+    }),
     createElement(CommunityCard, {
       key: 'decorative',
       title: 'Decorative only',
@@ -3081,10 +3101,27 @@ const invalidTruncation: TextProps = { children: 'Copy', truncate: 'true' };
 // @ts-expect-error Heading does not expose Text truncation.
 const headingTruncation: HeadingProps = { children: 'Heading', truncate: true };
 export type TextTruncationNegatives = [typeof invalidTruncation, typeof headingTruncation];
+const floodEyebrow: TextProps = { variant: 'eyebrow', tone: 'flood', id: 'flood-eyebrow', children: 'Live' };
+const floodEyebrowSlot: TextProps = { tone: 'flood', asChild: true, truncate: true, children: createElement('span', { id: 'flood-eyebrow-slot', lang: 'en' }, 'Complete flood label') };
+// @ts-expect-error Canvas is for title accents, not eyebrows.
+const canvasEyebrow: TextProps = { tone: 'canvas', children: 'No' };
+// @ts-expect-error Flood does not widen title accents.
+const floodTextTone: TextTone = 'flood';
+// @ts-expect-error Display recipes cannot select the eyebrow treatment.
+const floodTitle: TextProps = { variant: 'hero', tone: 'flood', children: 'No' };
+// @ts-expect-error Body copy uses foreground, not tone.
+const floodBody: TextProps = { variant: 'body', tone: 'flood', children: 'No' };
+// @ts-expect-error Heading does not gain the eyebrow tone.
+const floodHeading: HeadingProps = { tone: 'flood', children: 'No' };
+type FloodEyebrowNegatives = [typeof canvasEyebrow, typeof floodTextTone, typeof floodTitle, typeof floodBody, typeof floodHeading];
 type TypographySampleProps = { headingLevel?: HeadingLevel };
 export function TypographySamples({ headingLevel = 1 }: TypographySampleProps) {
   return createElement('section', { 'aria-labelledby': 'title-hero' },
     createElement(Text, { variant: textVariant, id: 'title-eyebrow', children: 'Weekly stream' }),
+    createElement(SectionShell, { register: 'flood', children: [
+      createElement(Text, { ...floodEyebrow, key: 'eyebrow' }),
+      createElement(Text, { ...floodEyebrowSlot, key: 'slot' })
+    ] }),
     createElement(Heading, { ...headingHero, level: headingLevel }),
     createElement(Heading, headingCompact),
     createElement(Heading, { variant: 'display', accent: '.', accentBreak: false, id: 'title-punctuation', children: 'Talk' }),
@@ -4237,6 +4274,31 @@ function assertPopoverCSS(css) {
   assert.match(css, /outline-color:\s*var\(--color-focus-ring[,)]/);
   assert.match(css, /max-height:\s*var\(--radix-popover-content-available-height\)/);
   assert.doesNotMatch(css, /\.eg-popover\s*[,{]/, 'Popover has no authored stylesheet');
+}
+
+function assertFloodEyebrows(document) {
+  for (const [id, tag, copy] of [
+    ['flood-eyebrow', 'P', 'Live'],
+    ['flood-eyebrow-slot', 'SPAN', 'Complete flood label']
+  ]) {
+    const root = document.getElementById(id);
+    assert.equal(root.tagName, tag);
+    assert.equal(root.textContent, copy);
+    assert.equal(root.children.length, 0);
+    assert.ok(root.closest('section.bg-bg-flood.bg-none'));
+    for (const name of ['eg-text', 'text-label-eyebrow', 'text-fg-on-flood', 'before:bg-fg-on-flood']) {
+      assert.ok(root.classList.contains(name), id + ' must select ' + name);
+    }
+    for (const name of ['text-fg-secondary', 'before:bg-fg-brand-default']) {
+      assert.ok(!root.classList.contains(name), id + ' must omit ' + name);
+    }
+    for (const name of ['tone', 'truncate', 'role', 'aria-live', 'tabindex', 'style']) {
+      assert.equal(root.hasAttribute(name), false);
+    }
+  }
+  const slot = document.getElementById('flood-eyebrow-slot');
+  assert.equal(slot.getAttribute('lang'), 'en');
+  assert.ok(slot.classList.contains('truncate') && slot.classList.contains('before:inline-block'));
 }
 
 function assertSurfaceCSS(css) {
@@ -6605,6 +6667,21 @@ function assertSectionShellConsumerCSS(css) {
   assert.match(utilities, /\.pt-8\s*\{[^}]*padding-top:\s*var\(--space-8\)/);
 }
 
+function assertCommunityMarkImage(document) {
+  const card = document.getElementById('consumer-mark-image');
+  assert.equal(card.tagName, 'ARTICLE');
+  assert.equal(document.getElementById(card.getAttribute('aria-labelledby')).textContent, 'Packed image part');
+  const slot = card.querySelector('.eg-community-card__band .eg-community-card__mark');
+  assert.equal(slot.children.length, 1);
+  const img = slot.firstElementChild;
+  assert.ok(img.matches('img.eg-community-card__mark-image.object-contain'));
+  assert.match(img.getAttribute('src'), /^data:image\/svg\+xml,/);
+  assert.equal(img.getAttribute('width'), '64');
+  assert.equal(img.getAttribute('height'), '42');
+  assert.equal(img.getAttribute('alt'), '');
+  assert.deepEqual(img.getAttributeNames().sort(), ['alt', 'class', 'height', 'src', 'width']);
+}
+
 function assertCommunityCardConsumerCSS(css) {
   // Preserve legacy component-layer CSS; the new recipe must add only scanned utilities.
   assert.ok(css.includes('@layer utilities {'), 'Packed CSS must contain its utilities layer');
@@ -6621,6 +6698,10 @@ function assertCommunityCardConsumerCSS(css) {
     '.border-b',
     '.ms-auto',
     '.max-h-16',
+    '.max-w-full',
+    '.object-contain',
+    '.w-auto',
+    '.h-auto',
     '.shrink-0',
     '.backdrop-filter-none',
     '.\\[\\&\\>img\\]\\:max-h-16',
@@ -6781,6 +6862,8 @@ for (const name of ['block', 'min-w-0', 'truncate', 'before:inline-block', 'befo
   const selector = '.' + name.replace(/[^a-zA-Z0-9_-]/g, (char) => String.fromCharCode(92) + char);
   assert.ok(shippedStyles.includes(selector), 'Packed styles must include Text truncation utility ' + name);
 }
+const floodMark = shippedStyles.match(/\\.before\\\\:bg-fg-on-flood::before\\s*\\{([^}]*)\\}/);
+assert.match(floodMark?.[1] ?? '', /background-color:\\s*var\\(--color-fg-on-flood[,)]/);
 const truncationStart = shippedStyles.indexOf('.truncate');
 const truncationRule = shippedStyles.slice(truncationStart, truncationStart + 200).replaceAll(' ', '').replaceAll(String.fromCharCode(10), '');
 for (const declaration of ['overflow:hidden', 'text-overflow:ellipsis', 'white-space:nowrap']) {
@@ -6855,6 +6938,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'CommunityCard',
   'CommunityCardAction',
   'CommunityCardMark',
+  'CommunityCardMarkImage',
   'Countdown',
   'DetailHeader',
   'Dialog',
@@ -7282,6 +7366,11 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 import { AspectRatio, Divider, Gauge } from '@egdev/ui';
+import { CommunityCardSamples } from './consumer.ts';
+${assertCommunityMarkImage.toString()}
+const communityMarkup = new JSDOM(renderToString(createElement(CommunityCardSamples)));
+try { assertCommunityMarkImage(communityMarkup.window.document); }
+finally { communityMarkup.window.close(); }
 const { ColorSwatchGroupSamples } = await import('./consumer.ts');
 const colorSwatchDOM = new JSDOM(renderToString(createElement(ColorSwatchGroupSamples)));
 try {
@@ -9676,6 +9765,8 @@ for (const frame of [square, wide]) {
     assert.ok(layout.className.includes('min-w-0'));
   }
   // Text/Heading: native semantics, level independent of recipe, accent placement and tone.
+  ${assertFloodEyebrows.toString()}
+  assertFloodEyebrows(document);
   const eyebrow = document.getElementById('title-eyebrow');
   assert.equal(eyebrow.tagName, 'P');
   assert.ok(eyebrow.classList.contains('eg-text') && eyebrow.classList.contains('text-label-eyebrow'));
@@ -9926,6 +10017,11 @@ const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, Bu
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
+  const { CommunityCardSamples } = await import('./consumer.ts');
+  ${assertCommunityMarkImage.toString()}
+  await act(async () => root.render(createElement(CommunityCardSamples)));
+  assertCommunityMarkImage(document);
+  await act(async () => root.render(null));
   // Grid client render: both parts mount without a wrapper, and a rerender swaps the utility of a changed prop.
   const { GridSamples } = await import('./consumer.ts');
   const { Grid, GridItem } = await import('@egdev/ui');
@@ -10037,6 +10133,8 @@ try {
   alertHost.remove();
   const { TypographySamples, textTruncatedChildRef } = await import('./consumer.ts');
   await act(async () => root.render(createElement(TypographySamples)));
+  ${assertFloodEyebrows.toString()}
+  assertFloodEyebrows(document);
   const truncatedSlot = document.getElementById('text-truncated-slot');
   assert.equal(textTruncatedChildRef.current, truncatedSlot);
   assert.equal(truncatedSlot.textContent, 'Complete glow');
@@ -12210,6 +12308,9 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       ];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
+      } else {
+        // Online verification may populate a store and metadata cache; keep both inside test scratch.
+        install.push('--store-dir', join(temporary, 'store'), `--config.cache-dir=${join(temporary, 'cache')}`);
       }
       run(fixture, 'pnpm', install, 120_000);
       await context.test('command-palette typed consumer and type-level negatives', () => {

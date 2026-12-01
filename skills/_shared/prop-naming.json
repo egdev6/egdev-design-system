@@ -1222,7 +1222,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -1232,7 +1232,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -1505,12 +1505,12 @@
       },
       {
         "component": "Text",
-        "type": "TextTone (canvas|raised); TextForeground (inherit|default|secondary|muted|warning|danger|on-flood; body foreground exception)",
+        "type": "TextTone (canvas|raised; title accent); tone?: 'flood' (eyebrow only); TextForeground (inherit|default|secondary|muted|warning|danger|on-flood; body foreground exception)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -1520,7 +1520,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -3080,7 +3080,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -5536,7 +5536,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:f001e74ec0adbb10a144b034f878a2ee2a50cb51e6fc2c92f1ceb0205357b66e"
+          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
         }
       },
       {
@@ -5653,7 +5653,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -5723,7 +5723,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:f001e74ec0adbb10a144b034f878a2ee2a50cb51e6fc2c92f1ceb0205357b66e"
+          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
         }
       },
       {
@@ -6082,7 +6082,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:f001e74ec0adbb10a144b034f878a2ee2a50cb51e6fc2c92f1ceb0205357b66e"
+          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
         }
       },
       {
@@ -6428,7 +6428,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -6438,7 +6438,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -6643,7 +6643,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       },
       {
@@ -6653,7 +6653,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "HeadingProps",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       }
     ]
@@ -9168,7 +9168,7 @@
         "source": {
           "path": "packages/ui/src/primitives/text/types.ts",
           "symbol": "TextProps.truncate",
-          "revision": "sha256:41a2d11b8fd42de6f7ec8fc8b05d203459c1dd93eb62b184b8f83e75ebe0f4fc"
+          "revision": "sha256:7bd63b988787b90412a4b3bc43efe390207e7d56ced89e020c846be122baa3bd"
         }
       }
     ]

@@ -1955,6 +1955,22 @@ test('Heading and Text expose only their own and shared recipes', () => {
   );
 });
 
+test('Text publishes both eyebrow ink recipes without a global tone default or a Heading change', () => {
+  const { components } = read('packages/system/design-system.json');
+  const text = components.find(({ name }) => name === 'Text');
+  const heading = components.find(({ name }) => name === 'Heading');
+  const tone = text.props.find(({ name }) => name === 'tone');
+  assert.equal(tone.required, false);
+  assert.equal(tone.default, null);
+  assert.match(tone.description, /eyebrow.*solid flood/);
+  const recipe = text.variants.find(({ name }) => name === 'textVariants');
+  assert.ok(recipe.classes.includes('text-fg-secondary before:bg-fg-brand-default'));
+  assert.ok(recipe.classes.includes('text-fg-on-flood before:bg-fg-on-flood'));
+  const headingTone = heading.props.find(({ name }) => name === 'tone');
+  assert.equal(headingTone.default, 'canvas');
+  assert.doesNotMatch(headingTone.description, /eyebrow/);
+});
+
 test('AlertDialog placement and pending are attributed only to the affected public parts', () => {
   const artifact = read('packages/system/design-system.json');
   const root = artifact.components.find(({ name }) => name === 'AlertDialog');
@@ -2597,6 +2613,29 @@ test('Surface anatomy retains compound conditions and source-proven composition'
   );
   const card = components.find(({ name }) => name === 'CommunityCard');
   assert.ok(card.surfaceUsage.some(({ arguments: args }) => args.includes("tone: 'surface-1'")));
+});
+
+test('CommunityCard publishes the scoped image part, four required inputs and fit recipe', () => {
+  const { components } = read('packages/system/design-system.json');
+  const card = components.find(({ name }) => name === 'CommunityCard');
+  const mark = components.find(({ name }) => name === 'CommunityCardMark');
+  const image = components.find(({ name }) => name === 'CommunityCardMarkImage');
+  assert.ok(image);
+  assert.equal(image.source, card.source);
+  assert.ok(mark.parts.some(({ name }) => name === image.name));
+  assert.deepEqual(
+    image.props.map(({ name, type, required, default: value }) => [name, type, required, value]),
+    [
+      ['alt', 'string', true, null],
+      ['height', 'number', true, null],
+      ['src', 'string', true, null],
+      ['width', 'number', true, null]
+    ]
+  );
+  const fit = image.variants.find(({ name }) => name === 'communityCardMarkImageVariants')?.classes[0].split(' ');
+  for (const utility of ['eg-community-card__mark-image', 'max-h-16', 'max-w-full', 'object-contain', 'shrink']) {
+    assert.ok(fit?.includes(utility), utility);
+  }
 });
 
 test('--check detects Button radius source drift without changing files', () => {
