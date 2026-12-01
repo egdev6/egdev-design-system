@@ -26,7 +26,16 @@ describe('NavList public metadata', () => {
       ts.forEachChild(node, visit);
     }
     visit(ast);
-    expect(properties).toHaveLength(26);
+    expect(properties).toHaveLength(26 + 9);
+    const action = ast.statements.find(
+      (node): node is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(node) && node.name.text === 'NavListAction'
+    );
+    expect(action?.type && ts.isTypeLiteralNode(action.type) && action.type.members.length).toBe(9);
+    const select = properties.find((property) => property.name.getText(ast) === 'onSelect');
+    expect(select && ts.getJSDocTags(select).map((tag) => ts.getTextOfJSDocComment(tag.comment))).toEqual([
+      'false',
+      'Callback functions are not serializable; see SectionActions.'
+    ]);
     for (const property of properties) {
       const tags = ts.getJSDocTags(property);
       const controls = tags.filter((tag) => tag.tagName.text === 'control');
@@ -77,8 +86,9 @@ describe('NavList public metadata', () => {
     for (const name of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className', 'onClick']) {
       expect(doc?.props[name], name).toBeDefined();
     }
-    for (const name of ['role', 'aria-label', 'aria-labelledby', 'children', 'ref', 'asChild']) {
+    for (const name of ['role', 'aria-label', 'aria-labelledby', 'children', 'ref', 'asChild', 'onSelect']) {
       expect(doc?.props[name], name).toBeUndefined();
+      expect(story.argTypes, name).not.toHaveProperty(name);
     }
     expect(mapJSDocControls(story.argTypes, component).diagnostics).toEqual([]);
     expect(story.args).toEqual(Default.args ?? meta.args);
@@ -87,6 +97,7 @@ describe('NavList public metadata', () => {
     for (const name of [
       'Default',
       'CurrentPage',
+      'SectionActions',
       'StaticGroups',
       'CollapsibleGroups',
       'ControlledGroups',

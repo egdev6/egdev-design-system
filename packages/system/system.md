@@ -1505,6 +1505,8 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
 catalog[] · docs/catalog.json · @egdev/ui · molecule · Collapsible
 - NavList (components[] · packages/ui/src/molecules/nav-list/types.ts)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - navListActionVariants base: text-start → unresolved
+    - navListActionVariants base: font-[family-name:inherit] → unresolved
     - navListCaptionVariants base: gap-2 → --spacing-2
     - navListCaptionVariants base: px-[calc(var(--space-1)*2.5)] → --space-1
     - navListCaptionVariants base: font-display → --font-display
@@ -1535,7 +1537,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Collapsible
     - navListTriggerVariants base: focus-visible:shadow-focus → --shadow-focus
     - navListVariants base: font-sans → --font-sans
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/molecules/nav-list/useNavList.ts; see Surface anatomy
-  - items: NavListEntry[]; Ordered links and one-level groups. Empty data renders an empty list. Link entries accept independent optional native lang and hrefLang with no defaults. (components[] · packages/ui/src/molecules/nav-list/types.ts)
+  - items: NavListEntry[]; Ordered destination links, in-view action buttons and one-level groups that can contain both. Empty data renders an empty list. Mark at most one entry current: page for links, true for actions. Link entries accept independent optional native lang and hrefLang with no defaults. (components[] · packages/ui/src/molecules/nav-list/types.ts)
   - label: string; Required non-empty accessible name of the navigation landmark. (components[] · packages/ui/src/molecules/nav-list/types.ts)
   - onNavigate: ((item: NavListLink, event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void); Native click notification with the original entry and React event. For client routing, preventDefault only on unmodified primary activations; modifiers and auxclick remain native. (components[] · packages/ui/src/molecules/nav-list/types.ts)
 ### Notice
@@ -2201,7 +2203,7 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · AccessibleIcon
     - No statically extracted anatomy.
   - filled: boolean; Fills the glyph with currentColor in addition to its stroke, e.g. a solid play triangle. (components[] · packages/ui/src/atoms/icon/types.ts)
   - label: string; Accessible name for an informative icon, exposed through Radix AccessibleIcon. When omitted or empty, the icon is decorative and hidden from assistive technology. (components[] · packages/ui/src/atoms/icon/types.ts)
-  - name: enum; Glyph to draw from the closed system icon set. (components[] · packages/ui/src/atoms/icon/types.ts)
+  - name: enum; Glyph to draw from the closed 52-name system icon set. (components[] · packages/ui/src/atoms/icon/types.ts)
   - size: enum; Preset square size: sm 12.8px (size-4), md 16px (--icon-size), lg 22.4px (size-7). Containers needing other sizes pass a spacing-scale size-* utility in className, which wins over the preset. (components[] · packages/ui/src/atoms/icon/types.ts)
 ### IconButton
 catalog[] · docs/catalog.json · @egdev/ui · atom · Slot + AccessibleIcon
@@ -3864,7 +3866,7 @@ Not exported:
 - absolute-deadline-text: deadlineText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - accent-line-break: accentBreak; approved; Heading, SectionHeader, Text (propNaming[] · skills/_shared/prop-naming.json)
 - accepted-file-types: acceptedTypes; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
-- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Isotipo3D, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, ModuleRail, NavList, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
+- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Isotipo3D, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, ModuleRail, NavList, NavListAction, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - action-alternative-text: actionAltText; approved; Toast (propNaming[] · skills/_shared/prop-naming.json)
 - active-row: activeRowId; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
 - active-section-id: activeId; approved; SectionNav (propNaming[] · skills/_shared/prop-naming.json)
@@ -3922,6 +3924,7 @@ Not exported:
 - effect-scene: scene; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
 - end-items: endItems; approved; ModuleRail (propNaming[] · skills/_shared/prop-naming.json)
 - entrance-delay: delay; approved; ScrollReveal (propNaming[] · skills/_shared/prop-naming.json)
+- entry-action-select: onSelect; approved; Menu, NavListAction (propNaming[] · skills/_shared/prop-naming.json)
 - expired-deadline-message: expiredText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - external-links: links; approved; DetailHeader (propNaming[] · skills/_shared/prop-naming.json)
 - field-error: error; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
@@ -3975,7 +3978,7 @@ Not exported:
 - layout-collapse-below: collapseBelow; approved; Grid (propNaming[] · skills/_shared/prop-naming.json)
 - layout-gap: gap; approved; Cluster, Grid, SocialLinks, Stack (propNaming[] · skills/_shared/prop-naming.json)
 - layout-orientation: orientation; approved; Divider, RadioGroup (propNaming[] · skills/_shared/prop-naming.json)
-- leading-icon: icon; approved; Badge, Button, Chip, ChipGroupOption, CommandPaletteItem, EmptyState, FieldMessage, IconButton, Input, LanguageSwitcherItem, MenuEntry, ModuleCard, ModuleRail, NavList, Notice, SocialLinkItem, TabBarItem, Timeline, Toast, Toggle (propNaming[] · skills/_shared/prop-naming.json)
+- leading-icon: icon; approved; Badge, Button, Chip, ChipGroupOption, CommandPaletteItem, EmptyState, FieldMessage, IconButton, Input, LanguageSwitcherItem, MenuEntry, ModuleCard, ModuleRail, NavList, NavListAction, Notice, SocialLinkItem, TabBarItem, Timeline, Toast, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - leading-status-badge: statusBadge; approved; NowCard, ProjectCard (propNaming[] · skills/_shared/prop-naming.json)
 - leading-status-presentation: statusPresentation; approved; NowCard (propNaming[] · skills/_shared/prop-naming.json)
 - line-particle-direction: lineDirection; approved; AmbientBackground (propNaming[] · skills/_shared/prop-naming.json)

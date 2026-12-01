@@ -1,9 +1,12 @@
+import { composeStory } from '@storybook/react-vite';
 import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import type { NavListCollapsibleGroup, NavListEntry, NavListLink } from '../../index';
-import { NavList } from '../../index';
+import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import type { NavListAction, NavListCollapsibleGroup, NavListEntry, NavListItem, NavListLink } from '../../index';
+import { Icon, NavList } from '../../index';
 import { useNavList } from '../nav-list/useNavList';
+import meta, { SectionActions } from './NavList.stories';
 
 const home: NavListLink = { id: 'home', label: 'Home', href: '#home', icon: 'compass' };
 const group = (overrides: Partial<NavListCollapsibleGroup> = {}): NavListCollapsibleGroup => ({
@@ -530,5 +533,249 @@ describe('NavList public contract v0.3', () => {
     expect(result.current.rootProps['aria-label']).toBe('Workspace');
     expect(result.current.entries[0]).toMatchObject({ id: 'home', count: undefined, warning: undefined });
     expect(result.current.listClassName).toContain('list-none');
+  });
+});
+
+describe('NavList action entries v0.4', () => {
+  const section: NavListAction = { kind: 'action', id: 'alerts', label: 'Alerts', onSelect: () => undefined };
+
+  it('A1 renders native buttons and anchors at every placement', async () => {
+    const user = userEvent.setup();
+    const labels = [
+      ['Alerts', 'Home'],
+      ['Providers', 'Services'],
+      ['Updates', 'Releases']
+    ] as const;
+    const mixed = ([label, destination]: (typeof labels)[number]): NavListItem[] => [
+      { ...section, id: label, label },
+      { id: destination, label: destination, href: `#${destination.toLowerCase()}` }
+    ];
+    const { container } = render(
+      <NavList
+        label='Settings'
+        items={[
+          ...mixed(labels[0]),
+          { kind: 'group', id: 'tools', label: 'Tools', items: mixed(labels[1]) },
+          group({ items: mixed(labels[2]) })
+        ]}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Updates' })).not.toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: 'Content' });
+    await user.click(trigger);
+    const lists = [
+      container.querySelector('nav > ul'),
+      screen.getByRole('list', { name: 'Tools' }),
+      document.getElementById(trigger.getAttribute('aria-controls') ?? '')?.querySelector('ul')
+    ];
+    for (const [index, [label, destination]] of labels.entries()) {
+      const button = screen.getByRole('button', { name: label });
+      expect(button.tagName).toBe('BUTTON');
+      expect(button).toHaveAttribute('type', 'button');
+      expect(button).not.toHaveAttribute('href');
+      expect(button.parentElement?.tagName).toBe('LI');
+      const link = screen.getByRole('link', { name: destination });
+      expect(link.tagName).toBe('A');
+      expect(link).toHaveAttribute('href', `#${destination.toLowerCase()}`);
+      expect(button.closest('ul')).toBe(lists[index]);
+      expect(link.closest('ul')).toBe(lists[index]);
+    }
+    expect(screen.getByRole('navigation').querySelector('[role]')).toBeNull();
+  });
+
+  it('A2 passes only the original branch click and never submits the host form', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    const onSelect = vi.fn((event: ReactMouseEvent<HTMLButtonElement>) => {
+      expect(event.type).toBe('click');
+      expect(event.currentTarget).toBe(screen.getByRole('button', { name: 'Alerts' }));
+      expect(event.nativeEvent).toBeInstanceOf(MouseEvent);
+    });
+    const onNavigate = vi.fn((item: NavListLink, event: ReactMouseEvent<HTMLAnchorElement>) => {
+      expect(item).toBe(home);
+      expect(event.currentTarget).toBe(screen.getByRole('link'));
+      expect(event.nativeEvent).toBeInstanceOf(MouseEvent);
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <NavList label='Settings' items={[{ ...section, onSelect }, home]} onNavigate={onNavigate} />
+      </form>
+    );
+    const button = screen.getByRole('button', { name: 'Alerts' });
+    expect(button).not.toHaveAttribute('aria-current');
+    await user.click(button);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(button).not.toHaveAttribute('aria-current');
+    await user.click(screen.getByRole('link'));
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('A3 shares Surface paint and the decorative marker, then clears on owner update', () => {
+    const paint = [
+      'eg-surface',
+      'bg-surface-2',
+      'border',
+      'border-transparent',
+      'shadow-edge',
+      'bg-[image:var(--gradient-sheen)]'
+    ];
+    const { rerender } = render(<NavList label='Settings' items={[{ ...section, 'aria-current': 'true' }, home]} />);
+    const button = screen.getByRole('button');
+    const link = screen.getByRole('link');
+    expect(button).toHaveAttribute('aria-current', 'true');
+    expect(button).toHaveClass(...paint, 'w-full', 'text-start', 'aria-[current=true]:text-fg-default');
+    expect(button).not.toHaveClass('border-0', 'bg-transparent');
+    expect(link).not.toHaveAttribute('aria-current');
+    expect(link).not.toHaveClass(...paint);
+    const marker = button.querySelector('span[aria-hidden="true"]');
+    expect(marker).toHaveClass('pointer-events-none', 'rounded-md', 'border-s-[length:calc(var(--space-1)*0.625)]');
+    expect(marker).toHaveClass('hidden', 'group-aria-[current=true]/nav-link:block');
+    rerender(<NavList label='Settings' items={[section, { ...home, 'aria-current': 'page' }]} />);
+    expect(button).not.toHaveAttribute('aria-current');
+    expect(button).not.toHaveClass(...paint);
+    expect(button).toHaveClass('border-0', 'bg-transparent');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveClass(...paint, 'aria-[current=page]:text-fg-default');
+    expect(link.querySelector('span[aria-hidden="true"]')).toHaveClass('group-aria-[current=page]/nav-link:block');
+  });
+
+  it('A4 uses native Tab, Shift+Tab, Enter and Space without opening a current child', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const hiddenSelect = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <NavList
+        label='Settings'
+        items={[
+          home,
+          { ...section, onSelect },
+          group({
+            onOpenChange,
+            items: [{ ...section, id: 'hidden', label: 'Hidden', onSelect: hiddenSelect, 'aria-current': 'true' }]
+          }),
+          { id: 'last', label: 'Last', href: '#last' }
+        ]}
+      />
+    );
+    const trigger = screen.getByRole('button', { name: 'Content' });
+    const button = screen.getByRole('button', { name: 'Alerts' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('button', { name: 'Hidden' })).not.toBeInTheDocument();
+    const stops = [
+      screen.getByRole('link', { name: 'Home' }),
+      button,
+      trigger,
+      screen.getByRole('link', { name: 'Last' })
+    ];
+    for (const stop of stops) {
+      await user.tab();
+      expect(stop).toHaveFocus();
+    }
+    await user.tab({ shift: true });
+    expect(trigger).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(button).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    await user.keyboard(' ');
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(button).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).not.toHaveClass('eg-surface');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(hiddenSelect).not.toHaveBeenCalled();
+  });
+
+  it('A5 keeps name order, decorative glyphs, raw count and label-only truncation', () => {
+    const label = 'A long notification settings label';
+    const row = { ...section, label, icon: 'bell', tag: { children: 'New' }, warning: 'Needs attention' } as const;
+    const { rerender } = render(<NavList label='Settings' items={[{ ...row, count: 0 }]} />);
+    const button = screen.getByRole('button');
+    expect(button).toHaveAccessibleName(`${label}New0Needs attention`);
+    expect(button.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
+    expect(within(button).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(button).getByText(label)).toHaveClass('truncate');
+    for (const text of ['New', '0', 'Needs attention']) {
+      expect(within(button).getByText(text)).not.toHaveClass('truncate');
+    }
+    for (const count of [-1, 0.5, NaN, Infinity, -Infinity]) {
+      rerender(<NavList label='Settings' items={[{ ...row, count, tag: { children: ' ' }, warning: ' ' }]} />);
+      expect(button).toHaveAccessibleName(label);
+      expect(button.textContent).toBe(label);
+      expect(button.querySelectorAll('svg')).toHaveLength(1);
+    }
+  });
+
+  it('A6 narrows package-root entry types by the literal kind', () => {
+    const onSelect = (event: ReactMouseEvent<HTMLButtonElement>) => expect(event.currentTarget.tagName).toBe('BUTTON');
+    const fields = { id: 'theme', label: 'Theme' };
+    const items: NavListItem[] = [home, { ...fields, kind: 'action', onSelect, 'aria-current': 'true' }];
+    const entries: NavListEntry[] = [{ kind: 'group', id: 'tools', label: 'Tools', items }, group({ items })];
+    expectTypeOf<NavListAction['onSelect']>().parameter(0).toEqualTypeOf<ReactMouseEvent<HTMLButtonElement>>();
+    expect(entries).toHaveLength(2);
+    const rejected: NavListEntry[] = [
+      // @ts-expect-error An action requires an explicit action kind.
+      { ...fields, onSelect },
+      // @ts-expect-error An action requires a callback.
+      { ...fields, kind: 'action' },
+      // @ts-expect-error An action has no href.
+      { ...fields, kind: 'action', onSelect, href: '#theme' },
+      // @ts-expect-error Anchor label language is not available on actions.
+      { ...fields, kind: 'action', onSelect, lang: 'en' },
+      // @ts-expect-error Anchor target language is not available on actions.
+      { ...fields, kind: 'action', onSelect, hrefLang: 'en' },
+      // @ts-expect-error An action cannot mark the current page.
+      { ...fields, kind: 'action', onSelect, 'aria-current': 'page' },
+      // @ts-expect-error A link cannot handle entry actions.
+      { ...home, kind: 'link', onSelect },
+      // @ts-expect-error A link uses page, not true.
+      { ...home, kind: 'link', 'aria-current': 'true' }
+    ];
+    void rejected;
+  });
+
+  it('A7 demonstrates the five section glyphs and host-owned current state', async () => {
+    const user = userEvent.setup();
+    const Story = composeStory(SectionActions, meta);
+    const examples = [
+      ['Alerts3', 'bell'],
+      ['Providers', 'layout-grid'],
+      ['Appearance', 'palette'],
+      ['Shortcuts', 'keyboard'],
+      ['Updates', 'refresh-cw']
+    ] as const;
+    render(<Story />);
+    const nav = screen.getByRole('navigation', { name: 'Settings' });
+    const destination = within(nav).getByRole('link', { name: 'EGDEV website' });
+    expect(destination).toHaveAttribute('href', 'https://egdev.es/');
+    expect(destination).not.toHaveAttribute('aria-current');
+    expect(nav.querySelector('[aria-current]')).toBe(within(nav).getByRole('button', { name: 'Alerts3' }));
+    for (const [label, name] of examples) {
+      const row = within(nav).getByRole('button', { name: label });
+      const { container, unmount } = render(<Icon name={name} />);
+      expect(row.querySelector('svg')?.innerHTML).toBe(container.querySelector('svg')?.innerHTML);
+      unmount();
+      await user.click(row);
+      expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
+      expect(row).toHaveAttribute('aria-current', 'true');
+    }
+  });
+});
+
+describe('NavList v0.3 link text', () => {
+  it('keeps the v0.3 link text for metadata rows', () => {
+    render(
+      <NavList
+        label='Main'
+        items={[{ id: 'd', label: 'Docs', href: '/d', count: 3, tag: { children: 'New' }, warning: 'Stale' }]}
+      />
+    );
+    expect(screen.getByRole('link').textContent).toBe('DocsNew3Stale');
   });
 });

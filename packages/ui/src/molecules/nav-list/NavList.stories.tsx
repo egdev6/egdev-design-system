@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 import { NavList } from './NavList';
-import type { NavListLink, NavListProps } from './types';
+import type { NavListAction, NavListLink, NavListProps } from './types';
 
 const destinations: NavListLink[] = [
   { id: 'overview', label: 'Overview', href: '#overview', icon: 'compass' },
@@ -33,15 +33,16 @@ function ControlledExample(props: NavListProps) {
 
 /**
  * ## Description
- * Named in-flow destinations with optional static groups and independent disclosures.
+ * Named in-flow destination links and in-view action buttons, with optional static groups and independent disclosures.
  *
  * ## Dependencies
  * Radix Collapsible owns disclosure state and relationships. Icon, Badge, StatusDot and
  * VisuallyHidden provide decorative metadata; Surface's public recipe gives the current row a sheen and light edge.
  *
  * ## Usage guidelines
- * The host owns the panel and routing. Mark at most one current page and omit unavailable links.
- * Keep ids stable; groups contain links only. className supports outer layout, not appearance.
+ * The host owns the panel, routing and current section. Mark at most one entry current:
+ * use aria-current="page" for destination links or aria-current="true" for in-view actions.
+ * Omit unavailable entries and keep ids stable. className supports outer layout, not appearance.
  * Optional lang and hrefLang describe each anchor independently, with no inferred values.
  * Intercept only unmodified primary clicks for client routing. External closure while a child
  * is focused requires application-owned focus restoration before hiding it.
@@ -81,6 +82,39 @@ export const CurrentPage: Story = {
   args: {
     items: [{ id: 'overview', label: 'Overview', href: '#overview', icon: 'compass', 'aria-current': 'page' }],
     onNavigate: action('onNavigate')
+  }
+};
+
+const sections = [
+  { id: 'alerts', label: 'Alerts', icon: 'bell', count: 3 },
+  { id: 'providers', label: 'Providers', icon: 'layout-grid' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette' },
+  { id: 'shortcuts', label: 'Shortcuts', icon: 'keyboard' },
+  { id: 'updates', label: 'Updates', icon: 'refresh-cw' }
+] satisfies Omit<NavListAction, 'kind' | 'onSelect'>[];
+
+/** The host switches the current section without navigation. A separate destination stays a link. */
+export const SectionActions: Story = {
+  args: { label: 'Settings' },
+  render: function SettingsSections(props) {
+    const [current, setCurrent] = useState('alerts');
+    return (
+      <NavList
+        {...props}
+        items={[
+          ...sections.map<NavListAction>((section) => ({
+            ...section,
+            kind: 'action',
+            'aria-current': section.id === current ? 'true' : undefined,
+            onSelect: () => {
+              action('onSelect')(section.id);
+              setCurrent(section.id);
+            }
+          })),
+          { id: 'site', label: 'EGDEV website', href: 'https://egdev.es/' }
+        ]}
+      />
+    );
   }
 };
 

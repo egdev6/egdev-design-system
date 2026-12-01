@@ -4,6 +4,17 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Icon adds `layout-grid`, `palette`, `keyboard` and `refresh-cw`. Update exhaustive `IconName` switches and
+  `Record<IconName, …>` maps to cover the four new names. (Refs #605)
+
+- NavList accepts native action buttons beside links at the top level and in both group types. Actions call
+  `onSelect` and use host-owned `aria-current="true"`; link routing stays unchanged. Narrow widened
+  `NavListEntry` and `NavListItem[]` entries before reading link-only fields such as `href`. (#605)
+
 ## 0.14.0
 
 ### Added

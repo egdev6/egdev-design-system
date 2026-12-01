@@ -358,6 +358,8 @@ const postReceiptUsages = [
   })),
   { conventionId: 'menu-entry-kind', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListEntry' },
   { conventionId: 'leading-icon', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListLink' },
+  { conventionId: 'accessible-name', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListAction' },
+  { conventionId: 'leading-icon', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListAction' },
   { conventionId: 'surface-material-tone', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListTag' },
   ...[
     ['accessible-name', 'LanguageSwitcherProps.label'],
@@ -1004,7 +1006,9 @@ const postReceiptProposals = [
   'recording-thumbnail',
   'recording-duration-text',
   // SectionShell v0.2 adds height under its own receipt; it is not part of the v0.1 approval.
-  'section-height'
+  'section-height',
+  // NavList v0.4 adds the independently approved entry callback after the frozen receipts.
+  'entry-action-select'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -2207,6 +2211,50 @@ test('Breadcrumb reuses three approved conventions as usages only and binds its 
     assert.equal(usage.source.revision, revision);
   }
   validate(registry);
+});
+
+test('NavList v0.4 binds the owner-approved action callback and preserves unregistered count (#605)', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const find = (id) => registry.find((entry) => entry.id === id);
+  const reference = 'docs/components/nav-list/v0.4/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const [{ scope, contentHash, convention }] = receipt.entries;
+  const { approval, usages, ...payload } = find('entry-action-select');
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.ownerChoice, 'Sí, todo; `count` queda pendiente (Recomendado)');
+  assert.equal(scope, 'convention:entry-action-select');
+  assert.equal(payload.status, 'approved');
+  assert.deepEqual(payload, convention);
+  assert.equal(props.conventionHash(payload), contentHash);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  const evidence = (path, symbol) => ({ path, symbol, revision: digest(fs.readFileSync(resolve(root, path))) });
+  const source = evidence('packages/ui/src/molecules/nav-list/types.ts', 'NavListAction');
+  assert.deepEqual(usages, [
+    {
+      component: 'NavListAction',
+      type: '(event: MouseEvent<HTMLButtonElement>) => void (required)',
+      status: 'existing',
+      source
+    },
+    {
+      component: 'Menu',
+      type: '(event: Event) => void (optional)',
+      status: 'existing',
+      source: evidence('packages/ui/src/molecules/menu/types.ts', 'MenuActionItem')
+    }
+  ]);
+  const nav = (id) => find(id).usages.filter((usage) => usage.source.path === source.path);
+  for (const id of ['accessible-name', 'leading-icon']) {
+    const usage = nav(id).find(({ component }) => component === 'NavListAction');
+    assert.deepEqual(usage?.source, source, id);
+    assert.equal(usage?.status, 'existing', id);
+  }
+  assert.match(nav('menu-entry-kind')[0].type, /'action'/);
+  assert.match(nav('collection-items')[0].type, /NavListGroupBase\.items narrows to NavListItem\[\]/);
+  assert.deepEqual(nav('indicator-count'), []);
+  const own = registry.flatMap((entry) => entry.usages.filter((usage) => usage.source.path === source.path));
+  assert.equal(own.length, 12);
+  assert.ok(own.every((usage) => usage.source.revision === source.revision));
 });
 
 test('DetailHeader binds its scoped owner approval for three new conventions, reuses six approved ones and binds every reviewed source revision (#572)', () => {
@@ -3869,8 +3917,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // LiveBand v0.2 adds two approved recording metadata conventions.
   // ArticleFeatureCover v0.3 adds one approved decorative-mark convention.
   // SectionShell v0.2 adds one approved sizing policy.
-  assert.equal(actual.length, 205);
-  assert.equal(beforeIndicatorConventions(actual).length, 202);
+  // NavList v0.4 adds one approved entry-action callback convention.
+  assert.equal(actual.length, 206);
+  assert.equal(beforeIndicatorConventions(actual).length, 203);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

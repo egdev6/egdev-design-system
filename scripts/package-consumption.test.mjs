@@ -482,9 +482,11 @@ import type {
   ModuleCardTone,
   ModuleCardLevel,
   ModuleCardMessages,
+  NavListAction,
   NavListCollapsibleGroup,
   NavListEntry,
   NavListGroupBase,
+  NavListItem,
   NavListLink,
   NavListProps,
   NavListSignal,
@@ -2682,7 +2684,7 @@ const unnamedNav: NavListProps = { items: [] };
 const navChildren: NavListProps = { label: 'Workspace', items: [], children: 'Wrong' };
 // @ts-expect-error NavList cannot be changed into a menu.
 const navRole: NavListProps = { label: 'Workspace', items: [], role: 'menu' };
-// @ts-expect-error Groups contain links only, never nested groups.
+// @ts-expect-error Groups contain rows only, never nested groups.
 const nestedNav: NavListStaticGroup = { ...navStatic, items: [navStatic] };
 // @ts-expect-error The approved discriminant is kind, not the historical type field.
 const legacyNavKind: NavListLink = { ...navHome, type: 'link' };
@@ -2696,6 +2698,42 @@ const invalidNavTag: NavListTag = { children: 'New', tone: 'danger' };
 const navRef: ComponentProps<typeof NavList> = { ...navProps, ref: createRef<HTMLElement>() };
 // @ts-expect-error NavList exposes no asChild API.
 const slottedNav: NavListProps = { ...navProps, asChild: true };
+export const navSelections: [HTMLButtonElement, MouseEvent][] = [];
+const navAction: NavListAction = {
+  kind: 'action', id: 'updates', label: 'Updates', icon: 'refresh-cw', count: 0,
+  onSelect: (event) => navSelections.push([event.currentTarget, event.nativeEvent])
+};
+export function NavListActionSamples({ current = false } = {}) {
+  const mixed: NavListItem[] = [
+    { ...navHome, 'aria-current': undefined },
+    { ...navAction, 'aria-current': current ? 'true' : undefined }
+  ];
+  return createElement(NavList, {
+    ...navProps, items: [
+      { ...navStatic, items: mixed },
+      { ...navDisclosure, items: [...navDisclosure.items, { ...navAction, id: 'disclosed-updates' }] }
+    ]
+  });
+}
+const actionFields = { id: 'appearance', label: 'Appearance' };
+const invalidNavActions: NavListEntry[] = [
+  // @ts-expect-error An action must declare its kind.
+  { ...actionFields, onSelect: navAction.onSelect },
+  // @ts-expect-error An action must declare its callback.
+  { ...actionFields, kind: 'action' },
+  // @ts-expect-error Actions do not have destinations.
+  { ...navAction, href: '#updates' },
+  // @ts-expect-error Actions do not have native anchor label language.
+  { ...navAction, lang: 'en' },
+  // @ts-expect-error Actions do not have native anchor resource language.
+  { ...navAction, hrefLang: 'en' },
+  // @ts-expect-error Only a destination can be the current page.
+  { ...navAction, 'aria-current': 'page' },
+  // @ts-expect-error A destination has no action callback.
+  { ...navHome, kind: 'link', onSelect: navAction.onSelect },
+  // @ts-expect-error Only an action can mark the current in-view section.
+  { ...navHome, kind: 'link', 'aria-current': 'true' }
+];
 // SectionHeader stays outside App so the intrinsic focus harness remains unchanged.
 const sectionVariant: SectionHeaderVariant = 'split';
 const sectionLevel: SectionHeaderLevel = 3;
@@ -3477,6 +3515,7 @@ export const iconDefaults: IconProps = { name: 'plus' };
 const downloadGlyph: IconName = 'download';
 const externalLinkGlyph: IconName = 'external-link';
 const arrowLeftGlyph: IconName = 'arrow-left';
+const paletteGlyph: IconName = 'palette';
 const iconPreset: IconSize = 'lg';
 type IconSampleProps = { iconName?: IconName };
 export function IconSamples({ iconName = 'plus' }: IconSampleProps) {
@@ -3486,6 +3525,7 @@ export function IconSamples({ iconName = 'plus' }: IconSampleProps) {
       createElement(Icon, { name: 'search', label: 'Search status', size: 'sm', filled: true })),
     createElement(Icon, { name: downloadGlyph, id: 'icon-download' }),
     createElement(Icon, { name: arrowLeftGlyph, id: 'icon-arrow-left' }),
+    createElement(Icon, { name: paletteGlyph, id: 'icon-palette' }),
     createElement('p', { id: 'icon-external-link-host' },
       createElement(Icon, { name: externalLinkGlyph, label: 'Open external link' })),
     createElement(Icon, { name: 'check', size: iconPreset, id: 'icon-override', className: 'size-4.5 text-fg-brand-default' }));
@@ -7592,6 +7632,13 @@ function assertNavListCSS(css) {
     '.border-bg-flood',
     '.shadow-edge',
     String.raw`.group-aria-\[current\=page\]\/nav-link\:block`,
+    String.raw`.group-aria-\[current\=true\]\/nav-link\:block`,
+    String.raw`.aria-\[current\=true\]\:text-fg-default`,
+    String.raw`.font-\[family-name\:inherit\]`,
+    '.border-0',
+    '.bg-transparent',
+    '.text-start',
+    '.w-full',
     String.raw`.focus-visible\:outline-\[var\(--color-focus-ring-inverse\)\]`,
     String.raw`.motion-reduce\:transform-none`
   ]) {
@@ -10418,6 +10465,11 @@ for (const frame of [square, wide]) {
   assert.equal(arrowLeftIcon.getAttribute('focusable'), 'false');
   assert.deepEqual([...arrowLeftIcon.querySelectorAll('path')].map((path) => path.getAttribute('d')),
     ['M19 12h-14', 'm12 5-7 7 7 7']);
+  const paletteIcon = document.getElementById('icon-palette');
+  assert.ok(paletteIcon?.classList.contains('fill-none'), 'SSR must render the unfilled palette root');
+  assert.equal(paletteIcon.getAttribute('fill'), null);
+  assert.equal(paletteIcon.querySelectorAll('circle').length, 4);
+  assert.equal(paletteIcon.querySelectorAll('circle[fill="currentColor"]').length, 4);
   const overrideIcon = document.getElementById('icon-override');
   assert.ok(overrideIcon, 'SSR must render the consumer-sized Icon');
   assert.ok(overrideIcon.classList.contains('size-4.5') && overrideIcon.classList.contains('text-fg-brand-default'));
@@ -11500,6 +11552,12 @@ try {
     assert.equal(glyphRoot().querySelectorAll('path').length, 3);
     assert.equal(glyphRoot().querySelector('path')?.getAttribute('d'), firstPath);
   }
+  await act(async () => root.render(createElement(App, { iconName: 'palette' })));
+  assert.equal(glyphRoot(), glyphBefore, 'Palette must keep the same svg root');
+  assert.ok(glyphBefore.classList.contains('fill-none'));
+  assert.equal(glyphBefore.getAttribute('fill'), null);
+  assert.equal(glyphBefore.querySelectorAll('circle').length, 4);
+  assert.equal(glyphBefore.querySelectorAll('circle[fill="currentColor"]').length, 4);
   for (const [name, paths] of [
     ['arrow-left', ['M19 12h-14', 'm12 5-7 7 7 7']],
     ['arrow-right', ['M5 12h14', 'm12 5 7 7-7 7']],
@@ -11910,6 +11968,24 @@ try {
   assert.deepEqual(navRequests, [true]);
   await act(async () => root.render(null));
   stage('nav-list:disclosure:complete');
+  stage('nav-list:action:start');
+  const { NavListActionSamples, navSelections } = await import('./consumer.ts');
+  await act(async () => root.render(createElement(NavListActionSamples)));
+  const navActionButton = document.querySelector('#consumer-nav ul ul button');
+  assert.equal(navActionButton.type, 'button');
+  assert.equal(navActionButton.getAttribute('href'), null);
+  assert.equal(navActionButton.textContent, 'Updates0');
+  const navActionEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  await act(async () => navActionButton.dispatchEvent(navActionEvent));
+  assert.deepEqual(navSelections, [[navActionButton, navActionEvent]]);
+  assert.deepEqual(navNavigations, ['drafts']);
+  assert.equal(navActionButton.getAttribute('aria-current'), null);
+  await act(async () => root.render(createElement(NavListActionSamples, { current: true })));
+  assert.equal(navActionButton.getAttribute('aria-current'), 'true');
+  assert.ok(navActionButton.classList.contains('eg-surface'));
+  assert.ok(!navActionButton.classList.contains('bg-transparent'));
+  await act(async () => root.render(null));
+  stage('nav-list:action:complete');
   stage('carousel:start');
   await act(async () => root.render(createElement(CarouselSamples)));
   const carousel = document.querySelector('.eg-carousel');
@@ -14384,7 +14460,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, LanguageSwitcherSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples)));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true })));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];
@@ -14453,6 +14529,38 @@ hydrateRoot(document.getElementById('sample'), createElement(Dock), {
           context.diagnostic(output || 'Strict public types compiled, including negative prop checks');
         });
       }
+      await context.test(
+        'NavList action uses installed native CSS without consumer preflight',
+        { skip: !existsSync(chromePath) && 'Chrome not installed' },
+        () =>
+          withBuiltDocs(join(fixture, 'dist'), (origin) =>
+            withPilotBrowser(temporary, async ({ page, evaluate }) => {
+              await page('Page.navigate', { url: `${origin}/index.html` });
+              const paint = await evaluate(`new Promise((resolve, reject) => {
+                const inspect = () => {
+                  const button = document.querySelector('#consumer-nav button[aria-current="true"]');
+                  if (!button) return null;
+                  const style = getComputedStyle(button);
+                  const marker = getComputedStyle(button.firstElementChild);
+                  return [style.backgroundImage, style.borderTopWidth, style.fontFamily, marker.display,
+                    marker.borderInlineStartWidth, button.type, button.getAttribute('href')];
+                };
+                const initial = inspect();
+                if (initial) { resolve(initial); return; }
+                const watch = new MutationObserver(() => {
+                  const current = inspect();
+                  if (current) { watch.disconnect(); clearTimeout(timeout); resolve(current); }
+                });
+                watch.observe(document, { childList: true, subtree: true });
+                const timeout = setTimeout(() => { watch.disconnect(); reject(Error('Packed NavList did not mount')); }, 8000);
+              })`);
+              assert.match(paint[0], /^linear-gradient/);
+              assert.equal(paint[1], '1px');
+              assert.match(paint[2], /Barlow/);
+              assert.deepEqual(paint.slice(3), ['block', '2px', 'button', null]);
+            })
+          )
+      );
       await context.test('Countdown footer in Chrome with native packed CSS', async (browser) => {
         await checkCountdownBrowser(browser, fixture);
       });

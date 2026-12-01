@@ -84,6 +84,60 @@ export type NavListLink = Pick<ComponentPropsWithoutRef<'a'>, 'lang' | 'hrefLang
   warning?: string;
 };
 
+/** In-view action entry; renders a native button, never a destination. */
+export type NavListAction = {
+  /**
+   * Required entry role for an action with no destination.
+   * @control select
+   */
+  kind: 'action';
+  /**
+   * Non-empty React key, unique across the whole list; never used as a DOM id.
+   * @control text
+   */
+  id: string;
+  /**
+   * Required non-empty visible action name; truncation preserves its accessible text.
+   * @control text
+   */
+  label: string;
+  /**
+   * Activates this action with the original React button click event.
+   * @control false
+   * @controlReason Callback functions are not serializable; see SectionActions.
+   */
+  onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
+  /**
+   * Optional decorative leading system glyph.
+   * @control select
+   */
+  icon?: IconName;
+  /**
+   * Current in-view section. The consumer marks at most one entry across the list, including links.
+   * @control select
+   */
+  'aria-current'?: 'true';
+  /**
+   * Raw finite non-negative integer quantity, including zero. Invalid counts are omitted.
+   * @control number
+   */
+  count?: number;
+  /**
+   * Optional readable Badge metadata.
+   * @control false
+   * @controlReason Structured Badge data is not a scalar control; see CountsAndTags.
+   */
+  tag?: NavListTag;
+  /**
+   * Readable warning equivalent next to a decorative alert glyph; blank text is omitted.
+   * @control text
+   */
+  warning?: string;
+};
+
+/** A destination link or in-view action, including inside either kind of group. */
+export type NavListItem = NavListLink | NavListAction;
+
 /** One grouping level only; group counts are supplied, never computed. */
 export type NavListGroupBase = {
   /**
@@ -97,11 +151,11 @@ export type NavListGroupBase = {
    */
   label: string;
   /**
-   * Ordered destinations only; nested groups are not supported.
+   * Ordered links and in-view actions; nested groups are not supported.
    * @control false
-   * @controlReason Structured link data is not a scalar control; see StaticGroups and CollapsibleGroups.
+   * @controlReason Structured row data is not a scalar control; see StaticGroups, CollapsibleGroups and SectionActions.
    */
-  items: NavListLink[];
+  items: NavListItem[];
   /**
    * Supplied finite non-negative integer quantity, including zero; invalid counts are omitted.
    * @control number
@@ -151,7 +205,7 @@ export type NavListCollapsibleGroup = NavListGroupBase & {
 };
 
 /** Ordered in-flow navigation entry schema, not menu or tree data. */
-export type NavListEntry = NavListLink | NavListStaticGroup | NavListCollapsibleGroup;
+export type NavListEntry = NavListItem | NavListStaticGroup | NavListCollapsibleGroup;
 
 /** Named navigation landmark. className supports outer width, margin, placement and alignment only. No ref or asChild.
  * @classNameAllows width min-width max-width inline-size min-inline-size max-inline-size
@@ -166,10 +220,11 @@ export type NavListProps = Omit<
    */
   label: string;
   /**
-   * Ordered links and one-level groups. Empty data renders an empty list.
+   * Ordered destination links, in-view action buttons and one-level groups that can contain both.
+   * Empty data renders an empty list. Mark at most one entry current: page for links, true for actions.
    * Link entries accept independent optional native lang and hrefLang with no defaults.
    * @control false
-   * @controlReason Structured entry data is not a scalar control; see StaticGroups and CollapsibleGroups.
+   * @controlReason Structured entry data is not a scalar control; see StaticGroups, CollapsibleGroups and SectionActions.
    */
   items: NavListEntry[];
   /**
@@ -190,16 +245,21 @@ export const navListLinkVariants = cva([
   'gap-[calc(var(--space-1)*3.125)] px-[calc(var(--space-1)*2.5)] py-[calc(var(--space-1)*2.1875)]',
   'font-sans text-nav-row leading-[var(--text-label-default--line-height)]',
   'tracking-[var(--text-label-default--letter-spacing)] font-[var(--text-body-muted--font-weight)]',
-  'text-fg-secondary no-underline hover:bg-surface-2 hover:text-fg-default aria-[current=page]:text-fg-default',
+  'text-fg-secondary no-underline hover:bg-surface-2 hover:text-fg-default',
+  'aria-[current=page]:text-fg-default aria-[current=true]:text-fg-default',
   'transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none',
   'focus-visible:outline-solid focus-visible:outline-[length:var(--focus-width)]',
   'focus-visible:outline-[var(--color-focus-ring-inverse)] focus-visible:outline-offset-[calc(var(--focus-width)*-1)]'
 ]);
+export const navListActionVariants = cva('w-full text-start font-[family-name:inherit]');
+export const navListActionRestVariants = cva('border-0 bg-transparent');
 export const navListCurrentVariants = cva('border-transparent');
 export const navListMarkerVariants = cva([
   'pointer-events-none absolute inset-0 rounded-md border-0 border-solid',
   'border-s-[length:calc(var(--space-1)*0.625)] border-bg-flood',
-  'hidden group-aria-[current=page]/nav-link:block'
+  // Retain the current edge when a later, separately shipped utility layer repeats border-0.
+  'group-aria-[current]/nav-link:border-s-[length:calc(var(--space-1)*0.625)]',
+  'hidden group-aria-[current=page]/nav-link:block group-aria-[current=true]/nav-link:block'
 ]);
 export const navListIconVariants = cva('size-(--icon-size)');
 export const navListLabelVariants = cva('flex-1 min-w-0 truncate');

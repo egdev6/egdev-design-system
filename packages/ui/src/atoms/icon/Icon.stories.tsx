@@ -7,8 +7,9 @@ const names = Object.keys(iconPaths) as IconName[];
 
 /**
  * ## Description
- * One inline glyph from the closed 48-name system set: 1.75 stroke, round caps and joins,
- * no fill unless filled, and color inherited from the surrounding text (currentColor).
+ * One inline glyph from the closed 52-name system set: 1.75 stroke, round caps and joins,
+ * and color inherited from the surrounding text (currentColor). The root is unfilled by
+ * default; individual glyph details such as the palette dots can carry their own fill.
  *
  * ## Dependencies
  * Informative icons use Radix AccessibleIcon (`@radix-ui/react-accessible-icon`) for their

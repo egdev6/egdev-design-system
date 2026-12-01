@@ -1,0 +1,31 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Approve entry-action-select for per-entry onSelect callbacks on actions without destinations. NavList count stays unregistered.",
+  "evidence": {
+    "date": "2026-12-01",
+    "channel": "Owner approval recorded in odd/tasks/navlist-action-entries.md L2 and the status of docs/components/nav-list/v0.4/implementation-plan.md, on the convention in section 4.",
+    "ownerChoice": "Sí, todo; `count` queda pendiente (Recomendado)",
+    "interpretation": "Scoped naming approval only. It binds the approved form of the convention below, not usage revisions, any alias or exception, or native review authority."
+  },
+  "priorReceipts": [],
+  "previouslyProposedNowApproved": ["entry-action-select"],
+  "semanticAmendments": [],
+  "entries": [
+    {
+      "scope": "convention:entry-action-select",
+      "contentHash": "sha256:9cbe5c6715f4c652aebc8df59fbf339bcf6841faa1dea47e64fc8f2bae0130ad",
+      "convention": {
+        "id": "entry-action-select",
+        "name": "onSelect",
+        "meaning": "per-entry activation callback for an action entry with no destination",
+        "whenToUse": "Attach a callback to a data-driven action entry that performs a command or switches an in-view section without navigating.",
+        "avoid": "Destination links (use onNavigate), value changes (use onValueChange), or component-owned selection state.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

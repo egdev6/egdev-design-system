@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The Icon reference now describes a 52-glyph set. Its required `name` prop remains an `enum` without a list of
+  literal values. (Refs #605)
+
+- The NavList reference documents action buttons alongside destination links, distinguishes their current-state
+  literals, and preserves link-only navigation and language metadata. (#605)
+
 ## 0.16.0
 
 ### Added

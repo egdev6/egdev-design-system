@@ -5276,7 +5276,30 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
   assert.match(html, /min-w-\[calc\(var\(--space-1\)\*7\.5\)\]/);
   assert.doesNotMatch(html, /min-h-\[calc\(var\(--space-1\)\*13\.75\)\]/);
   assert.doesNotMatch(html, /Secret|role="(?:menu|tree|tab)|eg-menu|aria-selected/);
-  for (const name of ['useNavList', 'navListLinkVariants', 'navListTriggerVariants']) {
+  const { JSDOM } = await import('jsdom');
+  const mixed = new JSDOM(
+    renderToString(
+      createElement(exported.NavList, {
+        label: 'Mixed entries',
+        items: [
+          { ...home, 'aria-current': undefined },
+          { kind: 'action', id: 'alerts', label: 'Alerts', 'aria-current': 'true', onSelect: () => undefined }
+        ]
+      })
+    )
+  );
+  try {
+    const { document } = mixed.window;
+    const action = document.querySelector('li > button[type="button"]');
+    assert.equal(action?.getAttribute('aria-current'), 'true');
+    assert.ok(action.classList.contains('eg-surface'));
+    assert.equal(action.getAttribute('href'), null);
+    assert.ok(action.firstElementChild.classList.contains('group-aria-[current=true]/nav-link:block'));
+    assert.ok(document.querySelector('li > a[href="#home"]'));
+  } finally {
+    mixed.window.close();
+  }
+  for (const name of ['useNavList', 'navListLinkVariants', 'navListTriggerVariants', 'navListActionVariants']) {
     assert.equal(Object.hasOwn(exported, name), false, `${name} stays internal`);
   }
 });
@@ -6404,6 +6427,179 @@ test('PhotoFrame native CSS layout and paint', { skip: chromeMissing }, async (c
 
 const storybook = resolve(root, 'storybook-static');
 const storybookMissing = !existsSync(join(storybook, 'index.html')) && 'Run pnpm storybook-build first';
+
+test('NavList A3/A6: computed current paint and live Controls', {
+  skip: chromeMissing || storybookMissing
+}, async (context) => {
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-nav-list-browser-'));
+  try {
+    await withBuiltDocs(storybook, (origin) =>
+      withPilotBrowser(temporary, async ({ page, evaluate, product }) => {
+        await page('Emulation.setDeviceMetricsOverride', {
+          width: 1280,
+          height: 900,
+          deviceScaleFactor: 1,
+          mobile: false
+        });
+        await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+        const load = async (path, selector) => {
+          await page('Page.navigate', { url: origin + path });
+          await evaluate(`new Promise((resolve, reject) => {
+            const ready = () => document.querySelector(${JSON.stringify(selector)});
+            if (ready()) { resolve(); return; }
+            const watch = new MutationObserver(() => {
+              if (ready()) { watch.disconnect(); clearTimeout(timeout); resolve(); }
+            });
+            watch.observe(document, { childList: true, subtree: true, attributes: true });
+            const timeout = setTimeout(() => {
+              watch.disconnect();
+              reject(Error('Missing ' + ${JSON.stringify(selector)} + ' at ' + location.pathname + location.search));
+            }, 8000);
+          })`);
+          await evaluate('document.fonts.ready.then(() => true)');
+        };
+        const story = (name) => `/iframe.html?id=molecules-navlist--${name}&viewMode=story`;
+        const inspect = (selector) =>
+          evaluate(`(() => {
+            const row = document.querySelector(${JSON.stringify(selector)});
+            const style = getComputedStyle(row);
+            const marker = getComputedStyle(row.querySelector('span[aria-hidden="true"]'));
+            return {
+              paint: [style.color, style.backgroundColor, style.backgroundImage, style.borderTopWidth,
+                style.borderTopColor, style.borderRadius, style.boxShadow],
+              typography: [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight, style.letterSpacing],
+              marker: [marker.display, marker.borderInlineStartWidth, marker.borderInlineStartColor,
+                marker.borderRadius, marker.pointerEvents],
+              sides: [marker.borderLeftWidth, marker.borderRightWidth],
+              size: [row.offsetWidth, row.offsetHeight],
+              focus: [style.outlineStyle, style.outlineWidth],
+              motion: style.transitionProperty
+            };
+          })()`);
+        const button = 'nav button[aria-current="true"]';
+        const cleared = 'nav button:not([aria-current])';
+        const anchor = 'nav a[aria-current="page"]';
+        await load(story('current-page'), anchor);
+        const link = await inspect(anchor);
+        await load(story('section-actions'), button);
+        const current = await inspect(button);
+        assert.deepEqual(current.paint, link.paint);
+        assert.deepEqual(current.typography, link.typography);
+        assert.deepEqual(current.marker, link.marker);
+        assert.notEqual(current.paint[2], 'none', 'Current retains the sheen');
+        assert.equal(current.paint[3], '1px');
+        assert.equal(current.marker[0], 'block');
+        assert.equal(current.marker[1], '2px');
+        assert.equal(current.marker[4], 'none');
+        assert.equal(current.motion, 'none');
+
+        const opening = 'nav li:first-child button';
+        const rest = await inspect(cleared);
+        assert.notEqual(rest.paint[0], current.paint[0], 'Only current rows use the current foreground at rest');
+        assert.deepEqual(rest.paint.slice(1, 4), ['rgba(0, 0, 0, 0)', 'none', '0px']);
+        assert.equal(rest.marker[0], 'none');
+        // Headless Chrome reports hover:none even for CDP mouse input. Emulate the
+        // hover-capable branch on its already compiled media rules, not on row styles.
+        if (!(await evaluate("matchMedia('(hover: hover)').matches"))) {
+          const emulated = await evaluate(`(() => {
+            let count = 0;
+            const visit = (rules) => {
+              for (const rule of rules) {
+                if (rule instanceof CSSMediaRule && rule.conditionText === '(hover: hover)') {
+                  rule.media.mediaText = 'all';
+                  count++;
+                }
+                if (rule.cssRules) visit(rule.cssRules);
+              }
+            };
+            for (const sheet of document.styleSheets) {
+              if (!sheet.href || new URL(sheet.href).origin === location.origin) visit(sheet.cssRules);
+            }
+            return count;
+          })()`);
+          assert.ok(emulated > 0, 'Compiled hover media rules are present');
+          context.diagnostic('Hover media capability emulated; pointer dispatched through Chrome');
+        }
+        async function hover(selector) {
+          const point = await evaluate(`(() => {
+            const { x, y, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+            return { x: x + 20, y: y + height / 2 };
+          })()`);
+          await page('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+          await evaluate('new Promise(requestAnimationFrame)');
+          assert.equal(await evaluate(`document.querySelector(${JSON.stringify(selector)}).matches(':hover')`), true);
+          return inspect(selector);
+        }
+        assert.deepEqual((await hover(button)).paint, current.paint);
+        assert.deepEqual((await hover(cleared)).paint.slice(0, 4), [...current.paint.slice(0, 2), 'none', '0px']);
+        await page('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+        async function press(key, code, windowsVirtualKeyCode) {
+          const event = { key, code, windowsVirtualKeyCode };
+          const text = key === 'Enter' ? '\r' : undefined;
+          await page('Input.dispatchKeyEvent', { ...event, type: text ? 'keyDown' : 'rawKeyDown', text });
+          await page('Input.dispatchKeyEvent', { ...event, type: 'keyUp' });
+        }
+        await press('Tab', 'Tab', 9);
+        assert.equal(await evaluate(`document.activeElement.matches(${JSON.stringify(opening)})`), true);
+        assert.equal((await inspect(opening)).focus[0], 'solid');
+        await press('Tab', 'Tab', 9);
+        await press('Enter', 'Enter', 13);
+        assert.equal(await evaluate('document.activeElement.getAttribute("aria-current")'), 'true');
+        const removed = await inspect(opening);
+        assert.deepEqual(removed.paint, rest.paint);
+        assert.equal(removed.marker[0], 'none');
+        await press('Tab', 'Tab', 9);
+        assert.equal(await evaluate('document.activeElement.hasAttribute("aria-current")'), false);
+        await press(' ', 'Space', 32);
+        assert.equal(await evaluate('document.activeElement.getAttribute("aria-current")'), 'true');
+        await evaluate(
+          "document.querySelector('nav').dir = 'rtl'; document.querySelector('nav').style.inlineSize = '24px';"
+        );
+        const narrow = await inspect(button);
+        assert.deepEqual(current.sides, ['2px', '0px']);
+        assert.deepEqual(narrow.sides, ['0px', '2px']);
+        assert.ok(
+          narrow.size.every((value) => value >= 24),
+          'Narrow action meets the 24px compact target'
+        );
+        await page('DOM.enable');
+        await page('CSS.enable');
+        const { root: document } = await page('DOM.getDocument');
+        const { nodeId } = await page('DOM.querySelector', {
+          nodeId: document.nodeId,
+          selector: button + ' > .truncate'
+        });
+        const { fonts } = await page('CSS.getPlatformFontsForNode', { nodeId });
+        for (const zoom of [2, 4]) {
+          await evaluate(`document.body.style.zoom = ${zoom}`);
+          const truncated = await evaluate(`(() => {
+            const label = document.querySelector(${JSON.stringify(button + ' > .truncate')});
+            return getComputedStyle(label).textOverflow === 'ellipsis' && label.scrollWidth > label.clientWidth;
+          })()`);
+          assert.ok(truncated, `Only the label overflows at ${zoom * 100}% CSS zoom`);
+          assert.ok((await inspect(button)).size.every((value) => value >= 24));
+        }
+        context.diagnostic(
+          JSON.stringify({ product, viewport: '1280×900 DPR 1', theme: 'default dark', current, fonts })
+        );
+
+        await load('/index.html?path=/story/molecules-navlist--section-actions', '#control-label');
+        const widgets = await evaluate(`(() => {
+          const label = document.querySelector('#control-label');
+          const rows = [...label.closest('table').querySelectorAll('tbody tr')];
+          const controls = Object.fromEntries(rows.map((row) => [
+            row.cells[0]?.textContent.trim().replace(/\\s*\\*$/, ''), Boolean(row.querySelector('input, select, textarea'))
+          ]));
+          return [label.type, label.value, controls.items, controls.onNavigate, controls.onSelect ?? null];
+        })()`);
+        assert.ok(['text', 'textarea'].includes(widgets[0]), 'label has a text editor');
+        assert.deepEqual(widgets.slice(1), ['Settings', false, false, null]);
+      })
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
 
 test('PhotoFrame live Storybook controls (PF6-05)', { skip: chromeMissing || storybookMissing }, async (context) => {
   const temporary = mkdtempSync(join(tmpdir(), 'egdev-photo-frame-controls-'));
@@ -7634,6 +7830,11 @@ test('UI Icon renders decorative and labelled svg glyphs on the server', async (
     const named = renderToString(createElement(Icon, { name, label: 'Glyph label' }));
     assert.match(named, /<span [^>]*>Glyph label<\/span>$/);
   }
+  const palette = renderToString(createElement(Icon, { name: 'palette' }));
+  assert.match(palette, /^<svg [^>]*\bfill-none\b[^>]*>/);
+  assert.doesNotMatch(palette, /^<svg [^>]* fill=/);
+  assert.equal((palette.match(/<circle\b/g) ?? []).length, 4);
+  assert.equal((palette.match(/<circle\b[^>]* fill="currentColor"/g) ?? []).length, 4);
 });
 
 test('UI ships the Surface Material recipes as static token utilities', () => {
@@ -10502,9 +10703,11 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'ModuleRailProps',
     'ModuleRailState',
     'NavList',
+    'NavListAction',
     'NavListCollapsibleGroup',
     'NavListEntry',
     'NavListGroupBase',
+    'NavListItem',
     'NavListLink',
     'NavListProps',
     'NavListSignal',
