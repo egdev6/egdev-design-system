@@ -5,13 +5,22 @@ import { cn } from '../../lib/cn';
 import {
   type SectionNavItem,
   type SectionNavProps,
+  sectionNavArrowVariants,
+  sectionNavDockNameVariants,
+  sectionNavDockTextVariants,
+  sectionNavFallbackVariants,
+  sectionNavGrafitoDetailVariants,
   sectionNavLabelVariants,
   sectionNavLinkVariants,
   sectionNavListVariants,
   sectionNavNextVariants,
   sectionNavNumberVariants,
   sectionNavPillVariants,
+  sectionNavProgressClipVariants,
   sectionNavRootVariants,
+  sectionNavRowNameVariants,
+  sectionNavRowNumberVariants,
+  sectionNavSeparatorVariants,
   sectionNavTriggerVariants
 } from './types';
 
@@ -47,7 +56,9 @@ export function useSectionNav(props: SectionNavProps) {
   const currentOpen = open ?? uncontrolledOpen;
   const currentIndex = items.findIndex((item) => item.id === activeId);
   const current = items[currentIndex];
-  const next = currentIndex < 0 ? undefined : items[(currentIndex + 1) % items.length];
+  const nextIndex = currentIndex < 0 ? undefined : (currentIndex + 1) % items.length;
+  const next = nextIndex === undefined ? undefined : items[nextIndex];
+  const dockText = sectionNavDockTextVariants();
   const navigation = useRef<{ target: string; previousFocus: Element | null } | null>(null);
   const requestOpen = (nextOpen: boolean) => {
     navigation.current = null;
@@ -135,7 +146,14 @@ export function useSectionNav(props: SectionNavProps) {
     nextClass: cn(sectionNavNextVariants()),
     listClass: cn(sectionNavListVariants()),
     linkClass: cn(sectionNavLinkVariants()),
-    numberClass: cn(sectionNavNumberVariants()),
-    labelClass: cn(sectionNavLabelVariants())
+    arrowClass: cn(sectionNavArrowVariants({ wrapsToFirst: nextIndex === 0 })),
+    numberClass: cn(sectionNavNumberVariants(), dockText),
+    labelClass: cn(sectionNavLabelVariants(), dockText, sectionNavDockNameVariants()),
+    separatorClass: cn(sectionNavSeparatorVariants()),
+    fallbackClass: cn(dockText, sectionNavFallbackVariants()),
+    grafitoDetailClass: cn(sectionNavGrafitoDetailVariants()),
+    rowNumberClass: cn(sectionNavNumberVariants(), sectionNavRowNumberVariants()),
+    rowNameClass: cn(sectionNavLabelVariants(), sectionNavRowNameVariants()),
+    progressClipClass: cn(sectionNavProgressClipVariants())
   };
 }

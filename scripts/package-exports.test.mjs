@@ -3960,21 +3960,27 @@ test('SectionNav ships every recipe utility in the bounded compact block', () =>
     true
   );
   const classes = new Set();
+  function collect(node) {
+    if (ts.isStringLiteral(node)) {
+      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+        classes.add(name);
+      }
+    } else {
+      ts.forEachChild(node, collect);
+    }
+  }
   function visit(node) {
     if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
-      for (const argument of node.arguments) {
-        if (ts.isStringLiteral(argument)) {
-          for (const name of argument.text.split(/\s+/).filter(Boolean)) {
-            classes.add(name);
-          }
-        }
-      }
+      node.arguments.forEach(collect);
     }
     ts.forEachChild(node, visit);
   }
   visit(source);
-  assert.ok(classes.size > 20);
-  const compact = cssBlock(utilities, /@media\s*\(\s*width\s*<=\s*520px\s*\)\s*\{/);
+  const scope = '[:root[data-eg-register=pulso]_&]:';
+  for (const suffix of ['rotate-180', 'sr-only', 'border-alpha-red-22', 'motion-safe:starting:opacity-0']) {
+    assert.ok(classes.has(scope + suffix), suffix);
+  }
+  const compact = /@media\s*\(\s*width\s*<=\s*520px\s*\)/;
   for (const name of classes) {
     if (name.startsWith('eg-')) {
       continue;
@@ -3982,7 +3988,10 @@ test('SectionNav ships every recipe utility in the bounded compact block', () =>
     const selector = '.' + name.replace(/[^\w-]/g, '\\$&');
     assert.ok(utilities.includes(selector), `Missing SectionNav utility ${name}`);
     if (name.startsWith('[@media(width<=520px)]:')) {
-      assert.ok(compact.includes(selector), `Missing bounded ${name}`);
+      assert.ok(
+        enclosingBlocks(utilities, utilities.indexOf(selector)).some((header) => compact.test(header)),
+        name
+      );
     }
   }
   assert.match(utilities, /right:\s*calc\(var\(--space-6\)\s*\+\s*env\(safe-area-inset-right,\s*0px\)\)/);
@@ -4012,6 +4021,10 @@ test('SectionNav ships the declarations of its number and label utilities', () =
 
 test('SectionNav package SSR keeps one named landmark and compact classes on its own elements', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
+  assert.deepEqual(
+    Object.keys(exported).filter((name) => /sectionnav/i.test(name)),
+    ['SectionNav']
+  );
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
@@ -4053,9 +4066,10 @@ test('SectionNav package SSR keeps one named landmark and compact classes on its
     for (const name of ['[@media(width<=520px)]:h-14', '[@media(width<=520px)]:px-3']) {
       assert.ok(trigger.parentElement.classList.contains(name));
     }
-    // v0.3 (#563): the padded number and the uppercase label are two parts joined by a real text node.
-    const [number, label] = [...trigger.children].filter((node) => node.tagName === 'SPAN');
+    // The accessible spacing remains literal; the Pulso rule is only decorative.
+    const [number, separator, label] = [...trigger.children].filter((node) => node.tagName === 'SPAN');
     assert.equal(number?.textContent, '01');
+    assert.equal(separator?.getAttribute('aria-hidden'), 'true');
     assert.equal(label?.textContent, 'One');
     for (const name of ['font-display', 'text-meta', 'tabular-nums', 'text-fg-brand-raised']) {
       assert.ok(number.classList.contains(name), `SectionNav number must carry ${name}`);

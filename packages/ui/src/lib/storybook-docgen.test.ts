@@ -701,6 +701,13 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(doc?.props[name], name).toBeUndefined();
     }
     expect(doc?.props.items?.description).toMatch(/zero-padded/);
+    expect(doc?.props.disclosureLabel).toMatchObject({ tags: { control: 'text' } });
+    expect(doc?.props.disclosureLabel?.description).toMatch(/Pulso[\s\S]*padded number[\s\S]*unmatched/);
+    expect(doc?.props.nextLabel).toMatchObject({ tags: { control: 'text' } });
+    expect(doc?.props.nextLabel?.description).toMatch(/wrap/);
+    for (const name of ['register', 'variant', 'size', 'asChild', 'ref']) {
+      expect(doc?.props[name], name).toBeUndefined();
+    }
     expect(publicAPI.SectionNav).toBeDefined();
   });
   it('extracts Pixel state and passive native boundaries', { timeout: heavyDocgenTimeoutMs }, () => {

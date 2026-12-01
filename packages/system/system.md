@@ -759,6 +759,10 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
   - Catalog composition / slots: Native section links, Pixel, ProgressBar, Icon; Surface overlay (catalog[] · docs/catalog.json)
   - Composes: Icon (packages/ui/src/organisms/section-nav/SectionNav.tsx), Pixel (packages/ui/src/organisms/section-nav/SectionNav.tsx), Popover (packages/ui/src/organisms/section-nav/SectionNav.tsx), PopoverContent (packages/ui/src/organisms/section-nav/SectionNav.tsx), PopoverTrigger (packages/ui/src/organisms/section-nav/SectionNav.tsx), ProgressBar (packages/ui/src/organisms/section-nav/SectionNav.tsx), Surface (packages/ui/src/organisms/section-nav/SectionNav.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - sectionNavDockTextVariants base: [:root[data-eg-register=pulso]_&]:font-display → --font-display
+    - sectionNavDockTextVariants base: [:root[data-eg-register=pulso]_&]:text-body-large → --text-body-large
+    - sectionNavDockTextVariants base: [@media(width<=520px)]:[:root[data-eg-register=pulso]_&]:text-body-default → --text-body-default
+    - sectionNavFallbackVariants base: hidden →
     - sectionNavLabelVariants base: font-display → --font-display
     - sectionNavLabelVariants base: text-meta → --text-meta
     - sectionNavLinkVariants base: flex →
@@ -785,12 +789,19 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - sectionNavPillVariants base: [@media(width<=520px)]:h-14 →
     - sectionNavPillVariants base: [@media(width<=520px)]:px-3 → --spacing-3
     - sectionNavPillVariants base: overflow-hidden →
+    - sectionNavPillVariants base: [:root[data-eg-register=pulso]_&]:px-3 → --spacing-3
+    - sectionNavPillVariants base: [@media(width<=520px)]:[:root[data-eg-register=pulso]_&]:px-2 → --spacing-2
+    - sectionNavProgressClipVariants base: [:root[data-eg-register=pulso]_&]:rounded-[inherit] → unresolved
     - sectionNavRootVariants base: right-[calc(var(--space-6)+env(safe-area-inset-right,0px))] → --space-6
     - sectionNavRootVariants base: bottom-[calc(var(--space-6)+env(safe-area-inset-bottom,0px))] → --space-6
     - sectionNavRootVariants base: flex →
     - sectionNavRootVariants base: flex-col →
     - sectionNavRootVariants base: items-end →
     - sectionNavRootVariants base: gap-0 → --spacing-0
+    - sectionNavRowNameVariants base: [:root[data-eg-register=pulso]_&]:font-sans → --font-sans
+    - sectionNavRowNameVariants base: [:root[data-eg-register=pulso]_&]:text-body-default → --text-body-default
+    - sectionNavSeparatorVariants base: hidden →
+    - sectionNavSeparatorVariants base: h-6 →
     - sectionNavTriggerVariants base: flex →
     - sectionNavTriggerVariants base: items-center →
     - sectionNavTriggerVariants base: gap-3 → --spacing-3
@@ -802,6 +813,8 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - sectionNavTriggerVariants base: min-h-14 →
     - sectionNavTriggerVariants base: [@media(width<=520px)]:min-w-14 →
     - sectionNavTriggerVariants base: [@media(width<=520px)]:min-h-14 →
+    - sectionNavTriggerVariants base: [:root[data-eg-register=pulso]_&]:py-2 → --spacing-2
+    - sectionNavTriggerVariants base: [@media(width<=520px)]:[:root[data-eg-register=pulso]_&]:gap-2 → --spacing-2
     - Layout source: `cn(sectionNavRootVariants(), className, hidden && 'hidden')` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavRootVariants() → unresolved
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: className → unresolved
@@ -816,44 +829,77 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavListVariants() → unresolved
     - Layout source: `cn(sectionNavLinkVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavLinkVariants() → unresolved
-    - Layout source: `cn(sectionNavNumberVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout source: `cn(sectionNavArrowVariants({ wrapsToFirst: nextIndex === 0 }))` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavArrowVariants({ wrapsToFirst: nextIndex === 0 }) → unresolved
+    - Layout source: `cn(sectionNavNumberVariants(), dockText)` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavNumberVariants() → unresolved
-    - Layout source: `cn(sectionNavLabelVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockText → unresolved
+    - Layout source: `cn(sectionNavLabelVariants(), dockText, sectionNavDockNameVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavLabelVariants() → unresolved
-    - Layout source: `{nav.items.length > 0 && ( <Popover open={nav.popoverOpen} onOpenChange={nav.requestOpen}> <Surface tone='overlay' padding='none' radius='full' className={nav.pillClass}> <PopoverTrigger aria-label={nav.disclosureLabel} className={nav.triggerClass}> {nav.current && ( <> <span className={nav.numberClass}>{nav.currentNumber}</span>{' '} <span className={nav.labelClass}>{nav.current.label}</span> </> )} <Icon name='chevron-down' /> </PopoverTrigger> {nav.next && ( <a href={nav.next.href} aria-label={nav.nextLabel} className={nav.nextClass} onClick={nav.onNextClick} onAuxClick={nav.onNextAuxClick} > <Icon name='arrow-down' /> </a> )} <ProgressBar value={nav.value} size='sm' edge={true} /> </Surface> <PopoverContent label={nav.label} side='top' align='end' onCloseAutoFocus={nav.onCloseAutoFocus}> <ol className={nav.listClass}> {nav.rows.map((row) => ( <li key={row.item.id}> <a href={row.item.href} className={nav.linkClass} aria-current={row.current} onClick={row.onClick} onAuxClick={row.onAuxClick} > <Pixel state={row.state} /> <span className={nav.numberClass}>{row.number}</span>{' '} <span className={nav.labelClass}>{row.item.label}</span> </a> </li> ))} </ol> </PopoverContent> </Popover> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockText → unresolved
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavDockNameVariants() → unresolved
+    - Layout source: `cn(sectionNavSeparatorVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavSeparatorVariants() → unresolved
+    - Layout source: `cn(dockText, sectionNavFallbackVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockText → unresolved
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavFallbackVariants() → unresolved
+    - Layout source: `cn(sectionNavGrafitoDetailVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavGrafitoDetailVariants() → unresolved
+    - Layout source: `cn(sectionNavNumberVariants(), sectionNavRowNumberVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavNumberVariants() → unresolved
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavRowNumberVariants() → unresolved
+    - Layout source: `cn(sectionNavLabelVariants(), sectionNavRowNameVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavLabelVariants() → unresolved
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavRowNameVariants() → unresolved
+    - Layout source: `cn(sectionNavProgressClipVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavProgressClipVariants() → unresolved
+    - Layout source: `{nav.items.length > 0 && ( <Popover open={nav.popoverOpen} onOpenChange={nav.requestOpen}> <Surface tone='overlay' padding='none' radius='full' className={nav.pillClass}> <PopoverTrigger aria-label={nav.disclosureLabel} className={nav.triggerClass}> {nav.current ? ( <> <span className={nav.numberClass}>{nav.currentNumber}</span>{' '} <span aria-hidden='true' className={nav.separatorClass} /> <span key={nav.current.id} className={nav.labelClass}> {nav.current.label} </span> </> ) : ( <span className={nav.fallbackClass}>{nav.disclosureLabel}</span> )} <Icon name='chevron-down' className={nav.grafitoDetailClass} /> </PopoverTrigger> {nav.next && ( <a href={nav.next.href} aria-label={nav.nextLabel} className={nav.nextClass} onClick={nav.onNextClick} onAuxClick={nav.onNextAuxClick} > <Icon name='arrow-down' className={nav.arrowClass} /> </a> )} <div className={nav.progressClipClass}> <ProgressBar value={nav.value} size='sm' edge={true} /> </div> </Surface> <PopoverContent label={nav.label} side='top' align='end' onCloseAutoFocus={nav.onCloseAutoFocus}> <ol className={nav.listClass}> {nav.rows.map((row) => ( <li key={row.item.id}> <a href={row.item.href} className={nav.linkClass} aria-current={row.current} onClick={row.onClick} onAuxClick={row.onAuxClick} > <Pixel state={row.state} className={nav.grafitoDetailClass} /> <span className={nav.rowNumberClass}>{row.number}</span>{' '} <span className={nav.rowNameClass}>{row.item.label}</span> </a> </li> ))} </ol> </PopoverContent> </Popover> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout source: `className={nav.pillClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.pillClass → unresolved
     - Layout source: `className={nav.triggerClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.triggerClass → unresolved
-    - Layout source: `{nav.current && ( <> <span className={nav.numberClass}>{nav.currentNumber}</span>{' '} <span className={nav.labelClass}>{nav.current.label}</span> </> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout source: `{nav.current ? ( <> <span className={nav.numberClass}>{nav.currentNumber}</span>{' '} <span aria-hidden='true' className={nav.separatorClass} /> <span key={nav.current.id} className={nav.labelClass}> {nav.current.label} </span> </> ) : ( <span className={nav.fallbackClass}>{nav.disclosureLabel}</span> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout source: `className={nav.numberClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.numberClass → unresolved
     - Layout source: `{nav.currentNumber}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout source: `{' '}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout source: `className={nav.separatorClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.separatorClass → unresolved
     - Layout source: `className={nav.labelClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.labelClass → unresolved
     - Layout source: `{nav.current.label}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
-    - Layout source: `{nav.next && ( <a href={nav.next.href} aria-label={nav.nextLabel} className={nav.nextClass} onClick={nav.onNextClick} onAuxClick={nav.onNextAuxClick} > <Icon name='arrow-down' /> </a> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout source: `className={nav.fallbackClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.fallbackClass → unresolved
+    - Layout source: `{nav.disclosureLabel}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout source: `className={nav.grafitoDetailClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.grafitoDetailClass → unresolved
+    - Layout source: `{nav.next && ( <a href={nav.next.href} aria-label={nav.nextLabel} className={nav.nextClass} onClick={nav.onNextClick} onAuxClick={nav.onNextAuxClick} > <Icon name='arrow-down' className={nav.arrowClass} /> </a> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout source: `className={nav.nextClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.nextClass → unresolved
+    - Layout source: `className={nav.arrowClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.arrowClass → unresolved
+    - Layout source: `className={nav.progressClipClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.progressClipClass → unresolved
     - Layout source: `className={nav.listClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.listClass → unresolved
-    - Layout source: `{nav.rows.map((row) => ( <li key={row.item.id}> <a href={row.item.href} className={nav.linkClass} aria-current={row.current} onClick={row.onClick} onAuxClick={row.onAuxClick} > <Pixel state={row.state} /> <span className={nav.numberClass}>{row.number}</span>{' '} <span className={nav.labelClass}>{row.item.label}</span> </a> </li> ))}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout source: `{nav.rows.map((row) => ( <li key={row.item.id}> <a href={row.item.href} className={nav.linkClass} aria-current={row.current} onClick={row.onClick} onAuxClick={row.onAuxClick} > <Pixel state={row.state} className={nav.grafitoDetailClass} /> <span className={nav.rowNumberClass}>{row.number}</span>{' '} <span className={nav.rowNameClass}>{row.item.label}</span> </a> </li> ))}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout source: `className={nav.linkClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.linkClass → unresolved
-    - Layout source: `className={nav.numberClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
-    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.numberClass → unresolved
+    - Layout source: `className={nav.grafitoDetailClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.grafitoDetailClass → unresolved
+    - Layout source: `className={nav.rowNumberClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.rowNumberClass → unresolved
     - Layout source: `{row.number}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout source: `{' '}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
-    - Layout source: `className={nav.labelClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
-    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.labelClass → unresolved
+    - Layout source: `className={nav.rowNameClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.rowNameClass → unresolved
     - Layout source: `{row.item.label}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
   - activeId: string; Host-designated current section identity. (components[] · packages/ui/src/organisms/section-nav/types.ts)
   - defaultOpen: boolean; Initial uncontrolled visibility. (components[] · packages/ui/src/organisms/section-nav/types.ts)
-  - disclosureLabel: string; Localized disclosure name. (components[] · packages/ui/src/organisms/section-nav/types.ts)
+  - disclosureLabel: string; Localized disclosure name. In Pulso, include the visible padded number and current section name. When unmatched, Pulso displays this name as the fallback instead. (components[] · packages/ui/src/organisms/section-nav/types.ts)
   - items: SectionNavItem[]; Ordered section destinations. The number shown for each section is its 1-based position in this array, zero-padded to at least two digits. (components[] · packages/ui/src/organisms/section-nav/types.ts)
   - label: string; Localized navigation and dialog name. (components[] · packages/ui/src/organisms/section-nav/types.ts)
-  - nextLabel: string; Localized next destination name, updated when the destination changes. (components[] · packages/ui/src/organisms/section-nav/types.ts)
+  - nextLabel: string; Localized name of the actual next destination. Update it when the destination changes or wraps to the first item. (components[] · packages/ui/src/organisms/section-nav/types.ts)
   - onNavigate: ((item: SectionNavItem, event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void); Notify the host of link activation without intercepting navigation. (components[] · packages/ui/src/organisms/section-nav/types.ts)
   - onOpenChange: ((open: boolean) => void); Notify the host when visibility is requested. (components[] · packages/ui/src/organisms/section-nav/types.ts)
   - open: boolean; Controlled visibility; the host acknowledges requested changes. (components[] · packages/ui/src/organisms/section-nav/types.ts)

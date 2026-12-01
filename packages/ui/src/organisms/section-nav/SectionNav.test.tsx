@@ -251,7 +251,11 @@ describe('SectionNav', () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(<SectionNav {...props} open={true} onOpenChange={onOpenChange} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    rerender(<SectionNav {...props} open={true} hidden={true} onOpenChange={onOpenChange} />);
+    const nav = screen.getByRole('navigation', { name: props.label });
+    rerender(<SectionNav {...props} open={true} hidden={true} className='block mt-4' onOpenChange={onOpenChange} />);
+    expect(nav).toHaveAttribute('hidden');
+    expect(nav).toHaveClass('hidden', 'mt-4');
+    expect(nav).not.toHaveClass('block');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -414,7 +418,8 @@ describe('SectionNav numbers and labels (v0.3, #563)', () => {
   it('shows no disclosure number when unmatched or empty, while each open row keeps its own number', async () => {
     const { rerender } = render(<SectionNav {...props} activeId='missing' />);
     const trigger = screen.getByRole('button', { name: props.disclosureLabel });
-    expect(trigger.textContent).toBe('');
+    expect(within(trigger).queryByText(/^\d+$/)).not.toBeInTheDocument();
+    expect(within(trigger).getByText(props.disclosureLabel)).toHaveClass('hidden');
     await userEvent.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: props.label });
     expect(rowTexts(dialog)).toEqual(['01 Alpha', '02 Beta', '03 Gamma']);
@@ -464,7 +469,8 @@ describe('SectionNav numbers and labels (v0.3, #563)', () => {
         for (const absent of ['font-sans', 'text-body-default', 'mt-4']) {
           expect(part, absent).not.toHaveClass(absent);
         }
-        expect(part.className).not.toContain('[');
+        const contextual = [...part.classList].filter((utility) => utility.includes('['));
+        expect(contextual.every((utility) => utility.includes(':root[data-eg-register=pulso]'))).toBe(true);
       }
     }
     expect(container.querySelector('[class*="eg-section-nav__"]')).toBeNull();
@@ -489,6 +495,54 @@ describe('SectionNav numbers and labels (v0.3, #563)', () => {
     const dialog = await screen.findByRole('dialog', { name: storyMeta.args.label });
     expect(within(dialog).getByRole('link', { name: '09 Section 9' })).not.toHaveAttribute('aria-current');
     expect(within(dialog).getByRole('link', { name: '10 Section 10' })).toHaveAttribute('aria-current', 'location');
+  });
+});
+
+describe('SectionNav Pulso host content', () => {
+  it('renders the localized fallback with no next link or current row (SN4-02)', async () => {
+    const user = userEvent.setup();
+    const disclosureLabel = 'Explore all destinations';
+    const { rerender } = render(<SectionNav {...props} activeId='missing' disclosureLabel={disclosureLabel} />);
+    const nav = screen.getByRole('navigation', { name: props.label });
+    const trigger = within(nav).getByRole('button', { name: disclosureLabel });
+    expect(within(trigger).getByText(disclosureLabel)).toBeInTheDocument();
+    expect(within(nav).queryByRole('link')).toBeNull();
+    await user.click(trigger);
+    const dialog = within(screen.getByRole('dialog', { name: props.label }));
+    expect(dialog.getByRole('link', { name: '01 Alpha' })).not.toHaveAttribute('aria-current');
+    expect(dialog.getByRole('link', { name: '02 Beta' })).not.toHaveAttribute('aria-current');
+    expect(dialog.getByRole('link', { name: '03 Gamma' })).not.toHaveAttribute('aria-current');
+    rerender(<SectionNav {...props} items={[]} />);
+    expect(within(nav).queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('replaces only the active name on identity changes, not progress or reorder (SN4-05)', () => {
+    const label = '02 Beta — show section index';
+    const { rerender } = render(<SectionNav {...props} disclosureLabel={label} />);
+    const trigger = screen.getByRole('button', { name: label });
+    const next = screen.getByRole('link', { name: props.nextLabel });
+    const name = within(trigger).getByText('Beta');
+    const position = within(trigger).getByText('02');
+    const url = window.location.href;
+    trigger.focus();
+    rerender(<SectionNav {...props} disclosureLabel={label} value={75} />);
+    expect(within(trigger).getByText('Beta')).toBe(name);
+    const reordered = [...items.slice(1), ...items.slice(0, 1)];
+    rerender(<SectionNav {...props} disclosureLabel='01 Beta — show section index' items={reordered} />);
+    expect(within(trigger).getByText('Beta')).toBe(name);
+    expect(position).toHaveTextContent('01');
+    rerender(
+      <SectionNav {...props} disclosureLabel='03 Gamma — show section index' activeId='c' nextLabel='Go to Alpha' />
+    );
+    expect(trigger).toHaveAccessibleName('03 Gamma — show section index');
+    expect(trigger).toHaveFocus();
+    expect(name).not.toBeInTheDocument();
+    expect(position).toHaveTextContent('03');
+    expect(within(trigger).getByText('Gamma')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to Alpha' })).toBe(next);
+    expect(next).toHaveAttribute('href', '#alpha');
+    expect(window.location.href).toBe(url);
   });
 });
 

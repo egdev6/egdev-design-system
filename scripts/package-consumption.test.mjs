@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 import { checkHomeAtmosphere, stageHomeAtmosphere } from './lib/home-atmosphere-probe.mjs';
 import { packReleaseSet } from './lib/pack-packages.mjs';
-import { chromePath, withPilotBrowser } from './lib/pilot-browser.mjs';
+import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
 
 // Build first. Network installs are isolated; allow up to six minutes per React version.
 // No workspace links, source aliases, skipped declaration checks, or permanent dependencies.
@@ -1290,9 +1290,11 @@ const sectionNavChildren: SectionNavProps = { ...sectionNavProps, children: 'Ext
 const sectionNavAria: SectionNavProps = { ...sectionNavProps, 'aria-label': 'Other' };
 // @ts-expect-error Raw HTML is protected.
 const sectionNavHtml: SectionNavProps = { ...sectionNavProps, dangerouslySetInnerHTML: { __html: 'x' } };
+// @ts-expect-error The website register is a document choice, not a component prop.
+const sectionNavRegister: SectionNavProps = { ...sectionNavProps, register: 'pulso' };
 // @ts-expect-error Recipe is private.
 type SectionNavPrivate = (typeof import('@egdev/ui'))['sectionNavRootVariants'];
-export type SectionNavNegatives = [typeof sectionNavRole, typeof sectionNavStyle, typeof sectionNavChildren, typeof sectionNavAria, typeof sectionNavHtml, SectionNavPrivate];
+export type SectionNavNegatives = [typeof sectionNavRole, typeof sectionNavStyle, typeof sectionNavChildren, typeof sectionNavAria, typeof sectionNavHtml, typeof sectionNavRegister, SectionNavPrivate];
 const liveField: LiveBandFieldProps = { id: 'live-field', children: [createElement('p', { key: 'text' }, 'Text'), createElement('div', { key: 'photo' }, 'Photo')] };
 const liveVod: LiveBandVodProps = { href: '#vod', children: [createElement('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording'] };
 const managedLiveVod: LiveBandVodProps = { href: '#vod', thumbnail: { src: '/cover.png', alt: 'Workbench' }, durationText: ' 30 minutes ', children: createElement('strong', null, 'Recording') };
@@ -8214,8 +8216,9 @@ const { SectionNavSamples } = await import('./consumer.ts');
       for (const name of ['[@media(width<=520px)]:min-w-14', '[@media(width<=520px)]:min-h-14']) assert.ok(node.classList.contains(name));
     }
     for (const name of ['[@media(width<=520px)]:h-14', '[@media(width<=520px)]:px-3']) assert.ok(trigger.parentElement.classList.contains(name));
-    const [number, label] = [...trigger.children].filter((node) => node.tagName === 'SPAN');
+    const [number, separator, label] = [...trigger.children].filter((node) => node.tagName === 'SPAN');
     assert.equal(number?.textContent, '01');
+    assert.equal(separator?.getAttribute('aria-hidden'), 'true');
     assert.equal(label?.textContent, 'One');
     for (const name of ['font-display', 'text-meta', 'tabular-nums', 'text-fg-brand-raised']) assert.ok(number.classList.contains(name), 'SectionNav number must carry ' + name);
     for (const name of ['font-display', 'text-meta', 'uppercase']) assert.ok(label.classList.contains(name), 'SectionNav label must carry ' + name);
@@ -13386,6 +13389,11 @@ assert.deepEqual(inventory(emitted, PULSO_SELECTOR), scoped, 'native consumption
 assert.deepEqual(inventory(twCss, PULSO_SELECTOR), scoped, 'Tailwind consumption must retain scoped roles');
 assert.deepEqual(typeOverrides(twCss), scopedType, 'Tailwind consumption must retain approved scoped sizes');
 for (const [mode, css] of [['native', emitted], ['Tailwind', twCss]]) {
+  for (const utility of ['sr-only', 'rotate-180', 'text-body-large', 'border-alpha-red-22']) {
+    const candidate = '[:root[data-eg-register=pulso]_&]:' + utility;
+    const selector = '.' + candidate.replace(/[^\\w-]/g, '\\\\$&');
+    assert.ok(css.includes(selector), mode + ': missing SectionNav contextual selector ' + selector);
+  }
   const references = (name) => [',', ')'].some((ending) => css.includes('var(' + name + ending));
   for (const recipe of ['body-default', 'title-section', 'quote-display', 'countdown-md']) {
     assert.ok(references('--text-' + recipe), mode + ': missing ' + recipe + ' variable reference');
@@ -13790,6 +13798,368 @@ async function checkFooterBrowser(context, directory, fixture, html) {
   });
 }
 
+// This separate document uses the packed CSS unchanged and hydrates the very same React markup.
+const sectionNavFixture = `
+import { createElement as h, useEffect, useState } from 'react';
+import { SectionNav } from '@egdev/ui';
+
+const items = [
+  { id: 'one', label: 'Overview', href: '#one' },
+  { id: 'two', label: 'Field notes', href: '#two' },
+  { id: 'three', label: 'Resources for ongoing collaboration and documentation', href: '#three' }
+];
+export function Dock() {
+  const [id, setId] = useState('three');
+  const [single, setSingle] = useState(false);
+  const [value, setValue] = useState(50);
+  useEffect(() => {
+    document.body.dataset.ready = 'true';
+    window.dispatchEvent(new Event('section-nav-ready'));
+  }, []);
+  const rows = single ? items.slice(0, 1) : items;
+  const index = rows.findIndex((item) => item.id === id);
+  const current = rows[index];
+  const next = index < 0 ? undefined : rows[(index + 1) % rows.length];
+  const button = (text, action) => h('button', { type: 'button', onClick: action }, text);
+  return h('main', null,
+    button('First', () => { setSingle(false); setId('one'); }),
+    button('Middle', () => setId('two')),
+    button('Single', () => { setSingle(true); setId('one'); }),
+    button('Unmatched', () => { setSingle(false); setId('missing'); }),
+    button('Progress', () => setValue(75)),
+    h('p', null, 'Page progress: ' + value + '%'),
+    ...items.map((item) => h('p', { key: item.id, id: item.id }, item.label)),
+    h(SectionNav, {
+      label: 'Page sections',
+      disclosureLabel: current
+        ? String(index + 1).padStart(2, '0') + ' ' + current.label + ' — show section index'
+        : 'Explore page sections',
+      nextLabel: next ? 'Go to ' + next.label : 'Next section',
+      items: rows, activeId: id, value
+    })
+  );
+}
+`;
+
+const buildSectionNavFixture = `
+import { copyFileSync, writeFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { build } from 'vite';
+import { Dock } from './section-nav-fixture.mjs';
+
+await build({
+  configFile: false, envDir: false, logLevel: 'error',
+  build: {
+    outDir: 'section-nav-preview',
+    rolldownOptions: { input: 'section-nav-client.mjs', output: { entryFileNames: 'client.js' } }
+  }
+});
+for (const [source, target] of [
+  ['@egdev/tokens/tokens.css', 'tokens.css'], ['@egdev/ui/styles.css', 'ui.css']
+]) {
+  copyFileSync(new URL(import.meta.resolve(source)), 'section-nav-preview/' + target);
+}
+const markup = renderToString(createElement(Dock));
+for (const [file, attributes, bodyAttribute, hydrate] of [
+  ['default', '', '', true],
+  ['unknown', ' data-eg-register="other"', ' data-eg-register="pulso"', true],
+  ['pulso', ' data-eg-register="pulso" dir="rtl"', '', true],
+  ['static', ' data-eg-register="pulso"', '', false]
+]) {
+  writeFileSync('section-nav-preview/' + file + '.html',
+    '<!doctype html><html lang="en"' + attributes + '><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+    '<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="ui.css">' +
+    '<style>body { background: var(--color-primitive-white); }</style></head>' +
+    '<body' + bodyAttribute + '><div id="sample">' + markup + '</div>' +
+    (hydrate ? '<script type="module" src="client.js"></script>' : '') + '</body></html>');
+}
+`;
+
+async function checkSectionNavBrowser({ page, evaluate, product }, origin, context) {
+  const load = (file) =>
+    evaluate(`new Promise(resolve => {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', resolve, { once: true });
+      } else {
+        resolve();
+      }
+    }).then(() => new Promise(resolve => {
+      const probe = document.createElement('iframe');
+      probe.id = 'probe';
+      probe.width = '780';
+      probe.height = '560';
+      probe.onload = () => {
+        if (${file === 'static'} || probe.contentDocument.body.dataset.ready) resolve(true);
+        else probe.contentWindow.addEventListener('section-nav-ready', () => resolve(true), { once: true });
+      };
+      probe.src = ${JSON.stringify(`${origin}/${file}.html`)};
+      document.getElementById('probe')?.remove();
+      document.body.append(probe);
+    }))`);
+  await page('Page.navigate', { url: `${origin}/host.html` });
+  const inFrame = (action, ...args) =>
+    evaluate(`(${action})(document.getElementById('probe').contentWindow, ...${JSON.stringify(args)})`);
+  const paint = (compact) =>
+    inFrame((frame, compact) => {
+      frame.frameElement.style.width = compact + 'px';
+      const nav = frame.document.querySelector('nav[aria-label="Page sections"]');
+      const trigger = nav.querySelector('button');
+      const next = nav.querySelector('a');
+      const label = [...trigger.querySelectorAll('span')].find((span) => span.textContent.length > 2);
+      const style = (element) => frame.getComputedStyle(element);
+      const box = (element) => element.getBoundingClientRect();
+      return {
+        label: label?.textContent,
+        labelDisplay: label ? style(label).display : null,
+        type: label ? style(label).fontSize : null,
+        chevron: style(trigger.querySelector('svg')).display,
+        arrow: next ? style(next.querySelector('svg')).rotate : null,
+        href: next?.getAttribute('href') ?? null,
+        minHeight: style(trigger.parentElement).minHeight,
+        shellOverflow: style(trigger.parentElement).overflow,
+        progressOverflow: style(trigger.parentElement.querySelector('.eg-progress').parentElement).overflow,
+        targetsFit: [trigger, next].filter(Boolean).every((part) => box(part).width >= 44 && box(part).height >= 44),
+        inViewport: box(nav).left >= 0 && box(nav).right <= frame.innerWidth,
+        noOverflow: frame.document.documentElement.scrollWidth <= frame.innerWidth,
+        compact: frame.matchMedia('(width <= 520px)').matches
+      };
+    }, compact);
+  const frameTick = () => inFrame((frame) => new Promise((resolve) => frame.requestAnimationFrame(resolve)));
+  const click = async (name) => {
+    await inFrame((frame, name) => {
+      [...frame.document.querySelectorAll('main > button')].find((el) => el.textContent === name).click();
+    }, name);
+    await frameTick();
+  };
+  const open = async () => {
+    await inFrame((frame) => frame.document.querySelector('nav button').click());
+    await frameTick();
+    return inFrame((frame) => {
+      const dialog = frame.document.querySelector('[role="dialog"]');
+      return {
+        portalled: !dialog.closest('nav'),
+        label: dialog.getAttribute('aria-label'),
+        modal: dialog.getAttribute('aria-modal'),
+        rows: [...dialog.querySelectorAll('ol li a')].map((link) => {
+          const [pixel, position, label] = link.children;
+          return [
+            link.textContent,
+            link.getAttribute('aria-current'),
+            frame.getComputedStyle(pixel).display,
+            frame.getComputedStyle(position).position,
+            frame.getComputedStyle(label).textTransform,
+            frame.getComputedStyle(link).textDecorationLine
+          ];
+        })
+      };
+    });
+  };
+  context.diagnostic(product);
+  await context.test('SN4-01: the initial document opt-in styles the dock before hydration', async () => {
+    await load('static');
+    const beforeHydration = await paint(780);
+    assert.deepEqual(
+      [beforeHydration.chevron, beforeHydration.type, beforeHydration.arrow],
+      ['none', '20px', '180deg']
+    );
+  });
+  await context.test('SN4-03/06: plain Pulso index, unchanged app index and dock', async () => {
+    for (const register of ['default', 'unknown', 'pulso']) {
+      await load(register);
+      const pulso = register === 'pulso';
+      const dock = await paint(780);
+      const panel = await open();
+      if (!pulso) {
+        assert.deepEqual([dock.type, dock.arrow, dock.chevron], ['11.2px', 'none', 'block']);
+      } else {
+        const { frameTree } = await page('Page.getFrameTree');
+        const { nodes } = await page('Accessibility.getFullAXTree', { frameId: frameTree.childFrames[0].frame.id });
+        const linkNames = nodes.filter(({ role }) => role?.value === 'link').map(({ name }) => name?.value);
+        assert.deepEqual(
+          linkNames.filter((name) => /^\d{2} /.test(name)),
+          panel.rows.map(([name]) => name)
+        );
+      }
+      assert.equal(panel.portalled, true);
+      assert.equal(panel.label, 'Page sections');
+      assert.equal(panel.modal, null);
+      assert.deepEqual(
+        panel.rows.map(([name, current]) => [name, current]),
+        [
+          ['01 Overview', null],
+          ['02 Field notes', null],
+          ['03 Resources for ongoing collaboration and documentation', 'location']
+        ]
+      );
+      for (const [index, [, , pixel, position, casing, decoration]] of panel.rows.entries()) {
+        assert.equal(pixel, pulso ? 'none' : 'block');
+        assert.equal(position, pulso ? 'absolute' : 'static');
+        assert.equal(casing, pulso ? 'none' : 'uppercase');
+        assert.equal(decoration, index === 2 ? 'underline' : 'none');
+      }
+      const escapeKey = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
+      await page('Input.dispatchKeyEvent', { type: 'keyDown', ...escapeKey });
+      await page('Input.dispatchKeyEvent', { type: 'keyUp', ...escapeKey });
+      await frameTick();
+      assert.equal(
+        await inFrame((frame) => {
+          const doc = frame.document;
+          return !doc.querySelector('[role="dialog"]') && doc.activeElement === doc.querySelector('nav button');
+        }),
+        true
+      );
+    }
+  });
+  await context.test('SN4-02: direction changes without changing native destinations', async () => {
+    for (const file of ['default', 'pulso']) {
+      await load(file);
+      for (const [action, href, wrap] of [
+        ['', '#one', true],
+        ['First', '#two', false],
+        ['Middle', '#three', false],
+        ['Single', '#one', true]
+      ]) {
+        if (action) {
+          await click(action);
+        }
+        const dock = await paint(780);
+        assert.equal(dock.href, href);
+        assert.equal(dock.arrow, file === 'pulso' && wrap ? '180deg' : 'none');
+      }
+      await click('Unmatched');
+      const dock = await paint(780);
+      assert.equal(dock.href, null);
+      assert.equal(dock.label === 'Explore page sections' && dock.labelDisplay !== 'none', file === 'pulso');
+    }
+  });
+  await context.test('SN4-04: inclusive type/geometry and long RTL reflow at tight widths', async () => {
+    await load('pulso');
+    await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    // 512/256 CSS px also exercise reflow equivalent to 200%/400% of a 1024px-wide window.
+    for (const width of [519, 520, 521, 519.5, 520.5, 512, 320, 256]) {
+      const dock = await paint(width);
+      assert.equal(dock.type, dock.compact ? '16px' : '20px', String(width));
+      assert.equal(dock.minHeight, dock.compact ? '44.8px' : '51.2px');
+      assert.equal(dock.targetsFit && dock.inViewport && dock.noOverflow, true, String(width));
+      assert.deepEqual([dock.shellOverflow, dock.progressOverflow], ['visible', 'hidden']);
+      if (Number.isInteger(width)) {
+        assert.equal(dock.compact, width <= 520);
+      }
+    }
+    await page('Emulation.setTouchEmulationEnabled', { enabled: false });
+  });
+  await context.test('SN4-05: painted red rim, Material backing and reduced preferences', async () => {
+    await load('pulso');
+    const dockPaint = () =>
+      inFrame((frame) => {
+        const trigger = frame.document.querySelector('nav button');
+        const pill = frame.getComputedStyle(trigger.parentElement);
+        const name = frame.getComputedStyle(
+          [...trigger.querySelectorAll('span')].find((part) => part.textContent.length > 2)
+        );
+        trigger.focus();
+        const focus = frame.getComputedStyle(trigger);
+        const canvas = frame.document.createElement('canvas').getContext('2d');
+        const luminance = (color, base) => {
+          canvas.clearRect(0, 0, 1, 1);
+          canvas.fillStyle = base;
+          canvas.fillRect(0, 0, 1, 1);
+          canvas.fillStyle = color;
+          canvas.fillRect(0, 0, 1, 1);
+          const [red, green, blue] = Array.from(canvas.getImageData(0, 0, 1, 1).data, (byte) => {
+            const value = byte / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          });
+          return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+        };
+        // A uniform white host is unchanged by blur and saturation; composite the actual CSS paint on it.
+        const backdrop = frame.getComputedStyle(frame.document.body).backgroundColor;
+        const background = luminance(pill.backgroundColor, backdrop);
+        const contrast = (color) => {
+          const foreground = luminance(color, backdrop);
+          return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+        };
+        return {
+          rim: pill.borderTopColor,
+          fill: pill.backgroundColor,
+          blur: pill.backdropFilter,
+          shadow: pill.boxShadow,
+          motion: name.transitionProperty,
+          focus: focus.boxShadow,
+          focusOutline: focus.outlineStyle,
+          textContrast: Math.min(
+            contrast(name.color),
+            contrast(frame.getComputedStyle(trigger.firstElementChild).color)
+          ),
+          controlContrast: contrast(frame.getComputedStyle(trigger.nextElementSibling).color),
+          focusContrast: contrast(focus.getPropertyValue('--color-focus-ring'))
+        };
+      });
+    const { rim, fill, blur, shadow, motion, focus, textContrast, controlContrast, focusContrast } = await dockPaint();
+    assert.equal(rim, 'rgba(255, 0, 54, 0.22)');
+    assert.match(fill, /0\.9/);
+    assert.match(blur, /blur/);
+    const visibleShadows = shadow.split(/,(?![^()]*\))/).filter((layer) => !layer.includes('rgba(0, 0, 0, 0)'));
+    assert.equal(visibleShadows.length, 3, 'light edge plus paired elevation, no halo');
+    assert.match(visibleShadows[0], /inset/);
+    assert.match(motion, /opacity.*translate/);
+    assert.match(focus, /rgb\(255, 0, 54\)/);
+    assert.ok(textContrast >= 4.5, `small text: ${textContrast}:1`);
+    assert.ok(controlContrast >= 3, `arrow: ${controlContrast}:1`);
+    assert.ok(focusContrast >= 3, `focus: ${focusContrast}:1`);
+    const nameMotion = (wait = false) =>
+      inFrame(async (frame, wait) => {
+        const name = frame.document.querySelector('nav button span:last-of-type');
+        const animations = name.getAnimations();
+        if (wait) {
+          await Promise.all(animations.map((animation) => animation.finished));
+        }
+        return animations.map((animation) => animation.transitionProperty).sort();
+      }, wait);
+    await nameMotion(true);
+    await click('Progress');
+    assert.deepEqual(await nameMotion(), []);
+    await click('First');
+    assert.deepEqual(await nameMotion(), ['opacity', 'translate']);
+    await load('pulso');
+    await page('Emulation.setEmulatedMedia', {
+      features: [
+        { name: 'prefers-reduced-motion', value: 'reduce' },
+        { name: 'prefers-reduced-transparency', value: 'reduce' }
+      ]
+    });
+    const reduced = await dockPaint();
+    assert.equal(reduced.fill, 'rgb(44, 17, 25)');
+    assert.equal(reduced.blur, 'none');
+    assert.doesNotMatch(reduced.motion, /opacity|translate/);
+    assert.equal((await paint(780)).arrow, '180deg');
+    await page('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    assert.equal((await dockPaint()).focusOutline, 'solid');
+    await page('Emulation.setEmulatedMedia', { features: [] });
+  });
+  await context.test('SN4-04: nonzero safe insets retain dock placement and width', async () => {
+    await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 700, deviceScaleFactor: 1, mobile: true });
+    const insets = { left: 16, right: 24, bottom: 32 };
+    await page('Emulation.setSafeAreaInsetsOverride', { insets });
+    await page('Page.navigate', { url: `${origin}/static.html` });
+    const result = await evaluate(`(async () => {
+      if (document.readyState !== 'complete') {
+        await new Promise(resolve => addEventListener('load', resolve, { once: true }));
+      }
+      const nav = document.querySelector('nav');
+      const style = getComputedStyle(nav);
+      const gutter = parseFloat(style.getPropertyValue('--space-6'));
+      const box = nav.getBoundingClientRect();
+      return { gutter, right: parseFloat(style.right), bottom: parseFloat(style.bottom), left: box.left };
+    })()`);
+    assert.equal(result.right, result.gutter + insets.right);
+    assert.equal(result.bottom, result.gutter + insets.bottom);
+    assert.ok(result.left >= result.gutter + insets.left - 0.1);
+  });
+}
+
 for (const [react, [types, domTypes]] of Object.entries(versions)) {
   test(`packed UI consumer with React ${react}`, { timeout: 360_000 }, async (context) => {
     const temporary = mkdtempSync(join(tmpdir(), 'egdev-package-consumption-'));
@@ -13908,6 +14278,30 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       });
       await context.test('ArticleFeature marked layout and accessibility with native packed CSS', (browser) =>
         checkArticleFeatureBrowser(browser, fixture, temporary)
+      );
+      await context.test(
+        'SectionNav in a real browser with installed native CSS',
+        { skip: !existsSync(chromePath) && 'Chrome not installed' },
+        async (browserContext) => {
+          write('section-nav-fixture.mjs', sectionNavFixture);
+          write('section-nav-build.mjs', buildSectionNavFixture);
+          write(
+            'section-nav-client.mjs',
+            `
+import { createElement } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { Dock } from './section-nav-fixture.mjs';
+hydrateRoot(document.getElementById('sample'), createElement(Dock), {
+  onRecoverableError: (error) => { throw error; }
+});
+`
+          );
+          run(fixture, process.execPath, ['section-nav-build.mjs'], 30_000);
+          write('section-nav-preview/host.html', '<!doctype html><title>SectionNav fixture</title><body>');
+          await withBuiltDocs(join(fixture, 'section-nav-preview'), (origin) =>
+            withPilotBrowser(temporary, (driver) => checkSectionNavBrowser(driver, origin, browserContext))
+          );
+        }
       );
       const timeouts = { entries: 20_000, types: 30_000, ssr: 20_000, csr: 60_000, css: 60_000 };
       for (const [name, timeout] of Object.entries(timeouts)) {

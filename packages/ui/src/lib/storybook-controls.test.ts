@@ -1212,6 +1212,19 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(composed.args).toEqual({});
   });
 
+  it('keeps SectionNav naming controls and defaults without adding register inputs (SN4-06)', () => {
+    const nav = story('SectionNav');
+    for (const name of ['disclosureLabel', 'nextLabel']) {
+      expect(nav.argTypes[name]?.type, name).toMatchObject({ name: 'string', required: true });
+      expect(nav.argTypes[name]?.control, name).toEqual({ type: 'text' });
+      expect(nav.argTypes[name]?.table?.defaultValue, name).toBeUndefined();
+    }
+    for (const name of ['register', 'variant', 'size']) {
+      expect(nav.argTypes[name], name).toBeUndefined();
+    }
+    expect(nav.argTypes.defaultOpen?.table?.defaultValue?.summary).toBe('false');
+  });
+
   it('retains TopBar required inputs, native rows and parts without defaults', () => {
     const card = story('TopBar');
     const mobile = card.argTypes.mobileNavigation;
