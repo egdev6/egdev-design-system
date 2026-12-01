@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The component and reference tools expose the optional `LiveBandVod` preview props from the refreshed
+  system artifact. No tool or schema change. (#620)
+
 ## 0.4.18
 
 - No code changes. Depend on `@egdev/system` 0.15.3 so every tool serves the current artifact.
