@@ -645,6 +645,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · —
   - Composes: Heading (packages/ui/src/organisms/hero/Hero.tsx), Text (packages/ui/src/organisms/hero/Hero.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - heroActionsVariants base: gap-3 → --spacing-3
+    - heroHeadingVariants titleVariant=show: [:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))] → --text-title-show, --text-display-show
     - heroLedeVariants base: font-sans → --font-sans
     - heroLedeVariants base: text-body-large → --text-body-large
     - heroVariants base: px-0 → --spacing-0
@@ -660,7 +661,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · —
   - media: ReactNode; Decorative nonfocusable media, never the sole source of meaning. (components[] · packages/ui/src/organisms/hero/types.ts)
   - social: ReactNode; Consumer-named social profile links. (components[] · packages/ui/src/organisms/hero/types.ts)
   - title: string; Main heading text. Supply trailing whitespace before an accent when needed. (components[] · packages/ui/src/organisms/hero/types.ts)
-  - titleVariant: enum; Display recipe of the scene's own heading: `hero` (default) or the smaller `show` step, so a long title can fit its column. Independent of `level`; the accent glows only with `hero`. (components[] · packages/ui/src/organisms/hero/types.ts)
+  - titleVariant: enum; Display recipe of the scene's own heading: `hero` (default) or the smaller `show` step, so a long title can fit its column. Under the Pulso document register, Hero caps `show` at the display-show step. Independent of `level`; the accent glows only with `hero`. (components[] · packages/ui/src/organisms/hero/types.ts)
 ### LabStage
 catalog[] · docs/catalog.json · @egdev/ui · organism · —
 - LabStage (components[] · packages/ui/src/organisms/lab-stage/types.ts)
