@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority';
-import type { ComponentPropsWithoutRef, HTMLAttributes, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, HTMLAttributes, ReactElement, ReactNode } from 'react';
 
 /** Native heading rank for the document outline, independent of typography. */
 export type ArticleFeatureLevel = 2 | 3 | 4 | 5 | 6;
@@ -155,6 +155,13 @@ export type ArticleFeatureCoverProps = {
    */
   coverWord?: string;
   /**
+   * One noninteractive, unfocusable decorative element beside a nonblank generative cover word.
+   * Hidden from assistive technology and ignored when a media child is supplied. Do not use a linked Logo.
+   * @control false
+   * @controlReason Non-serializable React element composition; see the GenerativeCoverWithMark story.
+   */
+  coverMark?: ReactElement | null;
+  /**
    * Featured flag rendered as a solid brand Badge over the cover corner. Whitespace-only renders
    * no badge.
    * @control text
@@ -191,12 +198,18 @@ export const articleFeatureCoverVariants = cva(
 );
 
 /** Generative plate layout inside the reserved region; the well recipe supplies the recessed paint. */
-export const articleFeaturePlateVariants = cva('flex h-full items-end min-w-0 overflow-hidden');
+export const articleFeaturePlateVariants = cva('flex h-full items-end min-w-0 overflow-hidden', {
+  variants: { marked: { true: 'gap-2 px-4' } }
+});
 
-/** Oversized decorative word; token display step at the ghost alpha instead of the web's clamp literal. */
+/** Oversized decorative word; yield space to the mark only when the mark renders. */
 export const articleFeatureWordVariants = cva(
-  'block px-4 text-title-display uppercase text-alpha-white-07 leading-none'
+  'block px-4 text-title-display uppercase text-alpha-white-07 leading-none',
+  { variants: { marked: { true: 'flex-1 min-w-0 overflow-hidden whitespace-nowrap px-0' } } }
 );
+
+/** Keep the decorative art at its supplied size while the word takes the remaining space. */
+export const articleFeatureMarkVariants = cva('shrink-0');
 
 /** Overlay position of the featured badge over the cover corner. */
 export const articleFeatureBadgeVariants = cva('absolute top-4 left-4');
