@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.20
+
+- Refresh the pinned `@egdev/system` artifact to 0.17.0: NavList action entries, SectionPanel,
+  Switch size presets, the four section glyphs and the row type scale appear in the reference.
+  No tool or schema change. Refs #605, #624, #668, #669.
+
 ## 0.4.19
 
 - The component and reference tools expose the optional `LiveBandVod` preview props from the refreshed
