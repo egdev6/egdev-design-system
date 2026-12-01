@@ -41,16 +41,21 @@ const headingRootClasses = {
 const textVariantClasses = {
   ...titleRootClasses,
   eyebrow:
-    "text-label-eyebrow text-fg-secondary inline-flex items-center gap-2.5 before:content-[''] before:size-2 before:shrink-0 before:rotate-45 before:bg-fg-brand-default"
+    "text-label-eyebrow inline-flex items-center gap-2.5 before:content-[''] before:size-2 before:shrink-0 before:rotate-45"
 } as const satisfies Record<Exclude<TextVariant, TextBodyVariant>, string>;
 
 export const textVariants = cva('eg-text m-0 font-display uppercase wrap-break-word', {
   variants: {
     variant: textVariantClasses,
+    floodEyebrow: { true: null, false: null },
     truncate: { true: 'block min-w-0 truncate', false: null }
   },
-  compoundVariants: [{ variant: 'eyebrow', truncate: true, class: 'before:inline-block before:me-2.5' }],
-  defaultVariants: { variant: 'eyebrow', truncate: false }
+  compoundVariants: [
+    { variant: 'eyebrow', floodEyebrow: false, class: 'text-fg-secondary before:bg-fg-brand-default' },
+    { variant: 'eyebrow', floodEyebrow: true, class: 'text-fg-on-flood before:bg-fg-on-flood' },
+    { variant: 'eyebrow', truncate: true, class: 'before:inline-block before:me-2.5' }
+  ],
+  defaultVariants: { variant: 'eyebrow', floodEyebrow: false, truncate: false }
 });
 
 const textBodyVariantClasses = {
@@ -129,12 +134,13 @@ type TextVisualProps =
        */
       foreground?: never;
       /**
-       * Accent Material context. Not available on the eyebrow, whose diamond is decorative.
+       * Use flood on an explicit or default eyebrow over a solid flood host. Both the label and
+       * its decorative diamond use on-flood ink. Omit tone to keep the secondary label and neon diamond.
        * @control select
        */
-      tone?: never;
+      tone?: 'flood';
       /**
-       * Not available on the eyebrow: it is one short phrase with a fixed decorative diamond.
+       * Not available on the eyebrow: it is one short phrase with a decorative diamond.
        * @control text
        */
       accent?: never;
@@ -156,9 +162,8 @@ type TextVisualProps =
        */
       foreground?: never;
       /**
-       * Accent Material context: canvas (surface-0) neon or raised brand on surface-1…3 and overlays.
-       * Consumers choose it; the host background is never inspected. The canvas hero accent glows.
-       * @default canvas
+       * For these title recipes, the accent defaults to canvas (surface-0) neon, or use raised brand on
+       * surface-1…3 and overlays. The host background is never inspected. The canvas hero accent glows.
        * @control select
        */
       tone?: TextTone;

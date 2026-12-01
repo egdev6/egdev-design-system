@@ -29,7 +29,7 @@ describe('Carousel Storybook contract', () => {
         visit(node);
       }
     });
-    expect(declarations).toHaveLength(18);
+    expect(declarations).toHaveLength(19);
     for (const property of declarations) {
       const tags = ts.getJSDocTags(property);
       const controls = tags.filter((tag) => tag.tagName.text === 'control');
@@ -50,6 +50,9 @@ describe('Carousel Storybook contract', () => {
     expect(stories).toMatch(/export const CurrentEmphasis: Story/);
     expect(stories).toMatch(/export const CurrentEmphasisTipCards: Story/);
     expect(stories).toMatch(/export const CurrentEmphasisFullWidth: Story/);
+    expect(stories).toMatch(/export const PosterRail: Story/);
+    expect(stories).toMatch(/export const RailWithAction: Story/);
+    expect(stories).toMatch(/export const ControlledRailNarrow: Story/);
     expect(config.stories).toContain('../packages/*/src/**/*.stories.@(ts|tsx)');
   });
 
@@ -82,8 +85,15 @@ describe('Carousel Storybook contract', () => {
       tags: { control: 'select' }
     });
     expect(installed.argTypes.trackLayout?.control).toEqual({ type: 'select' });
-    expect(installed.argTypes.trackLayout?.options).toEqual(['default', 'full-width']);
+    expect(installed.argTypes.trackLayout?.options).toEqual(['default', 'full-width', 'rail']);
     expect(installed.argTypes.trackLayout?.table?.defaultValue?.summary).toBe('"default"');
+    expect(doc?.props.actions).toMatchObject({
+      required: false,
+      defaultValue: null,
+      tags: { control: 'false', controlReason: expect.stringMatching(/React element.*RailWithAction/) }
+    });
+    expect(installed.argTypes.actions?.control).toBe(false);
+    expect(installed.argTypes.actions?.table?.disable).not.toBe(true);
     expect(doc?.props.variant).toMatchObject({
       required: false,
       defaultValue: { value: 'default' },

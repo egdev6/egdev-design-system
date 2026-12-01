@@ -84,7 +84,7 @@ export const selectTriggerVariants = cva(
 );
 
 export const selectContentVariants = cva(
-  'eg-select-content box-border min-w-[var(--radix-select-trigger-width)] max-h-[var(--radix-select-content-available-height)] overflow-hidden p-2 rounded-lg bg-surface-overlay backdrop-blur-[var(--blur-overlay)] backdrop-saturate-150 border-solid border-(length:--border-width) border-border-hairline-strong shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)] [@media(prefers-reduced-transparency:reduce)]:bg-surface-2 [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none data-[side=bottom]:mt-1 data-[side=top]:mb-1'
+  'eg-select-content box-border min-w-[var(--radix-select-trigger-width)] max-h-[var(--radix-select-content-available-height)] overflow-hidden p-2 rounded-lg bg-surface-overlay backdrop-blur-[var(--blur-overlay)] backdrop-saturate-150 border-solid border-(length:--border-width) border-border-hairline-strong shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)] [@media(prefers-reduced-transparency:reduce)]:bg-surface-2 [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none data-[side=bottom]:mt-1 data-[side=top]:mb-1 [@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:bg-surface-2 [@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:backdrop-filter-none'
 );
 
 export const selectItemVariants = cva(

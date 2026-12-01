@@ -123,6 +123,14 @@ export type DialogContentProps = Omit<
      * @controlReason ReactNode is not serializable; see WithSplitAction and HeaderActions. */ actions?: ReactNode;
     /** Localized close name. @default Close
      * @control text */ dismissLabel?: string;
+    /**
+     * Called before Radix restores focus on close. Prevent default only if the return target
+     * is missing or hidden, or navigation has already moved focus to a destination.
+     * Leave ordinary dismissal focus restoration to Radix when the trigger is still appropriate.
+     * @control false
+     * @controlReason Callbacks are not serializable; see CloseAutoFocusFallback for a missing target.
+     */
+    onCloseAutoFocus?: (event: Event) => void;
   };
 
 /** Keep pending closes hit-testable without overriding explicitly disabled buttons. */

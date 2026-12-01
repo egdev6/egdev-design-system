@@ -3,14 +3,18 @@ import {
   type FC,
   Fragment,
   isValidElement,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
+  useCallback,
   useEffect,
+  useRef,
   useState
 } from 'react';
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
 import {
+  type TopBarMobileNavigation,
   type TopBarPartProps,
   type TopBarProps,
   topBarBrandVariants,
@@ -23,6 +27,10 @@ import {
   topBarListVariants,
   topBarNavVariants,
   topBarRowVariants,
+  topBarSheetEndVariants,
+  topBarSheetLinkVariants,
+  topBarSheetListVariants,
+  topBarSheetVariants,
   topBarUserVariants,
   topBarVariants
 } from './types';
@@ -36,6 +44,169 @@ type Parts = {
   mobile: FC<TopBarPartProps>;
 };
 type PartName = keyof Parts;
+type FocusOwner = 'trigger' | 'desktop' | 'end' | null;
+type SheetSession = { config: TopBarMobileNavigation; open: boolean };
+
+function activeControl(container: HTMLElement | null) {
+  const doc = container?.ownerDocument;
+  const active = doc?.activeElement;
+  return active && active !== doc?.body && active !== doc?.documentElement ? active : null;
+}
+
+/** Coordinate only the built-in branch. CSS switches layout; Radix owns the modal. */
+function useCompactNavigation(config: TopBarMobileNavigation | undefined, hasEnd: boolean) {
+  const available = config !== undefined;
+  const container = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const desktopNav = useRef<HTMLElement>(null);
+  const barEnd = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const sheetNav = useRef<HTMLElement>(null);
+  const focusOwner = useRef<FocusOwner>(null);
+  const initialFocus = useRef(false);
+  const measuredCompact = useRef<boolean | undefined>(undefined);
+  const [compact, setCompact] = useState<boolean>();
+  const [rowFocusable, setRowFocusable] = useState(available);
+  const [session, setSession] = useState<SheetSession>();
+  const open = available && compact !== false && session?.open === true;
+  const moveEnd = config?.endPlacement === 'sheet' && hasEnd;
+
+  const close = useCallback(() => {
+    setSession((current) => (current?.open ? { ...current, open: false } : current));
+  }, []);
+
+  const focusContinuation = useCallback(() => {
+    const nav = desktopNav.current;
+    const target =
+      measuredCompact.current === false
+        ? (nav?.querySelector<HTMLAnchorElement>('a[href][aria-current="page"]') ??
+          nav?.querySelector<HTMLAnchorElement>('a[href]'))
+        : trigger.current;
+    target?.focus({ preventScroll: true });
+    if (!target || activeControl(row.current) !== target) {
+      row.current?.focus({ preventScroll: true });
+    }
+  }, []);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!available || !element) {
+      close();
+      if (focusOwner.current === 'trigger' && !activeControl(row.current)) {
+        focusContinuation();
+      }
+      focusOwner.current = null;
+      return;
+    }
+
+    setRowFocusable(true);
+    const doc = element.ownerDocument;
+    const remember = (target: Node) => {
+      // Hiding a focused element can leave the document on body before ResizeObserver runs.
+      if (target === doc.body || target === doc.documentElement) {
+        return;
+      }
+      focusOwner.current = trigger.current?.contains(target)
+        ? 'trigger'
+        : desktopNav.current?.contains(target)
+          ? 'desktop'
+          : barEnd.current?.contains(target)
+            ? 'end'
+            : null;
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      if (event.target instanceof Node) {
+        remember(event.target);
+      }
+    };
+    if (doc.activeElement) {
+      remember(doc.activeElement);
+    }
+    doc.addEventListener('focusin', onFocusIn);
+
+    const onResize: ResizeObserverCallback = ([entry]) => {
+      if (!entry) {
+        return;
+      }
+      const isCompact = entry.contentRect.width <= 900;
+      if (isCompact === measuredCompact.current) {
+        return;
+      }
+      measuredCompact.current = isCompact;
+      setCompact(isCompact);
+      const active = activeControl(element);
+      const owner = focusOwner.current;
+      if (!isCompact) {
+        close();
+        if (owner === 'trigger' && (!active || active === trigger.current)) {
+          focusContinuation();
+        }
+        return;
+      }
+      const from = owner === 'desktop' ? desktopNav.current : owner === 'end' ? barEnd.current : null;
+      if (from && (!active || from.contains(active))) {
+        trigger.current?.focus({ preventScroll: true });
+      }
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(onResize);
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      doc.removeEventListener('focusin', onFocusIn);
+    };
+  }, [available, close, focusContinuation]);
+
+  return {
+    config,
+    // Retain Content and its lifecycle until Radix has torn down the portal, even if the opt-in is removed.
+    settings: config ?? session?.config,
+    open,
+    close,
+    moveEnd,
+    endInBar: !moveEnd || (compact !== true && !open),
+    containerProps: { ref: container, className: cn(topBarContainerVariants()) },
+    rowFocusProps: { ref: row, tabIndex: available || rowFocusable ? -1 : undefined },
+    desktopNav,
+    barEndProps: { ref: barEnd, className: cn(topBarEndVariants(), topBarFullVariants()) },
+    triggerProps: { ref: trigger },
+    triggerClassName: cn(topBarCompactVariants()),
+    sheetClassName: cn(topBarSheetVariants()),
+    sheetNav,
+    listClassName: cn(topBarSheetListVariants()),
+    linkClassName: cn(topBarSheetLinkVariants()),
+    endClassName: cn(topBarSheetEndVariants()),
+    onOpenChange(next: boolean) {
+      if (!next) {
+        close();
+      } else if (config && measuredCompact.current !== false) {
+        initialFocus.current = true;
+        setSession({ config, open: true });
+      }
+    },
+    onFocusCapture() {
+      // Radix skips anchors on mount. Place focus once after Radix enters its active scope.
+      if (initialFocus.current) {
+        initialFocus.current = false;
+        sheetNav.current?.querySelector<HTMLAnchorElement>('a[href]')?.focus({ preventScroll: true });
+      }
+    },
+    onCloseAutoFocus(event: Event) {
+      if (row.current) {
+        const active = activeControl(row.current);
+        if (active && active !== trigger.current) {
+          // Native navigation or another control already owns focus.
+          event.preventDefault();
+        } else if (!trigger.current || measuredCompact.current === false) {
+          event.preventDefault();
+          focusContinuation();
+        }
+      } else {
+        event.preventDefault();
+      }
+      setSession((current) => (current?.open ? current : undefined));
+    }
+  };
+}
 
 /** Partition only known direct parts, traversing fragments without inspecting their contents. */
 export function useTopBar(
@@ -44,6 +215,7 @@ export function useTopBar(
     label,
     items,
     onNavigate,
+    mobileNavigation,
     className,
     initialBackground = 'transparent',
     contentWidth = 'content',
@@ -110,6 +282,19 @@ export function useTopBar(
   if (!slots.brand && dev) {
     console.warn('TopBar requires a brand part.');
   }
+  if (dev && mobileNavigation !== undefined && slots.mobile) {
+    console.warn('TopBar ignores mobileNavigation when TopBarMobileTrigger is supplied.');
+  }
+  const config =
+    !slots.mobile &&
+    items.length > 0 &&
+    mobileNavigation &&
+    [mobileNavigation.label, mobileNavigation.title, mobileNavigation.dismissLabel].every(
+      (value) => typeof value === 'string' && value.trim().length > 0
+    )
+      ? mobileNavigation
+      : undefined;
+  const mobile = useCompactNavigation(config, Boolean(slots.end));
   const {
     role: _role,
     dangerouslySetInnerHTML: _html,
@@ -126,21 +311,38 @@ export function useTopBar(
         className
       )
     },
-    containerClassName: cn(topBarContainerVariants()),
-    rowClassName: cn(topBarRowVariants({ contentWidth })),
-    navProps: { 'aria-label': label, className: cn(topBarNavVariants()) },
+    rowProps: { ...mobile.rowFocusProps, className: cn(topBarRowVariants({ contentWidth })) },
+    navProps: { ref: mobile.desktopNav, 'aria-label': label, className: cn(topBarNavVariants()) },
+    sheetNavProps: { ref: mobile.sheetNav, 'aria-label': label },
     listClassName: cn(topBarListVariants()),
     itemClassName: cn(topBarItemVariants()),
     slots,
-    items: items.map((item) => ({
-      item,
-      props: {
-        href: item.href,
-        'aria-current': item['aria-current'],
-        className: cn(topBarLinkVariants()),
-        onClick: onNavigate ? (event: React.MouseEvent<HTMLAnchorElement>) => onNavigate(item, event) : undefined
-      }
-    }))
+    mobile,
+    items: items.map((item) => {
+      const anchor = { href: item.href, 'aria-current': item['aria-current'] };
+      const notify = onNavigate ? (event: MouseEvent<HTMLAnchorElement>) => onNavigate(item, event) : undefined;
+      return {
+        item,
+        desktopProps: { ...anchor, className: cn(topBarLinkVariants()), onClick: notify },
+        sheetProps: {
+          ...anchor,
+          className: mobile.linkClassName,
+          onClick(event: MouseEvent<HTMLAnchorElement>) {
+            notify?.(event);
+            if (
+              !event.defaultPrevented &&
+              event.button === 0 &&
+              !event.altKey &&
+              !event.ctrlKey &&
+              !event.metaKey &&
+              !event.shiftKey
+            ) {
+              mobile.close();
+            }
+          }
+        }
+      };
+    })
   };
 }
 

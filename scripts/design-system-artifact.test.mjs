@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
@@ -23,6 +24,10 @@ function artifactWithTags(entries) {
     const comment = ['/** Fixture type description.', ...tags.map((tag) => ` * ${tag}`), ' */'].join('\n');
     files.set(path, text.slice(0, jsDoc.getStart(source)) + comment + text.slice(jsDoc.getEnd()));
   }
+  return artifactWithFiles(files);
+}
+
+function artifactWithFiles(files) {
   const loader = `
     import fs from 'node:fs';
     import { syncBuiltinESMExports } from 'node:module';
@@ -119,8 +124,20 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   assert.equal(variant.default, 'default');
   assert.match(variant.description, /current-emphasis/);
   assert.match(variant.description, /full-width/);
+  assert.match(variant.description, /`rail`/);
+  const layout = carousel.props.find(({ name }) => name === 'trackLayout');
+  assert.equal(layout.type, 'enum');
+  assert.equal(layout.required, false);
+  assert.equal(layout.default, 'default');
+  assert.match(layout.description, /`rail`/);
+  const actions = carousel.props.find(({ name }) => name === 'actions');
+  assert.equal(actions.required, false);
+  assert.equal(actions.default, null);
+  assert.match(actions.type, /^false \| ReactElement<.*> \| null$/);
+  assert.match(actions.description, /One named Link or Button after the controls/);
   // The existing prop and every other Carousel prop stay published.
   assert.deepEqual(carousel.props.map(({ name }) => name).sort(), [
+    'actions',
     'defaultValue',
     'items',
     'label',
@@ -164,6 +181,11 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   const convention = artifact.propNaming.find(({ id }) => id === 'visual-treatment');
   assert.ok(convention, 'the visual-treatment convention is published');
   assert.ok(convention.components.includes('Carousel'), 'the visual-treatment convention lists Carousel');
+  assert.ok(slide.includes('basis-(--eg-carousel-rail-basis)'));
+  assert.ok(track.some((utility) => utility.startsWith('not-empty:after:flex-')));
+  for (const id of ['carousel-track-layout', 'trailing-actions']) {
+    assert.ok(artifact.propNaming.find((entry) => entry.id === id)?.components.includes('Carousel'), id);
+  }
 });
 
 test('Link publishes the quiet variant and keeps each variant ink in its own recipe literal (#562)', () => {
@@ -398,7 +420,7 @@ test('Prose publishes its three own props, the static descendant recipe, the mea
   );
 });
 
-test('HomeTemplateAnchor publishes its box geometry as classNameAllows and no other effects entry changes (#566)', () => {
+test('HomeTemplate publishes placement and only its Anchor publishes className geometry (#566, #641)', () => {
   const { components } = read('packages/system/design-system.json');
   const effects = components.filter((item) => item.package === '@egdev/effects');
   assert.deepEqual(effects.map(({ name }) => name).sort(), [
@@ -424,15 +446,19 @@ test('HomeTemplateAnchor publishes its box geometry as classNameAllows and no ot
     'min-width',
     'width'
   ]);
-  // The tag adds no prop row: zone stays the only own prop and the root keeps its three.
   assert.deepEqual(
     anchor.props.map(({ name }) => name),
     ['zone']
   );
+  const home = effects.find(({ name }) => name === 'HomeTemplate');
   assert.deepEqual(
-    effects.find(({ name }) => name === 'HomeTemplate').props.map(({ name }) => name),
-    ['children', 'onZoneChange', 'zoneTable']
+    home.props.map(({ name }) => name),
+    ['children', 'isotipoPlacement', 'onZoneChange', 'zoneTable']
   );
+  const placement = home.props.find(({ name }) => name === 'isotipoPlacement');
+  assert.equal(placement.type, 'enum');
+  assert.equal(placement.default, 'travel');
+  assert.equal(placement.required, false);
   for (const item of effects) {
     if (item.name !== 'HomeTemplateAnchor') {
       assert.ok(!Object.hasOwn(item, 'classNameAllows'), `${item.name} has no published allowance`);
@@ -738,6 +764,24 @@ test('compound parts expose source descriptions and child constraints', () => {
   assert.match(part('TerminalCard', 'TerminalCardBar').children, /plain text/i);
 });
 
+test('TopBar records opt-in navigation and the reused Dialog and IconButton composition', () => {
+  const artifact = read('packages/system/design-system.json');
+  const topBar = artifact.components.find(({ name }) => name === 'TopBar');
+  const mobile = topBar.props.find(({ name }) => name === 'mobileNavigation');
+  assert.equal(mobile.required, false);
+  assert.equal(mobile.default, null);
+  assert.match(mobile.type, /TopBarMobileNavigation/);
+  assert.match(mobile.description, /900px or less/);
+  assert.match(topBar.parts.find(({ name }) => name === 'TopBarEnd').description, /compact sheet/);
+  assert.deepEqual(
+    topBar.composedOf.map(({ name }) => name),
+    ['Dialog', 'DialogContent', 'DialogTrigger', 'Icon', 'IconButton']
+  );
+  assert.ok(topBar.composedOf.every(({ source }) => source.endsWith('/TopBar.tsx')));
+  assert.equal(artifact.catalog.find(({ name }) => name === 'TopBar').level, 'organism');
+  assert.equal(artifact.catalog.find(({ name }) => name === 'MobileMenu').level, 'recipe');
+});
+
 test('WebTemplate composition is derived from used public source imports', () => {
   const template = read('packages/system/design-system.json').components.find(({ name }) => name === 'WebTemplate');
   assert.ok(template.composedOf.some(({ name, source }) => name === 'Button' && source.endsWith('/WebTemplate.tsx')));
@@ -804,6 +848,50 @@ test('Text truncation is optional, defaults false and does not widen Heading or 
   assert.equal(naming.name, 'truncate');
   assert.equal(naming.status, 'approved');
   assert.ok(naming.components.includes('Text'));
+});
+
+test('ArticleFeature publishes the optional decorative slot, marked layout and naming only on its cover (#619)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const card = artifact.components.find(({ name }) => name === 'ArticleFeature');
+  const cover = artifact.components.find(({ name }) => name === 'ArticleFeatureCover');
+  assert.ok(card && cover);
+  assert.deepEqual(
+    card.parts.map(({ name }) => name),
+    ['ArticleFeatureCover']
+  );
+  assert.ok(!card.props.some(({ name }) => name === 'coverMark'));
+  assert.deepEqual(
+    cover.props.map(({ name }) => name),
+    ['badge', 'children', 'className', 'coverMark', 'coverWord']
+  );
+  const prop = cover.props.find(({ name }) => name === 'coverMark');
+  // The artifact expands ReactElement's default generic arguments from the installed React types.
+  assert.equal(prop.type, 'ReactElement<unknown, string | JSXElementConstructor<any>> | null');
+  assert.equal(prop.required, false);
+  assert.equal(prop.default, null);
+  assert.match(prop.description, /nonblank generative cover word/);
+  assert.match(prop.description, /ignored when a media child is supplied/);
+  for (const [name, classes] of [
+    ['articleFeaturePlateVariants', ['flex h-full items-end min-w-0 overflow-hidden', 'gap-2 px-4']],
+    [
+      'articleFeatureWordVariants',
+      [
+        'block px-4 text-title-display uppercase text-alpha-white-07 leading-none',
+        'flex-1 min-w-0 overflow-hidden whitespace-nowrap px-0'
+      ]
+    ],
+    ['articleFeatureMarkVariants', ['shrink-0']]
+  ]) {
+    assert.deepEqual(cover.variants.find((variant) => variant.name === name)?.classes, classes, name);
+    assert.ok(
+      cover.anatomy.some((part) => part.name === name),
+      name
+    );
+  }
+  const convention = artifact.propNaming.find(({ id }) => id === 'decorative-cover-mark');
+  assert.equal(convention?.name, 'coverMark');
+  assert.equal(convention?.status, 'approved');
+  assert.deepEqual(convention?.components, ['ArticleFeatureCover']);
 });
 
 test('ProjectCard statusBadge is an optional source-derived slot with three private layout recipes', () => {
@@ -1067,6 +1155,33 @@ test('EmptyState publishes its five own props, the static unpainted part recipes
       available: true
     }
   );
+});
+
+test('Countdown publishes its optional action, passive timer contract and static footer recipes (#622)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const countdown = artifact.components.find(({ name }) => name === 'Countdown');
+  assert.equal(countdown.source, 'packages/ui/src/atoms/countdown/types.ts');
+  const prop = (name) => countdown.props.find((item) => item.name === name);
+  assert.equal(countdown.props.length, 11);
+  assert.match(prop('actions').type, /ReactElement.*\| null/);
+  assert.equal(prop('actions').required, false);
+  assert.equal(prop('actions').default, null);
+  assert.match(prop('actions').description, /One caller-owned Button or Link/);
+  assert.equal(prop('deadline').required, true);
+  assert.equal(prop('deadlineText').required, true);
+  assert.equal(prop('label').default, 'Next event in');
+  const recipe = (name) => countdown.variants.find((item) => item.name === name)?.classes;
+  assert.deepEqual(recipe('countdownDateVariants'), ['mt-3 block font-sans text-body-default']);
+  assert.deepEqual(recipe('countdownFooterVariants'), ['mt-3 flex flex-wrap items-center gap-x-3 gap-y-2']);
+  assert.deepEqual(recipe('countdownFooterDateVariants'), ['mt-0 ms-auto min-w-0 wrap-anywhere text-end']);
+  assert.deepEqual(countdown.parts, []);
+  assert.deepEqual(countdown.composedOf, []);
+  assert.deepEqual(countdown.surfaceUsage, []);
+  assert.equal(artifact.catalog.find(({ name }) => name === 'Countdown')?.level, 'atom');
+  const entry = artifact.propNaming.find(({ id }) => id === 'trailing-actions');
+  assert.equal(entry.name, 'actions');
+  assert.equal(entry.status, 'approved');
+  assert.ok(entry.components.includes('Countdown'));
 });
 
 test('Breadcrumb publishes its three own props, the six static part recipes, the entry type and the reused conventions (#570)', () => {
@@ -1955,6 +2070,22 @@ test('Heading and Text expose only their own and shared recipes', () => {
   );
 });
 
+test('Text publishes both eyebrow ink recipes without a global tone default or a Heading change', () => {
+  const { components } = read('packages/system/design-system.json');
+  const text = components.find(({ name }) => name === 'Text');
+  const heading = components.find(({ name }) => name === 'Heading');
+  const tone = text.props.find(({ name }) => name === 'tone');
+  assert.equal(tone.required, false);
+  assert.equal(tone.default, null);
+  assert.match(tone.description, /eyebrow.*solid flood/);
+  const recipe = text.variants.find(({ name }) => name === 'textVariants');
+  assert.ok(recipe.classes.includes('text-fg-secondary before:bg-fg-brand-default'));
+  assert.ok(recipe.classes.includes('text-fg-on-flood before:bg-fg-on-flood'));
+  const headingTone = heading.props.find(({ name }) => name === 'tone');
+  assert.equal(headingTone.default, 'canvas');
+  assert.doesNotMatch(headingTone.description, /eyebrow/);
+});
+
 test('AlertDialog placement and pending are attributed only to the affected public parts', () => {
   const artifact = read('packages/system/design-system.json');
   const root = artifact.components.find(({ name }) => name === 'AlertDialog');
@@ -2055,6 +2186,7 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
       'description',
       'dismissLabel',
       'headerLayout',
+      'onCloseAutoFocus',
       'overlayScope',
       'size',
       'statusText',
@@ -2062,6 +2194,20 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
       'titleOverflow',
       'variant'
     ].sort()
+  );
+  const closeAutoFocus = dialog.props.find(({ name }) => name === 'onCloseAutoFocus');
+  assert.equal(closeAutoFocus.type, '((event: Event) => void)');
+  assert.equal(closeAutoFocus.required, false);
+  assert.equal(closeAutoFocus.default, null);
+  assert.match(closeAutoFocus.description, /missing or hidden/);
+  assert.deepEqual(
+    artifact.propNaming.find(({ id }) => id === 'close-auto-focus'),
+    {
+      id: 'close-auto-focus',
+      name: 'onCloseAutoFocus',
+      status: 'approved',
+      components: ['DialogContent', 'PopoverContent']
+    }
   );
   for (const [name, value] of [
     ['actionsPlacement', 'footer'],
@@ -2085,6 +2231,49 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
   }
   for (const sibling of ['AlertDialogContent', 'CommandPalette']) {
     assert.ok(!component(sibling).props.some(({ name }) => ['titleOverflow', 'actionsPlacement'].includes(name)));
+  }
+  for (const sibling of ['Dialog', 'DialogClose', 'DialogTrigger', 'AlertDialogContent', 'CommandPalette']) {
+    assert.ok(!component(sibling).props.some(({ name }) => name === 'onCloseAutoFocus'), sibling);
+  }
+});
+
+test('LiveBandVod publishes additive preview props and records its composition', () => {
+  const { catalog, components, propNaming } = read('packages/system/design-system.json');
+  const vod = components.find(({ name }) => name === 'LiveBandVod');
+  assert.deepEqual(
+    vod.props.map(({ name, required, default: value }) => [name, required, value]),
+    [
+      ['children', true, null],
+      ['durationText', false, null],
+      ['href', true, null],
+      ['thumbnail', false, null]
+    ]
+  );
+  assert.equal(vod.props.find(({ name }) => name === 'durationText').type, 'string');
+  assert.match(vod.props.find(({ name }) => name === 'thumbnail').type, /Pick<PhotoFrameProps, (?=.*"src")(?=.*"alt")/);
+  assert.deepEqual(
+    vod.composedOf.map(({ name }) => name),
+    ['Icon', 'PhotoFrame']
+  );
+  assert.ok(catalog.some(({ name }) => name === 'LiveBand'));
+  assert.ok(!catalog.some(({ name }) => name === 'LiveBandVod'));
+  for (const [id, name] of [
+    ['recording-thumbnail', 'thumbnail'],
+    ['recording-duration-text', 'durationText']
+  ]) {
+    const convention = propNaming.find((entry) => entry.id === id);
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.deepEqual(convention.components, ['LiveBandVod']);
+  }
+  for (const { name, props } of components) {
+    if (name.startsWith('LiveBand') && name !== 'LiveBandVod') {
+      assert.deepEqual(
+        props.map((prop) => prop.name),
+        ['children'],
+        name
+      );
+    }
   }
 });
 
@@ -2322,6 +2511,32 @@ test('template and section layout includes source-backed slots and section recip
         source.endsWith('useWebSection.ts') && expression.includes('[header, media, body, actions, social]')
     )
   );
+});
+
+test('SectionShell publishes the opt-in height policy, anatomy axis and scoped usage (SS2-04)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const section = artifact.components.find(({ name }) => name === 'SectionShell');
+  assert.deepEqual(
+    section.props.map(({ name }) => name),
+    ['children', 'height', 'register', 'wrap']
+  );
+  const height = section.props.find(({ name }) => name === 'height');
+  assert.equal(height.type, 'enum');
+  assert.equal(height.required, false);
+  assert.equal(height.default, 'viewport');
+  const root = section.anatomy.find(({ name }) => name === 'sectionShellVariants');
+  const axis = root.variants.height;
+  assert.deepEqual(Object.keys(axis).sort(), ['content', 'viewport']);
+  const utilityNames = (ids) => ids.map((id) => artifact.anatomyUtilities[id].className).sort();
+  assert.deepEqual(utilityNames(axis.content), ['min-h-0', 'pt-8']);
+  assert.deepEqual(utilityNames(axis.viewport), [
+    'min-h-[var(--section-min-height)]',
+    'pt-[calc(var(--nav-height)+var(--space-8))]'
+  ]);
+  const convention = artifact.propNaming.find(({ id }) => id === 'section-height');
+  assert.equal(convention?.name, 'height');
+  assert.equal(convention.status, 'approved');
+  assert.deepEqual(convention.components, ['SectionShell']);
 });
 
 test('layout extracts CSS declarations, custom-property assignments and unresolved dynamic classes', () => {
@@ -2573,6 +2788,29 @@ test('Surface anatomy retains compound conditions and source-proven composition'
   assert.ok(card.surfaceUsage.some(({ arguments: args }) => args.includes("tone: 'surface-1'")));
 });
 
+test('CommunityCard publishes the scoped image part, four required inputs and fit recipe', () => {
+  const { components } = read('packages/system/design-system.json');
+  const card = components.find(({ name }) => name === 'CommunityCard');
+  const mark = components.find(({ name }) => name === 'CommunityCardMark');
+  const image = components.find(({ name }) => name === 'CommunityCardMarkImage');
+  assert.ok(image);
+  assert.equal(image.source, card.source);
+  assert.ok(mark.parts.some(({ name }) => name === image.name));
+  assert.deepEqual(
+    image.props.map(({ name, type, required, default: value }) => [name, type, required, value]),
+    [
+      ['alt', 'string', true, null],
+      ['height', 'number', true, null],
+      ['src', 'string', true, null],
+      ['width', 'number', true, null]
+    ]
+  );
+  const fit = image.variants.find(({ name }) => name === 'communityCardMarkImageVariants')?.classes[0].split(' ');
+  for (const utility of ['eg-community-card__mark-image', 'max-h-16', 'max-w-full', 'object-contain', 'shrink']) {
+    assert.ok(fit?.includes(utility), utility);
+  }
+});
+
 test('--check detects Button radius source drift without changing files', () => {
   const result = spawnSync(
     process.execPath,
@@ -2649,7 +2887,8 @@ test('all L9 naming types retain their source and owner', () => {
     ['SocialLinkItem', 'SocialLinks'],
     ['TabBarItem', 'TabBar'],
     ['TerminalCardRow', 'TerminalCard'],
-    ['Toast', 'Toast']
+    ['Toast', 'Toast'],
+    ['TopBarMobileNavigation', 'TopBar']
   ]);
   // Naming types are the registry usages whose component is not a public component export.
   const publicNames = new Set(artifact.components.map(({ name }) => name));
@@ -2695,6 +2934,43 @@ test('--check detects a part removed from source without writing the artifact', 
   assert.equal(readFileSync('packages/system/design-system.json', 'utf8'), before);
 });
 
+test('the generator publishes only authored scope rows and preserves byte-identical default facts', () => {
+  const path = 'packages/tokens/src/theme.css';
+  const selector = ':root[data-eg-register="pulso"]';
+  const source = readFileSync(path, 'utf8').split(selector)[0];
+  const fixture = `${source}
+    ${selector} { --z-scoped: var(--color-bg-canvas); --color-bg-canvas: var(--color-primitive-black); }
+    @supports not (color: color-mix(in srgb, black, transparent)) {
+      ${selector} { --z-scoped: var(--color-surface-1); }
+    }`;
+  const result = artifactWithFiles(new Map([[path, fixture]]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  const candidate = JSON.parse(result.stdout);
+  assert.equal(candidate.schemaVersion, '1.0.0');
+  assert.deepEqual(candidate.tokenScopes, [
+    {
+      selector,
+      overrides: [
+        { name: '--color-bg-canvas', value: 'var(--color-primitive-black)' },
+        { name: '--z-scoped', value: 'var(--color-bg-canvas)' }
+      ]
+    }
+  ]);
+  const base = artifactWithFiles(new Map([[path, source]]));
+  assert.equal(base.status, 0, base.stderr);
+  assert.equal(base.stderr, '');
+  assert.ok(!Object.hasOwn(JSON.parse(base.stdout), 'tokenScopes'));
+  for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
+    // Exact sorted default rows of origin/main (1677c0c), independent of checkout history.
+    assert.equal(artifact.tokens.length, 314);
+    assert.equal(
+      createHash('sha256').update(JSON.stringify(artifact.tokens)).digest('hex'),
+      '09ab008a8820168cce48a31d42cd377322dfbbcfa410e875a22b08fb50f89922'
+    );
+  }
+});
+
 test('artifact schema and total ordering match the contract', () => {
   const artifact = read('packages/system/design-system.json');
   const keys = (item, expected) => assert.deepEqual(Object.keys(item).sort(), expected.slice().sort());
@@ -2715,9 +2991,21 @@ test('artifact schema and total ordering match the contract', () => {
     'compositionRecipes',
     'types',
     'tokens',
+    ...(artifact.tokenScopes ? ['tokenScopes'] : []),
     'materialRecipes',
     'propNaming'
   ]);
+  for (const scope of artifact.tokenScopes ?? []) {
+    keys(scope, ['selector', 'overrides']);
+    sorted(scope.overrides, 'name');
+    assert.ok(scope.overrides.length > 0);
+    for (const entry of scope.overrides) {
+      keys(entry, ['name', 'value']);
+    }
+  }
+  if (artifact.tokenScopes) {
+    sorted(artifact.tokenScopes, 'selector');
+  }
   assert.match(artifact.schemaVersion, /^\d+\.\d+\.\d+$/);
   for (const [field, key, fields] of [
     ['packages', 'name', ['name', 'version']],
@@ -2892,7 +3180,18 @@ test('own props match docgen for every exported props alias and reject removal o
         required,
         default: value
       }));
-      assert.deepEqual(observed, actual, component.name);
+      // Literal-union member order depends on the TypeScript program the extractor sees; compare it order-insensitively.
+      const unionOrderFree = (props) =>
+        props.map((prop) => ({
+          ...prop,
+          type: prop.type.replace(/"[^"]*"(?:\s*\|\s*"[^"]*")+/g, (union) =>
+            union
+              .split(/\s*\|\s*/)
+              .sort()
+              .join(' | ')
+          )
+        }));
+      assert.deepEqual(unionOrderFree(observed), unionOrderFree(actual), component.name);
       if (actual.length) {
         assert.throws(() => assert.deepEqual(observed.slice(1), actual));
         assert.throws(() => assert.deepEqual([{ ...observed[0], type: 'changed' }, ...observed.slice(1)], actual));

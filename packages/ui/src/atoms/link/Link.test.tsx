@@ -6,6 +6,7 @@ import type { ComponentPropsWithoutRef } from 'react';
 import { createRef, forwardRef } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { toDeclarationMap } from '../../../../tokens/scripts/token-css.mjs';
 import { Link } from './Link';
 import { type LinkVariant, linkVariants } from './types';
 import { useLink } from './useLink';
@@ -679,12 +680,7 @@ describe('Link quiet variant', () => {
 // changes the numbers instead of leaving a free-standing token check green.
 describe('Link quiet contrast on the tonal surfaces', () => {
   const theme = readFileSync(resolve(import.meta.dirname, '../../../../tokens/src/theme.css'), 'utf8');
-  const declarations = new Map<string, string>();
-  for (const [, name, value] of theme.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;{}]+);/g)) {
-    if (name && value) {
-      declarations.set(name, value.trim());
-    }
-  }
+  const declarations = toDeclarationMap(theme);
   const resolveToken = (name: string, seen: string[] = []): string => {
     const value = declarations.get(name);
     if (value === undefined || seen.includes(name)) {

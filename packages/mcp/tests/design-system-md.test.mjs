@@ -28,6 +28,8 @@ test('get_design_system_md returns the golden bytes and artifact version over st
       packages: artifact.packages
     });
     assert.deepEqual(Buffer.from(result.systemMd), Buffer.from(golden));
+    assert.ok(result.systemMd.includes('## Pulso token scope'));
+    assert.ok(result.systemMd.includes(':root[data-eg-register="pulso"]'));
   } finally {
     await client.close();
   }
