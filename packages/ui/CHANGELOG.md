@@ -48,6 +48,12 @@ a local tarball from `pnpm release:pack`.
 - Give a direct `Text` in `FooterMotto` a short measure in opted-in Pulso documents. Compose it with
   `Text variant="section"` for the website section step; app styling and Footer props are unchanged. (#611)
 
+### Changed
+
+- Pulso TopBar glass uses a 90% black fill and a decorative red bottom hairline, with a solid, unblurred fallback.
+  The default row fits 1200 px of usable content inside the gutters. Full width, header height, compact navigation
+  and unregistered app layouts are unchanged. (#616)
+
 ## 0.13.0
 
 ### Changed

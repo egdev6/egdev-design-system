@@ -984,7 +984,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Dialog (opt-in sheet)
     - topBarVariants initialBackground=transparent: shadow-none → unresolved
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/top-bar/useTopBar.ts; see Surface anatomy
   - children: ReactNode; Direct TopBar parts, optionally wrapped in fragments; one brand is required. (components[] · packages/ui/src/organisms/top-bar/types.ts)
-  - contentWidth: enum; Width of the inner row; the background remains full width in both modes. (components[] · packages/ui/src/organisms/top-bar/types.ts)
+  - contentWidth: enum; Width of the inner row; the background remains full width in both modes. In Pulso, content caps the usable width inside the gutters; full stays uncapped. (components[] · packages/ui/src/organisms/top-bar/types.ts)
   - data-state: enum; Host-selected presentation; when absent, scroll selects glass over the initial background. (components[] · packages/ui/src/organisms/top-bar/types.ts)
   - initialBackground: enum; Unscrolled backing; glass or an explicit data-state takes precedence. (components[] · packages/ui/src/organisms/top-bar/types.ts)
   - items: TopBarItem[]; Ordered destinations, including an empty list when appropriate. (components[] · packages/ui/src/organisms/top-bar/types.ts)

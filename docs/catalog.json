@@ -1152,7 +1152,7 @@
     "radix": "Dialog (opt-in sheet); native navigation links",
     "compone": "Dialog, DialogContent, DialogTrigger, IconButton, Icon; consumer-supplied parts; Surface recipe",
     "accion": "mover",
-    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. The separate MobileMenu composition remains a recipe, not a standalone export. When using UI and effects together, use the [combined stylesheet setup](distribution/install.md#component-stylesheets) to preserve the container switch. Browser and owner Storybook verification remain pending."
+    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. [v0.5](components/top-bar/v0.5/spec.md) uses black glass with a solid fallback and caps the usable row inside the gutters on the Pulso website only. The separate MobileMenu composition remains a recipe, not a standalone export. When using UI and effects together, use the [combined stylesheet setup](distribution/install.md#component-stylesheets) to preserve the container switch. Browser and owner Storybook verification remain pending."
   },
   {
     "actual": "MobileMenu",

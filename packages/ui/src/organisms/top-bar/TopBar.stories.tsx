@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { action } from 'storybook/actions';
 import { Button } from '../../atoms/button';
 import { Icon } from '../../atoms/icon';
@@ -59,6 +59,8 @@ const status = (
  * Transparent and content are the runtime defaults. Scroll selects glass unless the host supplies
  * data-state. Reserve nav-height once and ensure backdrop contrast. Supply localized names to opt into
  * compact navigation, or keep managing the dialog and resize focus when supplying a custom trigger.
+ * On the Pulso document root, content caps the usable width inside the gutters; full remains uncapped.
+ * Pulso glass has a decorative brand bottom edge and falls back to solid without changing the layout.
  */
 const meta = {
   title: 'Organisms/TopBar',
@@ -239,6 +241,82 @@ export const MobileNavigationWithEnd: Story = {
       </>
     )
   }
+};
+
+// These stories use their own Canvas iframe (including in Docs), not a subtree register.
+const pulsoParameters = { layout: 'fullscreen', docs: { story: { inline: false } } } as const;
+
+function PulsoPreview({ children }: { children: ReactNode }) {
+  const preview = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = preview.current?.ownerDocument.documentElement;
+    if (!root) {
+      return;
+    }
+    const previous = root.getAttribute('data-eg-register');
+    root.setAttribute('data-eg-register', 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute('data-eg-register');
+      } else {
+        root.setAttribute('data-eg-register', previous);
+      }
+    };
+  }, []);
+
+  return (
+    <div ref={preview}>
+      {children}
+      <div id='home' aria-hidden='true' className='h-dvh bg-bg-canvas' />
+      <div id='about' aria-hidden='true' className='h-dvh bg-fg-default' />
+    </div>
+  );
+}
+
+/**
+ * Scroll over light and dark backdrops, then return to the original backing.
+ * Compare the usable content column with full width using the existing control.
+ */
+export const PulsoScrollGlass: Story = {
+  parameters: pulsoParameters,
+  render: (args) => (
+    <PulsoPreview>
+      <TopBar {...args} />
+    </PulsoPreview>
+  )
+};
+
+/**
+ * Open the built-in sheet in a compact viewport. An explicit glass state keeps the header treatment
+ * visible without requiring scroll; the sheet keeps its own paint and moves End after the destinations.
+ */
+export const PulsoCompact: Story = {
+  parameters: pulsoParameters,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  args: {
+    mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' },
+    children: (
+      <>
+        <TopBarBrand>
+          <Link href='#home' aria-label='Studio home' arrow={false}>
+            <Logo variant='mark' size='sm' />
+          </Link>
+        </TopBarBrand>
+        <TopBarSearchCompact>
+          <IconButton label='Search' icon={<Icon name='search' />} size='lg' />
+        </TopBarSearchCompact>
+        {status}
+        <TopBarUserMenu>
+          <IconButton label='Account' icon={<Icon name='user' />} size='lg' />
+        </TopBarUserMenu>
+      </>
+    )
+  },
+  render: (args) => (
+    <PulsoPreview>
+      <TopBar {...args} data-state='glass' />
+    </PulsoPreview>
+  )
 };
 
 /** In a short compact viewport, long destination names wrap and the sheet body scrolls. */
