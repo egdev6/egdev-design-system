@@ -15,9 +15,9 @@ Consumer requests #668 and #669 (Quorb Settings; quorb#333, quorb#343, quorb#344
 - T2 — S2 Switch v0.2 implementation — worker — done (1876df9, 440 authored lines accepted as one unit)
 - T3 — independent verification (Risk: item 3, published tokens CSS + widened SwitchProps union/shared recipe) — verify — done (PASS; token diff exactly the six approved lines; default Switch class sets identical; UNVERIFIED browser items closed by packed consumption rerun 67/67)
 - T4 — PR, required checks, merge — inline — done (#673 merged as 51f119b)
-- T5 — S3 Field v0.6 implementation — worker — pending
-- T6 — S3 independent verification (Risk: item 3, shared readout rendering) — verify — pending
-- T7 — S3 PR, required checks, merge — inline — pending (owner granted in L4 cycle approval)
+- T5 — S3 Field v0.6 implementation — worker — done (b978b94; packed AC-02 closed after parent rebuild)
+- T6 — S3 independent verification (Risk: item 3, shared readout rendering) — verify — done (PASS; 18-case differential: only the marker class differs)
+- T7 — S3 PR, required checks, merge — inline — in progress
 
 ## Log
 
