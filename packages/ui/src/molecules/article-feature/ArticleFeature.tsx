@@ -57,16 +57,23 @@ export const ArticleFeature: FC<ArticleFeatureProps> = (props) => {
 };
 
 /**
- * Reserved 16:8 cover region: the generative recessed plate with the aria-hidden word, or the
- * supplied `PhotoFrame ratio="auto"` filling the reservation, plus the optional overlay badge.
+ * Reserved 16:8 cover region: the recessed plate with the aria-hidden word and optional mark, or
+ * the supplied `PhotoFrame ratio="auto"` filling the reservation. The overlay badge is independent.
  */
 export const ArticleFeatureCover: FC<ArticleFeatureCoverProps> = (props) => {
-  const { coverProps, reservationProps, media, plateProps, word, wordProps, badge, badgeProps } =
+  const { coverProps, reservationProps, media, plateProps, word, wordProps, mark, markProps, badge, badgeProps } =
     useArticleFeatureCover(props);
   return (
     <div {...coverProps}>
       <AspectRatio {...reservationProps}>
-        {media !== null ? media : <div {...plateProps}>{word !== null && <span {...wordProps}>{word}</span>}</div>}
+        {media !== null ? (
+          media
+        ) : (
+          <div {...plateProps}>
+            {word !== null && <span {...wordProps}>{word}</span>}
+            {mark !== null && <span {...markProps}>{mark}</span>}
+          </div>
+        )}
       </AspectRatio>
       {badge !== null && (
         <Badge tone='brand' variant='solid' {...badgeProps}>

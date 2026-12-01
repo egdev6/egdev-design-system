@@ -10,6 +10,7 @@ import * as props from './prop-naming.mjs';
 const { renderRegistry, runCli, validateRegistry } = props;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourcePath = 'scripts/prop-naming.test.mjs';
+const sectionHeightReference = 'docs/components/section-shell/v0.2/prop-naming-approval.json';
 const indicatorReference = 'docs/components/remaining-components/v0.1/ui-first-wave-owner-approvals.md';
 const indicatorConventions = [
   [
@@ -55,8 +56,13 @@ function indicatorProposalHash(entry) {
     ) + '\n'
   );
 }
+const dialogCloseAutoFocusUsage = {
+  conventionId: 'close-auto-focus',
+  source: 'packages/ui/src/molecules/dialog/types.ts#DialogContentProps'
+};
 // Reviewed implementation usages added after the immutable naming receipts.
 const postReceiptUsages = [
+  dialogCloseAutoFocusUsage,
   // AttachmentField v0.1 reuses five existing conventions after the frozen receipts.
   ...[
     'accessible-name',
@@ -353,6 +359,15 @@ const postReceiptUsages = [
   { conventionId: 'menu-entry-kind', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListEntry' },
   { conventionId: 'leading-icon', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListLink' },
   { conventionId: 'surface-material-tone', source: 'packages/ui/src/molecules/nav-list/types.ts#NavListTag' },
+  ...[
+    ['accessible-name', 'LanguageSwitcherProps.label'],
+    ['accessible-name', 'LanguageSwitcherItem.label'],
+    ['collection-items', 'LanguageSwitcherProps.items'],
+    ['leading-icon', 'LanguageSwitcherItem.icon']
+  ].map(([conventionId, symbol]) => ({
+    conventionId,
+    source: `packages/ui/src/molecules/language-switcher/types.ts#${symbol}`
+  })),
   ...['accessible-name', 'visual-treatment', 'preset-dimensions', 'collection-items', 'localized-messages'].map(
     (conventionId) => ({ conventionId, source: 'packages/ui/src/molecules/timeline/types.ts#TimelineProps' })
   ),
@@ -464,7 +479,8 @@ const postReceiptUsages = [
     'interactive-value-change',
     'collection-items',
     'localized-messages',
-    'visual-treatment'
+    'visual-treatment',
+    'trailing-actions'
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/carousel/types.ts#CarouselProps'
@@ -686,7 +702,8 @@ const postReceiptUsages = [
     'time-unit-labels',
     'deadline-expiration',
     'clock-initialization-message',
-    'expired-deadline-message'
+    'expired-deadline-message',
+    'trailing-actions'
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/atoms/countdown/types.ts#CountdownProps'
@@ -784,8 +801,8 @@ const postReceiptUsages = [
     conventionId: 'terminal-caret',
     source: 'packages/ui/src/molecules/terminal-card/types.ts#TerminalCardRow'
   },
-  // TipCard T11 records its reviewed usages at implementation; the receipt binds convention content only.
-  ...['heading-title', 'heading-level', 'image-focal-point', 'cover-badge'].map((conventionId) => ({
+  // TipCard uses the existing convention receipts; v0.2 adds reviewed visual-treatment usage only.
+  ...['heading-title', 'heading-level', 'image-focal-point', 'cover-badge', 'visual-treatment'].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/tip-card/types.ts#TipCardProps'
   })),
@@ -807,6 +824,10 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/organisms/top-bar/types.ts#TopBarProps'
   })),
+  ...['accessible-name', 'heading-title', 'dismiss-label'].map((conventionId) => ({
+    conventionId,
+    source: 'packages/ui/src/organisms/top-bar/types.ts#TopBarMobileNavigation'
+  })),
   // CommunityCard T13 adds usages only; existing receipts bind convention content, not usages.
   ...['heading-title', 'heading-level', 'heading-eyebrow'].map((conventionId) => ({
     conventionId,
@@ -827,7 +848,7 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/molecules/article-feature/types.ts#ArticleFeatureProps'
   })),
-  ...['cover-badge', 'decorative-cover-word'].map((conventionId) => ({
+  ...['cover-badge', 'decorative-cover-word', 'decorative-cover-mark'].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/article-feature/types.ts#ArticleFeatureCoverProps'
   })),
@@ -925,6 +946,8 @@ const postReceiptProposals = [
   'page-top-bar-slot',
   'top-bar-initial-background',
   'top-bar-content-width',
+  'top-bar-mobile-navigation',
+  'top-bar-end-mobile-placement',
   // Tabs and Carousel v0.2 conventions were approved after the historical receipts.
   'tab-list-full-width',
   'control-label-wrap',
@@ -972,7 +995,14 @@ const postReceiptProposals = [
   'grid-columns',
   'layout-collapse-below',
   'grid-item-span',
-  'grid-item-row-span'
+  'grid-item-row-span',
+  // HomeTemplate v0.3 has its own #641 naming approval.
+  'isotipo-placement',
+  // LiveBand v0.2 recording metadata has its own L14 naming receipt.
+  'recording-thumbnail',
+  'recording-duration-text',
+  // SectionShell v0.2 adds height under its own receipt; it is not part of the v0.1 approval.
+  'section-height'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -992,7 +1022,8 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
         'trailing-actions': 'docs/decisions/prop-naming-molecule-specs-approval.json',
         'panel-footer': 'docs/decisions/prop-naming-molecule-specs-approval.json',
         'tooltip-content': 'docs/decisions/prop-naming-atom-specs-approval.json',
-        'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json'
+        'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json',
+        'close-auto-focus': 'docs/components/popover/v0.1/prop-naming-approval.json'
       };
       if (Object.hasOwn(amendments, entry.id)) {
         const reference = amendments[entry.id];
@@ -1027,6 +1058,33 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
       };
     });
 }
+
+test('HomeTemplate v0.3 binds the approved placement convention to the reviewed public prop', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const entry = registry.find(({ id }) => id === 'isotipo-placement');
+  assert.ok(entry);
+  const { approval, usages, ...convention } = entry;
+  const reference = 'docs/components/home-template/v0.3/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const scope = 'convention:isotipo-placement';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  const path = 'packages/effects/src/home-template/types.ts';
+  assert.deepEqual(usages, [
+    {
+      component: 'HomeTemplate',
+      type: "'travel' | 'fixed'",
+      status: 'existing',
+      source: {
+        path,
+        symbol: 'HomeTemplateProps.isotipoPlacement',
+        revision: digest(fs.readFileSync(resolve(root, path)))
+      }
+    }
+  ]);
+  assert.deepEqual(historicalRegistry([entry]), []);
+});
 
 test('AttachmentField resetKey binds its approved convention and every reviewed source revision', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
@@ -1379,17 +1437,18 @@ test('Tabs layout conventions bind the owner choices, scoped receipt and reviewe
 
 test('Carousel track layout binds the owner choices, scoped receipt and every reviewed source', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
-  const reference = 'docs/components/carousel/v0.2/prop-naming-approval.json';
-  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-  assert.equal(receipt.kind, 'human-approval-record');
-  assert.equal(receipt.nativeReviewApproval, false);
+  const previousReference = 'docs/components/carousel/v0.2/prop-naming-approval.json';
+  const previousBytes = fs.readFileSync(resolve(root, previousReference), 'utf8');
+  const previousReceipt = JSON.parse(previousBytes);
+  assert.equal(previousReceipt.kind, 'human-approval-record');
+  assert.equal(previousReceipt.nativeReviewApproval, false);
   for (const [quote, locator] of [
     ['Aprobar las cuatro', 'nexo-adoption-m1-specs.md#log L5'],
     ['No, union inline en la prop', 'carousel-full-width-track.md#log L1'],
     ['Aprobar e implementar', 'carousel-full-width-track.md#log L1']
   ]) {
     assert.ok(
-      receipt.evidence.userStatements.some((item) => item.quote === quote && item.provenance.includes(locator))
+      previousReceipt.evidence.userStatements.some((item) => item.quote === quote && item.provenance.includes(locator))
     );
   }
   const path = 'packages/ui/src/molecules/carousel/types.ts';
@@ -1397,22 +1456,54 @@ test('Carousel track layout binds the owner choices, scoped receipt and every re
   const entry = registry.find(({ id }) => id === 'carousel-track-layout');
   assert.equal(entry.name, 'trackLayout');
   assert.equal(entry.status, 'approved');
+  assert.equal(
+    entry.whenToUse,
+    'Choose a padded default track, a full-width track with a visually hidden scrollbar, or a centered multi-item rail, while retaining native scrolling.'
+  );
   const { approval, usages, ...convention } = entry;
   const contentHash = props.conventionHash(entry);
+  const reference = 'docs/components/carousel/v0.5/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const [previous] = previousReceipt.entries;
+  assert.equal(props.conventionHash(previous.convention), previous.contentHash);
+  assert.deepEqual({ ...convention, whenToUse: previous.convention.whenToUse }, previous.convention);
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.ok(
+    receipt.evidence.userStatements.some(
+      ({ quote, provenance }) =>
+        quote === 'Aprobar, sin token nuevo en #618' && provenance.includes('website-backlog-v2.md#log L14')
+    )
+  );
+  assert.deepEqual(receipt.priorReceipts, [{ path: previousReference, wholeFileSHA256: digest(previousBytes) }]);
+  assert.deepEqual(receipt.semanticAmendments, [
+    { id: entry.id, previousReference, previousContentHash: previous.contentHash, changedFields: ['whenToUse'] }
+  ]);
   assert.deepEqual(approval, { reference, scope: 'convention:carousel-track-layout', contentHash });
   assert.deepEqual(receipt.entries, [{ scope: approval.scope, contentHash, convention }]);
-  assert.deepEqual(usages, [
-    {
-      component: 'Carousel',
-      type: "'default' | 'full-width' (default 'default')",
-      status: 'existing',
-      source: { path, symbol: 'CarouselProps', revision }
-    }
-  ]);
+  const expectedUsage = (type) => ({
+    component: 'Carousel',
+    type,
+    status: 'existing',
+    source: { path, symbol: 'CarouselProps', revision }
+  });
+  assert.deepEqual(usages, [expectedUsage("'default' | 'full-width' | 'rail' (default 'default')")]);
+  const action = registry.find(({ id }) => id === 'trailing-actions');
+  assert.deepEqual(
+    action.usages.filter(({ component }) => component === 'Carousel'),
+    [expectedUsage('ReactElement | null | false (optional; one named Link or Button)')]
+  );
+  const visual = registry.find(({ id }) => id === 'visual-treatment');
+  assert.deepEqual(
+    visual.usages.filter(({ component }) => component === 'Carousel'),
+    [
+      expectedUsage(
+        "'default' | 'current-emphasis' (default 'default'); current-emphasis applies to 'default' and 'rail' tracks, resolves to 'default' on 'full-width'"
+      )
+    ]
+  );
   assert.deepEqual(historicalRegistry([entry]), []);
   const own = registry.flatMap((item) => item.usages.filter((usage) => usage.source.path === path));
-  // Nine reviewed usages plus the v0.4 `visual-treatment` usage for `variant` (#557).
-  assert.equal(own.length, 10);
+  assert.equal(own.length, 11);
   for (const usage of own) {
     assert.equal(usage.source.revision, revision);
     assert.ok(['CarouselProps', 'CarouselItem'].includes(usage.source.symbol));
@@ -1726,7 +1817,8 @@ test('Popover binds the approved close auto-focus convention and reviewed usage'
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const reference = 'docs/components/popover/v0.1/prop-naming-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-  const entry = registry.find(({ id }) => id === 'close-auto-focus');
+  const current = registry.find(({ id }) => id === 'close-auto-focus');
+  const [entry] = historicalRegistry([current], [dialogCloseAutoFocusUsage]);
   const { approval, usages, ...convention } = entry;
   assert.equal(receipt.evidence.ownerChoice, 'Enmienda acotada de Popover: exponer onCloseAutoFocus (Recomendado)');
   assert.deepEqual(receipt.entries, [
@@ -1749,9 +1841,87 @@ test('Popover binds the approved close auto-focus convention and reviewed usage'
   for (const prior of receipt.priorReceipts) {
     assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
   }
+  validate(registry);
+});
+
+test('DialogContent binds the narrow close auto-focus amendment without rewriting Popover history', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/components/top-bar/v0.4/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  assert.equal(receipt.evidence.channel, 'odd/tasks/website-backlog-v2.md#log');
+  const [prior] = receipt.priorReceipts;
+  assert.equal(prior.path, 'docs/components/popover/v0.1/prop-naming-approval.json');
+  assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
+  const previous = JSON.parse(fs.readFileSync(resolve(root, prior.path), 'utf8')).entries[0];
+  assert.deepEqual(receipt.semanticAmendments, [
+    {
+      id: 'close-auto-focus',
+      previousReference: prior.path,
+      previousContentHash: previous.contentHash,
+      changedFields: ['meaning', 'whenToUse', 'avoid']
+    }
+  ]);
+  const entry = registry.find(({ id }) => id === 'close-auto-focus');
+  const { approval, usages, ...convention } = entry;
+  const scope = 'convention:close-auto-focus';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  assert.deepEqual(
+    receipt.entries.find((binding) => binding.scope === scope),
+    { scope, contentHash, convention }
+  );
+  const [path, symbol] = dialogCloseAutoFocusUsage.source.split('#');
+  assert.deepEqual(
+    usages.filter(({ component }) => component !== 'PopoverContent'),
+    [
+      {
+        component: 'DialogContent',
+        type: '(event: Event) => void',
+        status: 'existing',
+        source: { path, symbol, revision: digest(fs.readFileSync(resolve(root, path))) }
+      }
+    ]
+  );
   const changed = structuredClone(registry);
   changed.find(({ id }) => id === entry.id).meaning += ' Changed.';
   assert.throws(() => validate(changed), /approval/i);
+  validate(registry);
+});
+
+test('TopBar binds the two L9 conventions without rewriting naming history', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/components/top-bar/v0.4/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const path = 'packages/ui/src/organisms/top-bar/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  assert.equal(receipt.evidence.logEntry, 'L9');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  for (const [id, name, component, symbol, type] of [
+    ['top-bar-mobile-navigation', 'mobileNavigation', 'TopBar', 'TopBarProps', 'TopBarMobileNavigation'],
+    [
+      'top-bar-end-mobile-placement',
+      'endPlacement',
+      'TopBarMobileNavigation',
+      'TopBarMobileNavigation',
+      "'bar' | 'sheet' (default bar)"
+    ]
+  ]) {
+    const entry = registry.find((candidate) => candidate.id === id);
+    const { approval, usages, ...convention } = entry;
+    const scope = `convention:${id}`;
+    const contentHash = props.conventionHash(entry);
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.deepEqual(
+      receipt.entries.find((binding) => binding.scope === scope),
+      { scope, contentHash, convention }
+    );
+    assert.deepEqual(approval, { reference, scope, contentHash });
+    assert.deepEqual(usages, [{ component, type, status: 'existing', source: { path, symbol, revision } }]);
+    assert.deepEqual(historicalRegistry([entry]), []);
+  }
   validate(registry);
 });
 
@@ -1760,7 +1930,7 @@ test('Dialog sheet concepts remain proposed and bind every reviewed source revis
   const path = 'packages/ui/src/molecules/dialog/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, path)));
   const usages = registry.flatMap((entry) => entry.usages.filter((usage) => usage.source.path === path));
-  assert.equal(usages.length, 19);
+  assert.equal(usages.length, 20);
   for (const usage of usages) {
     assert.equal(usage.source.revision, revision);
   }
@@ -1951,6 +2121,33 @@ test('EmptyState reuses five approved conventions as usages only and binds its r
     assert.equal(usage.source.revision, revision);
   }
   validate(registry);
+});
+
+test('Countdown adds exactly one trailing-actions usage to the approved convention (#622)', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const path = 'packages/ui/src/atoms/countdown/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  const entry = registry.find(({ id }) => id === 'trailing-actions');
+  assert.equal(entry.name, 'actions');
+  assert.equal(entry.status, 'approved');
+  assert.deepEqual(
+    entry.usages.filter(({ component }) => component === 'Countdown'),
+    [
+      {
+        component: 'Countdown',
+        type: 'ReactElement | null (optional; one Button or Link)',
+        status: 'existing',
+        source: { path, symbol: 'CountdownProps', revision }
+      }
+    ]
+  );
+  assert.equal(
+    historicalRegistry([entry])[0].usages.some(({ component }) => component === 'Countdown'),
+    false
+  );
+  const usages = registry.flatMap(({ usages }) => usages.filter((usage) => usage.source.path === path));
+  assert.equal(usages.length, 11);
+  assert.ok(usages.every(({ source }) => source.revision === revision));
 });
 
 test('Breadcrumb reuses three approved conventions as usages only and binds its reviewed source revision (#570)', () => {
@@ -3162,7 +3359,11 @@ test('Text binds its body foreground exception and reviewed Text and Heading sou
       revision: 'sha256:7c4907d2f3aa220550309b32a1262e2a4ed69ed940c586801115814f01217d7d'
     }
   });
-  assert.match(usages.find(({ component }) => component === 'Text').type, /TextTone.*TextForeground/);
+  assert.match(
+    usages.find(({ component }) => component === 'Text').type,
+    /TextTone \(canvas\|raised; title accent\); tone\?: 'flood' \(eyebrow only\); TextForeground .*body foreground exception/
+  );
+  assert.doesNotMatch(usages.find(({ component }) => component === 'Heading').type, /eyebrow|tone\?: 'flood'/);
   assert.match(
     registry.find(({ id }) => id === 'visual-treatment').usages.find(({ component }) => component === 'Text').type,
     /body\|body-large\|lede/
@@ -3547,16 +3748,21 @@ test('Footer records only its four approved navigation usages and the two approv
       .sort(sort)
   );
 });
-test('TopBar records its three navigation usages and two approved v0.3 usages', () => {
+test('TopBar records only its reviewed v0.3 and v0.4 prop usages', () => {
   const actual = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const path = 'packages/ui/src/organisms/top-bar/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, path)));
   const expected = [
     ['accessible-name', 'string (required navigation landmark name)'],
+    ['accessible-name', 'string (required compact trigger name)', 'TopBarMobileNavigation'],
     ['collection-items', 'TopBarItem[] (required ordered destinations)'],
+    ['dismiss-label', 'string (required dismiss name)', 'TopBarMobileNavigation'],
+    ['heading-title', 'string (required visible sheet title)', 'TopBarMobileNavigation'],
     ['navigation-intent', '(item: TopBarItem, event: MouseEvent<HTMLAnchorElement>) => void'],
     ['top-bar-initial-background', "'transparent' | 'solid' (default transparent)"],
-    ['top-bar-content-width', "'content' | 'full' (default content)"]
+    ['top-bar-content-width', "'content' | 'full' (default content)"],
+    ['top-bar-mobile-navigation', 'TopBarMobileNavigation'],
+    ['top-bar-end-mobile-placement', "'bar' | 'sheet' (default bar)", 'TopBarMobileNavigation']
   ];
   assert.deepEqual(
     actual
@@ -3567,13 +3773,13 @@ test('TopBar records its three navigation usages and two approved v0.3 usages', 
       )
       .sort(([a], [b]) => a.localeCompare(b)),
     expected
-      .map(([id, type]) => [
+      .map(([id, type, component = 'TopBar']) => [
         id,
         {
-          component: 'TopBar',
+          component,
           type,
           status: 'existing',
-          source: { path, symbol: 'TopBarProps', revision }
+          source: { path, symbol: component === 'TopBar' ? 'TopBarProps' : component, revision }
         }
       ])
       .sort(([a], [b]) => a.localeCompare(b))
@@ -3596,6 +3802,37 @@ test('historical registry removes only exact reviewed convention and source pair
   assert.deepEqual(historicalRegistry(fixture, []), fixture);
 });
 const digest = (bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+test('LiveBandVod records the two L14 naming approvals and reviewed prop declarations', () => {
+  const reference = 'docs/components/live-band/v0.2/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.reference, 'odd/tasks/website-backlog-v2.md L14');
+  const spec = fs.readFileSync(resolve(root, receipt.evidence.specPath), 'utf8');
+  const heading = /^## 1\. Purpose and scope$/m.exec(spec);
+  assert.ok(heading);
+  assert.equal(digest(spec.slice(heading.index)), receipt.evidence.specPayloadSHA256);
+  const path = 'packages/ui/src/organisms/live-band/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  const expected = [
+    ['recording-thumbnail', 'thumbnail', "Pick<PhotoFrameProps, 'src' | 'alt'>"],
+    ['recording-duration-text', 'durationText', 'string']
+  ];
+  assert.equal(receipt.entries.length, expected.length);
+  for (const [id, name, type] of expected) {
+    const scope = `convention:${id}`;
+    const record = receipt.entries.find((item) => item.scope === scope);
+    const { approval, usages, ...convention } = registry.find((item) => item.id === id);
+    assert.deepEqual(convention, record.convention);
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.deepEqual(approval, { reference, scope, contentHash: record.contentHash });
+    assert.equal(props.conventionHash(convention), record.contentHash);
+    assert.deepEqual(usages, [
+      { component: 'LiveBandVod', type, status: 'existing', source: { path, symbol: 'LiveBandVodProps', revision } }
+    ]);
+  }
+});
 test('Indicator conventions bind exact owner-approved proposal bytes and actual reviewed usages', () => {
   const bytes = fs.readFileSync(resolve(root, indicatorReference));
   const text = bytes.toString('utf8');
@@ -3625,8 +3862,13 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
-  assert.equal(actual.length, 197);
-  assert.equal(beforeIndicatorConventions(actual).length, 194);
+  // TopBar v0.4 adds two approved compact navigation conventions.
+  // HomeTemplate v0.3 adds the approved isotipo placement convention.
+  // LiveBand v0.2 adds two approved recording metadata conventions.
+  // ArticleFeatureCover v0.3 adds one approved decorative-mark convention.
+  // SectionShell v0.2 adds one approved sizing policy.
+  assert.equal(actual.length, 204);
+  assert.equal(beforeIndicatorConventions(actual).length, 201);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
@@ -3808,7 +4050,8 @@ const receiptChain = [
   'docs/components/dialog/v0.2/prop-naming-approval.json',
   'docs/components/panel/v0.3/heading-foreground-exception-approval.json',
   'docs/components/color-swatch-group/v0.1/prop-naming-approval.json',
-  'docs/components/footer/v0.4/prop-naming-approval.json'
+  'docs/components/footer/v0.4/prop-naming-approval.json',
+  'docs/components/article-feature/v0.3/prop-naming-approval.json'
 ];
 function laterReceipts(reference) {
   const later = new Map();
@@ -5017,6 +5260,46 @@ test('cover-badge naming receipt binds the scoped owner decision without rewriti
 });
 
 const articleFeatureReference = 'docs/components/article-feature/v0.1/prop-naming-approval.json';
+test('ArticleFeatureCover coverMark binds the separate #619 naming receipt and reviewed declaration', () => {
+  const reference = 'docs/components/article-feature/v0.3/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  validate(registry);
+  assert.equal(receipt.kind, 'human-approval-record');
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.channel, 'odd/tasks/website-backlog-v2.md L9');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  assert.ok(laterReceipts(articleFeatureReference).has(reference));
+  for (const { path, wholeFileSHA256 } of receipt.priorReceipts) {
+    assert.equal(digest(fs.readFileSync(resolve(root, path))), wholeFileSHA256, path);
+  }
+  const entry = registry.find(({ id }) => id === 'decorative-cover-mark');
+  assert.ok(entry);
+  const { approval, usages, ...convention } = entry;
+  assert.equal(convention.name, 'coverMark');
+  assert.equal(convention.status, 'approved');
+  assert.deepEqual(convention.aliases, []);
+  assert.deepEqual(convention.exceptions, []);
+  const scope = 'convention:decorative-cover-mark';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+  const path = 'packages/ui/src/molecules/article-feature/types.ts';
+  assert.deepEqual(usages, [
+    {
+      component: 'ArticleFeatureCover',
+      type: 'ReactElement | null',
+      status: 'existing',
+      source: {
+        path,
+        symbol: 'ArticleFeatureCoverProps',
+        revision: digest(fs.readFileSync(resolve(root, path)))
+      }
+    }
+  ]);
+  assert.deepEqual(historicalRegistry([entry])[0].usages, []);
+});
+
 test('ArticleFeature naming receipt binds the approved #280 conventions without rewriting historical approvals', () => {
   const receipt = JSON.parse(fs.readFileSync(resolve(root, articleFeatureReference), 'utf8'));
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
@@ -5110,7 +5393,7 @@ test('ArticleFeature naming receipt binds the approved #280 conventions without 
       .filter((entry) => entry.usages.some(({ component }) => component === 'ArticleFeatureCover'))
       .map(({ id }) => id)
       .sort(),
-    ['cover-badge', 'decorative-cover-word']
+    ['cover-badge', 'decorative-cover-mark', 'decorative-cover-word']
   );
   // The retracted thumbnail-badge reuse stays retracted and option-metadata stays unwidened.
   const thumbnail = registry.find(({ id }) => id === 'thumbnail-badge');
@@ -5298,6 +5581,7 @@ test('SectionShell binds approved plan conventions and only its reviewed own-pro
   }
   assert.deepEqual(
     actual
+      .filter(({ id, approval }) => id !== 'section-height' || approval?.reference !== sectionHeightReference)
       .flatMap((entry) =>
         entry.usages
           .filter((usage) => usage.component === 'SectionShell' || usage.source.path === path)
@@ -5306,6 +5590,44 @@ test('SectionShell binds approved plan conventions and only its reviewed own-pro
       .sort(),
     expected.map(([id]) => id).sort()
   );
+});
+
+test('SectionShell height binds its v0.2 owner approval separately from the register and wrap receipts', () => {
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, sectionHeightReference), 'utf8'));
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  assert.equal(receipt.kind, 'human-approval-record');
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.authority, 'assistant-recorded-forwarded-owner-approval');
+  assert.equal(receipt.evidence.channel, 'odd/tasks/website-backlog-v2.md#log');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  assert.match(receipt.evidence.interpretation, /L9 explicitly approves the SectionShell height name/);
+  const planBytes = fs.readFileSync(resolve(root, 'docs/components/section-shell/v0.2/implementation-plan.md'));
+  assert.ok(receipt.evidence.interpretation.includes(digest(planBytes).slice('sha256:'.length)));
+  const prior = 'docs/components/section-shell/v0.1/prop-naming-approval.json';
+  assert.deepEqual(receipt.priorReceipts, [
+    { path: prior, wholeFileSHA256: digest(fs.readFileSync(resolve(root, prior))) }
+  ]);
+  assert.deepEqual(receipt.semanticAmendments, []);
+  const scope = 'convention:section-height';
+  const contentHash = 'sha256:5679caf87fe0d7c83eb859c2d1d7ce55b6d7926d6ffec3d458d62267b8acdde1';
+  const entry = registry.find(({ id }) => id === 'section-height');
+  assert.ok(entry);
+  const { approval, usages, ...convention } = entry;
+  assert.deepEqual(approval, { reference: sectionHeightReference, scope, contentHash });
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+  assert.equal(props.conventionHash(convention), contentHash);
+  assert.deepEqual(convention.aliases, []);
+  assert.deepEqual(convention.exceptions, []);
+  const path = 'packages/ui/src/templates/section-shell/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  assert.deepEqual(usages, [
+    {
+      component: 'SectionShell',
+      type: "'viewport' | 'content'",
+      status: 'existing',
+      source: { path, symbol: 'SectionShellProps', revision }
+    }
+  ]);
 });
 
 test('Footer v0.4 receipt binds the section register and wrap amendments to the owner decisions', () => {

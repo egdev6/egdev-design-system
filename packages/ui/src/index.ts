@@ -62,13 +62,27 @@ export { Collapsible, CollapsibleContent, CollapsibleHeader, CollapsibleTrigger 
 export type { ColorSwatchGroupOption, ColorSwatchGroupProps } from './molecules/color-swatch-group';
 export { ColorSwatchGroup } from './molecules/color-swatch-group';
 export * from './molecules/command-palette';
-export * from './molecules/community-card';
+export type {
+  CommunityCardActionProps,
+  CommunityCardLevel,
+  CommunityCardMarkImageProps,
+  CommunityCardMarkProps,
+  CommunityCardProps
+} from './molecules/community-card';
+export {
+  CommunityCard,
+  CommunityCardAction,
+  CommunityCardMark,
+  CommunityCardMarkImage
+} from './molecules/community-card';
 export * from './molecules/detail-header';
 export * from './molecules/dialog';
 export * from './molecules/empty-state';
 export * from './molecules/field';
 export type { GaugeGroupItems, GaugeGroupProps, GaugeGroupRing, GaugeGroupSize } from './molecules/gauge-group';
 export { GaugeGroup } from './molecules/gauge-group';
+export type { LanguageSwitcherItem, LanguageSwitcherProps } from './molecules/language-switcher';
+export { LanguageSwitcher } from './molecules/language-switcher';
 export * from './molecules/list-item';
 export * from './molecules/menu';
 export * from './molecules/meter-row';
@@ -191,7 +205,7 @@ export type { SectionNavItem, SectionNavProps } from './organisms/section-nav';
 export { SectionNav } from './organisms/section-nav';
 export * from './organisms/sidebar';
 export * from './organisms/tab-bar';
-export type { TopBarItem, TopBarPartProps, TopBarProps } from './organisms/top-bar';
+export type { TopBarItem, TopBarMobileNavigation, TopBarPartProps, TopBarProps } from './organisms/top-bar';
 export {
   TopBar,
   TopBarBrand,

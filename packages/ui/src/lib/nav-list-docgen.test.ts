@@ -94,7 +94,8 @@ describe('NavList public metadata', () => {
       'GroupSignals',
       'Warning',
       'LongLabels',
-      'Empty'
+      'Empty',
+      'LocalizedDestinations'
     ]) {
       expect(stories).toContain(`export const ${name}: Story`);
     }

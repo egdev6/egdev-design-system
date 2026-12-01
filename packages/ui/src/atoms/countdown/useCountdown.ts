@@ -1,9 +1,19 @@
-import { type ComponentPropsWithoutRef, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ComponentPropsWithoutRef,
+  isValidElement,
+  type ReactElement,
+  useEffect,
+  useId,
+  useRef,
+  useState
+} from 'react';
 import { cn } from '@/lib/cn';
 import {
   type CountdownProps,
   type CountdownUnits,
   countdownDateVariants,
+  countdownFooterDateVariants,
+  countdownFooterVariants,
   countdownLabelVariants,
   countdownNameVariants,
   countdownRootVariants,
@@ -23,6 +33,7 @@ type UseCountdownReturn = {
   units: { key: string; value: string; name: string }[];
   time: { id: string; dateTime: string; className: string; children: string } | undefined;
   status: { id: string; className: string; children: string } | undefined;
+  footer: { action: ReactElement; className: string; timerProps: ComponentPropsWithoutRef<'div'> } | undefined;
 };
 
 const defaults = {
@@ -71,6 +82,7 @@ export const useCountdown = ({
   initializingText,
   expiredText,
   unavailableText,
+  actions,
   className,
   'aria-describedby': describedBy,
   ...rest
@@ -173,13 +185,14 @@ export const useCountdown = ({
   }[state];
   // Pure UTC ISO conversion of the supplied instant: deterministic on server and client.
   const dateTime = key === null ? undefined : new Date(key).toISOString();
+  const hasAction = isValidElement(actions);
   const time =
     dateTime === undefined
       ? undefined
       : {
           id: timeId,
           dateTime,
-          className: cn(countdownDateVariants({ tone })),
+          className: cn(countdownDateVariants({ tone }), hasAction && countdownFooterDateVariants()),
           children: textOr(deadlineText, dateTime)
         };
   const names = isUnits(units) ? units : defaultUnits;
@@ -193,16 +206,23 @@ export const useCountdown = ({
     )
   ];
 
+  const timerProps = {
+    role: 'timer',
+    'aria-labelledby': labelId,
+    'aria-live': 'off',
+    'aria-describedby': descriptions.join(' ')
+  } as const;
+
   return {
     rootProps: {
       ...rest,
-      role: 'timer',
+      role: undefined,
       'aria-label': undefined,
-      'aria-labelledby': labelId,
-      'aria-live': 'off',
+      'aria-labelledby': undefined,
+      'aria-live': undefined,
       'aria-atomic': undefined,
       'aria-hidden': undefined,
-      'aria-describedby': descriptions.join(' '),
+      ...(hasAction ? undefined : timerProps),
       tabIndex: undefined,
       accessKey: undefined,
       contentEditable: undefined,
@@ -228,6 +248,7 @@ export const useCountdown = ({
       ? unitKeys.map((unitKey, index) => ({ key: unitKey, value: values[index] ?? '', name: names[index] ?? '' }))
       : [],
     time,
+    footer: hasAction ? { action: actions, className: cn(countdownFooterVariants()), timerProps } : undefined,
     status:
       statusText === undefined
         ? undefined

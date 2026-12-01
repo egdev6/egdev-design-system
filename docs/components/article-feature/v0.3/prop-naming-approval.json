@@ -1,0 +1,41 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Approve coverMark for the decorative-cover-mark convention as scoped to the ArticleFeatureCover v0.3 generative mark. No alias or exception.",
+  "evidence": {
+    "channel": "odd/tasks/website-backlog-v2.md L9",
+    "ownerChoice": "Aprobar todos, con los nombres",
+    "interpretation": "L7 approves the #619 cover composition. L9 separately approves the proposed prop names with their implementation plans; the #619 handoff explicitly confirms coverMark / decorative-cover-mark. The meaning is from ArticleFeature v0.3 spec §3; the usage and exclusions below express that same scope. Not native review approval.",
+    "spec": "docs/components/article-feature/v0.3/spec.md",
+    "specPayloadSHA256": "sha256:6b495bdeb3ebe5f32c0b09a38f4be6af17c382837da43201de4d12cdbb4426f8"
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/components/footer/v0.4/prop-naming-approval.json",
+      "wholeFileSHA256": "sha256:e01cdade148ebacf5e12964d92efefffc07025a711e5759966c9f88c6d1c5c54"
+    },
+    {
+      "path": "docs/components/article-feature/v0.1/prop-naming-approval.json",
+      "wholeFileSHA256": "sha256:069c5eda7312e4af4b7e511d1b79113a85fc588aab14130787845f8e9423d653"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [],
+  "entries": [
+    {
+      "scope": "convention:decorative-cover-mark",
+      "contentHash": "sha256:0f8744538bb6e04aca24f6e439a1b5bc44d93590a64cb97b949a00bfe49038e7",
+      "convention": {
+        "id": "decorative-cover-mark",
+        "name": "coverMark",
+        "meaning": "One noninteractive decorative artwork element beside the generative cover word, never replacement media, a badge or a source of meaning.",
+        "whenToUse": "Place an unfocusable decorative element beside a nonblank word in a generative cover.",
+        "avoid": "Replacement media, badges, meaningful content, linked artwork or focusable descendants.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

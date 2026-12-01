@@ -1,0 +1,35 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Approve the section-height convention for the SectionShell sizing policy.",
+  "evidence": {
+    "channel": "odd/tasks/website-backlog-v2.md#log",
+    "ownerChoice": "Aprobar todos, con los nombres",
+    "interpretation": "L9 explicitly approves the SectionShell height name with the v0.2 implementation plan after the L7 choice of content height with ordinary padding and no nav reserve. The approved plan SHA-256 is 0527f57f0b27b0f4bc51c977518d73916fa34e357abf0662f1e63f235c957904; the meaning and allowed type are in the spec payload (SHA-256 a3dd1f1b6222f60434a64f902f6bf480b5558a6c17f4252a1ff77298b3faf080), section 3. Not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/components/section-shell/v0.1/prop-naming-approval.json",
+      "wholeFileSHA256": "sha256:81a7c8c1dda734e085564e19674ee351ca5e3965c75682553212d3a67eba344b"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [],
+  "entries": [
+    {
+      "scope": "convention:section-height",
+      "contentHash": "sha256:5679caf87fe0d7c83eb859c2d1d7ce55b6d7926d6ffec3d458d62267b8acdde1",
+      "convention": {
+        "id": "section-height",
+        "name": "height",
+        "meaning": "A finite policy for reserving a viewport minimum or sizing a section to its content.",
+        "whenToUse": "Choose between the viewport minimum with its nav reserve and natural section height with ordinary padding.",
+        "avoid": "Do not use for numeric dimensions, control density, tone or scrolling.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { allowanceKey, GUARDED_PACKAGES } from './appearance-guard.mjs';
-import { findCssEntry } from './css.mjs';
+import { componentCssLayout, designSystemImports, findCssEntry, STYLESHEETS } from './css.mjs';
 import {
   collectSpecifiers,
   commitOf,
@@ -777,17 +777,18 @@ export async function runDoctor({ project, release, failOnPending = false }) {
         const fromModule = entry.moduleImports.some((specifier) => /^@egdev\/.+\.css$/.test(specifier));
         const location = (fromModule ? entry.module : (entry.file ?? entry.module)) ?? undefined;
         const imports = [...entry.moduleImports, ...entry.cssImports];
-        const theme = '@egdev/tokens/theme.css';
-        const tokens = '@egdev/tokens/tokens.css';
-        /** @type {Record<string, string>} */
-        const required = {
-          tokens: cssMode === 'tailwind' ? theme : tokens,
-          ui: '@egdev/ui/styles.css',
-          effects: '@egdev/effects/styles.css'
-        };
-        for (const pkg of cssPackages) {
-          const target = required[pkg];
-          if (target && !imports.includes(target)) {
+        const { theme, native: tokens, combined } = STYLESHEETS;
+        const layout = componentCssLayout(imports);
+        if (layout.combined && layout.split) {
+          add(
+            'DS030',
+            'error',
+            `Do not mix ${combined} with the split UI or effects stylesheets; choose one setup.`,
+            location
+          );
+        }
+        for (const target of designSystemImports(cssMode, cssPackages, { imports })) {
+          if (!imports.includes(target)) {
             add('DS030', 'error', `Missing import: ${target}.`, location);
           }
         }
