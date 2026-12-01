@@ -208,5 +208,5 @@ Success response excerpt:
   ]
 }
 ```
-<!-- mcp-response-sha256: 0794389aa9f64c51068089d7e58a3c00620baf5a6d8b5b09d5150bc43c04ba70 -->
+<!-- mcp-response-sha256: a21f91ece44cdcbb35ef0ad06fea94fc3bb15a98ce1c69e290a9687ca6c51685 -->
 <!-- /mcp-example:get_design_system_md -->

@@ -378,6 +378,18 @@ describe('Storybook preview CSS', () => {
     }
   });
 
+  it('emits PhotoFrame bounded overlap and additive glow alongside the legacy rules (PF6-02/03)', () => {
+    const overlap = classSelector('[margin-block-start:max(-12.5%,calc(-1*var(--space-12)))]');
+    const glow = classSelector('after:[box-shadow:var(--shadow-pulso-glow,none)]');
+    expect(rule(overlap)).toMatch(/margin-block-start:[^;]*--space-12/);
+    const glowStart = css.indexOf(glow);
+    expect(glowStart, `Missing compiled preview rule ${glow}`).toBeGreaterThanOrEqual(0);
+    const glowRule = css.slice(glowStart, css.indexOf('}', glowStart));
+    expect(glowRule).toMatch(/:after\s*\{[^}]*box-shadow:\s*var\(--shadow-pulso-glow,\s*none\)/);
+    expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(css.indexOf('.eg-photo')).toBeLessThan(css.indexOf('@layer utilities {'));
+  });
+
   it('emits marker-free sheet opt-in utilities from the production Dialog recipes', () => {
     expect(rule('.line-clamp-2')).toMatch(/-webkit-line-clamp:\s*2/);
     expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);

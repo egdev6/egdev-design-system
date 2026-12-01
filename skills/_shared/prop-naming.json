@@ -1104,12 +1104,12 @@
       },
       {
         "component": "PhotoFrame",
-        "type": "PhotoFrameVariant ('default' | 'framed')",
+        "type": "PhotoFrameVariant ('default' | 'framed' | 'accented')",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:fad6ce9bb92ea38a215c7c0f105bc1ba18c4a5e14144724a09bb984981b017b6"
+          "revision": "sha256:6268a5e7c297491daaca5920a46bb7cfef94b15f54ea7990afbf9783100692b6"
         }
       },
       {
@@ -4111,7 +4111,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:fad6ce9bb92ea38a215c7c0f105bc1ba18c4a5e14144724a09bb984981b017b6"
+          "revision": "sha256:6268a5e7c297491daaca5920a46bb7cfef94b15f54ea7990afbf9783100692b6"
         }
       },
       {
@@ -6286,7 +6286,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:fad6ce9bb92ea38a215c7c0f105bc1ba18c4a5e14144724a09bb984981b017b6"
+          "revision": "sha256:6268a5e7c297491daaca5920a46bb7cfef94b15f54ea7990afbf9783100692b6"
         }
       }
     ]
@@ -6313,7 +6313,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:fad6ce9bb92ea38a215c7c0f105bc1ba18c4a5e14144724a09bb984981b017b6"
+          "revision": "sha256:6268a5e7c297491daaca5920a46bb7cfef94b15f54ea7990afbf9783100692b6"
         }
       },
       {
@@ -9332,7 +9332,34 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:fad6ce9bb92ea38a215c7c0f105bc1ba18c4a5e14144724a09bb984981b017b6"
+          "revision": "sha256:6268a5e7c297491daaca5920a46bb7cfef94b15f54ea7990afbf9783100692b6"
+        }
+      }
+    ]
+  },
+  {
+    "id": "image-caption-placement",
+    "name": "captionPlacement",
+    "meaning": "Placement of the existing native image caption below the media or over its logical lower edge.",
+    "whenToUse": "An image figure lets the host position its existing plain-text caption in flow or on the framed image.",
+    "avoid": "Caption text or slots, figure naming, crop, arbitrary coordinates or captions for non-image collections.",
+    "status": "approved",
+    "aliases": [],
+    "exceptions": [],
+    "approval": {
+      "reference": "docs/components/photo-frame/v0.6/prop-naming-approval.json",
+      "scope": "convention:image-caption-placement",
+      "contentHash": "sha256:4080d53931630cc556625947f0ca868ff9c9b7817a3bef7daa1990e7a67a2159"
+    },
+    "usages": [
+      {
+        "component": "PhotoFrame",
+        "type": "PhotoFrameCaptionPlacement ('below' | 'overlay')",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/atoms/photo-frame/types.ts",
+          "symbol": "PhotoFrameProps",
+          "revision": "sha256:6268a5e7c297491daaca5920a46bb7cfef94b15f54ea7990afbf9783100692b6"
         }
       }
     ]

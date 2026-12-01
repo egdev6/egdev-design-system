@@ -373,7 +373,7 @@ import type { TableColumn, TableProps, TableRow, TableSort, TableSortDirection, 
 import { GaugeGroup } from '@egdev/ui';
 import type { GaugeGroupItems, GaugeGroupProps, GaugeGroupRing, GaugeGroupSize } from '@egdev/ui';
 import { PhotoFrame } from '@egdev/ui';
-import type { PhotoFrameProps, PhotoFrameRatio, PhotoFrameVariant, PhotoFrameFocalPoint, PhotoFrameFit } from '@egdev/ui';
+import type { PhotoFrameProps, PhotoFrameRatio, PhotoFrameVariant, PhotoFrameFocalPoint, PhotoFrameFit, PhotoFrameCaptionPlacement } from '@egdev/ui';
 import { Menu, menuVariants, cn } from '@egdev/ui';
 import type { MenuProps, MenuEntry, MenuActionItem, MenuLinkItem, MenuSeparatorItem, MenuLabelItem, MenuSubmenuItem, MenuTone, MenuAlign, MenuSide } from '@egdev/ui';
 import { createElement, createRef, forwardRef, Fragment } from 'react';
@@ -3017,8 +3017,12 @@ export const photoFrameNumericProps: PhotoFrameProps = { src: '/grid.svg', alt: 
 export function photoFrameSamples({ src = photoFrameProps.src }: { src?: string }) {
   return createElement(PhotoFrame, { ...photoFrameProps, src });
 }
-export function photoFrameNumericSamples() {
-  return createElement(PhotoFrame, photoFrameNumericProps);
+const captionPlacement: PhotoFrameCaptionPlacement = 'overlay';
+export function photoFrameNumericSamples({ overlay = false }: { overlay?: boolean } = {}) {
+  return createElement(PhotoFrame, {
+    ...photoFrameNumericProps,
+    ...(overlay ? { variant: 'accented', captionPlacement, imageCaption: 'Studio context' } : {})
+  });
 }
 // @ts-expect-error PhotoFrame requires image inputs.
 const photoFrameMissing: PhotoFrameProps = {};
@@ -8889,6 +8893,16 @@ try {
   assert.ok(Math.abs(Number.parseFloat(numericWrapper.style.paddingBottom) - 100 / (716 / 890)) < 0.001);
   assert.equal(numericFigure.querySelector('img').hasAttribute('style'), false);
 } finally { photoFrameNumericDocument.window.close(); }
+const photoFrameOverlayDocument = new JSDOM(renderToString(createElement(photoFrameNumericSamples, { overlay: true })));
+try {
+  const figure = photoFrameOverlayDocument.window.document.querySelector('figure');
+  assert.equal(figure.getAttribute('data-variant'), 'accented');
+  assert.equal(figure.hasAttribute('captionplacement'), false);
+  assert.equal(figure.querySelectorAll('figcaption').length, 1);
+  assert.equal(figure.lastElementChild.tagName, 'FIGCAPTION');
+  assert.equal(figure.lastElementChild.textContent, 'Studio context');
+  assert.ok(figure.querySelector('.eg-photo__label').classList.contains('bg-surface-2'));
+} finally { photoFrameOverlayDocument.window.close(); }
 // Navigation SSR covers native semantics and a fully controlled open group on both React majors.
 const navDocument = new JSDOM(renderToString(createElement(NavListSamples, { open: true })));
 try {
@@ -12211,7 +12225,14 @@ try {
   await act(async () => root.render(createElement(photoFrameNumericSamples)));
   const numericFigure = document.getElementById('consumer-photo-frame-numeric');
   assert.equal(numericFigure.getAttribute('data-ratio'), String(716 / 890));
-  assert.ok(numericFigure.querySelector('[data-radix-aspect-ratio-wrapper]'));
+  const numericReservation = numericFigure.querySelector('[data-radix-aspect-ratio-wrapper]');
+  const numericImage = numericFigure.querySelector('img');
+  assert.ok(numericReservation);
+  await act(async () => root.render(createElement(photoFrameNumericSamples, { overlay: true })));
+  assert.equal(numericFigure.querySelector('[data-radix-aspect-ratio-wrapper]'), numericReservation);
+  assert.equal(numericFigure.querySelector('img'), numericImage);
+  assert.equal(numericFigure.lastElementChild.textContent, 'Studio context');
+  assert.equal(numericFigure.getAttribute('data-variant'), 'accented');
   await act(async () => root.render(null));
   stage('photo-frame:complete');
   stage('pull-quote:start');
@@ -12856,6 +12877,15 @@ async function checkArticleFeatureBrowser(context, fixture, temporary) {
   }
 }
 
+function assertPhotoFrameCSS(css) {
+  assert.match(css, /margin-block-start:\s*max\([^;]*--space-12/, 'Packed PhotoFrame must retain its bounded overlap');
+  assert.match(
+    css,
+    /box-shadow:\s*var\(--shadow-pulso-glow,\s*none\)/,
+    'Packed PhotoFrame must retain its additive glow'
+  );
+}
+
 const css = `
 import assert from 'node:assert/strict';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -12968,6 +12998,8 @@ assertTextareaCSS(emitted);
 assertInputCSS(emitted);
 assertDropzoneCSS(emitted);
 assertAttachmentFieldCSS(emitted);
+${assertPhotoFrameCSS.toString()}
+assertPhotoFrameCSS(emitted);
 ${assertPageHeaderCSS.toString()}
 assertPageHeaderCSS(emitted);
 ${assertButtonGroupCSS.toString()}
@@ -13152,6 +13184,7 @@ for (const utility of ['.flex-col', '.flex-nowrap', '.flex-row', '.flex-wrap', '
   assert.ok(twCss.includes(utility), 'Tailwind consumer must retain layout utility ' + utility);
 }
 assertSurfaceCSS(twCss);
+assertPhotoFrameCSS(twCss);
 assertColorSwatchGroupCSS(twCss);
 assertPopoverCSS(twCss);
 assertLinkCSS(twCss);

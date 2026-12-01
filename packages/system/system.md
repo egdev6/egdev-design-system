@@ -2310,9 +2310,14 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
 catalog[] · docs/catalog.json · @egdev/ui · atom · AspectRatio
 - PhotoFrame (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - photoFrameCaptionVariants placement=overlay: px-3 → --spacing-3
     - photoFrameLabelVariants base: font-display → --font-display
     - photoFrameLabelVariants base: text-label-eyebrow → --text-label-eyebrow
-    - photoFrameLabelVariants base: text-inherit → unresolved
+    - photoFrameLabelVariants placement=below: text-inherit → unresolved
+    - photoFrameLabelVariants placement=overlay: px-3 → --spacing-3
+    - photoFrameLabelVariants placement=overlay: py-1.5 → --spacing
+    - photoFrameMediaVariants variant=accented: after:rounded-[inherit] → unresolved
+    - photoFrameMediaVariants variant=accented: after:[box-shadow:var(--shadow-pulso-glow,none)] → unresolved
     - photoFrameMediaVariants variant=framed: p-1.5 → --spacing
     - photoFrameRootVariants base: rounded-none → --radius-none
     - photoFrameRootVariants base: shadow-none → unresolved
@@ -2321,14 +2326,16 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · AspectRatio
     - photoFrameRootVariants caption=framed: gap-10 → --spacing-10
     - photoFrameViewportVariants variant=default: rounded-xl → --radius-xl
     - photoFrameViewportVariants variant=framed: rounded-lg → --radius-lg
-    - surfaceVariants({         tone: variant === 'framed' ? 'surface-0' : 'surface-1',         elevation: variant === 'framed' ? 2 : 1,         padding: 'none',         radius: 'xl'       }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
+    - surfaceVariants({         tone: frame === 'framed' ? 'surface-0' : 'surface-1',         elevation: frame === 'framed' ? 2 : 1,         padding: 'none',         radius: 'xl'       }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
   - alt: string; Image alternative; use an explicit empty string for decorative media. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
+  - captionPlacement: enum; Place a nonblank caption below the media or over its logical lower edge on a solid backing. Long overlay text wraps and can flow below the image. `auto`, reservations wider than 2:1, and unrecognised values keep the below layout. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - fit: enum; Static image scaling inside the reserved viewport. `cover` fills and crops; `contain` shows the whole image and letterboxes the spare axis over the media Surface, without changing the reserved size. `focalPoint` still aligns the letterboxed image. Unrecognised values fall back to cover. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - focalPoint: enum; Static cover alignment inside the viewport. Corners combine a horizontal and a vertical physical keyword, so the crop never mirrors. Unrecognised values fall back to center. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - imageCaption: string; Optional plain caption; blank text omits the caption and its gap. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - ratio: number \| PhotoFrameRatio; Reserved viewport proportion. `square` is 1, `portrait` is 4/5 and `landscape` is 4/3; `auto` reserves nothing, so the media fills the height the host layout gives the figure and the host owns that definite height. `auto` also stretches the figure itself (`h-full min-h-0`) so a grid, flex or block host can size it instead of the image's natural height. A number is the width divided by the height and is normalised by AspectRatio; unrepresentable numbers (zero, negative, NaN, infinite) fall back to a square. Unrecognised strings fall back to landscape. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - src: string; Image resource; the caller supplies a non-empty source. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
-  - variant: enum; Material framing treatment. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
+  - variant: enum; Material framing treatment. `framed` leans unless reduced motion is requested. `accented` stays level and adds a decorative rim and glow in the Pulso document register only; elsewhere it uses the neutral default paint. Unrecognised values fall back to default. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
 ### Pixel
 catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - Pixel (components[] · packages/ui/src/atoms/pixel/types.ts)
@@ -2725,7 +2732,8 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · Slot
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - surfaceVariants({ tone: 'surface-1', elevation: 0, radius: 'md', padding: 'none' }) · packages/ui/src/atoms/app-icon/useAppIcon.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/atoms/embed/useEmbed.ts; see Surface anatomy
-    - surfaceVariants({         tone: variant === 'framed' ? 'surface-0' : 'surface-1',         elevation: variant === 'framed' ? 2 : 1,         padding: 'none',         radius: 'xl'       }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
+    - surfaceVariants({         tone: frame === 'framed' ? 'surface-0' : 'surface-1',         elevation: frame === 'framed' ? 2 : 1,         padding: 'none',         radius: 'xl'       }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }) · packages/ui/src/atoms/search-trigger/useSearchTrigger.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }) · packages/ui/src/molecules/article-feature/useArticleFeature.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'none' }) · packages/ui/src/molecules/article-feature/useArticleFeature.ts; see Surface anatomy
@@ -3442,7 +3450,8 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - surfaceVariants({ tone: 'surface-1', elevation: 0, radius: 'md', padding: 'none' }) · packages/ui/src/atoms/app-icon/useAppIcon.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/atoms/embed/useEmbed.ts; see Surface anatomy
-    - surfaceVariants({         tone: variant === 'framed' ? 'surface-0' : 'surface-1',         elevation: variant === 'framed' ? 2 : 1,         padding: 'none',         radius: 'xl'       }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
+    - surfaceVariants({         tone: frame === 'framed' ? 'surface-0' : 'surface-1',         elevation: frame === 'framed' ? 2 : 1,         padding: 'none',         radius: 'xl'       }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }) · packages/ui/src/atoms/search-trigger/useSearchTrigger.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }) · packages/ui/src/molecules/article-feature/useArticleFeature.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'none' }) · packages/ui/src/molecules/article-feature/useArticleFeature.ts; see Surface anatomy
@@ -3891,6 +3900,7 @@ Not exported:
 - icon-placement: iconPosition; approved; Button (propNaming[] · skills/_shared/prop-naming.json)
 - identity-image-source: src; approved; AppIcon (propNaming[] · skills/_shared/prop-naming.json)
 - image-caption: imageCaption; approved; PhotoFrame (propNaming[] · skills/_shared/prop-naming.json)
+- image-caption-placement: captionPlacement; approved; PhotoFrame (propNaming[] · skills/_shared/prop-naming.json)
 - image-fit: fit; approved; PhotoFrame (propNaming[] · skills/_shared/prop-naming.json)
 - image-focal-point: focalPoint; approved; PhotoFrame, TipCard (propNaming[] · skills/_shared/prop-naming.json)
 - indicator-count: count; approved; Indicator (propNaming[] · skills/_shared/prop-naming.json)

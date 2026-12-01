@@ -1191,6 +1191,27 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(args).toEqual({});
   });
 
+  it('maps PhotoFrame placement and finish to selects in extracted order with no arg injection (PF6-05)', () => {
+    const metadata = component('PhotoFrame');
+    const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
+    const extracted = extract(metadata);
+    expect(mapJSDocControls(extracted, metadata).diagnostics).toEqual([]);
+    const composed = story('PhotoFrame');
+    for (const [name, options, fallback] of [
+      ['captionPlacement', ['below', 'overlay'], 'below'],
+      ['variant', ['accented', 'default', 'framed'], 'default']
+    ] as const) {
+      const row = composed.argTypes[name];
+      expect(row?.control, name).toEqual({ type: 'select' });
+      expect([...(row?.options ?? [])].sort(), name).toEqual(options);
+      const extractedType = extracted[name]?.type;
+      expect(extractedType?.name, name).toBe('enum');
+      expect(row?.options, name).toEqual(extractedType?.name === 'enum' ? extractedType.value : undefined);
+      expect(row?.table?.defaultValue?.summary, name).toBe(`"${fallback}"`);
+    }
+    expect(composed.args).toEqual({});
+  });
+
   it('retains TopBar required inputs, native rows and parts without defaults', () => {
     const card = story('TopBar');
     const mobile = card.argTypes.mobileNavigation;

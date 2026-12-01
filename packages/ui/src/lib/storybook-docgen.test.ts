@@ -7067,6 +7067,33 @@ describe('ArticleFeature metadata contract', () => {
   });
 });
 
+it('extracts PhotoFrame placement and finish as optional enums without changing native image props (PF6-05)', {
+  timeout: heavyDocgenTimeoutMs
+}, () => {
+  const props = parser
+    .parse(source('atoms/photo-frame/PhotoFrame.tsx'))
+    .find((doc) => doc.displayName === 'PhotoFrame')?.props;
+  for (const [name, fallback, options] of [
+    ['captionPlacement', 'below', ['below', 'overlay']],
+    ['variant', 'default', ['accented', 'default', 'framed']]
+  ] as const) {
+    const prop = props?.[name];
+    expect(prop, name).toMatchObject({
+      required: false,
+      tags: { control: 'select' },
+      defaultValue: { value: fallback }
+    });
+    expect(prop?.type.name, name).toBe('enum');
+    expect(prop?.type.value.map(({ value }: { value: string }) => normalize(value)).sort(), name).toEqual(options);
+  }
+  expect(props?.captionPlacement?.description).toContain('auto');
+  expect(props?.variant?.description).toContain('Pulso');
+  expect(props?.src?.required).toBe(true);
+  expect(props?.alt?.required).toBe(true);
+  expect(props?.onError).toBeDefined();
+  expect(props?.ref).toBeUndefined();
+});
+
 let effectsDocs: ReturnType<typeof parser.parse>;
 beforeAll(() => {
   const root = new URL('../../../effects/', import.meta.url);

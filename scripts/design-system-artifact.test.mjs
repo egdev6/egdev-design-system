@@ -239,6 +239,32 @@ test('Link publishes the quiet variant and keeps each variant ink in its own rec
   assert.ok(convention?.components.includes('Link'), 'the visual-treatment convention lists Link');
 });
 
+test('PhotoFrame publishes its two opt-in axes and scopes the glow to the media recipe (#614)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const photo = artifact.components.find(({ name }) => name === 'PhotoFrame');
+  assert.ok(photo);
+  for (const [name, fallback] of [
+    ['captionPlacement', 'below'],
+    ['variant', 'default']
+  ]) {
+    const prop = photo.props.find((item) => item.name === name);
+    assert.deepEqual([prop?.type, prop?.required, prop?.default], ['enum', false, fallback]);
+  }
+  const anatomy = (name) => photo.anatomy.find((part) => part.name === name);
+  const media = anatomy('photoFrameMediaVariants');
+  assert.deepEqual(Object.keys(media.variants.variant).sort(), ['accented', 'default', 'framed']);
+  const utility = 'after:[box-shadow:var(--shadow-pulso-glow,none)]';
+  assert.ok(media.variants.variant.accented.some((id) => artifact.anatomyUtilities[id].className === utility));
+  assert.ok(
+    photo.variants.every((recipe) => recipe.name === media.name || !recipe.classes.join(' ').includes(utility))
+  );
+  const caption = anatomy('photoFrameCaptionVariants');
+  assert.deepEqual(Object.keys(caption.variants.placement), ['below', 'overlay']);
+  const captionClasses = photo.variants.find((recipe) => recipe.name === caption.name).classes;
+  assert.match(captionClasses.join(' '), /margin-block-start/);
+  assert.ok(artifact.propNaming.find(({ id }) => id === 'image-caption-placement')?.components.includes('PhotoFrame'));
+});
+
 test('Footer publishes wrap and register, the register recipe axis and the wrapper recipe (#561, #565)', () => {
   const artifact = read('packages/system/design-system.json');
   const footer = artifact.components.find(({ name }) => name === 'Footer');
