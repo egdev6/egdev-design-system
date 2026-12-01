@@ -9,7 +9,7 @@ import { IconButton } from '../../atoms/icon-button';
 import { Link } from '../../atoms/link';
 import { StepMeter } from '../../atoms/step-meter';
 import { NowCard, NowCardBody, NowCardDetail, NowCardFooter } from './NowCard';
-import meta, { WithStatusBand } from './NowCard.stories';
+import meta, { WithNextDate, WithStatusBand } from './NowCard.stories';
 import type { NowCardProps } from './types';
 import { useNowCard } from './useNowCard';
 
@@ -46,6 +46,48 @@ const fullCard = (
 );
 
 describe('NowCard public contract', () => {
+  it('preserves the default Grafito article without opting into Pulso (NC5-01)', async () => {
+    const user = userEvent.setup();
+    render(<NowCard title='Activity' />);
+    const article = screen.getByRole('article', { name: 'Activity' });
+    const heading = screen.getByRole('heading', { level: 3, name: 'Activity' });
+
+    expect(document.documentElement).not.toHaveAttribute('data-eg-register');
+    expect(article).toHaveClass('eg-now-card', 'bg-surface-1');
+    expect(article).toHaveAttribute('data-size', 'md');
+    expect(article).toHaveAttribute('data-badge', 'false');
+    expect(article).toHaveAttribute('aria-labelledby', heading.id);
+    expect(Array.from(article.children)).toEqual([heading]);
+    expect(heading).toHaveClass('text-heading-small');
+    await user.tab();
+    expect(document.body).toHaveFocus();
+  });
+
+  it('composes the next date and one icon-only stream link in WithNextDate (NC5-02)', async () => {
+    const user = userEvent.setup();
+    const Story = composeStory(WithNextDate, meta);
+    render(<Story />);
+
+    const article = screen.getByRole('article', { name: 'Currently streaming' });
+    const link = screen.getByRole('link', { name: 'Open stream' });
+    const detail = screen.getByText(/^Next:/);
+    expect(screen.getAllByRole('link')).toEqual([link]);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(article).toContainElement(link);
+    expect(link).toHaveAttribute('href', '#stream');
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(detail).toHaveTextContent(/^Next: Thu, Nov 5, 2026 at 18:00 UTC$/);
+    expect(detail.querySelector('b > time')).toHaveAttribute('datetime', '2026-11-05T18:00:00Z');
+
+    const activate = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', activate);
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(activate).toHaveBeenCalledOnce();
+    await user.tab();
+    expect(document.body).toHaveFocus();
+  });
   it.each(['md', 'sm'] as const)('sets the heading inset and badge marker at %s density', (size) => {
     const { rerender } = render(<NowCard title='Activity' size={size} />);
     const article = screen.getByRole('article', { name: 'Activity' });

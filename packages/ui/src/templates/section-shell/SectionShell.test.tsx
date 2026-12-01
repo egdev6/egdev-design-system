@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { SectionShell } from './SectionShell';
+import type { SectionShellProps } from './types';
 
 const recipes = {
   pro: ['bg-transparent', 'bg-none', 'text-fg-default'],
@@ -146,5 +147,100 @@ describe('SectionShell', () => {
       expect(section).toHaveClass('[&>*]:w-auto');
       expect([...section.classList].some((cls) => cls.startsWith('eg-section--'))).toBe(false);
     }
+  });
+
+  it('preserves the omitted viewport contract for explicit and invalid height without leaking the prop (SS2-01)', () => {
+    const frame = (props: Partial<SectionShellProps> = {}) => (
+      <SectionShell aria-label='Broadcast' id='live' data-zone='live' register='flood' {...props}>
+        <p>Live broadcast</p>
+      </SectionShell>
+    );
+    const { rerender } = render(frame());
+    const section = screen.getByRole('region', { name: 'Broadcast' });
+    expect(section.tagName).toBe('SECTION');
+    expect(section).toHaveAttribute('id', 'live');
+    expect(section).toHaveAttribute('data-zone', 'live');
+    expect(section).toHaveClass(
+      'eg-section',
+      'min-h-[var(--section-min-height)]',
+      'pt-[calc(var(--nav-height)+var(--space-8))]',
+      'pb-8',
+      ...recipes.flood
+    );
+    expect(section.firstElementChild).toHaveClass('eg-section__wrap');
+    expect(section).not.toHaveAttribute('height');
+
+    const omitted = section.outerHTML;
+    for (const height of ['viewport', 'invalid', 123, null]) {
+      rerender(frame({ height } as unknown as Partial<SectionShellProps>));
+      expect.soft(section).not.toHaveAttribute('height');
+      expect.soft(section.outerHTML).toBe(omitted);
+    }
+  });
+
+  it('reduces only the following section to ordinary vertical padding (SS2-02)', () => {
+    const scene = (compact: boolean) => (
+      <>
+        <SectionShell aria-label='Broadcast' register='flood'>
+          Live broadcast
+        </SectionShell>
+        <SectionShell aria-label='Archive' {...(compact ? { height: 'content' as const } : {})}>
+          <p>Latest recording</p>
+        </SectionShell>
+      </>
+    );
+    const { rerender } = render(scene(false));
+    const broadcast = screen.getByRole('region', { name: 'Broadcast' });
+    const unchanged = broadcast.outerHTML;
+
+    rerender(scene(true));
+    expect(broadcast.outerHTML).toBe(unchanged);
+    const archive = screen.getByRole('region', { name: 'Archive' });
+    expect.soft(archive).toHaveClass('min-h-0', 'pt-8', 'pb-8');
+    expect.soft(archive).not.toHaveClass('min-h-[var(--section-min-height)]');
+    expect.soft(archive).not.toHaveClass('pt-[calc(var(--nav-height)+var(--space-8))]');
+    expect.soft(archive).not.toHaveAttribute('height');
+    expect(archive.firstElementChild).toHaveClass('eg-section__wrap', 'px-[var(--gutter)]');
+    expect(within(archive).getByText('Latest recording')).toBeVisible();
+  });
+
+  it('keeps both wrap values, register recipes and descendant tab order in content mode (SS2-03)', async () => {
+    const user = userEvent.setup();
+    const scene = (register: keyof typeof recipes, wrap: boolean) => (
+      <>
+        <SectionShell aria-label='Broadcast'>
+          <a href='#archive'>Skip to archive</a>
+        </SectionShell>
+        <SectionShell
+          aria-labelledby='archive-heading'
+          id='archive'
+          data-zone='recordings'
+          height='content'
+          register={register}
+          wrap={wrap}
+        >
+          <h2 id='archive-heading'>Archive</h2>
+          <button type='button'>Browse recordings</button>
+        </SectionShell>
+      </>
+    );
+    const { rerender } = render(scene('pro', true));
+    const archive = screen.getByRole('region', { name: 'Archive' });
+    expect(archive.tagName).toBe('SECTION');
+    expect(archive).toHaveAttribute('id', 'archive');
+    expect(archive).toHaveAttribute('data-zone', 'recordings');
+    expect(archive).not.toHaveAttribute('tabindex');
+    for (const register of Object.keys(recipes) as (keyof typeof recipes)[]) {
+      for (const wrap of [true, false]) {
+        rerender(scene(register, wrap));
+        expect.soft(archive).toHaveClass('min-h-0', ...recipes[register]);
+        expect(archive.querySelectorAll('.eg-section__wrap')).toHaveLength(wrap ? 1 : 0);
+        expect(archive.firstElementChild?.tagName).toBe(wrap ? 'DIV' : 'H2');
+      }
+    }
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Skip to archive' })).toHaveFocus();
+    await user.tab();
+    expect(within(archive).getByRole('button', { name: 'Browse recordings' })).toHaveFocus();
   });
 });

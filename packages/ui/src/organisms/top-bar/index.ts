@@ -7,4 +7,4 @@ export {
   TopBarSearchFull,
   TopBarUserMenu
 } from './TopBar';
-export type { TopBarItem, TopBarPartProps, TopBarProps } from './types';
+export type { TopBarItem, TopBarMobileNavigation, TopBarPartProps, TopBarProps } from './types';

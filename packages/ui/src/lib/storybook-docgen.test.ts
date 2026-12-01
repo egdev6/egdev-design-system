@@ -223,9 +223,10 @@ describe('Dialog sheet layout metadata', () => {
       statusText: 'text',
       children: 'false',
       actions: 'false',
-      dismissLabel: 'text'
+      dismissLabel: 'text',
+      onCloseAutoFocus: 'false'
     };
-    expect(declarations).toHaveLength(20);
+    expect(declarations).toHaveLength(21);
     expect([...new Set(declarations.map((prop) => prop.name.getText(file)))].sort()).toEqual(
       Object.keys(controls).sort()
     );
@@ -277,9 +278,15 @@ describe('Dialog sheet layout metadata', () => {
     }
   });
 
-  it('documents distinct full sheet, title, header actions and combined examples', () => {
+  it('documents distinct sheet layout and missing return target examples', () => {
     expect(exportedStoryNames(ast(source('molecules/dialog/Dialog.stories.tsx')))).toEqual(
-      expect.arrayContaining(['FullSheet', 'ClampedSheetTitle', 'HeaderActions', 'RecadoSheet'])
+      expect.arrayContaining([
+        'FullSheet',
+        'ClampedSheetTitle',
+        'HeaderActions',
+        'RecadoSheet',
+        'CloseAutoFocusFallback'
+      ])
     );
   });
 });
@@ -694,6 +701,13 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(doc?.props[name], name).toBeUndefined();
     }
     expect(doc?.props.items?.description).toMatch(/zero-padded/);
+    expect(doc?.props.disclosureLabel).toMatchObject({ tags: { control: 'text' } });
+    expect(doc?.props.disclosureLabel?.description).toMatch(/Pulso[\s\S]*padded number[\s\S]*unmatched/);
+    expect(doc?.props.nextLabel).toMatchObject({ tags: { control: 'text' } });
+    expect(doc?.props.nextLabel?.description).toMatch(/wrap/);
+    for (const name of ['register', 'variant', 'size', 'asChild', 'ref']) {
+      expect(doc?.props[name], name).toBeUndefined();
+    }
     expect(publicAPI.SectionNav).toBeDefined();
   });
   it('extracts Pixel state and passive native boundaries', { timeout: heavyDocgenTimeoutMs }, () => {
@@ -1263,6 +1277,17 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     const vod = extracted.find(({ displayName }) => displayName === 'LiveBandVod');
     expect(vod?.props.href).toMatchObject({ required: true, tags: { control: 'text' } });
+    expect(vod?.props.thumbnail, 'LV-05').toMatchObject({
+      required: false,
+      defaultValue: null,
+      tags: { control: 'false', controlReason: expect.stringContaining('WithRecordingPreview') }
+    });
+    expect(vod?.props.durationText, 'LV-05').toMatchObject({
+      required: false,
+      defaultValue: null,
+      type: { name: 'string' },
+      tags: { control: 'text' }
+    });
     for (const prop of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'target', 'rel']) {
       expect(vod?.props[prop], prop).toBeDefined();
     }
@@ -1278,7 +1303,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'LiveBandRowsProps',
       'LiveBandRowProps'
     ]);
-    expect(properties).toHaveLength(7);
+    expect(properties).toHaveLength(9);
     for (const property of properties) {
       const tags = ts.getJSDocTags(property);
       expect(tags.filter(({ tagName }) => tagName.text === 'control')).toHaveLength(1);
@@ -1415,17 +1440,94 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     expect(publicAPI.Footer).toBeDefined();
   });
-  it('extracts TopBar inputs, parts and native header rows (TB-09)', { timeout: heavyDocgenTimeoutMs }, () => {
+  it('LS-AC07 extracts required switcher inputs, native boundaries and item metadata', {
+    timeout: heavyDocgenTimeoutMs
+  }, () => {
+    const path = 'molecules/language-switcher';
+    expect(publicAPI.LanguageSwitcher).toBeDefined();
+    const doc = parser
+      .parse(source(`${path}/LanguageSwitcher.tsx`))
+      .find((part) => part.displayName === 'LanguageSwitcher');
+    expect(doc?.props.label).toMatchObject({ required: true, defaultValue: null, tags: { control: 'text' } });
+    expect(doc?.props.items).toMatchObject({ required: true, defaultValue: null, tags: { control: 'false' } });
+    // The installed filter documents own inputs; runtime and packed type tests cover native passthrough.
+    for (const name of [
+      'role',
+      'aria-label',
+      'aria-labelledby',
+      'children',
+      'tabIndex',
+      'style',
+      'contentEditable',
+      'dangerouslySetInnerHTML',
+      'ref',
+      'asChild',
+      'onChange',
+      'defaultValue'
+    ]) {
+      expect(doc?.props[name], name).toBeUndefined();
+    }
+    const types = ast(source(`${path}/types.ts`));
+    const props = ownProps(types, ['LanguageSwitcherItem', 'LanguageSwitcherProps']);
+    expect(props.map((prop) => prop.name.getText(types))).toEqual([
+      'href',
+      'label',
+      'lang',
+      'hrefLang',
+      'icon',
+      "'aria-current'",
+      'label',
+      'items'
+    ]);
+    for (const prop of props) {
+      const tags = ts.getJSDocTags(prop);
+      const control = tags.filter((tag) => tag.tagName.text === 'control');
+      expect(control, prop.name.getText(types)).toHaveLength(1);
+      const directive = ts.getTextOfJSDocComment(control[0]?.comment);
+      expect(['text', 'select', 'false']).toContain(directive);
+      expect(tags.some((tag) => tag.tagName.text === 'default')).toBe(false);
+      if (directive === 'false') {
+        expect(ts.getTextOfJSDocComment(tags.find((tag) => tag.tagName.text === 'controlReason')?.comment)).toMatch(
+          /see Bilingual/
+        );
+      }
+    }
+    expect(exportedStoryNames(ast(source(`${path}/LanguageSwitcher.stories.tsx`)))).toEqual([
+      'Bilingual',
+      'DistinctLabelAndTargetLanguage',
+      'TextOnly',
+      'InTopBar'
+    ]);
+  });
+
+  it('extracts TopBar inputs, parts and native header rows (TB-09, TB-AC07)', { timeout: heavyDocgenTimeoutMs }, () => {
+    const topBarTypes = ast(source('organisms/top-bar/types.ts'));
+    expect(
+      ownProps(topBarTypes, ['TopBarMobileNavigation']).map((prop) => [
+        prop.name.getText(topBarTypes),
+        Boolean(prop.questionToken),
+        ts.getJSDocTags(prop).find(({ tagName }) => tagName.text === 'control')?.comment
+      ])
+    ).toEqual([
+      ['label', false, 'text'],
+      ['title', false, 'text'],
+      ['dismissLabel', false, 'text'],
+      ['endPlacement', true, 'select']
+    ]);
     const extracted = parser.parse(source('organisms/top-bar/TopBar.tsx'));
     const props = extracted.find(({ displayName }) => displayName === 'TopBar')?.props ?? {};
     for (const [name, control, required] of [
       ['label', 'text', true],
       ['items', 'false', true],
       ['onNavigate', 'false', false],
+      ['mobileNavigation', 'false', false],
       ['children', 'false', true]
     ] as const) {
       expect(props[name], name).toMatchObject({ required, defaultValue: null, tags: { control } });
     }
+    expect(props.mobileNavigation?.tags).toMatchObject({
+      controlReason: expect.stringMatching(/BuiltInMobileNavigation/)
+    });
     for (const [name, value, options] of [
       ['initialBackground', 'transparent', ['transparent', 'solid']],
       ['contentWidth', 'content', ['content', 'full']]
@@ -1507,7 +1609,7 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     expect(doc?.props.children).toBeUndefined();
   });
-  it('extracts SectionShell own metadata and native section rows (SS-07)', () => {
+  it('extracts SectionShell own metadata and native section rows (SS2-04)', () => {
     const doc = parser
       .parse(source('templates/section-shell/SectionShell.tsx'))
       .find((item) => item.displayName === 'SectionShell');
@@ -1531,6 +1633,16 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(doc?.props[name], name).toBeUndefined();
     }
     expect(publicAPI.SectionShell).toBeDefined();
+    expect(doc?.props.height).toMatchObject({
+      required: false,
+      tags: { control: 'select' },
+      defaultValue: { value: 'viewport' },
+      type: { name: 'enum' }
+    });
+    expect(doc?.props.height?.type.value.map(({ value }: { value: string }) => normalize(value))).toEqual([
+      'content',
+      'viewport'
+    ]);
   });
   it('extracts GaugeGroup required inputs and bounded controls', () => {
     const doc = parser
@@ -1998,7 +2110,7 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(stories.getText()).toMatch(/title: 'Molecules\/ProjectCard'/);
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
   });
-  it('extracts every TipCard union declaration and native article boundaries (TP-08)', () => {
+  it('extracts every TipCard declaration, caption variant and native article boundaries (TP-08, TC-05)', () => {
     const extracted = parser.parse(source('molecules/tip-card/TipCard.tsx'));
     const doc = extracted.find(({ displayName }) => displayName === 'TipCard');
     expect(doc).toBeDefined();
@@ -2010,10 +2122,11 @@ describe('Storybook TypeScript docgen contract', () => {
       src: 'text',
       alt: 'text',
       focalPoint: 'select',
+      variant: 'select',
       className: 'text'
     };
     const own = ownProps(ast(source('molecules/tip-card/types.ts')), ['TipCardProps']);
-    expect(own).toHaveLength(7);
+    expect(own).toHaveLength(8);
     for (const declaration of own) {
       const name = declaration.name.getText();
       const tags = ts.getJSDocTags(declaration);
@@ -2030,7 +2143,12 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(props.src?.required).toBe(true);
     expect(props.alt?.required).toBe(true);
     expect(props.badge?.required).toBe(false);
-    for (const [name, value] of Object.entries({ level: '3', focalPoint: 'center' })) {
+    expect(props.variant?.required).toBe(false);
+    const tags = props.variant?.tags as Record<string, string> | undefined;
+    expect(tags?.default).toBe('default');
+    const variantOptions = props.variant?.type.value.map(({ value }: { value: string }) => normalize(value));
+    expect(variantOptions?.sort()).toEqual(['default', 'overlay']);
+    for (const [name, value] of Object.entries({ level: '3', focalPoint: 'center', variant: 'default' })) {
       expect(normalize(props[name]?.defaultValue?.value), name).toBe(value);
     }
     for (const [name, values] of Object.entries({
@@ -2068,7 +2186,10 @@ describe('Storybook TypeScript docgen contract', () => {
       'Ratios',
       'FocalPoints',
       'LongLabel',
-      'Widths'
+      'Widths',
+      'Overlay',
+      'OverlayLongLabel',
+      'OverlayRail'
     ]);
     expect(stories.getText()).toMatch(/title: 'Molecules\/TipCard'/);
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
@@ -2637,6 +2758,7 @@ describe('Storybook TypeScript docgen contract', () => {
       './molecules/empty-state',
       './molecules/field',
       './molecules/gauge-group',
+      './molecules/language-switcher',
       './molecules/list-item',
       './molecules/menu',
       './molecules/meter-row',
@@ -2763,6 +2885,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'Kbd',
       'LabStage',
       'Label',
+      'LanguageSwitcher',
       'Link',
       'ListItem',
       'ListItemActions',
@@ -3032,6 +3155,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'WithCaret',
       'LongValues',
       'Widths',
+      'PulsoAboutColumn',
       'ReducedMotion'
     ]);
     expect(stories.getText()).toMatch(/title: 'Molecules\/TerminalCard'/);
@@ -3612,7 +3736,8 @@ describe('Storybook TypeScript docgen contract', () => {
       onExpire: 'false',
       initializingText: 'text',
       expiredText: 'text',
-      unavailableText: 'text'
+      unavailableText: 'text',
+      actions: 'false'
     };
     expect(properties.map((property) => property.name.getText(file))).toEqual(Object.keys(expected));
     for (const property of properties) {
@@ -3629,6 +3754,12 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(doc?.props.units?.tags).toMatchObject({ controlReason: expect.stringMatching(/four-string.*Localized/) });
     expect(doc?.props.onExpire?.tags).toMatchObject({
       controlReason: expect.stringMatching(/Callback.*WithExpiration/)
+    });
+    expect(doc?.props.actions).toMatchObject({
+      required: false,
+      defaultValue: null,
+      type: { name: expect.stringContaining('ReactElement') },
+      tags: { control: 'false', controlReason: expect.stringMatching(/Non-serializable.*WithFooterAction/) }
     });
     for (const prop of ['units', 'onExpire']) {
       expect(doc?.props[prop]?.defaultValue, prop).toBeNull();
@@ -3668,7 +3799,8 @@ describe('Storybook TypeScript docgen contract', () => {
       'Localized',
       'LongDuration',
       'DeadlineChanges',
-      'WithExpiration'
+      'WithExpiration',
+      'WithFooterAction'
     ]);
     expect(stories.getText()).toContain("title: 'Atoms/Countdown'");
     expect(stories.getText()).not.toMatch(/argTypes\s*:|\bplay\s*:/);
@@ -4080,8 +4212,13 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(props.variant?.type.name).toBe('enum');
       expect(values('variant')).toEqual(variants);
       expect(normalize(props.variant?.defaultValue?.value)).toBe(variantDefault);
-      expect(values('tone')).toEqual(['canvas', 'raised']);
-      expect(normalize(props.tone?.defaultValue?.value)).toBe('canvas');
+      expect(values('tone')).toEqual(name === 'Text' ? ['canvas', 'flood', 'raised'] : ['canvas', 'raised']);
+      if (name === 'Text') {
+        expect(props.tone?.defaultValue).toBeNull();
+        expect(props.tone?.description).toMatch(/eyebrow.*solid flood/);
+      } else {
+        expect(normalize(props.tone?.defaultValue?.value)).toBe('canvas');
+      }
       expect(props.accent?.type.name).toBe('string');
       expect(props.accent?.defaultValue, `${name}.accent absence is described, not a fixed default`).toBeNull();
       expect(props.accent?.description).toMatch(/whitespace-only text renders no\s+accent/);
@@ -4157,6 +4294,11 @@ describe('Storybook TypeScript docgen contract', () => {
     };
     // All Text/Heading union branches and shared accent declarations are annotated.
     expect(properties).toHaveLength(34);
+    const eyebrowTone = ownProps(file, ['TextVisualProps']).find(
+      (property) => property.name.getText(file) === 'tone' && property.type?.getText(file) === "'flood'"
+    );
+    expect(eyebrowTone?.questionToken).toBeDefined();
+    expect(eyebrowTone && ts.getJSDocTags(eyebrowTone).some(({ tagName }) => tagName.text === 'default')).toBe(false);
     const truncation = properties.filter((property) => property.name.getText(file) === 'truncate');
     expect(truncation).toHaveLength(1);
     const declaration = truncation[0];
@@ -6787,8 +6929,10 @@ describe('ArticleFeature metadata contract', () => {
     children: 'false',
     className: 'text',
     coverWord: 'text',
+    coverMark: 'false',
     badge: 'text'
   };
+  const coverOnly = ['coverWord', 'coverMark', 'badge'];
   const afDefaults: Record<string, string> = { asChild: 'false', level: '3' };
 
   it('annotates every own prop on both union branches and the cover with one control and only constant defaults', () => {
@@ -6849,7 +6993,7 @@ describe('ArticleFeature metadata contract', () => {
     ).toEqual(['2', '3', '4', '5', '6']);
     expect(normalize(props.level?.defaultValue?.value), 'ArticleFeature.level default').toBe('3');
     for (const [name, control] of Object.entries(afControls)) {
-      if (name === 'coverWord' || name === 'badge') {
+      if (coverOnly.includes(name)) {
         // Cover-only fields stay on the cover part; the root row must not exist.
         expect(props[name], name).toBeUndefined();
         continue;
@@ -6880,7 +7024,7 @@ describe('ArticleFeature metadata contract', () => {
     }
     expect(Object.keys(props).sort()).toEqual(
       [
-        ...Object.keys(afControls).filter((name) => name !== 'coverWord' && name !== 'badge'),
+        ...Object.keys(afControls).filter((name) => !coverOnly.includes(name)),
         'id',
         'dir',
         'lang',
@@ -6901,7 +7045,12 @@ describe('ArticleFeature metadata contract', () => {
       throw new Error('Missing docgen for ArticleFeatureCover');
     }
     const { props } = cover;
-    expect(Object.keys(props).sort()).toEqual(['badge', 'children', 'className', 'coverWord']);
+    expect(Object.keys(props).sort()).toEqual(['badge', 'children', 'className', 'coverMark', 'coverWord']);
+    expect(props.coverMark).toMatchObject({
+      required: false,
+      defaultValue: null,
+      tags: { control: 'false', controlReason: expect.stringContaining('GenerativeCoverWithMark') }
+    });
     expect((props.coverWord?.tags as Record<string, string> | undefined)?.control).toBe('text');
     expect((props.badge?.tags as Record<string, string> | undefined)?.control).toBe('text');
     expect((props.children?.tags as Record<string, string> | undefined)?.control).toBe('false');
@@ -6917,6 +7066,7 @@ describe('ArticleFeature metadata contract', () => {
       'Default',
       'AsChildLink',
       'GenerativeCover',
+      'GenerativeCoverWithMark',
       'MediaCover',
       'ContextRow',
       'DetailOnly',
@@ -6926,6 +7076,33 @@ describe('ArticleFeature metadata contract', () => {
       'ReducedMotion'
     ]);
   });
+});
+
+it('extracts PhotoFrame placement and finish as optional enums without changing native image props (PF6-05)', {
+  timeout: heavyDocgenTimeoutMs
+}, () => {
+  const props = parser
+    .parse(source('atoms/photo-frame/PhotoFrame.tsx'))
+    .find((doc) => doc.displayName === 'PhotoFrame')?.props;
+  for (const [name, fallback, options] of [
+    ['captionPlacement', 'below', ['below', 'overlay']],
+    ['variant', 'default', ['accented', 'default', 'framed']]
+  ] as const) {
+    const prop = props?.[name];
+    expect(prop, name).toMatchObject({
+      required: false,
+      tags: { control: 'select' },
+      defaultValue: { value: fallback }
+    });
+    expect(prop?.type.name, name).toBe('enum');
+    expect(prop?.type.value.map(({ value }: { value: string }) => normalize(value)).sort(), name).toEqual(options);
+  }
+  expect(props?.captionPlacement?.description).toContain('auto');
+  expect(props?.variant?.description).toContain('Pulso');
+  expect(props?.src?.required).toBe(true);
+  expect(props?.alt?.required).toBe(true);
+  expect(props?.onError).toBeDefined();
+  expect(props?.ref).toBeUndefined();
 });
 
 let effectsDocs: ReturnType<typeof parser.parse>;
@@ -6958,6 +7135,16 @@ it('extracts HomeTemplate own props and concrete story guidance', { timeout: hea
   }
   expect(doc?.props.zoneTable?.required).toBe(true);
   expect(doc?.props.children?.required).toBe(true);
+  const placement = doc?.props.isotipoPlacement;
+  expect(placement).toMatchObject({ required: false, tags: { control: 'select' }, defaultValue: { value: 'travel' } });
+  expect(placement?.type.value.map(({ value }: { value: string }) => normalize(value)).sort()).toEqual([
+    'fixed',
+    'travel'
+  ]);
+  const stories = fileURLToPath(
+    new URL('../../../effects/src/home-template/HomeTemplate.stories.tsx', import.meta.url)
+  );
+  expect(exportedStoryNames(ast(stories))).toEqual(expect.arrayContaining(['TwoAnchorTravel', 'FixedAnchors']));
   const anchor = effectsDocs.find((item) => item.displayName === 'HomeTemplateAnchor');
   expect(anchor?.props.zone).toMatchObject({ required: true, tags: { control: 'text' } });
 });

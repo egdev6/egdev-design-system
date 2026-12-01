@@ -1,4 +1,7 @@
 import type { FC } from 'react';
+import { Icon } from '../../atoms/icon';
+import { IconButton } from '../../atoms/icon-button';
+import { Dialog, DialogContent, DialogTrigger } from '../../molecules/dialog';
 import type { TopBarPartProps, TopBarProps } from './types';
 import { useTopBar, useTopBarPart } from './useTopBar';
 
@@ -10,7 +13,7 @@ export const TopBarSearchFull: FC<TopBarPartProps> = ({ children }) => <div {...
 export const TopBarSearchCompact: FC<TopBarPartProps> = ({ children }) => (
   <div {...useTopBarPart('compact')}>{children}</div>
 );
-/** Consumer-supplied trailing content, visible in both layouts. */
+/** Consumer-supplied trailing content, visible in both layouts by default or moved into the compact sheet. */
 export const TopBarEnd: FC<TopBarPartProps> = ({ children }) => <div {...useTopBarPart('end')}>{children}</div>;
 /** Consumer-supplied account control. */
 export const TopBarUserMenu: FC<TopBarPartProps> = ({ children }) => <div {...useTopBarPart('user')}>{children}</div>;
@@ -29,25 +32,58 @@ export const TopBar: FC<TopBarProps> = (props) => {
     user: TopBarUserMenu,
     mobile: TopBarMobileTrigger
   });
+  const { mobile } = view;
   return (
     <header {...view.rootProps}>
-      <div className={view.containerClassName}>
-        <div className={view.rowClassName}>
+      <div {...mobile.containerProps}>
+        <div {...view.rowProps}>
           {view.slots.brand}
           <nav {...view.navProps}>
             <ul className={view.listClassName}>
-              {view.items.map(({ item, props: anchorProps }) => (
+              {view.items.map(({ item, desktopProps }) => (
                 <li key={item.id} className={view.itemClassName}>
-                  <a {...anchorProps}>{item.label}</a>
+                  <a {...desktopProps}>{item.label}</a>
                 </li>
               ))}
             </ul>
           </nav>
           {view.slots.full}
           {view.slots.compact}
-          {view.slots.end}
+          {mobile.endInBar && (mobile.moveEnd ? <div {...mobile.barEndProps}>{view.slots.end}</div> : view.slots.end)}
           {view.slots.user}
           {view.slots.mobile}
+          {mobile.settings && (
+            <Dialog open={mobile.open} onOpenChange={mobile.onOpenChange}>
+              {mobile.config && (
+                <div className={mobile.triggerClassName}>
+                  <DialogTrigger asChild={true} {...mobile.triggerProps}>
+                    <IconButton label={mobile.config.label} icon={<Icon name='menu' />} size='lg' variant='ghost' />
+                  </DialogTrigger>
+                </div>
+              )}
+              <DialogContent
+                variant='sheet'
+                className={mobile.sheetClassName}
+                title={mobile.settings.title}
+                dismissLabel={mobile.settings.dismissLabel}
+                dir={view.rootProps.dir}
+                lang={view.rootProps.lang}
+                onFocusCapture={mobile.onFocusCapture}
+                onCloseAutoFocus={mobile.onCloseAutoFocus}
+              >
+                <nav {...view.sheetNavProps}>
+                  <ul className={mobile.listClassName}>
+                    {view.items.map(({ item, sheetProps }) => (
+                      <li key={item.id}>
+                        <a {...sheetProps}>{item.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                {mobile.moveEnd && mobile.open && <div className={mobile.endClassName}>{view.slots.end}</div>}
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
     </header>

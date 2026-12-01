@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import { Link } from '../../atoms/link';
 import { SectionNav } from './SectionNav';
+import type { SectionNavProps } from './types';
 
 const items = [
   { id: 'overview', label: 'Overview', href: '#overview' },
@@ -14,13 +16,19 @@ const manySections = Array.from({ length: 12 }, (_, index) => ({
   href: `#section-${index + 1}`
 }));
 /**
- * Host supplies section destinations, names and equivalent progress text. Each section is numbered by its position
- * in `items`, zero-padded, and labels render uppercase through CSS.
+ * ## Description
+ * Host-driven section navigation. The host supplies destinations, accessible names and equivalent progress text.
+ *
+ * ## Usage guidelines
+ * Set `data-eg-register="pulso"` on the website's `html` element, not on a subtree. Include the visible padded
+ * number and current name in the disclosure label and name the actual next destination. Reserve page clearance
+ * for the dock. Without the document opt-in, the app presentation is unchanged.
  */
 const meta = {
   title: 'Organisms/SectionNav',
   component: SectionNav,
   tags: ['autodocs'],
+  excludeStories: ['mountSectionNavPreview'],
   parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
@@ -95,4 +103,89 @@ export const Responsive: Story = {
       <SectionNav {...args} />
     </div>
   )
+};
+
+// The iframe imports this fixture in its own realm so Radix portals into its own body.
+export function mountSectionNavPreview(args: SectionNavProps) {
+  const host = document.getElementById('sample');
+  if (host) {
+    createRoot(host).render(
+      <>
+        <main>
+          {args.items.map((item) => (
+            <h2 key={item.id} id={item.href.slice(1)}>
+              {item.label}
+            </h2>
+          ))}
+          <p>Page progress: {args.value}%</p>
+        </main>
+        <SectionNav {...args} />
+      </>
+    );
+  }
+}
+
+const scriptValue = (value: string | SectionNavProps) => JSON.stringify(value).replaceAll('<', '\\u003c');
+
+function pulsoPreview({ compact = false, bright = false } = {}) {
+  return (args: SectionNavProps) => {
+    const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')]
+      .map((node) => node.outerHTML)
+      .join('');
+    const backdrop = bright
+      ? '<style>body{background:var(--color-primitive-white);color:var(--color-primitive-black)}</style>'
+      : '';
+    const html = `<!doctype html><html lang="en" data-eg-register="pulso"${compact ? ' dir="rtl"' : ''}>
+      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${styles}${backdrop}</head>
+      <body><div id="sample"></div><script type="module">
+        import { mountSectionNavPreview } from ${scriptValue(import.meta.url)};
+        mountSectionNavPreview(${scriptValue(args)});
+      </script></body></html>`;
+    return (
+      <iframe
+        title='Pulso document with section navigation'
+        className='block max-w-full border-0'
+        width={compact ? 390 : 760}
+        height={440}
+        srcDoc={html}
+      />
+    );
+  };
+}
+
+/** The last section's next link wraps to Overview with a fixed upward cue. */
+export const PulsoWrap: Story = {
+  render: pulsoPreview(),
+  args: { activeId: 'contact', disclosureLabel: '03 Contact — show section index', nextLabel: 'Go to Overview' }
+};
+
+/** Open plain links keep their ordered names and the current-location underline in the iframe's body portal. */
+export const PulsoOpen: Story = {
+  render: pulsoPreview(),
+  args: { defaultOpen: true, disclosureLabel: '01 Overview — show section index', nextLabel: 'Go to Work' }
+};
+
+const longName = 'Documentation and resources for teams working in different locations';
+
+/** A long localized label wraps at a compact width; the arrow remains an independent target in RTL. */
+export const PulsoCompact: Story = {
+  render: pulsoPreview({ compact: true }),
+  args: {
+    items: [{ id: 'guide', label: longName, href: '#guide' }, ...items],
+    activeId: 'guide',
+    disclosureLabel: `01 ${longName} — show section index`,
+    nextLabel: 'Go to Overview'
+  }
+};
+
+/** The localized disclosure is visible when no section is current. */
+export const PulsoUnmatched: Story = {
+  render: pulsoPreview({ compact: true }),
+  args: { activeId: 'unmatched', disclosureLabel: 'Explore all sections in this guide' }
+};
+
+/** Emulate reduced motion, reduced transparency or forced colors against a bright backdrop. */
+export const PulsoPreferences: Story = {
+  ...PulsoWrap,
+  render: pulsoPreview({ bright: true })
 };

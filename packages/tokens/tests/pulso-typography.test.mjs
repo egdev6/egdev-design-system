@@ -90,6 +90,15 @@ test('WTS-04: both CSS exports publish a 1200px Pulso cap independent of paint s
   }
 });
 
+test('FT5-01/04: the Footer motto measure exists once and only on the Pulso root', () => {
+  for (const css of [theme, native]) {
+    const measures = extractTokenDeclarations(css)
+      .filter(({ name }) => name === '--container-footer-motto')
+      .map(({ selector, conditions, value }) => [selector, conditions, value]);
+    assert.deepEqual(measures, [[PULSO_SELECTOR, [], '18ch']]);
+  }
+});
+
 test('the real Tailwind compiler keeps one utility name and the same companion references', async () => {
   const compiler = await compile(`${theme}\n@tailwind utilities;`);
   const css = compiler.build(sizes.map(([recipe]) => `text-${recipe}`));

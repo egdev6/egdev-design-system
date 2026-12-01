@@ -1,19 +1,25 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLayoutEffect } from 'react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Dialog, DialogContent, DialogTrigger } from '../../molecules/dialog';
-import { TopBarEnd } from './index';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
   TopBar,
   TopBarBrand,
+  TopBarEnd,
+  type TopBarItem,
+  type TopBarMobileNavigation,
   TopBarMobileTrigger,
+  type TopBarPartProps,
+  type TopBarProps,
   TopBarSearchCompact,
   TopBarSearchFull,
   TopBarUserMenu
-} from './TopBar';
-import type { TopBarItem, TopBarPartProps, TopBarProps } from './types';
+} from '../../index';
 
 type Assert<T extends true> = T;
 // @ts-expect-error Parts do not expose className.
@@ -25,7 +31,21 @@ type InvalidCurrent = Assert<'step' extends TopBarItem['aria-current'] ? true : 
 type StateContract = Assert<TopBarProps extends { 'data-state'?: 'transparent' | 'glass' } ? true : false>;
 // @ts-expect-error Native state accepts only transparent or glass.
 type InvalidState = Assert<'open' extends TopBarProps['data-state'] ? true : false>;
-export type TypeNegatives = [InvalidPart, InvalidRole, InvalidCurrent, StateContract, InvalidState];
+/** TB-AC07: the config type and its complete localized contract are public. */
+type MobileStrings = Assert<
+  TopBarMobileNavigation extends Record<'label' | 'title' | 'dismissLabel', string> ? true : false
+>;
+// @ts-expect-error Only bar and sheet are supported End hosts.
+type InvalidPlacement = Assert<'inline' extends TopBarMobileNavigation['endPlacement'] ? true : false>;
+export type TypeNegatives = [
+  InvalidPart,
+  InvalidRole,
+  InvalidCurrent,
+  StateContract,
+  InvalidState,
+  MobileStrings,
+  InvalidPlacement
+];
 
 const home: TopBarItem = { id: 'home', label: 'Home', href: '#home' };
 const about: TopBarItem = { id: 'about', label: 'About', href: '#about' };
@@ -38,6 +58,7 @@ const brand = (
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function scrollDriver(initial = 0) {
@@ -69,7 +90,508 @@ function scrollDriver(initial = 0) {
   };
 }
 
+const mobileNavigation: TopBarMobileNavigation = {
+  label: 'Open site menu',
+  title: 'Site menu',
+  dismissLabel: 'Close site menu'
+};
+const currentAbout: TopBarItem = { ...about, 'aria-current': 'page' };
+const end = (
+  <TopBarEnd>
+    <button type='button'>Utilities</button>
+  </TopBarEnd>
+);
+const mobileBar = (props: Partial<TopBarProps> = {}) => (
+  <TopBar label='Main' items={[home, currentAbout]} mobileNavigation={mobileNavigation} {...props}>
+    {props.children ?? brand}
+  </TopBar>
+);
+const launcher = () => screen.getByRole('button', { name: mobileNavigation.label });
+const sheet = () => screen.getByRole('dialog', { name: mobileNavigation.title });
+const sheetLinks = () => within(within(sheet()).getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+
+function resizeDriver() {
+  const targets = new Map<Element, ResizeObserverCallback>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        targets.set(target, this.callback);
+      }
+      disconnect() {
+        targets.clear();
+      }
+    }
+  );
+  return {
+    targets,
+    set(width: number) {
+      act(() => {
+        for (const [target, callback] of targets) {
+          callback([{ target, contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver);
+        }
+      });
+    }
+  };
+}
+
+function partsWithEnd() {
+  return (
+    <>
+      {brand}
+      {end}
+      <TopBarUserMenu>
+        <button type='button'>Account</button>
+      </TopBarUserMenu>
+    </>
+  );
+}
+
+describe('TopBar compact navigation', () => {
+  it('TB-AC01 opts in without leaking a prop and falls back for omitted, empty and malformed input', async () => {
+    const user = userEvent.setup();
+    resizeDriver();
+    const children = partsWithEnd();
+    const { rerender } = render(mobileBar({ children }));
+    const header = screen.getByRole('banner');
+    const order = (bar: HTMLElement) => [...bar.querySelectorAll('a,button')].map((node) => node.textContent);
+    expect(order(header)).toEqual(['Brand', 'Home', 'About', 'Utilities', 'Account', 'Open site menu']);
+    expect(launcher()).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(launcher());
+    expect(sheetLinks()).toHaveLength(2);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(launcher()).toHaveFocus());
+    const badConfigs: Partial<TopBarMobileNavigation>[] = ['label', 'title', 'dismissLabel'].flatMap((key) => {
+      const missing = { ...mobileNavigation, endPlacement: 'sheet' as const };
+      delete (missing as Record<string, unknown>)[key];
+      return [missing, { ...missing, [key]: ' \t' }];
+    });
+    for (const props of [
+      { mobileNavigation: undefined },
+      { mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' as const }, items: [] },
+      ...badConfigs.map((config) => ({ mobileNavigation: config as TopBarMobileNavigation }))
+    ]) {
+      rerender(mobileBar({ children, ...props }));
+      expect(order(header)).toEqual(['Brand', ...('items' in props ? [] : ['Home', 'About']), 'Utilities', 'Account']);
+      expect(header).not.toHaveAttribute('mobilenavigation');
+      expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
+    }
+  });
+
+  it('TB-AC01 keeps the supplied Dialog and inline End when both paths are requested', async () => {
+    const user = userEvent.setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(
+      <Dialog>
+        {mobileBar({
+          mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' },
+          children: (
+            <>
+              {brand}
+              {end}
+              <TopBarMobileTrigger>
+                <DialogTrigger>Custom menu</DialogTrigger>
+              </TopBarMobileTrigger>
+            </>
+          )
+        })}
+        <DialogContent title='Custom navigation'>Supplied destinations</DialogContent>
+      </Dialog>
+    );
+    expect(warn).toHaveBeenCalledWith('TopBar ignores mobileNavigation when TopBarMobileTrigger is supplied.');
+    expect(screen.queryByRole('button', { name: mobileNavigation.label })).toBeNull();
+    expect(screen.getByRole('banner')).toContainElement(screen.getByRole('button', { name: 'Utilities' }));
+    const trigger = screen.getByRole('button', { name: 'Custom menu' });
+    await user.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Custom navigation' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('TB-AC02 hydrates closed without a width read and tears down the modal just above 900px', async () => {
+    const driver = resizeDriver();
+    const user = userEvent.setup();
+    const errors = vi.fn();
+    const view = mobileBar();
+    const host = document.createElement('div');
+    host.innerHTML = renderToString(view);
+    const serverTrigger = within(host).getByRole('button', { name: mobileNavigation.label });
+    expect(serverTrigger).toHaveAttribute('aria-expanded', 'false');
+    expect(serverTrigger.parentElement).toHaveClass('hidden', '@max-[900px]:block', '[@container_(width=900px)]:block');
+    expect(within(host).queryByRole('dialog')).toBeNull();
+    expect(driver.targets.size).toBe(0);
+    document.body.append(host);
+    const root = hydrateRoot(host, view, { onRecoverableError: errors });
+    try {
+      await act(async () => undefined);
+      expect(launcher()).toBe(serverTrigger);
+      expect(errors).not.toHaveBeenCalled();
+      expect([...driver.targets.keys()]).toEqual([screen.getByRole('banner').firstElementChild]);
+      driver.set(901);
+      await user.click(launcher());
+      expect(screen.queryByRole('dialog')).toBeNull();
+      for (const width of [899, 899.5, 900]) {
+        driver.set(width);
+        expect(launcher()).toHaveAttribute('aria-expanded', 'false');
+        await user.click(launcher());
+        expect(sheet()).toHaveAttribute('aria-modal', 'true');
+        expect(document.body).toHaveAttribute('data-scroll-locked');
+        driver.set(900.5);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.body).not.toHaveAttribute('data-scroll-locked');
+        await waitFor(() => expect(screen.getByRole('link', { name: 'About' })).toHaveFocus());
+        expect(launcher()).toHaveAttribute('aria-expanded', 'false');
+      }
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+    expect(driver.targets.size).toBe(0);
+  });
+
+  it('TB-AC03 reuses destination data and only dismisses on eligible unprevented activations', async () => {
+    const driver = resizeDriver();
+    const user = userEvent.setup();
+    let cancel = true;
+    const onNavigate = vi.fn((_item: TopBarItem, event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (cancel) {
+        event.preventDefault();
+      }
+    });
+    const { rerender } = render(mobileBar({ onNavigate }));
+    driver.set(900);
+    const desktop = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+    const identity = (link: HTMLElement) => [
+      link.textContent,
+      link.getAttribute('href'),
+      link.getAttribute('aria-current')
+    ];
+    const destination = (name: string) => within(sheet()).getByRole('link', { name });
+    await user.click(launcher());
+    expect(sheetLinks().map(identity)).toEqual(desktop.map(identity));
+    const first = destination('Home');
+    const second = destination('About');
+    expect(fireEvent.click(first, { button: 0 })).toBe(false);
+    expect(sheet()).toBeInTheDocument();
+    expect(onNavigate.mock.calls[0]?.[0]).toBe(home);
+    expect(onNavigate.mock.calls[0]?.[1]).toMatchObject({ type: 'click', button: 0, defaultPrevented: true });
+    second.focus();
+    rerender(mobileBar({ items: [home, about], onNavigate }));
+    expect(sheetLinks().map(identity)).toEqual([
+      ['Home', '#home', null],
+      ['About', '#about', null]
+    ]);
+    expect(second).toHaveFocus();
+    cancel = false;
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const) {
+      expect(fireEvent.click(second, { [modifier]: true })).toBe(true);
+      expect(onNavigate.mock.calls.at(-1)?.[0]).toBe(about);
+      expect(onNavigate.mock.calls.at(-1)?.[1][modifier]).toBe(true);
+      expect(sheet()).toBeInTheDocument();
+    }
+    expect(fireEvent(second, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))).toBe(true);
+    expect(fireEvent.contextMenu(second)).toBe(true);
+    expect(onNavigate).toHaveBeenCalledTimes(5);
+    expect(sheet()).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onNavigate).toHaveBeenCalledTimes(6);
+    expect(onNavigate.mock.calls[5]?.[0]).toBe(about);
+    expect(onNavigate.mock.calls[5]?.[1]).toMatchObject({ type: 'click', button: 0, defaultPrevented: false });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(launcher()).toHaveFocus());
+    await user.click(launcher());
+    expect(fireEvent.click(destination('Home'))).toBe(true);
+    expect(onNavigate).toHaveBeenCalledTimes(7);
+    expect(onNavigate.mock.calls[6]?.[0]).toBe(home);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(launcher()).toHaveFocus());
+    rerender(mobileBar());
+    await user.click(launcher());
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onNavigate).toHaveBeenCalledTimes(7);
+  });
+
+  it('TB-AC04 focuses the first destination once, traps both Tab directions and returns on all dismissals', async () => {
+    const driver = resizeDriver();
+    const user = userEvent.setup();
+    render(
+      <>
+        {mobileBar()}
+        <button type='button'>Outside</button>
+      </>
+    );
+    driver.set(390);
+    const trigger = launcher();
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    for (const dismiss of ['Escape', 'Close', 'Scrim']) {
+      await user.click(trigger);
+      const panel = sheet();
+      const [first, second] = sheetLinks();
+      const close = within(panel).getByRole('button', { name: mobileNavigation.dismissLabel });
+      expect(panel).toBeVisible();
+      expect(trigger).toHaveAttribute('aria-controls', panel.id);
+      expect(first).toHaveFocus();
+      await user.tab();
+      expect(second).toHaveFocus();
+      await user.tab();
+      expect(close).toHaveFocus();
+      await user.tab();
+      expect(first).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(close).toHaveFocus();
+      outside.focus();
+      expect(panel).toContainElement(document.activeElement as HTMLElement);
+      if (dismiss === 'Escape') {
+        await user.keyboard('{Escape}');
+      } else if (dismiss === 'Close') {
+        await user.click(close);
+      } else if (panel.parentElement) {
+        await user.click(panel.parentElement);
+      }
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await waitFor(() => expect(trigger).toHaveFocus());
+    }
+  });
+
+  it('TB-AC04 continues from hidden targets without taking focus from another control', async () => {
+    const driver = resizeDriver();
+    const user = userEvent.setup();
+    const view = (props: Partial<TopBarProps> = {}) => (
+      <>
+        {mobileBar(props)}
+        <button type='button'>Outside</button>
+      </>
+    );
+    const { rerender } = render(view({ items: [home, about] }));
+    driver.set(900);
+    launcher().focus();
+    launcher().blur(); // CSS can hide the active branch before observation.
+    driver.set(901);
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus();
+    driver.set(900);
+    expect(launcher()).toHaveFocus();
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    outside.focus();
+    driver.set(901);
+    driver.set(900);
+    expect(outside).toHaveFocus();
+    await user.click(launcher());
+    rerender(view({ items: [], mobileNavigation: undefined }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const row = screen.getByRole('navigation', { name: 'Main' }).parentElement;
+    await waitFor(() => expect(row).toHaveFocus());
+    expect(row).toHaveAttribute('tabindex', '-1');
+    expect(document.body).not.toHaveAttribute('data-scroll-locked');
+    rerender(view());
+    driver.set(900);
+    await user.click(launcher());
+    fireEvent.click(within(sheet()).getByRole('link', { name: 'Home' }));
+    outside.focus();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(outside).toHaveFocus();
+  });
+
+  it('TB-AC05 moves one End outside and after the sheet nav, only while enabled and open', async () => {
+    const driver = resizeDriver();
+    const user = userEvent.setup();
+    const children = partsWithEnd();
+    const { rerender } = render(mobileBar({ children }));
+    driver.set(900);
+    const header = screen.getByRole('banner');
+    await user.click(launcher());
+    expect(header).toContainElement(screen.getByText('Utilities'));
+    expect(within(sheet()).queryByRole('button', { name: 'Utilities' })).toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(launcher()).toHaveFocus());
+    driver.set(902);
+    rerender(mobileBar({ children, mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' } }));
+    screen.getByRole('button', { name: 'Utilities' }).focus();
+    driver.set(900);
+    expect(screen.queryByText('Utilities')).toBeNull();
+    expect(launcher()).toHaveFocus();
+    await user.click(launcher());
+    expect(screen.getAllByText('Utilities')).toHaveLength(1);
+    const navigation = within(sheet()).getByRole('navigation', { name: 'Main' });
+    const utilities = within(sheet()).getByRole('button', { name: 'Utilities' });
+    expect(navigation).not.toContainElement(utilities);
+    expect(navigation.compareDocumentPosition(utilities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.tab();
+    await user.tab();
+    expect(utilities).toHaveFocus();
+    driver.set(901);
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Utilities' }));
+    await waitFor(() => expect(screen.getByRole('link', { name: 'About' })).toHaveFocus());
+    driver.set(900);
+    expect(screen.queryByText('Utilities')).toBeNull();
+    rerender(mobileBar({ children, items: [], mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' } }));
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Utilities' }));
+  });
+
+  it('TB-AC06 renders independent token-sized controls and a current cue separate from the focus outline', async () => {
+    const driver = resizeDriver();
+    const user = userEvent.setup();
+    render(mobileBar({ dir: 'rtl' }));
+    driver.set(320);
+    const trigger = launcher();
+    await user.click(trigger);
+    expect(sheet()).toHaveAttribute('dir', 'rtl');
+    expect(sheet()).toHaveClass('justify-self-end', 'supports-[justify-self:self-end]:[justify-self:self-end]');
+    for (const button of [trigger, within(sheet()).getByRole('button', { name: mobileNavigation.dismissLabel })]) {
+      expect(button).toHaveClass('eg-icon-btn', 'size-12', 'after:size-14');
+      expect(button.querySelector('button')).toBeNull();
+    }
+    for (const link of sheetLinks()) {
+      expect(link).toHaveClass(
+        'box-border',
+        'min-h-14',
+        'min-w-14',
+        'wrap-anywhere',
+        'focus-visible:outline-focus-ring',
+        'aria-[current=page]:underline'
+      );
+    }
+  });
+
+  it('TB-AC07 keeps the fixed header, backing, width and explicit state while the sheet is open', async () => {
+    const driver = resizeDriver();
+    const user = userEvent.setup();
+    const scroll = scrollDriver();
+    const { rerender } = render(
+      mobileBar({ initialBackground: 'solid', contentWidth: 'full', 'data-state': 'transparent' })
+    );
+    driver.set(900);
+    const header = screen.getByRole('banner');
+    const row = screen.getByRole('navigation').parentElement;
+    await user.click(launcher());
+    expect(sheet()).toBeInTheDocument();
+    scroll.move(12);
+    scroll.flush();
+    expect(header).toHaveClass('eg-topbar', 'eg-surface', 'fixed', 'w-full');
+    expect(header).toHaveAttribute('data-state', 'transparent');
+    expect(header).not.toHaveAttribute('mobilenavigation');
+    expect(row).not.toHaveClass('max-w-[var(--content-max)]');
+    rerender(mobileBar({ initialBackground: 'solid' }));
+    expect(header).toHaveAttribute('data-state', 'glass');
+    expect(row).toHaveClass('max-w-[var(--content-max)]');
+    expect(sheet()).toBeInTheDocument();
+  });
+});
+
+describe('TopBar under the Pulso document root', () => {
+  beforeEach(() => document.documentElement.setAttribute('data-eg-register', 'pulso'));
+  afterEach(() => document.documentElement.removeAttribute('data-eg-register'));
+
+  it.each(['transparent', 'solid'] as const)(
+    'TB5-01/04 connects the scoped paint to resolved glass over the %s initial backing',
+    (initialBackground) => {
+      const scroll = scrollDriver(32);
+      const { rerender } = render(mobileBar({ initialBackground }));
+      const header = screen.getByRole('banner');
+      expect(header).toHaveAttribute('data-state', 'glass');
+      expect(header).not.toHaveAttribute('data-eg-register');
+      expect([...header.classList]).toEqual(
+        expect.arrayContaining([expect.stringMatching(/:data-\[state=glass\]:bg-bg-canvas\/90$/)])
+      );
+      expect([...header.classList]).toEqual(
+        expect.arrayContaining([expect.stringMatching(/:data-\[state=glass\]:border-b-border-brand$/)])
+      );
+      rerender(mobileBar({ initialBackground, 'data-state': 'transparent' }));
+      expect(header).toHaveAttribute('data-state', 'transparent');
+      scroll.move(0);
+      scroll.flush();
+      rerender(mobileBar({ initialBackground, 'data-state': 'glass' }));
+      expect(header).toHaveAttribute('data-state', 'glass');
+      rerender(mobileBar({ initialBackground }));
+      expect(header).not.toHaveAttribute('data-state');
+      expect(header).toHaveClass(initialBackground === 'solid' ? 'bg-surface-1' : 'bg-transparent');
+      scroll.move(1);
+      scroll.flush();
+      expect(header).toHaveAttribute('data-state', 'glass');
+      scroll.move(0);
+      scroll.flush();
+      expect(header).not.toHaveAttribute('data-state');
+    }
+  );
+
+  it('TB5-02 adds both gutters to the scoped content cap on the row, not the query container', () => {
+    const cap = '[:root[data-eg-register=pulso]_&]:max-w-[calc(var(--content-max)+2*var(--gutter))]';
+    const { rerender } = render(mobileBar({ dir: 'rtl' }));
+    const header = screen.getByRole('banner');
+    const row = screen.getByRole('navigation', { name: 'Main' }).parentElement;
+    const container = row?.parentElement;
+    expect(header).toHaveAttribute('dir', 'rtl');
+    expect(header).toHaveClass('w-full', 'border-b');
+    expect(header).not.toHaveClass(cap);
+    expect(container).toHaveClass('@container', 'w-full');
+    expect(container).not.toHaveClass(cap);
+    expect(row).toHaveClass('box-border', 'w-full', 'px-[var(--gutter)]', 'h-[var(--nav-height)]', cap);
+    rerender(mobileBar({ dir: 'rtl', contentWidth: 'full' }));
+    expect(row).toHaveClass('w-full', 'px-[var(--gutter)]', 'h-[var(--nav-height)]');
+    expect(row).not.toHaveClass(cap);
+    expect(row).not.toHaveClass('max-w-[var(--content-max)]');
+  });
+
+  it('TB5-03 keeps glass and the v0.4 compact focus path separate', async () => {
+    const driver = resizeDriver();
+    scrollDriver(20);
+    render(
+      mobileBar({
+        mobileNavigation: { ...mobileNavigation, endPlacement: 'sheet' },
+        children: (
+          <>
+            {brand}
+            {end}
+          </>
+        )
+      })
+    );
+    const header = screen.getByRole('banner');
+    const user = userEvent.setup();
+    driver.set(900);
+    expect(screen.queryByRole('button', { name: 'Utilities' })).not.toBeInTheDocument();
+    await user.click(launcher());
+    const dialog = sheet();
+    expect(header).not.toContainElement(dialog);
+    expect(header).toHaveAttribute('data-state', 'glass');
+    expect(dialog).not.toHaveAttribute('data-state', 'glass');
+    expect(sheetLinks()[0]).toHaveFocus();
+    expect(sheetLinks()[1]).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('button', { name: 'Utilities' })).toHaveLength(1);
+    driver.set(900.5);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body).not.toHaveAttribute('data-scroll-locked');
+    await waitFor(() => expect(screen.getByRole('link', { name: 'About' })).toHaveFocus());
+    expect(header).toHaveAttribute('data-state', 'glass');
+    expect(screen.getAllByRole('button', { name: 'Utilities' })).toHaveLength(1);
+  });
+});
+
 describe('TopBar', () => {
+  it('TB5-04 preserves the unregistered v0.4 default output', () => {
+    scrollDriver();
+    render(
+      <TopBar label='Main' items={[home, currentAbout]}>
+        {brand}
+      </TopBar>
+    );
+    const header = screen.getByRole('banner');
+    const nav = within(header).getByRole('navigation', { name: 'Main' });
+    expect(document.documentElement).not.toHaveAttribute('data-eg-register');
+    expect(header).not.toHaveAttribute('data-state');
+    expect(header).toHaveClass('eg-topbar', 'fixed', 'w-full', 'bg-transparent', 'border-transparent', 'shadow-none');
+    expect(nav.parentElement).toHaveClass('max-w-[var(--content-max)]', 'px-[var(--gutter)]', 'h-[var(--nav-height)]');
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '#home');
+    expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+    expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('partitions reordered and fragment-wrapped known parts into DOM order', () => {
     render(
       <TopBar label='Main' items={[home]}>

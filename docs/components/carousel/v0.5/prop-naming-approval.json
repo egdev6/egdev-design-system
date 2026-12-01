@@ -1,0 +1,46 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Renew the Carousel trackLayout convention wording to include the centered multi-item rail.",
+  "evidence": {
+    "userStatements": [
+      {
+        "quote": "Aprobar, sin token nuevo en #618",
+        "provenance": "odd/tasks/website-backlog-v2.md#log L14: owner approval of the recommended #617 spec and its companion plan, including the renewed trackLayout wording."
+      }
+    ],
+    "interpretation": "Only the carousel-track-layout use text changes. Carousel reuses trailing-actions and visual-treatment without changing those conventions. This record is not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/components/carousel/v0.2/prop-naming-approval.json",
+      "wholeFileSHA256": "sha256:99c70d20701be9e7e59c2ad2e19cff0a5328d01abcf885f10c98eb867e055dc9"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "carousel-track-layout",
+      "previousReference": "docs/components/carousel/v0.2/prop-naming-approval.json",
+      "previousContentHash": "sha256:928d0d597a14134b2a8e66f0dcec2296a45fd2c1768df948ae1ef4fa07c5504c",
+      "changedFields": ["whenToUse"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:carousel-track-layout",
+      "contentHash": "sha256:daa5e687ff45105b11b1deb14034b7f9bd0c8b028bc6dc158ec304585ed797eb",
+      "convention": {
+        "id": "carousel-track-layout",
+        "name": "trackLayout",
+        "meaning": "Layout and scrollbar presentation of a carousel scrolling track.",
+        "whenToUse": "Choose a padded default track, a full-width track with a visually hidden scrollbar, or a centered multi-item rail, while retaining native scrolling.",
+        "avoid": "Do not use for arbitrary element width, visual treatment or a non-scrolling content row.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

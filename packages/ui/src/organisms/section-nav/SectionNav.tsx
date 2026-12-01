@@ -16,13 +16,18 @@ export const SectionNav: FC<SectionNavProps> = (props) => {
         <Popover open={nav.popoverOpen} onOpenChange={nav.requestOpen}>
           <Surface tone='overlay' padding='none' radius='full' className={nav.pillClass}>
             <PopoverTrigger aria-label={nav.disclosureLabel} className={nav.triggerClass}>
-              {nav.current && (
+              {nav.current ? (
                 <>
                   <span className={nav.numberClass}>{nav.currentNumber}</span>{' '}
-                  <span className={nav.labelClass}>{nav.current.label}</span>
+                  <span aria-hidden='true' className={nav.separatorClass} />
+                  <span key={nav.current.id} className={nav.labelClass}>
+                    {nav.current.label}
+                  </span>
                 </>
+              ) : (
+                <span className={nav.fallbackClass}>{nav.disclosureLabel}</span>
               )}
-              <Icon name='chevron-down' />
+              <Icon name='chevron-down' className={nav.grafitoDetailClass} />
             </PopoverTrigger>
             {nav.next && (
               <a
@@ -32,10 +37,12 @@ export const SectionNav: FC<SectionNavProps> = (props) => {
                 onClick={nav.onNextClick}
                 onAuxClick={nav.onNextAuxClick}
               >
-                <Icon name='arrow-down' />
+                <Icon name='arrow-down' className={nav.arrowClass} />
               </a>
             )}
-            <ProgressBar value={nav.value} size='sm' edge={true} />
+            <div className={nav.progressClipClass}>
+              <ProgressBar value={nav.value} size='sm' edge={true} />
+            </div>
           </Surface>
           <PopoverContent label={nav.label} side='top' align='end' onCloseAutoFocus={nav.onCloseAutoFocus}>
             <ol className={nav.listClass}>
@@ -48,9 +55,9 @@ export const SectionNav: FC<SectionNavProps> = (props) => {
                     onClick={row.onClick}
                     onAuxClick={row.onAuxClick}
                   >
-                    <Pixel state={row.state} />
-                    <span className={nav.numberClass}>{row.number}</span>{' '}
-                    <span className={nav.labelClass}>{row.item.label}</span>
+                    <Pixel state={row.state} className={nav.grafitoDetailClass} />
+                    <span className={nav.rowNumberClass}>{row.number}</span>{' '}
+                    <span className={nav.rowNameClass}>{row.item.label}</span>
                   </a>
                 </li>
               ))}

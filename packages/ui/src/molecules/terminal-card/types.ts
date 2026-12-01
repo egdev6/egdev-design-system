@@ -120,8 +120,10 @@ export type TerminalCardListProps = {
   className?: string;
 };
 
-/** Root frame layout; the Material surface recipe supplies tone, border, radius and shadow. */
-export const terminalCardVariants = cva('eg-terminal-card flex flex-col min-w-0 overflow-hidden');
+/** Root frame layout and Pulso rim over the existing Material surface recipe. */
+export const terminalCardVariants = cva(
+  'eg-terminal-card flex flex-col min-w-0 overflow-hidden [:root[data-eg-register=pulso]_&]:border-alpha-red-22'
+);
 
 /** Banded-header geometry over the bar's `surface-2` Material band. */
 export const terminalCardBarVariants = cva(

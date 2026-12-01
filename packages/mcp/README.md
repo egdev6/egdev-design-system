@@ -126,7 +126,7 @@ Complete success response:
 
 ### Get tokens
 
-Both `group` and `prefix` are optional string filters over the unchanged default (Grafito) token rows. Opt-in Pulso declarations are not counted or returned here; see the labeled scope in `get_design_system_md`.
+Both `group` and `prefix` are optional string filters.
 
 <!-- mcp-example:get_tokens -->
 Request:
@@ -208,5 +208,5 @@ Success response excerpt:
   ]
 }
 ```
-<!-- mcp-response-sha256: c5faab7b6297848ed7d206bbf62f96aebc9379b7cfa5d60f21773eb6285a0a63 -->
+<!-- mcp-response-sha256: 9a756df75cedc82c1c1676dafd539545c3f5cd073a1570ef0e2c03411cf220cf -->
 <!-- /mcp-example:get_design_system_md -->
