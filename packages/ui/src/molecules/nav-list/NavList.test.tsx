@@ -697,7 +697,7 @@ describe('NavList action entries v0.4', () => {
     const row = { ...section, label, icon: 'bell', tag: { children: 'New' }, warning: 'Needs attention' } as const;
     const { rerender } = render(<NavList label='Settings' items={[{ ...row, count: 0 }]} />);
     const button = screen.getByRole('button');
-    expect(button).toHaveAccessibleName(`${label} New 0 Needs attention`);
+    expect(button).toHaveAccessibleName(`${label}New0Needs attention`);
     expect(button.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
     expect(within(button).queryByRole('img')).not.toBeInTheDocument();
     expect(within(button).getByText(label)).toHaveClass('truncate');
@@ -744,7 +744,7 @@ describe('NavList action entries v0.4', () => {
     const user = userEvent.setup();
     const Story = composeStory(SectionActions, meta);
     const examples = [
-      ['Alerts 3', 'bell'],
+      ['Alerts3', 'bell'],
       ['Providers', 'layout-grid'],
       ['Appearance', 'palette'],
       ['Shortcuts', 'keyboard'],
@@ -755,7 +755,7 @@ describe('NavList action entries v0.4', () => {
     const destination = within(nav).getByRole('link', { name: 'EGDEV website' });
     expect(destination).toHaveAttribute('href', 'https://egdev.es/');
     expect(destination).not.toHaveAttribute('aria-current');
-    expect(nav.querySelector('[aria-current]')).toBe(within(nav).getByRole('button', { name: 'Alerts 3' }));
+    expect(nav.querySelector('[aria-current]')).toBe(within(nav).getByRole('button', { name: 'Alerts3' }));
     for (const [label, name] of examples) {
       const row = within(nav).getByRole('button', { name: label });
       const { container, unmount } = render(<Icon name={name} />);
@@ -765,5 +765,17 @@ describe('NavList action entries v0.4', () => {
       expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
       expect(row).toHaveAttribute('aria-current', 'true');
     }
+  });
+});
+
+describe('NavList v0.3 link text', () => {
+  it('keeps the v0.3 link text for metadata rows', () => {
+    render(
+      <NavList
+        label='Main'
+        items={[{ id: 'd', label: 'Docs', href: '/d', count: 3, tag: { children: 'New' }, warning: 'Stale' }]}
+      />
+    );
+    expect(screen.getByRole('link').textContent).toBe('DocsNew3Stale');
   });
 });

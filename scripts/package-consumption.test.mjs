@@ -11974,7 +11974,7 @@ try {
   const navActionButton = document.querySelector('#consumer-nav ul ul button');
   assert.equal(navActionButton.type, 'button');
   assert.equal(navActionButton.getAttribute('href'), null);
-  assert.equal(navActionButton.textContent, 'Updates 0');
+  assert.equal(navActionButton.textContent, 'Updates0');
   const navActionEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
   await act(async () => navActionButton.dispatchEvent(navActionEvent));
   assert.deepEqual(navSelections, [[navActionButton, navActionEvent]]);

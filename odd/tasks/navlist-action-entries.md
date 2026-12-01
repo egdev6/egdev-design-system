@@ -11,7 +11,7 @@ Consumer request #605 (Quorb Settings). Specs: NavList v0.4, Icon v0.5 (approved
 
 - T0 — specs + plans docs commit — inline — done (d21c0eb)
 - T1 — S1 Icon v0.5 implementation — worker — done (63d00d0)
-- T2 — S2 NavList v0.4 implementation — worker — pending (after T1)
+- T2 — S2 NavList v0.4 implementation — worker — done (58982849)
 - T3 — PR, required checks, merge — inline — pending (needs owner grant)
 
 ## Log

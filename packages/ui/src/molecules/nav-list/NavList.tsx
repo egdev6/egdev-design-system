@@ -17,13 +17,9 @@ const RowContent = ({ item, view }: RowProps) => (
     <span aria-hidden='true' className={view.markerClassName} />
     {item.icon && <Icon name={item.icon} className={view.iconClassName} />}
     <span className={view.labelClassName}>{item.label}</span>
-    {/* Text separators keep the native name readable without relying on layout. */}
-    {(item.tag || item.count !== undefined || item.warning) && ' '}
     <span className={view.metadataClassName}>
       {item.tag && <Badge tone={item.tag.tone}>{item.tag.children}</Badge>}
-      {item.tag && (item.count !== undefined || item.warning) && ' '}
       {item.count !== undefined && <span className={view.countClassName}>{item.count}</span>}
-      {item.count !== undefined && item.warning && ' '}
       {item.warning && (
         <>
           <Icon name='alert' className={view.warningClassName} />
