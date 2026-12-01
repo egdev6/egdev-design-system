@@ -98,6 +98,7 @@ const components = [
   ['TerminalCardList', 'molecules/terminal-card'],
   ['CommunityCard', 'molecules/community-card'],
   ['CommunityCardMark', 'molecules/community-card'],
+  ['CommunityCardMarkImage', 'molecules/community-card'],
   ['CommunityCardAction', 'molecules/community-card'],
   ['PhotoFrame', 'atoms/photo-frame'],
   ['Table', 'molecules/table'],
@@ -327,7 +328,7 @@ const expected: Record<string, Record<string, string | false>> = {
   footernavigation: { label: 'text', level: 'select', items: false },
   footersocial: { children: false },
   footerlegal: { children: false },
-  sectionshell: { register: 'select', wrap: 'boolean', children: false },
+  sectionshell: { height: 'select', register: 'select', wrap: 'boolean', children: false },
   topbar: {
     label: 'text',
     items: false,
@@ -429,6 +430,7 @@ const expected: Record<string, Record<string, string | false>> = {
     className: 'text'
   },
   communitycardmark: { children: false, className: 'text' },
+  communitycardmarkimage: { src: 'text', alt: 'text', width: 'number', height: 'number' },
   communitycardaction: { children: false, className: 'text' },
   tipcard: {
     title: 'text',
@@ -476,6 +478,7 @@ const expected: Record<string, Record<string, string | false>> = {
   },
   carousel: {
     items: false,
+    actions: false,
     label: 'text',
     value: 'text',
     defaultValue: 'text',
@@ -577,7 +580,8 @@ const expected: Record<string, Record<string, string | false>> = {
     onExpire: false,
     initializingText: 'text',
     expiredText: 'text',
-    unavailableText: 'text'
+    unavailableText: 'text',
+    actions: false
   },
   dropzone: {
     onFiles: false,
@@ -827,7 +831,7 @@ const ownPropCounts: Record<string, number> = {
   footersocial: 1,
   footerlegal: 1,
   table: 16,
-  sectionshell: 3,
+  sectionshell: 4,
   topbar: 7,
   topbarbrand: 1,
   topbarend: 1,
@@ -862,18 +866,19 @@ const ownPropCounts: Record<string, number> = {
   projectcardfooter: 2,
   communitycard: 5,
   communitycardmark: 2,
+  communitycardmarkimage: 4,
   communitycardaction: 2,
   tipcard: 7,
   timeline: 7,
   selecttile: 12,
-  carousel: 8,
+  carousel: 9,
   appicon: 4,
   avatar: 4,
   button: 8,
   checkbox: 7,
   chip: 10,
   chipgroup: 8,
-  countdown: 10,
+  countdown: 11,
   aspectratio: 1,
   badge: 4,
   buttongroup: 3,
@@ -1265,6 +1270,19 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
+  it('exposes four required CommunityCardMarkImage controls without defaults', () => {
+    const { argTypes } = story('CommunityCardMarkImage');
+    expect(Object.keys(argTypes).sort()).toEqual(['alt', 'height', 'src', 'width']);
+    for (const [prop, control] of Object.entries(expected.communitycardmarkimage ?? {})) {
+      expect(argTypes[prop]?.control, prop).toEqual({ type: control });
+      expect(argTypes[prop]?.type, prop).toMatchObject({
+        name: control === 'text' ? 'string' : 'number',
+        required: true
+      });
+      expect(argTypes[prop]?.table?.defaultValue, prop).toBeUndefined();
+    }
+  });
+
   it('maps Isotipo3D effects metadata through the registered enhancer', () => {
     const isotipoDoc = effectsDocs.find((item) => item.displayName === 'Isotipo3D');
     expect(isotipoDoc).toBeDefined();
@@ -1300,6 +1318,11 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
       expect(composed.args).toEqual({});
       if (name === 'HomeTemplate') {
+        const placement = composed.argTypes.isotipoPlacement;
+        expect(placement?.control).toEqual({ type: 'select' });
+        expect([...(placement?.options ?? [])].sort()).toEqual(['fixed', 'travel']);
+        expect(placement?.table?.defaultValue?.summary).toBe('"travel"');
+        expect(placement?.type?.required).not.toBe(true);
         for (const prop of ['zoneTable', 'children', 'onZoneChange']) {
           expect(composed.argTypes[prop]?.control, prop).toBe(false);
           expect(composed.argTypes[prop]?.description, prop).toMatch(/Default|ActiveZoneCallback/);
@@ -1364,9 +1387,16 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
     const { argTypes, args } = story('Carousel');
     expect(argTypes.trackLayout?.control).toEqual({ type: 'select' });
-    expect(argTypes.trackLayout?.options).toEqual(['default', 'full-width']);
+    expect(argTypes.trackLayout?.options).toEqual(['default', 'full-width', 'rail']);
     expect(argTypes.trackLayout?.type?.required).not.toBe(true);
     expect(argTypes.trackLayout?.table?.defaultValue?.summary).toBe('"default"');
+    expect(args).toEqual({});
+  });
+  it('documents the Carousel action slot without a widget or an injected default', () => {
+    const { argTypes, args } = story('Carousel');
+    expect(argTypes.actions?.control).toBe(false);
+    expect(argTypes.actions?.table?.disable).not.toBe(true);
+    expect(argTypes.actions?.table?.defaultValue?.summary).toBeUndefined();
     expect(args).toEqual({});
   });
   it('maps Carousel variant as an optional select without injecting an argument', () => {
@@ -1517,6 +1547,24 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     );
   }, 60_000);
 
+  it('LV-05 exposes managed VOD props through the registered Docs and Controls pipeline', () => {
+    const metadata = component('LiveBandVod');
+    const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
+    expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
+    const { argTypes, args } = story('LiveBandVod');
+    expect(argTypes.href?.type).toMatchObject({ name: 'string', required: true });
+    expect(argTypes.children?.type?.required).toBe(true);
+    expect(argTypes.durationText?.control).toEqual({ type: 'text' });
+    expect(argTypes.durationText?.type?.required).not.toBe(true);
+    expect(argTypes.thumbnail?.control).toBe(false);
+    expect(argTypes.thumbnail?.type?.required).not.toBe(true);
+    for (const name of ['thumbnail', 'durationText']) {
+      expect(argTypes[name]?.table?.disable).toBeUndefined();
+      expect(argTypes[name]?.table?.defaultValue).toBeUndefined();
+      expect(args).not.toHaveProperty(name);
+    }
+  });
+
   it('demonstrates the native pipeline ignores separate docgen control tags', () => {
     const argTypes = story('Gauge', false).argTypes;
     expect(component('Gauge').__docgenInfo.props.state?.tags).toMatchObject({ control: 'select\nselect' });
@@ -1554,6 +1602,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.description?.control).toEqual({ type: 'text' });
     // Cover-only fields never leak into the root Controls; the anchor keeps its native rows.
     expect(argTypes.coverWord).toBeUndefined();
+    expect(argTypes.coverMark).toBeUndefined();
     expect(argTypes.badge).toBeUndefined();
     for (const name of [
       'id',
@@ -1572,6 +1621,10 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       expect(argTypes[name], name).toBeUndefined();
     }
     const cover = story('ArticleFeatureCover');
+    expect(cover.argTypes.coverMark).toMatchObject({ control: false });
+    expect(cover.argTypes.coverMark?.type?.required).not.toBe(true);
+    expect(cover.argTypes.coverMark?.table?.disable).toBeUndefined();
+    expect(cover.argTypes.coverMark?.table?.defaultValue).toBeUndefined();
     expect(cover.argTypes.coverWord?.control).toEqual({ type: 'text' });
     expect(cover.argTypes.badge?.control).toEqual({ type: 'text' });
     expect(cover.argTypes.children?.control).toBe(false);
@@ -1660,6 +1713,14 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
+  it('offers SectionShell height as an unset optional dropdown in extractor order (SS2-04)', () => {
+    const { argTypes, args } = story('SectionShell');
+    expect(argTypes.height?.control).toEqual({ type: 'select' });
+    expect(argTypes.height?.options).toEqual(['content', 'viewport']);
+    expect(argTypes.height?.type?.required).not.toBe(true);
+    expect(args).not.toHaveProperty('height');
+  });
+
   it('exposes Panel fill as an optional boolean control with a false default and only on Panel', () => {
     const { argTypes, args } = story('Panel');
     expect(argTypes.fill?.control).toEqual({ type: 'boolean' });
@@ -1728,7 +1789,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     ['Pixel', { state: '"idle"' }],
     ['StepMeter', { steps: '4' }],
     ['Embed', { ratio: '16 / 9', loading: '"lazy"' }],
-    ['SectionShell', { register: '"pro"', wrap: 'true' }],
+    ['SectionShell', { height: '"viewport"', register: '"pro"', wrap: 'true' }],
     ['TipCard', { level: '3', focalPoint: '"center"' }],
     ['Collapsible', { defaultOpen: 'false', disabled: 'false' }],
     ['Gauge', { state: '"normal"', size: 'md', unavailableText: '"Data unavailable"' }],
@@ -1750,7 +1811,6 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       {
         variant: '"eyebrow"',
         foreground: '"inherit"',
-        tone: '"canvas"',
         accentBreak: 'true',
         asChild: 'false',
         truncate: 'false'
@@ -1872,6 +1932,15 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.truncate?.table?.defaultValue?.summary).toBe('false');
     expect(args).not.toHaveProperty('truncate');
     expect(story('Heading').argTypes.truncate).toBeUndefined();
+  });
+
+  it('maps Text flood and title accent tones without a global default or a new Heading choice', () => {
+    const { argTypes, args } = story('Text');
+    expect(argTypes.tone?.control).toEqual({ type: 'select' });
+    expect([...(argTypes.tone?.options ?? [])].sort()).toEqual(['canvas', 'flood', 'raised']);
+    expect(argTypes.tone?.table?.defaultValue).toBeUndefined();
+    expect(args).not.toHaveProperty('tone');
+    expect([...(story('Heading').argTypes.tone?.options ?? [])].sort()).toEqual(['canvas', 'raised']);
   });
 
   it('maps Text and compact Heading foreground to seven choices without injecting arguments', () => {
@@ -2574,14 +2643,15 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
-  it('retains Countdown required deadline rows, disabled tuple/callback widgets and quiet native rows', () => {
+  it('keeps Countdown required and native rows and documents the optional footer action without a widget', () => {
     const { argTypes, args } = story('Countdown');
     expect(argTypes.deadline?.type).toMatchObject({ name: 'number', required: true });
     expect(argTypes.deadlineText?.type).toMatchObject({ name: 'string', required: true });
-    for (const prop of ['deadline', 'deadlineText', 'units', 'onExpire']) {
+    expect(argTypes.actions?.type).toMatchObject({ required: false });
+    for (const prop of ['deadline', 'deadlineText', 'units', 'onExpire', 'actions']) {
       expect(argTypes[prop]?.table?.defaultValue, `${prop} has no fixed default`).toBeUndefined();
     }
-    for (const prop of ['units', 'onExpire']) {
+    for (const prop of ['units', 'onExpire', 'actions']) {
       expect(argTypes[prop]?.control, prop).toBe(false);
       expect(argTypes[prop]?.table?.disable, prop).toBeUndefined();
     }

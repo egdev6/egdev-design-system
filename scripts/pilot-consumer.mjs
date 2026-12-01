@@ -98,21 +98,33 @@ async function main() {
     'pnpm-workspace.yaml',
     `overrides:\n  '@egdev/tokens': ${JSON.stringify(tarballs['@egdev/tokens'])}\n  '@egdev/ui': ${JSON.stringify(tarballs['@egdev/ui'])}\n`
   );
-  write(
-    'index.html',
-    '<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EGDEV pilot</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>'
-  );
+  const entries = { 'index.html': '', 'pulso.html': 'pulso', 'unknown-register.html': 'future' };
+  for (const [entry, register] of Object.entries(entries)) {
+    const host = register ? ` data-eg-register="${register}"` : '';
+    write(
+      entry,
+      `<!doctype html><html lang="en"${host}><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EGDEV pilot</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>`
+    );
+  }
   write('src/main.tsx', page);
   write('src/pilot.css', css);
   write(
     'vite.config.mjs',
-    `import tailwindcss from '@tailwindcss/vite';\nexport default { plugins: process.env.EGDEV_CSS_MODE === 'tailwind' ? [tailwindcss()] : [], build: { outDir: 'dist/' + process.env.EGDEV_CSS_MODE } };\n`
+    `import tailwindcss from '@tailwindcss/vite';\nexport default { plugins: process.env.EGDEV_CSS_MODE === 'tailwind' ? [tailwindcss()] : [], build: { outDir: 'dist/' + process.env.EGDEV_CSS_MODE, rolldownOptions: { input: ${JSON.stringify(Object.keys(entries))} } } };\n`
   );
   const expectedPnpm = manifest.packageManager.split('@')[1];
   if (command('pnpm', ['--version']).trim() !== expectedPnpm) {
     throw new Error(`Expected pnpm ${expectedPnpm}`);
   }
-  command('pnpm', ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies']);
+  command('pnpm', [
+    'install',
+    '--ignore-scripts',
+    '--no-frozen-lockfile',
+    '--strict-peer-dependencies',
+    '--store-dir',
+    join(temporary, 'store'),
+    `--config.cache-dir=${join(temporary, 'cache')}`
+  ]);
   const packages = {};
   for (const entry of packed) {
     const subpath = entry.name === '@egdev/tokens' ? `${entry.name}/tokens.css` : entry.name;
@@ -135,8 +147,8 @@ async function main() {
   for (const mode of ['tailwind', 'native']) {
     const imports =
       mode === 'tailwind'
-        ? '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n'
-        : '@import "@egdev/tokens/tokens.css";\n@import "@egdev/ui/styles.css";\n';
+        ? '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n@import "@egdev/effects/styles.css";\n'
+        : '@import "@egdev/tokens/tokens.css";\n@import "@egdev/ui/styles.css";\n@import "@egdev/effects/styles.css";\n';
     write('src/mode.css', `${imports}@import "./pilot.css";\n`);
     command('pnpm', ['exec', 'vite', 'build'], { env: { ...process.env, ['EGDEV_CSS_MODE']: mode } });
     const output = files(join(app, 'dist', mode));
@@ -170,7 +182,7 @@ async function main() {
           'vite',
           'preview',
           '--host',
-          '0.0.0.0',
+          '127.0.0.1',
           '--port',
           String(4173 + index),
           '--strictPort',

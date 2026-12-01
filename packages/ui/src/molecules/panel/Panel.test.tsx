@@ -853,13 +853,29 @@ describe('Panel fill contract', () => {
     return { classes, attributes };
   }
 
-  const fingerprint = (classes: string[]) => createHash('sha256').update(JSON.stringify(classes)).digest('hex');
+  const guard =
+    '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';
+  const pulsoGuards = ` ${guard}bg-surface-2 ${guard}backdrop-filter-none`;
+  function fingerprint(classes: string[], tone: string) {
+    const [root, ...parts] = classes;
+    if (root === undefined) {
+      throw new Error('Expected Panel root classes');
+    }
+    // #608 adds exactly one guard pair to the overlay returned by Surface. The old oracle
+    // still checks every other byte of every zone, including the overlay's unguarded classes.
+    expect(root.split(pulsoGuards).length - 1).toBe(tone === 'overlay' ? 1 : 0);
+    return createHash('sha256')
+      .update(JSON.stringify([root.replace(pulsoGuards, ''), ...parts]))
+      .digest('hex');
+  }
 
-  it('keeps the default class output of every tone, variant and edge byte-identical to the base commit', () => {
+  it('preserves base class bytes apart from the approved overlay guard pair', () => {
     for (const { tone, variant } of matrix) {
       for (const accentEdge of edges) {
         const key = `${tone}|${variant}|${accentEdge ?? 'none'}`;
-        expect(fingerprint(zoneClasses({ tone, variant, accentEdge }).classes), key).toBe(defaultFingerprints[key]);
+        expect(fingerprint(zoneClasses({ tone, variant, accentEdge }).classes, tone), key).toBe(
+          defaultFingerprints[key]
+        );
       }
     }
   });
@@ -874,7 +890,7 @@ describe('Panel fill contract', () => {
     for (const { tone, variant } of matrix) {
       const key = `${tone}|${variant}|none`;
       const { classes, attributes } = zoneClasses({ tone, variant, fill });
-      expect(fingerprint(classes), key).toBe(defaultFingerprints[key]);
+      expect(fingerprint(classes, tone), key).toBe(defaultFingerprints[key]);
       expect(attributes).not.toContain('fill');
       expect(attributes).not.toContain('data-fill');
     }

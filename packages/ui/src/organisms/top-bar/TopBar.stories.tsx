@@ -141,7 +141,15 @@ export const Compact: Story = {
     )
   }
 };
-/** The full and compact launchers must provide equivalent actions. */
+/**
+ * The full and compact launchers must provide equivalent actions.
+ *
+ * At a measured TopBar container width of 899 or 900 CSS px, Tab through compact
+ * search and Menu; the desktop links are hidden. At 901 px, Tab through the
+ * desktop links and full search instead; the compact controls are hidden.
+ * For installed apps that also use effects, follow the
+ * [dual-package CSS setup](https://github.com/egdev6/egdev-design-system/blob/main/docs/distribution/install.md#component-stylesheets).
+ */
 export const ComposedControls: Story = {
   args: {
     children: (

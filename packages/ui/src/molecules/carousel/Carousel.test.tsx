@@ -1338,3 +1338,212 @@ describe('Carousel v0.4 current-slide emphasis', () => {
     expect(order).toEqual(['Next slide', '1 of 3: Alpha', 'After']);
   });
 });
+
+describe('Carousel v0.5 rail and header action', () => {
+  const props = { label: 'Highlights', items, trackLayout: 'rail', variant: 'current-emphasis' } as const;
+  const assertCurrent = (position: number, total: number, label: string) => {
+    expect(slides().filter((slide) => slide.hasAttribute('aria-current'))).toEqual([current()]);
+    expect(current()).toHaveAccessibleName(`${position} of ${total}: ${label}`);
+    expect(slides().map((slide) => slide.tabIndex)).toEqual(
+      Array.from({ length: total }, (_, index) => (index === position - 1 ? 0 : -1))
+    );
+    expect(counterWith(`0${position} / 0${total}`)).toBeVisible();
+  };
+
+  it('opts into centered poster geometry without forwarding appearance options or adding slide groups', () => {
+    const { rerender } = render(<Carousel label='Highlights' items={items} defaultValue='b' />);
+    const root = screen.getByRole('group', { name: 'Highlights' });
+    expect(track()).toHaveClass('p-2', 'gap-7');
+    expect(slides()[1]).toHaveClass('basis-full', 'focus-visible:shadow-[var(--shadow-focus)]');
+    expect(track().parentElement?.querySelectorAll('button')).toHaveLength(2);
+    const accepted = current();
+    rerender(<Carousel {...props} defaultValue='b' data-example='native' />);
+    expect(root).toHaveAttribute('data-example', 'native');
+    expect(root.querySelector('[trackLayout], [variant], [actions]')).toBeNull();
+    expect(root).not.toHaveAttribute('trackLayout');
+    expect(root).not.toHaveAttribute('variant');
+    expect(root).not.toHaveAttribute('actions');
+    expect(track()).toHaveClass('overflow-x-auto', 'snap-mandatory');
+    expect(track()).not.toHaveClass('[scrollbar-width:none]');
+    expect([...track().children]).toEqual(slides());
+    for (const slide of slides()) {
+      expect(slide).toHaveClass('snap-center', 'basis-(--eg-carousel-rail-basis)');
+      expect(slide).not.toHaveClass('basis-full');
+      expect(slide).not.toHaveAttribute('style');
+      expect(slide).not.toHaveAttribute('aria-hidden');
+    }
+    expect(current()).toBe(accepted);
+    assertCurrent(2, 3, 'Beta');
+  });
+
+  it('keeps focus and paint on the accepted rail item through scroll rejection, layout change and keyboard acceptance', () => {
+    const onValueChange = vi.fn();
+    const controlled = { ...props, value: 'a', onValueChange };
+    const { rerender } = render(<Carousel {...controlled} />);
+    const { viewport, scrollTo, setOffset } = geometry();
+    current()?.focus();
+    setOffset(100);
+    fireEvent.scroll(viewport);
+    assertCurrent(1, 3, 'Alpha');
+    expect(onValueChange).not.toHaveBeenCalled();
+    for (const slide of slides()) {
+      expect(slide).toHaveClass(
+        'border-transparent',
+        'aria-[current=true]:shadow-[var(--shadow-glow-base)]',
+        'aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)]'
+      );
+    }
+    fireEvent(viewport, new Event('scrollend'));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('b');
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'instant' });
+    assertCurrent(1, 3, 'Alpha');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    rerender(<Carousel {...controlled} trackLayout='full-width' />);
+    expect(current()).toHaveFocus();
+    expect(current()).not.toHaveClass('aria-[current=true]:shadow-[var(--shadow-glow-base)]');
+    rerender(<Carousel {...controlled} />);
+    expect(current()).toHaveFocus();
+    expect(current()).toHaveClass('aria-[current=true]:shadow-[var(--shadow-glow-base)]');
+    expect(onValueChange).toHaveBeenCalledOnce();
+    fireEvent.keyDown(document.activeElement as Element, { key: 'End' });
+    expect(onValueChange.mock.calls).toEqual([['b'], ['c']]);
+    assertCurrent(1, 3, 'Alpha');
+    rerender(<Carousel {...controlled} value='c' />);
+    assertCurrent(3, 3, 'Gamma');
+    expect(current()).toHaveFocus();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('keeps one current frame through drag, reorder and fallback down to an empty track', () => {
+    const onValueChange = vi.fn();
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const view = render(<Carousel {...props} onValueChange={onValueChange} messages={{ empty: 'Nothing to read' }} />);
+    const { viewport } = geometry();
+    fireEvent.pointerDown(viewport, mouseDown);
+    fireEvent.pointerMove(viewport, mouseMove);
+    assertCurrent(1, 3, 'Alpha');
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(viewport, { pointerId: 1 });
+    assertCurrent(2, 3, 'Beta');
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 3: Beta');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('b');
+    for (const collection of [[items[1], items[2], items[0]], [items[2]], [items[2], items[2]], []]) {
+      view.rerender(
+        <Carousel {...props} items={collection} onValueChange={onValueChange} messages={{ empty: 'Nothing to read' }} />
+      );
+      if (collection.length === 3) {
+        assertCurrent(1, 3, 'Beta');
+        // Reorder retains the existing live message instead of announcing the new position.
+        expect(screen.getByRole('status')).toHaveTextContent(/^2 of 3: Beta$/);
+      } else if (collection.length === 1) {
+        assertCurrent(1, 1, 'Gamma');
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        expect(current()).toHaveClass('forced-colors:focus-visible:outline-offset-(--focus-width)');
+      } else {
+        expect(viewport).toBeEmptyDOMElement();
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        expect(screen.getByText('Nothing to read')).toBeVisible();
+        expect(counterWith('00 / 00')).toBeVisible();
+      }
+      if (collection.length <= 1 || collection[0] === collection[1]) {
+        expect(screen.getByRole('button', { name: 'Previous slide' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Next slide' })).toBeDisabled();
+      }
+    }
+    expect(warning).toHaveBeenCalledExactlyOnceWith(
+      'Carousel: items require non-empty unique values and non-empty labels; rendering an empty collection.'
+    );
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('b');
+  });
+
+  it('places a single native link after stable controls and before the slide, with no navigation side effects', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const onAction = vi.fn();
+    const example = { ...props, defaultValue: 'b', onValueChange };
+    const { rerender } = render(<Carousel {...example} />);
+    const previous = screen.getByRole('button', { name: 'Previous slide' });
+    const next = screen.getByRole('button', { name: 'Next slide' });
+    const header = next.parentElement?.parentElement;
+    const absentChildren = header?.childElementCount;
+    expect(absentChildren).toBe(2);
+    next.focus();
+    rerender(
+      <Carousel
+        {...example}
+        actions={
+          <a href='#details' onClick={onAction}>
+            All highlights
+          </a>
+        }
+      />
+    );
+    const link = screen.getByRole('link', { name: 'All highlights' });
+    expect(link).toHaveAttribute('href', '#details');
+    expect(screen.getAllByRole('link')).toEqual([link]);
+    expect(track()).not.toContainElement(link);
+    expect(next).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(previous).toHaveFocus();
+    await user.tab();
+    expect(next).toHaveFocus();
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.keyboard('{Enter}{ArrowRight}{Home}');
+    expect(onAction).toHaveBeenCalledOnce();
+    await user.tab();
+    expect(current()).toHaveFocus();
+    for (const actions of [null, false, undefined] as const) {
+      rerender(<Carousel {...example} actions={actions} />);
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(header?.childElementCount).toBe(absentChildren);
+      expect(screen.getByRole('button', { name: 'Previous slide' })).toBe(previous);
+      expect(screen.getByRole('button', { name: 'Next slide' })).toBe(next);
+      expect(current()).toHaveFocus();
+    }
+    assertCurrent(2, 3, 'Beta');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it.each(['rail', 'default', 'full-width'] as const)(
+    'keeps consumer action focus independent on the %s track, even when empty',
+    async (trackLayout) => {
+      const user = userEvent.setup();
+      const onAction = vi.fn();
+      const onValueChange = vi.fn();
+      const example = { ...props, trackLayout, value: 'b', onValueChange };
+      const action = (disabled = false) => (
+        <button type='button' disabled={disabled} onClick={onAction}>
+          Save highlights
+        </button>
+      );
+      const view = render(<Carousel {...example} actions={action()} />);
+      const button = screen.getByRole('button', { name: 'Save highlights' });
+      button.focus();
+      await user.keyboard(' ');
+      expect(onAction).toHaveBeenCalledOnce();
+      view.rerender(<Carousel {...example} actions={action(true)} />);
+      expect(button).toBeDisabled();
+      expect(current()).not.toHaveFocus();
+      await user.click(button);
+      expect(onAction).toHaveBeenCalledOnce();
+      view.rerender(<Carousel {...example} actions={action()} />);
+      button.focus();
+      view.rerender(<Carousel {...example} />);
+      expect(document.body).toHaveFocus();
+      expect(current()).not.toHaveFocus();
+      view.rerender(<Carousel {...example} actions={action()} />);
+      current()?.focus();
+      view.rerender(<Carousel {...example} actions={action()} items={[]} />);
+      const root = screen.getByRole('group', { name: 'Highlights' });
+      const available = screen.getByRole('button', { name: 'Save highlights' });
+      expect(available).toBeEnabled();
+      expect(available).not.toHaveFocus();
+      expect(root).toHaveFocus();
+      expect(counterWith('00 / 00')).toBeVisible();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      expect(onValueChange).not.toHaveBeenCalled();
+    }
+  );
+});

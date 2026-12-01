@@ -1,13 +1,14 @@
-import { Button } from '@egdev/ui';
+import { Button, Link, SectionShell, Surface } from '@egdev/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useId } from 'react';
 import { ScrollReveal } from './ScrollReveal';
 
 /**
  * Scroll-triggered entrance utility: the default wrapper fades in and rises (`reveal`) or
  * uncovers left to right via clip-path (`wipe`) when it enters the viewport. Fail-open without
  * JavaScript or observation support, once-only, reduced-motion safe, and transparent to
- * accessibility. In a static canvas the element is above the fold line, so the pre-pass reveals
- * it immediately without a transition.
+ * accessibility. An element that starts in view is visible immediately. See Section Entrance
+ * for a below-fold example.
  */
 const meta = {
   title: 'Atoms/ScrollReveal',
@@ -97,4 +98,62 @@ export const ScrollPlayground: Story = {
       <p id='after-entrance'>After the entrance</p>
     </div>
   )
+};
+
+const entranceGroups = [
+  { slug: 'reading', title: 'Reading', summary: 'Notes and references from recent reading.' },
+  { slug: 'projects', title: 'Projects', summary: 'Short updates on work in progress.' }
+];
+
+/**
+ * In Canvas, scroll to the two below-fold groups, then scroll back or revisit via the section links.
+ * Each group enters once and stays visible while mounted. Tab into an armed content link or enable
+ * reduced motion for immediate visibility. The named sections, headings, hash targets and sticky
+ * navigation stay outside the motion wrappers.
+ */
+export const SectionEntrance: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: function SectionEntranceStory() {
+    const prefix = useId();
+    const overviewId = `${prefix}-overview`;
+    return (
+      <div>
+        <div className='sticky top-0 z-10'>
+          <Surface asChild={true} padding='sm' radius='none'>
+            <nav aria-label='Example sections' className='flex flex-wrap gap-4'>
+              <Link href={`#${overviewId}`} arrow={false}>
+                Overview
+              </Link>
+              {entranceGroups.map(({ slug, title }) => (
+                <Link key={slug} href={`#${prefix}-${slug}`} arrow={false}>
+                  {title}
+                </Link>
+              ))}
+            </nav>
+          </Surface>
+        </div>
+        <SectionShell id={overviewId} aria-labelledby={`${overviewId}-heading`}>
+          <h2 className='text-heading-small' id={`${overviewId}-heading`}>
+            Overview
+          </h2>
+          <p className='text-body-default'>A collection of reading notes and project summaries.</p>
+        </SectionShell>
+        {entranceGroups.map(({ slug, title, summary }) => {
+          const sectionId = `${prefix}-${slug}`;
+          const headingId = `${sectionId}-heading`;
+          return (
+            <SectionShell key={slug} id={sectionId} aria-labelledby={headingId}>
+              <h2 className='text-heading-small' id={headingId}>
+                {title}
+              </h2>
+              <ScrollReveal>
+                <p className='text-body-default'>{summary}</p>
+                <Link href={`#${overviewId}`}>See the collection overview</Link>
+              </ScrollReveal>
+            </SectionShell>
+          );
+        })}
+      </div>
+    );
+  }
 };

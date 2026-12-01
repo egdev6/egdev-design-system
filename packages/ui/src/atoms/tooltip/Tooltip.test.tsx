@@ -37,6 +37,8 @@ const recipe = [
   '[@media(prefers-reduced-transparency:reduce)]:bg-surface-2',
   '[@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none',
   '[@media(prefers-reduced-transparency:reduce)]:backdrop-saturate-100',
+  '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:bg-surface-2',
+  '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:backdrop-filter-none',
   'transition-opacity',
   'duration-[var(--duration-fast)]',
   'ease-[var(--ease-out)]',

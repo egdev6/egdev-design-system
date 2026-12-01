@@ -1,7 +1,10 @@
 // This source is written into the isolated consumer, never compiled against workspace imports.
 export const page = `import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { ChipGroup, Field, Input, ListItem, ListItemBody, ListItemContent, Notice, Surface, Tabs, WebSection, WebTemplate } from '@egdev/ui';
+import { createPortal } from 'react-dom';
+import { AmbientBackground } from '@egdev/effects';
+import { createAccentTheme } from '@egdev/tokens/accent';
+import { Button, ChipGroup, CommunityCard, Field, Footer, FooterBrand, Input, Link, ListItem, ListItemBody, ListItemContent, Notice, NowCard, NowCardBody, NowCardFooter, ProjectCard, ProjectCardFooter, SectionShell, Surface, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, TopBar, TopBarBrand, WebSection, WebTemplate } from '@egdev/ui';
 import './mode.css';
 
 export function App() {
@@ -28,12 +31,106 @@ export function App() {
     footer={<footer>EGDEV Foundation pilot</footer>} />;
 }
 
-if (typeof document !== 'undefined') createRoot(document.getElementById('root')!).render(<App />);
+function RegisterSpecimen() {
+  const options = new URLSearchParams(location.search);
+  const [open, setOpen] = React.useState(false);
+  const glow = options.get('glow');
+  const short = options.has('short');
+  return <>
+    {options.has('ambient') && <AmbientBackground profile="read" />}
+    <WebTemplate
+      topBar={<TopBar label="Pilot navigation" items={[{ id: 'reading', href: '#reading', label: 'Reading', 'aria-current': 'page' }]}>
+        <TopBarBrand><a href="/">EGDEV Foundation</a></TopBarBrand>
+      </TopBar>}
+      content={short ? <p>Short reading page</p> : <>
+        <SectionShell register="pro" id="reading" aria-label="Reading" data-reading>
+          <h1>Packed register specimen</h1>
+          <Surface data-pilot-card data-eg-register="pulso">
+            <Surface tone="surface-2" elevation={0} padding="sm" radius="none" data-pilot-band>Raised band</Surface>
+            <p>Reading card with a controlled backdrop.</p>
+            <Link href="#status" data-pilot-link>Details</Link>
+            <Surface tone="well" padding="sm" data-pilot-well>Recessed well</Surface>
+          </Surface>
+          <Button data-pilot-open onClick={() => setOpen((shown) => !shown)}>Toggle overlay</Button>
+        </SectionShell>
+        <SectionShell register="pro" id="status" aria-label="Status" data-reading>
+          <Surface tone="surface-3" data-pilot-high>High band</Surface>
+          {glow === 'box' ? <Surface data-pilot-glow="box">Box shadow signature</Surface>
+            : glow === 'filter' ? <span data-pilot-glow="filter">Silhouette signature</span>
+            : <ProjectCard variant="featured" title="Featured project" data-pilot-featured>
+                <ProjectCardFooter><Link href="#reading">Read project</Link></ProjectCardFooter>
+              </ProjectCard>}
+          <TerminalCard label="Build terminal">
+            <TerminalCardBar>Workspace</TerminalCardBar>
+            <TerminalCardList items={[{ term: 'Status', value: 'Ready' }]} />
+          </TerminalCard>
+          <CommunityCard title="Community"><p>Join the reading group.</p></CommunityCard>
+          <NowCard title="Currently building">
+            <NowCardBody><p>Publishing the register.</p></NowCardBody>
+            <NowCardFooter>Ready to review</NowCardFooter>
+          </NowCard>
+          <ListItem variant="editorial-divided" data-pilot-row>
+            <ListItemBody><ListItemContent>Editorial row</ListItemContent></ListItemBody>
+          </ListItem>
+        </SectionShell>
+      </>}
+      footer={<Footer register="none"><FooterBrand>EGDEV pilot</FooterBrand></Footer>}
+    />
+    {open && createPortal(<Surface tone="overlay" data-pilot-overlay>
+      <Link href="#status" data-pilot-overlay-link>Overlay details</Link>
+      <Input aria-label="Overlay entry" data-pilot-control />
+    </Surface>, document.body)}
+  </>;
+}
+
+if (typeof document !== 'undefined') {
+  const options = new URLSearchParams(location.search);
+  if (options.has('ambient')) {
+    const readStyle = window.getComputedStyle.bind(window);
+    window.getComputedStyle = (node, ...args) => {
+      const style = readStyle(node, ...args);
+      if (node.matches('.eg-ambient-background')) {
+        window.__pilotAmbient ??= style.getPropertyValue('--color-ambient-bg').trim();
+      }
+      return style;
+    };
+    const { fillRect } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+      if (this.canvas.closest('.eg-ambient-background') && typeof this.fillStyle === 'string') {
+        window.__pilotAmbientFill ??= this.fillStyle;
+      }
+      return fillRect.apply(this, args);
+    };
+  }
+  const specimen = location.pathname !== '/' || options.has('register');
+  if (!document.documentElement.hasAttribute('data-eg-register') && new URLSearchParams(location.search).has('accent')) {
+    for (const [name, value] of Object.entries(createAccentTheme('#00AAFF').variables)) {
+      document.documentElement.style.setProperty(name, value);
+    }
+  }
+  createRoot(document.getElementById('root')!).render(specimen ? <RegisterSpecimen /> : <App />);
+}
 `;
 
-export const css = `html { background: var(--color-bg-canvas); color: var(--color-fg-default); font-family: var(--font-sans); }
-body { margin: 0; }
+export const css = `body {
+  margin: 0;
+  min-block-size: 100vh;
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font-family: var(--font-sans);
+}
 header, footer, main { padding: var(--space-6); }
 main { display: grid; gap: var(--space-6); }
 section, .eg-web-section, [data-pilot-surface] { min-width: 0; }
+.eg-web-template { position: relative; }
+[data-pilot-overlay] { position: fixed; inset-inline-end: var(--gutter); inset-block-end: var(--space-6); z-index: 20; }
+@supports (color: color-mix(in srgb, black, transparent)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    :root[data-eg-register="pulso"] [data-pilot-card] { background-color: var(--color-surface-pulso-card, var(--color-surface-1)); }
+  }
+  @media (forced-colors: none) {
+    :root[data-eg-register="pulso"] [data-pilot-glow="box"] { box-shadow: var(--shadow-edge), var(--shadow-elev-1), var(--shadow-pulso-glow, 0 0 transparent); }
+    :root[data-eg-register="pulso"] [data-pilot-glow="filter"] { filter: drop-shadow(var(--shadow-pulso-glow, 0 0 transparent)); }
+  }
+}
 `;

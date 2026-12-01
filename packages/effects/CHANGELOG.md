@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+- Add opt-in `HomeTemplate` `isotipoPlacement="fixed"` to keep the 3D mark in its media slot and animate its pose
+  independently of scroll. Reduced motion uses a static pose; the default `travel` behavior is unchanged. (#641)
+- Add `@egdev/effects/combined.css` for apps that use UI and effects together. It compiles their
+  utilities in one pass so the TopBar container queries are not overridden by a second base
+  utility. Load tokens separately; the split exports remain available. Refs #392.
+
 ## 0.2.17
 
 - No code changes. Peer ranges follow `@egdev/ui` 0.13.0 so the effects tarball matches the current release set.

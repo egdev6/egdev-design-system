@@ -12,6 +12,7 @@ import {
   type CarouselItem,
   type CarouselMessages,
   type CarouselProps,
+  carouselActionsVariants,
   carouselArrowVariants,
   carouselControlsVariants,
   carouselCounterVariants,
@@ -38,7 +39,9 @@ type CarouselResult = {
   labelProps: { id: string; className: string };
   label: string;
   headerClassName: string;
-  controlsClassName: string;
+  controlsProps: { ref: React.RefObject<HTMLDivElement | null>; className: string };
+  actions: CarouselProps['actions'];
+  actionsClassName: string;
   counterClassName: string;
   currentClassName: string;
   progressClassName: string;
@@ -87,10 +90,6 @@ function localize(messages: CarouselProps['messages']): CarouselMessages {
 }
 
 /** Coordinate accepted identities, bounded input, physical scroll geometry and focus repair. */
-/** Realm-safe check: avoids the global HTMLButtonElement constructor, absent in some consumer realms. */
-const isDisabledButton = (node: unknown): boolean =>
-  !!node && (node as Element).tagName === 'BUTTON' && (node as HTMLButtonElement).disabled;
-
 export function useCarousel({
   items,
   label,
@@ -100,6 +99,7 @@ export function useCarousel({
   messages: overrides,
   trackLayout = 'default',
   variant = 'default',
+  actions,
   className,
   onKeyDown,
   onFocusCapture,
@@ -108,7 +108,11 @@ export function useCarousel({
 }: CarouselProps): CarouselResult {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLDivElement>());
+  // Realm-safe: action buttons and buttons outside the controls do not belong to Carousel.
+  const isDisabledControl = (node: Element | null) =>
+    node?.tagName === 'BUTTON' && controls.current?.contains(node) === true && (node as HTMLButtonElement).disabled;
   const focused = useRef<HTMLElement | null>(null);
   const previousSlide = useRef<HTMLDivElement | undefined>(undefined);
   const pending = useRef<Request | null>(null);
@@ -125,8 +129,10 @@ export function useCarousel({
   const labelId = useId();
   const trackId = useId();
   const instructionId = useId();
-  // Emphasis exists only on the default track; every other runtime value resolves to the default recipe.
-  const emphasis = trackLayout === 'default' && variant === 'current-emphasis' ? 'current-emphasis' : 'default';
+  const emphasis =
+    (trackLayout === 'default' || trackLayout === 'rail') && variant === 'current-emphasis'
+      ? 'current-emphasis'
+      : 'default';
   const unique = new Set(items.map((item) => item.value));
   const valid = unique.size === items.length && items.every((item) => item.value.trim() && item.label.trim());
   const collection = valid ? items : [];
@@ -273,11 +279,9 @@ export function useCarousel({
     const remembered = focused.current;
     const inside = !!root.current?.contains(active);
     const strandedBodyFocus =
-      remembered &&
-      active === document.body &&
-      (!remembered.isConnected || (isDisabledButton(remembered) && root.current?.contains(remembered)));
+      remembered && active === document.body && (!remembered.isConnected || isDisabledControl(remembered));
     const stranded =
-      (inside && ((oldSlide !== node && !!oldSlide?.contains(active)) || isDisabledButton(active))) ||
+      (inside && ((oldSlide !== node && !!oldSlide?.contains(active)) || isDisabledControl(active))) ||
       strandedBodyFocus;
     const committed = accepted !== lastAccepted.current;
     const userRequest = committed && pending.current?.value === accepted ? pending.current : null;
@@ -286,7 +290,7 @@ export function useCarousel({
       if (node) {
         node.focus({ preventScroll: true });
       } else {
-        const button = root.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+        const button = controls.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');
         if (button) {
           button.focus({ preventScroll: true });
         } else if (root.current) {
@@ -377,14 +381,19 @@ export function useCarousel({
       'data-state': collection.length ? (dragging ? 'dragging' : 'idle') : 'empty',
       className: cn(carouselVariants(), className),
       onFocusCapture: (event) => {
-        focused.current = event.target as HTMLElement;
+        const target = event.target as HTMLElement;
+        const owned =
+          target === root.current ||
+          controls.current?.contains(target) ||
+          [...nodes.current.values()].some((node) => node === target);
+        focused.current = owned ? target : null;
         onFocusCapture?.(event);
       },
       onBlurCapture: (event) => {
         const target = event.target as HTMLElement;
         const related = event.relatedTarget as Node | null;
-        const disabledBlur = isDisabledButton(target) && (!related || related === document.body);
-        const removedBlur = !target.isConnected && !related;
+        const disabledBlur = isDisabledControl(target) && (!related || related === document.body);
+        const removedBlur = focused.current === target && !target.isConnected && !related;
         if (!event.currentTarget.contains(related) && !disabledBlur && !removedBlur) {
           focused.current = null;
           setRootFocusable(false);
@@ -490,7 +499,9 @@ export function useCarousel({
     labelProps: { id: labelId, className: cn(carouselLabelVariants()) },
     label,
     headerClassName: cn(carouselHeaderVariants()),
-    controlsClassName: cn(carouselControlsVariants()),
+    controlsProps: { ref: controls, className: cn(carouselControlsVariants()) },
+    actions,
+    actionsClassName: cn(carouselActionsVariants()),
     counterClassName: cn(carouselCounterVariants()),
     currentClassName: cn(carouselCurrentVariants()),
     progressClassName: cn(carouselProgressVariants()),
