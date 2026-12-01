@@ -7,6 +7,7 @@ a local tarball from `pnpm release:pack`.
 ## Unreleased
 
 - Add the opt-in Pulso document register to both CSS exports. Grafito remains the default.
+- Restore the website type steps and provide a 1200px usable content cap in Pulso only (#612).
 
 ## 0.7.0
 

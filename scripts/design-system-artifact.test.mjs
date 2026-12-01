@@ -8,7 +8,11 @@ import { gunzipSync } from 'node:zlib';
 import docgen from 'react-docgen-typescript';
 import ts from 'typescript';
 import { renderSystemMd } from '../packages/system/src/render-system-md.mjs';
-import { extractGroupedDeclarations } from '../packages/tokens/scripts/token-css.mjs';
+import {
+  extractGroupedDeclarations,
+  extractTokenDeclarations,
+  PULSO_SELECTOR
+} from '../packages/tokens/scripts/token-css.mjs';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 
@@ -3009,6 +3013,26 @@ test('the generator publishes only authored scope rows and preserves byte-identi
       createHash('sha256').update(JSON.stringify(artifact.tokens)).digest('hex'),
       '09ab008a8820168cce48a31d42cd377322dfbbcfa410e875a22b08fb50f89922'
     );
+  }
+});
+
+test('the website scale and width are scope facts, never new or revalued app tokens', () => {
+  const artifact = read('packages/system/design-system.json');
+  const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
+  const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
+  assert.ok(scope);
+  assert.equal(scope.overrides.length, 34);
+  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 22);
+  for (const { name, value } of scope.overrides) {
+    assert.equal(source.find((entry) => entry.selector === PULSO_SELECTOR && entry.name === name)?.value, value, name);
+  }
+  for (const [name, app, pulso] of [
+    ['--content-max', '1024px', '1200px'],
+    ['--text-body-default', '12.8px', '16px'],
+    ['--text-title-section', 'clamp(32px, 4.48vw, 51.2px)', 'clamp(40px, 5.6vw, 64px)']
+  ]) {
+    assert.equal(artifact.tokens.find((entry) => entry.name === name)?.value, app, name);
+    assert.equal(scope.overrides.find((entry) => entry.name === name)?.value, pulso, name);
   }
 });
 

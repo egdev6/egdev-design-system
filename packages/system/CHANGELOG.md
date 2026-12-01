@@ -29,6 +29,7 @@
 - The artifact and reference include `LanguageSwitcher`, its named-pair and item conventions, and the optional
   native language metadata on `NavListLink`. (#391)
 - Describe the optional Pulso token scope separately from the unchanged default token rows.
+- Add the Pulso typography and usable content cap overrides to the artifact and Markdown reference (#612).
 
 ## 0.15.3
 
