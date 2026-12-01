@@ -560,14 +560,30 @@ describe('Storybook preview CSS', () => {
       expect(css.includes(selector), selector).toBe(true);
     }
   });
-  it('compiles the Switch thumb logical inset and RTL travel (#432)', () => {
-    expect(rule('.start-0\\.5')).toMatch(/inset-inline-start:\s*calc\(var\(--space-1\)\s*\*\s*0?\.5\)/);
-    const selector = String.raw`.rtl\:data-\[state\=checked\]\:-translate-x-4`;
-    const index = css.indexOf(selector);
-    expect(index).toBeGreaterThanOrEqual(0);
-    expect(css.slice(index, index + 400)).toMatch(/dir\(rtl\)|\[dir=["']?rtl/);
-    // The RTL rule must move the thumb in the negative inline direction.
-    expect(css.slice(index, index + 400)).toMatch(/--tw-translate-x:\s*calc\([^;]*\*\s*-1\)/);
+  it.each([
+    ['sm', 7, 4, '2.5', 3],
+    ['md', 9, 5, '3.5', 4],
+    ['lg', 11, 6, '4.5', 5]
+  ] as const)('compiles Switch %s geometry and signed travel (#432)', (_size, width, height, knob, travel) => {
+    const space = (step: number | string) => {
+      const escaped = String(step).replace('.', '\\.');
+      return `(?:var\\(--space-${escaped}\\)|calc\\(var\\(--space-1\\)\\s*\\*\\s*${escaped}\\))`;
+    };
+    for (const [part, axis, step] of [
+      [`w-${width}`, 'width', width],
+      [`h-${height}`, 'height', height],
+      [`size-${knob}`, 'width', knob],
+      [`size-${knob}`, 'height', knob]
+    ] as const) {
+      expect(rule(classSelector(part))).toMatch(new RegExp(`${axis}:\\s*${space(step)}`));
+    }
+    expect(rule(classSelector('start-0.5'))).toMatch(/inset-inline-start:\s*calc\(var\(--space-1\)\s*\*\s*0?\.5\)/);
+    const checked = '[data-state="checked"]';
+    const positive = classSelector(`data-[state=checked]:translate-x-${travel}`);
+    const negative = classSelector(`rtl:data-[state=checked]:-translate-x-${travel}`);
+    expect(rule(`${positive}${checked}`)).toMatch(new RegExp(`--tw-translate-x:\\s*${space(travel)}`));
+    const rtl = `${negative}:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)${checked}`;
+    expect(rule(rtl)).toMatch(new RegExp(`--tw-translate-x:\\s*calc\\(var\\(--space-${travel}\\)\\s*\\*\\s*-1\\)`));
   });
   it('emits Button label wrapping utilities from the production scan', () => {
     expect(rule('.whitespace-normal')).toMatch(/white-space:\s*normal/);

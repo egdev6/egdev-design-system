@@ -20,6 +20,20 @@ afterEach(() => vi.unstubAllGlobals());
 
 const rootFor = (control: HTMLElement) => control.closest('.eg-field');
 
+// AC-03: pin v0.4's unscoped recipes alongside the placement tests for each layout.
+function expectUnscopedTypography(control: HTMLElement, name: string, hint: string, choice = false) {
+  const label = screen.getByText(name);
+  const message = screen.getByText(hint).closest('.eg-field-message');
+  expect(label).toHaveAttribute('for', control.id);
+  expect(control).toHaveAttribute('aria-describedby', message?.id);
+  expect(label).toHaveClass('eg-label', 'text-label-default');
+  expect(label.classList.contains('font-[var(--text-body-default--font-weight)]')).toBe(choice);
+  expect(message).toHaveClass('text-label-default', 'font-[var(--text-body-muted--font-weight)]');
+  for (const part of [rootFor(control), label, message, control]) {
+    expect(part?.className).not.toMatch(/(?:^|\s)(?:settings-row|text-row-label|text-row-description)(?=\s|$)/);
+  }
+}
+
 describe('Field public contract', () => {
   it('derives stacked defaults without optional content', () => {
     const { result } = renderHook(() => useField({ label: 'Title', children: <Input /> }));
@@ -234,7 +248,9 @@ describe('Field public contract', () => {
       </Field>
     );
     const control = screen.getByRole(role, { name: 'Notifications', description: 'Receive updates' });
+    expectUnscopedTypography(control, 'Notifications', 'Receive updates', true);
     const root = rootFor(control);
+    expect(root).toHaveClass('grid-cols-[auto_1fr]');
     expect(root?.firstElementChild).toBe(control);
     // 44.8px coarse-pointer row, matching choice-trailing (#431); min-h-11 is only 35.2px in this system.
     expect(root).toHaveClass('grid', 'min-h-9', 'pointer-coarse:min-h-14');
@@ -350,6 +366,10 @@ describe('Field bottom row', () => {
         <Input />
       </Field>
     );
+    const control = screen.getByRole('textbox', { name: 'Title', description: 'Short title' });
+    expectUnscopedTypography(control, 'Title', 'Short title');
+    expect(rootFor(control)).toHaveClass('flex-col');
+    expect(rootFor(control)?.children.item(1)).toBe(control.closest('.eg-input'));
     const wrapper = screen.getByText('Short title').closest('.eg-field-message')?.parentElement;
     const row = wrapper?.parentElement;
     expect(row).toHaveClass('flex', 'justify-between', 'gap-2');
@@ -410,6 +430,7 @@ describe('Field choice-trailing amendment', () => {
       </Field>
     );
     const control = screen.getByRole(role, { name: 'Updates', description: 'Receive news' });
+    expectUnscopedTypography(control, 'Updates', 'Receive news', true);
     const root = rootFor(control);
     const label = screen.getByText('Updates');
     const message = screen.getByText('Receive news').closest('.eg-field-message');
@@ -433,6 +454,27 @@ describe('Field choice-trailing amendment', () => {
     expect(Array.from(root?.children ?? [])).toEqual([label.parentElement, message?.parentElement, control]);
     expect(label.parentElement).toHaveClass('col-start-1', 'row-start-1', 'cursor-pointer', 'min-w-0');
     expect(message?.parentElement).toHaveClass('col-start-1');
+  });
+
+  it('keeps the text-first layout and label activation with a large Switch (Switch v0.2 AC-05)', async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn();
+    render(
+      <Field label='Updates' layout='choice-trailing' hint='Receive news'>
+        <Switch size='lg' onCheckedChange={changed} />
+      </Field>
+    );
+    const label = screen.getByText('Updates');
+    const message = screen.getByText('Receive news').closest('.eg-field-message');
+    const control = screen.getByRole('switch', { name: 'Updates', description: 'Receive news', checked: false });
+    const root = rootFor(control);
+    expect(root).toHaveClass('grid-cols-[minmax(0,1fr)_auto]', 'min-h-9');
+    expect(root).toHaveClass('[&>button]:col-start-2', '[&>button]:row-start-1');
+    expect(Array.from(root?.children ?? [])).toEqual([label.parentElement, message?.parentElement, control]);
+    await user.click(label);
+    expect(control).toBeChecked();
+    expect(changed.mock.calls).toEqual([[true]]);
+    expect(control).toHaveClass('w-11', 'h-6');
   });
 
   it.each(choices)('AC-02: $name activation and controlled/disabled values', async ({ component: Control, role }) => {

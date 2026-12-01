@@ -2410,15 +2410,31 @@ describe('Storybook TypeScript docgen contract', () => {
     const stories = ast(source('molecules/field/Field.stories.tsx'));
     expect(exportedStoryNames(stories)).toEqual(
       expect.arrayContaining([
+        'WithInput',
         'TrailingSwitch',
         'TrailingCheckbox',
         'TrailingDisabled',
         'TrailingLongText',
         'TrailingRtl',
-        'TrailingScopedTypography'
+        'TrailingScopedTypography',
+        'TrailingRowScale'
       ])
     );
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
+    const contract = file.statements
+      .find((node) => ts.isTypeAliasDeclaration(node) && node.name.text === 'FieldProps')
+      ?.getFullText(file);
+    expect(contract).toMatch(/In choice-trailing only, a root-scoping class may target eg-label and eg-field-message/);
+    expect(contract).toContain('not colors, geometry or control parts');
+    expect(contract).toContain('CSS layer and specificity determine precedence');
+    for (const [root, token] of [
+      ['eg-label', '--text-row-label'],
+      ['eg-field-message', '--text-row-description']
+    ] as const) {
+      const row = contract?.split('\n').find((line) => line.includes(root) && line.includes(`${token},`));
+      expect(row).toContain(`${token}--line-height`);
+      expect(row).toContain(`${token}--font-weight`);
+    }
   });
   it('compiles Field trailing choice utilities from the production CSS entry in memory', {
     timeout: 30_000
@@ -5688,13 +5704,15 @@ describe('Switch metadata contract', () => {
     disabled: 'boolean',
     required: 'boolean',
     name: 'text',
-    value: 'text'
+    value: 'text',
+    size: 'select'
   };
   const switchDefaults: Record<string, string> = {
     defaultChecked: 'false',
     disabled: 'false',
     required: 'false',
-    value: 'on'
+    value: 'on',
+    size: 'md'
   };
 
   it('annotates every own prop with one control and only actual constant defaults (AC-11)', () => {
@@ -5762,6 +5780,10 @@ describe('Switch metadata contract', () => {
       expect(props[prop]?.type.name, prop).toBe('string');
     }
     expect(props.checked?.description).toMatch(/When omitted the switch is uncontrolled/);
+    expect(props.size?.defaultValue?.value).toBe('md');
+    expect(props.size?.type.name).toBe('enum');
+    const sizes = props.size?.type.value.map(({ value }: { value: string }) => normalize(value));
+    expect(sizes).toEqual(['sm', 'md', 'lg']);
     expect(Object.keys(props).sort()).toEqual(
       [...Object.keys(switchControls), 'id', 'aria-label', 'aria-labelledby', 'aria-describedby', 'className'].sort()
     );

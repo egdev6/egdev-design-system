@@ -7314,6 +7314,11 @@ test('UI ships the Tooltip overlay recipe, fallbacks and fade as token utilities
   assert.doesNotMatch(css, /\.eg-tooltip[^{]*\{/, 'Tooltip has no stylesheet: its marker carries no rule');
 });
 
+const switchGeometry = [
+  ['sm', 7, 4, 2, 3],
+  ['md', 9, 5, 3, 4],
+  ['lg', 11, 6, 4, 5]
+];
 test('UI ships the Switch track, thumb and state utilities without a Switch stylesheet rule', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -7321,14 +7326,26 @@ test('UI ships the Switch track, thumb and state utilities without a Switch styl
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return cssBlock(utilities, new RegExp(`${escaped}\\s*\\{`));
   };
-  // Track geometry: 36×20 border-box pill on the --spacing scale (AC-05).
-  assert.match(rule('.w-9'), /width:\s*calc\(var\(--(?:space-1|spacing)\)\s*\*\s*9\)\s*;/);
-  assert.match(rule('.h-5'), /height:\s*var\(--space-5\)\s*;/);
+  // All track and thumb presets share the token spacing scale and signed checked travel (#669, #432).
+  for (const [, width, height, knob, travel] of switchGeometry) {
+    const widthValue = String.raw`var\(--space-${width}\)|calc\(var\(--space-1\)\s*\*\s*${width}\)`;
+    assert.match(rule(`.w-${width}`), new RegExp(`width:\\s*(?:${widthValue})\\s*;`));
+    assert.match(rule(`.h-${height}`), new RegExp(String.raw`height:\s*var\(--space-${height}\)\s*;`));
+    const thumb = rule(String.raw`.size-${knob}\.5`);
+    for (const axis of ['width', 'height']) {
+      assert.match(thumb, new RegExp(String.raw`${axis}:\s*calc\(var\(--space-1\)\s*\*\s*${knob}\.5\)\s*;`));
+    }
+    const ltr = String.raw`.data-\[state\=checked\]\:translate-x-${travel}[data-state="checked"]`;
+    const rtl = String.raw`.rtl\:data-\[state\=checked\]\:-translate-x-${travel}:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)[data-state="checked"]`;
+    assert.match(rule(ltr), new RegExp(String.raw`--tw-translate-x:\s*var\(--space-${travel}\)\s*;\s*translate:`));
+    const reverse = String.raw`calc\(var\(--space-${travel}\)\s*\*\s*-1\)`;
+    assert.match(rule(rtl), new RegExp(String.raw`--tw-translate-x:\s*${reverse}\s*;\s*translate:`));
+  }
   assert.match(rule('.box-border'), /box-sizing:\s*border-box\s*;/);
   assert.match(rule('.border-control-boundary'), /border-color:\s*var\(--color-control-boundary[,)]/);
   assert.match(rule('.bg-control-well'), /background-color:\s*var\(--color-control-well[,)]/);
   assert.match(rule(String.raw`.shadow-\[var\(--shadow-well\)\]`), /--tw-shadow:\s*var\(--shadow-well\)\s*;/);
-  // Checked: selected border/gradient/bevel roles and the black thumb moved 12.8px (D4).
+  // Checked: selected border/gradient/bevel roles and contrast thumb (D4).
   assert.match(
     rule(String.raw`.data-\[state\=checked\]\:border-state-selected[data-state="checked"]`),
     /border-color:\s*var\(--color-state-selected[,)]/
@@ -7342,14 +7359,9 @@ test('UI ships the Switch track, thumb and state utilities without a Switch styl
     /--tw-shadow:\s*var\(--shadow-state-selected\)\s*;/
   );
   assert.match(
-    rule(String.raw`.data-\[state\=checked\]\:translate-x-4[data-state="checked"]`),
-    /--tw-translate-x:\s*var\(--(?:space-4|spacing-4)\)\s*;\s*translate:/
-  );
-  assert.match(
     rule(String.raw`.data-\[state\=checked\]\:bg-on-selected[data-state="checked"]`),
     /background-color:\s*var\(--color-on-selected[,)]/
   );
-  assert.match(rule(String.raw`.size-3\.5`), /width:\s*calc\(var\(--(?:space-1|spacing)\)\s*\*\s*3\.5\)\s*;/);
   // Thumb travel animates the translate property; reduced motion removes every transition (D6).
   assert.match(
     rule(String.raw`.transition-\[translate\,background-color\]`),
@@ -10912,6 +10924,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'SurfaceTone',
     'Switch',
     'SwitchProps',
+    'SwitchSize',
     'TabBar',
     'TabBarItem',
     'TabBarMessages',
@@ -11364,6 +11377,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'surfaceVariants',
     'Switch',
     'SwitchProps',
+    'SwitchSize',
     'Tooltip',
     'TooltipProps',
     'tooltipVariants',
@@ -11862,10 +11876,13 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   assert.match(offSwitch, /id="alerts"/);
   assert.match(offSwitch, /aria-label="Stream alerts"/);
   assert.match(offSwitch, /class="eg-switch /);
-  assert.match(
-    offSwitch,
-    /<span data-state="unchecked" class="absolute top-0\.5 start-0\.5 size-3\.5 [^"]*"><\/span><\/button><input type="checkbox" aria-hidden="true" tabindex="-1" [^>]*value="on"\/>$/
+  const offThumb = offSwitch.match(
+    /<span data-state="unchecked" class="([^"]*)"><\/span><\/button><input type="checkbox" aria-hidden="true" tabindex="-1" [^>]*value="on"\/>$/
   );
+  assert.ok(offThumb);
+  for (const token of ['absolute', 'top-0.5', 'start-0.5', 'size-3.5']) {
+    assert.ok(offThumb[1].split(' ').includes(token));
+  }
   assert.doesNotMatch(offSwitch, /disabled=""|data-disabled|checked=""/);
   const onSwitch = renderToString(
     createElement(exported.Switch, { 'aria-label': 'Overlay', defaultChecked: true, disabled: true })
@@ -11874,6 +11891,16 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   assert.match(onSwitch, /disabled=""/);
   assert.match(onSwitch, /data-disabled=""/);
   assert.equal(onSwitch.match(/data-state="checked"/g)?.length, 2, 'Root and thumb expose the checked state');
+  for (const [size, width, height, knob, travel] of switchGeometry) {
+    const html = renderToString(createElement(exported.Switch, { 'aria-label': 'Alerts', size, defaultChecked: true }));
+    const [track, thumb] = [...html.matchAll(/class="([^"]+)"/g)].map((match) => match[1].split(' '));
+    const checked = `data-[state=checked]:`;
+    assert.ok(track.includes(`w-${width}`) && track.includes(`h-${height}`), `Switch ${size} track`);
+    assert.ok(thumb.includes(`size-${knob}.5`) && thumb.includes('start-0.5'), `Switch ${size} thumb`);
+    assert.ok(thumb.includes(`${checked}translate-x-${travel}`));
+    assert.ok(thumb.includes(`rtl:${checked}-translate-x-${travel}`));
+    assert.doesNotMatch(html, /\ssize=/);
+  }
   const formSwitch = renderToString(
     createElement('form', null, createElement(exported.Switch, { 'aria-label': 'Alerts', name: 'alerts' }))
   );

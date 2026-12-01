@@ -3,7 +3,7 @@ import type { SwitchProps } from './types';
 import { switchThumbVariants, switchVariants } from './types';
 
 export type UseSwitchResult = {
-  rootProps: Omit<SwitchProps, 'className'> & { className: string };
+  rootProps: Omit<SwitchProps, 'className' | 'size'> & { className: string };
   thumbProps: { className: string };
 };
 
@@ -16,9 +16,11 @@ export function useSwitch({
   disabled = false,
   required = false,
   value = 'on',
+  size = 'md',
   className,
   ...rest
 }: SwitchProps): UseSwitchResult {
+  const preset = size === 'sm' || size === 'lg' ? size : 'md';
   return {
     rootProps: {
       ...rest,
@@ -26,8 +28,8 @@ export function useSwitch({
       disabled,
       required,
       value,
-      className: cn(switchVariants(), className)
+      className: cn(switchVariants({ size: preset }), className)
     },
-    thumbProps: { className: switchThumbVariants() }
+    thumbProps: { className: cn(switchThumbVariants({ size: preset })) }
   };
 }

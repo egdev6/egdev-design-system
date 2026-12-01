@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { jsdocControlsEnhancer, mapJSDocControls } from '../../../../.storybook/jsdoc-controls';
 import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
+import * as switchStories from '../atoms/switch/Switch.stories';
 import { Banded, Default, WithEyebrow } from '../molecules/section-panel/SectionPanel.stories';
 
 const components = [
@@ -1896,7 +1897,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     ['Skeleton', { variant: '"line"', size: '"md"', pulse: 'true' }],
     ['Slider', { min: '0', max: '100', step: '1', disabled: 'false' }],
     ['RadioGroup', { orientation: '"vertical"', disabled: 'false', required: 'false' }],
-    ['Switch', { defaultChecked: 'false', disabled: 'false', required: 'false', value: '"on"' }],
+    ['Switch', { defaultChecked: 'false', disabled: 'false', required: 'false', value: '"on"', size: '"md"' }],
     ['Tooltip', { side: '"top"' }],
     [
       'Dropzone',
@@ -2915,9 +2916,20 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     for (const prop of ['id', 'aria-label', 'aria-labelledby', 'aria-describedby', 'className']) {
       expect(argTypes[prop], prop).toEqual(story('Switch', false).argTypes[prop]);
     }
-    for (const prop of ['ref', 'asChild', 'children', 'type', 'onChange', 'onClick', 'size', 'variant']) {
+    for (const prop of ['ref', 'asChild', 'children', 'type', 'onChange', 'onClick', 'variant']) {
       expect(argTypes[prop], prop).toBeUndefined();
     }
+  });
+
+  it('documents Switch sizes in an ordered select and a Sizes story without replacing default args', () => {
+    const { argTypes } = story('Switch');
+    const size = argTypes.size;
+    expect(size).toMatchObject({ control: { type: 'select' }, type: { name: 'enum', required: false } });
+    expect(size?.options).toEqual(size?.type?.name === 'enum' ? size.type.value : []);
+    expect([...(size?.options ?? [])].sort()).toEqual(['lg', 'md', 'sm']);
+    expect(mapJSDocControls(argTypes, component('Switch')).diagnostics).toEqual([]);
+    expect(switchStories).toHaveProperty('Sizes.render', expect.any(Function));
+    expect(Object.keys(switchStories.Default.args ?? {}).sort()).toEqual(['aria-label', 'onCheckedChange']);
   });
 
   it('retains Tooltip required content/children rows, the side choices and no native or open-state rows', () => {

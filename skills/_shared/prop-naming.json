@@ -1074,6 +1074,16 @@
           "symbol": "ProseProps",
           "revision": "sha256:47951ffff47ea2a6a333391de2db8193ee42507437634c50a17a6fd20836d5b7"
         }
+      },
+      {
+        "component": "Switch",
+        "type": "SwitchSize ('sm' | 'md' | 'lg'; default md)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/atoms/switch/types.ts",
+          "symbol": "SwitchProps",
+          "revision": "sha256:e885a48c64c2a524a63e7e8ed2f64b345f01e3c575d41d337bc645fd127ca8e5"
+        }
       }
     ]
   },
@@ -2142,7 +2152,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       },
       {
@@ -3324,7 +3334,7 @@
         "source": {
           "path": "packages/ui/src/atoms/switch/types.ts",
           "symbol": "SwitchProps",
-          "revision": "sha256:4db3cf8e3d58eaaa872a713c33a4ffcafd5eb994da1b0cea096a55fcea6ba887"
+          "revision": "sha256:e885a48c64c2a524a63e7e8ed2f64b345f01e3c575d41d337bc645fd127ca8e5"
         }
       }
     ]
@@ -4808,7 +4818,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       }
     ]
@@ -4835,7 +4845,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       }
     ]
@@ -4862,7 +4872,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       }
     ]
@@ -4889,7 +4899,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       }
     ]
@@ -4916,7 +4926,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       },
       {
@@ -4953,7 +4963,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       }
     ]
@@ -8369,7 +8379,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:c997f2c6ebad779ae8be50769c94a75df2981f4f830d6fc5ef17e71ee0fcb1a1"
+          "revision": "sha256:979efb5725cdd699b43ea0f2e83b4c042f5088fab035eb7eb7c90dcad0c581fc"
         }
       }
     ]

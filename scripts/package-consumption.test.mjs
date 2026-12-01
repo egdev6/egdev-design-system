@@ -567,6 +567,7 @@ import type {
   SurfaceRadius,
   SurfaceTone,
   SwitchProps,
+  SwitchSize,
   TabsProps,
   TabsItem,
   TabsTone,
@@ -2734,6 +2735,15 @@ const invalidNavActions: NavListEntry[] = [
   // @ts-expect-error Only an action can mark the current in-view section.
   { ...navHome, kind: 'link', 'aria-current': 'true' }
 ];
+export function FieldRowScaleSamples() {
+  const props = { layout: 'choice-trailing' as const, label: 'Updates', hint: 'Receive release news' };
+  return createElement('section', { id: 'consumer-field-row-scale' }, ['ltr', 'rtl'].flatMap((dir) =>
+    [false, true].map((defaultChecked) => createElement('div', { dir, key: dir + defaultChecked },
+      createElement(Field, { ...props, children: createElement(Switch, { defaultChecked }) }),
+      createElement(Field, { ...props, className: 'settings-row', children: createElement(Switch, { defaultChecked }) })
+    ))
+  ));
+}
 // SectionPanel stays outside App so the intrinsic focus harness remains unchanged.
 import { SectionPanel } from '@egdev/ui';
 import type { SectionPanelLevel, SectionPanelProps, SectionPanelVariant } from '@egdev/ui';
@@ -3268,6 +3278,18 @@ export function RadioGroupSamples({ format = 'video', onFormatChange }: RadioSam
     createElement(RadioGroup, radioNative));
 }
 // Switch: bare track named by a native label or aria-label, inside a form for submission (D2, AC-08).
+const compactSize: SwitchSize = 'sm';
+export const compactSwitchRef = createRef<HTMLButtonElement>();
+function CompactSwitch() {
+  return createElement(Switch, { id: 'switch-compact', 'aria-label': 'Compact alerts',
+    size: compactSize, name: 'compact', value: 'enabled', ref: compactSwitchRef });
+}
+export function SwitchSizeSamples() {
+  return createElement('section', { id: 'consumer-switch-sizes', style: { inlineSize: '144px' } },
+    createElement(CompactSwitch),
+    createElement(Field, { label: 'Publish release notifications', hint: 'Only this workspace',
+      layout: 'choice-trailing', children: createElement(Switch, { size: 'lg' }) }));
+}
 export const switchRef = createRef<HTMLButtonElement>();
 export const switchNative: SwitchProps = {
   id: 'switch-native', 'aria-label': 'Native switch', 'aria-describedby': 'switch-hint', className: 'ms-1 ms-2 consumer-switch'
@@ -3283,7 +3305,7 @@ export function SwitchSamples({ overlay = true, onOverlayChange }: SwitchSampleP
     }),
     createElement(Switch, { id: 'switch-locked', 'aria-label': 'Locked', disabled: true, defaultChecked: true }),
     createElement('p', { id: 'switch-hint' }, 'Applies immediately.'),
-    createElement(Switch, switchNative));
+    createElement(Switch, switchNative), createElement(CompactSwitch));
 }
 export function verifySwitchRefType(host: ComponentRef<typeof Switch>) {
   const button: HTMLButtonElement = host;
@@ -4160,8 +4182,8 @@ const referencedRadio: ComponentProps<typeof RadioGroup> = { label: 'Visibility'
 const labelledSwitch: SwitchProps = { label: 'Stream alerts' };
 // @ts-expect-error Switch renders only its thumb; children are not accepted.
 const childSwitch: SwitchProps = { children: 'On' };
-// @ts-expect-error Switch has a single 36x20 size in v0.1 (D5).
-const sizedSwitch: SwitchProps = { size: 'sm' };
+// @ts-expect-error Switch accepts only sm, md and lg presets.
+const invalidSwitchSize: SwitchProps = { size: 'xl' };
 // @ts-expect-error Switch cannot delegate its root to a child.
 const slottedSwitch: SwitchProps = { asChild: true };
 // @ts-expect-error Changes are reported through onCheckedChange, not onChange (D3).
@@ -5081,6 +5103,15 @@ function assertKbdCSS(css) {
   assert.match(css, /--tw-border-style:\s*solid/, 'The hairline border style must resolve without Tailwind');
 }
 
+function assertCompactSwitch(control) {
+  assert.equal(control.getAttribute('role'), 'switch');
+  assert.equal(control.getAttribute('aria-label'), 'Compact alerts');
+  assert.equal(control.getAttribute('size'), null);
+  assert.equal(control.value, 'enabled');
+  assert.ok(['w-7', 'h-4'].every((name) => control.classList.contains(name)));
+  assert.ok(control.firstElementChild.classList.contains('size-2.5'));
+}
+
 // Switch ships its well/checked/thumb token utilities and Tailwind's translate initial values; no Switch stylesheet.
 function assertSwitchCSS(css) {
   for (const utility of [
@@ -5120,6 +5151,18 @@ function assertSwitchCSS(css) {
     'The thumb animates the translate property'
   );
   assert.match(css, /--tw-translate-y:\s*0/, 'The translate pair must resolve without Tailwind');
+  for (const token of 'w-7 h-4 size-2.5 w-9 h-5 size-3.5 w-11 h-6 size-4.5'.split(' ')) {
+    assert.ok(css.includes(`.${token.replace('.', '\\.')} {`), `Missing Switch geometry ${token}`);
+  }
+  const checked = String.raw`\[data-state="checked"\]\s*\{[^}]*--tw-translate-x:\s*`;
+  const state = String.raw`data-\\\[state\\=checked\\\]\\:`;
+  for (const travel of [3, 4, 5]) {
+    const ltr = String.raw`\.${state}translate-x-${travel}${checked}`;
+    const rtl = String.raw`\.rtl\\:${state}-translate-x-${travel}:where\([^{}]+\)${checked}`;
+    const space = String.raw`var\(--space-${travel}\)`;
+    assert.match(css, new RegExp(ltr + space));
+    assert.match(css, new RegExp(String.raw`${rtl}calc\(${space}\s*\*\s*-1\)`));
+  }
   assert.doesNotMatch(css, /\.eg-switch[^{]*\{/, 'Switch has no stylesheet: its marker carries no rule');
 }
 
@@ -9723,11 +9766,13 @@ try {
 }
 
 // Switch SSR: Radix switch buttons with thumbs; without a DOM, Radix always emits its hidden form input.
+${assertCompactSwitch.toString()}
 const switchDocument = new JSDOM(renderToString(createElement(SwitchSamples)));
 try {
   const switchForm = switchDocument.window.document.getElementById('switch-form');
   const switches = [...switchForm.querySelectorAll('button.eg-switch')];
-  assert.equal(switches.length, 4, 'One root button per Switch');
+  assert.equal(switches.length, 5, 'One root button per Switch');
+  assertCompactSwitch(switchForm.querySelector('#switch-compact'));
   for (const control of switches) {
     for (const name of ['border-control-boundary', 'bg-control-well', 'data-[state=checked]:border-state-selected', 'data-[state=checked]:bg-[image:var(--gradient-state-selected)]', 'data-[state=checked]:shadow-[var(--shadow-state-selected)]']) {
       assert.ok(control.classList.contains(name), 'Switch must carry ' + name);
@@ -10630,7 +10675,7 @@ const { PageHeaderSamples } = await import('./consumer.ts');
 const { photoFrameNumericSamples, photoFrameSamples } = await import('./consumer.ts');
 const { ModuleCardSamples, moduleCardClicks, SectionPanelSample } = await import('./consumer.ts');
 ${assertSectionPanelSample.toString()}
-const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, ButtonGroupSamples, CarouselSamples, ChipGroupSamples, CountdownSamples, DropzoneSamples, FieldSamples, fieldControlRef, ListItemSamples, MeterRowSamples, NavListSamples, navRequests, navNavigations, NoticeSamples, PopoverSamples, popoverTriggerRef, popoverCloseRef, PullQuoteSamples, RadioGroupSamples, SearchTriggerSamples, SectionHeaderSamples, SocialLinksSamples, StatSamples, SwitchSamples, TabsSamples, TimelineSamples, TooltipSamples, aspectWideRef, buttonLinkRef, buttonRef, carouselChanges, checkboxRef, chipChanges, chipGroupMultipleChanges, chipGroupSingleChanges, chipRecipe, countdownExpirations, hiddenNoteRef, iconButtonCalls, iconButtonLinkRef, iconButtonRef, inputChanges, inputRef, itemActivations, itemChildRef, linkChildRef, linkNativeRef, linkSlotRef, noticeActivations, receivedFiles, searchActivations, searchTriggerProps, searchTriggerRef, selectRef, sliderCommits, sliderEvents, slottedHeadingRef, surfaceArticleChildRef, surfaceArticleRef, surfaceDivRef, surfaceSectionRef, switchRef, tabsChanges, textareaChanges, textareaRef, toggleRef, tooltipRecipe } = await import('./consumer.ts');
+const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, ButtonGroupSamples, CarouselSamples, ChipGroupSamples, CountdownSamples, DropzoneSamples, FieldSamples, fieldControlRef, ListItemSamples, MeterRowSamples, NavListSamples, navRequests, navNavigations, NoticeSamples, PopoverSamples, popoverTriggerRef, popoverCloseRef, PullQuoteSamples, RadioGroupSamples, SearchTriggerSamples, SectionHeaderSamples, SocialLinksSamples, StatSamples, SwitchSamples, compactSwitchRef, TabsSamples, TimelineSamples, TooltipSamples, aspectWideRef, buttonLinkRef, buttonRef, carouselChanges, checkboxRef, chipChanges, chipGroupMultipleChanges, chipGroupSingleChanges, chipRecipe, countdownExpirations, hiddenNoteRef, iconButtonCalls, iconButtonLinkRef, iconButtonRef, inputChanges, inputRef, itemActivations, itemChildRef, linkChildRef, linkNativeRef, linkSlotRef, noticeActivations, receivedFiles, searchActivations, searchTriggerProps, searchTriggerRef, selectRef, sliderCommits, sliderEvents, slottedHeadingRef, surfaceArticleChildRef, surfaceArticleRef, surfaceDivRef, surfaceSectionRef, switchRef, tabsChanges, textareaChanges, textareaRef, toggleRef, tooltipRecipe } = await import('./consumer.ts');
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
@@ -12660,8 +12705,17 @@ try {
   assert.equal(lockedSwitch.disabled, true);
   assert.equal(lockedSwitch.getAttribute('aria-checked'), 'true', 'A disabled switch cannot toggle');
   assert.deepEqual(switchCalls, [false], 'A disabled switch emits nothing');
+  ${assertCompactSwitch.toString()}
+  const compact = document.getElementById('switch-compact');
+  assertCompactSwitch(compact);
+  assert.equal(compactSwitchRef.current, compact);
+  assert.equal(compact.getAttribute('aria-checked'), 'false');
+  assert.equal(new dom.window.FormData(switchForm).get('compact'), null);
+  await act(async () => compact.click());
+  assert.equal(compact.getAttribute('aria-checked'), 'true');
+  assert.equal(new dom.window.FormData(switchForm).get('compact'), 'enabled');
   await act(async () => root.render(null));
-  assert.ok(switchRef.current === null, 'Switch ref must be cleaned up on unmount');
+  assert.ok(switchRef.current === null && compactSwitchRef.current === null, 'Switch refs clear on unmount');
   stage('switch:complete');
   await act(async () => root.render(createElement(ChipGroupSamples)));
   const singleGroup = document.getElementById('chip-group-single');
@@ -12716,12 +12770,18 @@ const typographyNames = [
   'countdown-md',
   'countdown-sm'
 ];
-// The navigation recipes intentionally have only these fields, unlike typographyNames.
+// These recipes intentionally have only the listed fields, unlike typographyNames.
 const partialTypography = {
   'nav-row': { '': '13.5px' },
   'nav-group': { '': '14px', '--line-height': '1', '--letter-spacing': '0.14em' },
-  'nav-count': { '': '11.5px' }
+  'nav-count': { '': '11.5px' },
+  'row-label': { '': '15px', '--line-height': '1.35', '--font-weight': '500' },
+  'row-description': { '': '13px', '--line-height': '1.45', '--font-weight': '400' }
 };
+const fieldRowRule = (part, token) => `.settings-row.eg-field .eg-${part} {
+  font-size: var(--text-row-${token}); line-height: var(--text-row-${token}--line-height);
+  font-weight: var(--text-row-${token}--font-weight);
+}`;
 const spacingClasses = [
   'p-0',
   'p-1',
@@ -13588,7 +13648,8 @@ const partialTypography = ${JSON.stringify(partialTypography)};
 // #465 adds the owner-approved --gradient-spectrum: 311 + 1 = 312.
 // Tabs v0.4 adds the owner-approved --mask-scroll-fade-inline: 312 + 1 = 313.
 // Prose v0.1 adds the owner-confirmed --container-prose reading measure (#569): 313 + 1 = 314.
-assert.equal(names.length, 314, 'Packed native artifact must expose 314 variables');
+// Field v0.5 adds six approved row typography declarations (#668): 314 + 6 = 320.
+assert.equal(names.length, 320, 'Packed native artifact must expose 320 variables');
 for (const token of names) assert.ok(emitted.includes(token + ':'), 'Missing shipped token definition ' + token);
 for (const token of ['--color-surface-0', '--radius-full', '--shadow-well']) assert.ok(emitted.includes('var(' + token + ')'), 'UI must consume shipped token ' + token);
 for (const name of typography) {
@@ -14427,6 +14488,145 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
   });
 }
 
+async function openFieldPage({ page, evaluate }, url, selector, count = 1) {
+  await page('Page.navigate', { url });
+  await evaluate(`(async () => {
+    const deadline = performance.now() + 8000;
+    while (location.href !== ${JSON.stringify(url)} || document.querySelectorAll(${JSON.stringify(selector)}).length < ${count}) {
+      if (performance.now() > deadline) throw new Error('Field fixture did not mount: ' + location.href);
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    await document.fonts.ready;
+  })()`);
+}
+
+async function checkSizedSwitches(driver) {
+  const sizes = await driver.evaluate(`(async () => {
+    const [sm, lg] = document.querySelectorAll('#consumer-switch-sizes [role=switch]');
+    const measure = (node) => [node.getBoundingClientRect().width, node.getBoundingClientRect().height].map(px => +px.toFixed(1));
+    const label = lg.labels[0];
+    const column = getComputedStyle(lg.closest('.eg-field')).gridTemplateColumns.split(' ').at(-1);
+    const fits = label.getBoundingClientRect().right <= lg.getBoundingClientRect().left;
+    const before = measure(lg);
+    const state = lg.getAttribute('aria-checked');
+    label.click();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    return [sm.getAttribute('aria-label'), measure(sm), label.textContent, fits, +parseFloat(column).toFixed(1),
+      before, measure(lg), state, lg.getAttribute('aria-checked')];
+  })()`);
+  assert.deepEqual(sizes.slice(0, 5), ['Compact alerts', [22.4, 12.8], 'Publish release notifications', true, 35.2]);
+  assert.deepEqual(sizes.slice(5), [[35.2, 19.2], [35.2, 19.2], 'false', 'true']);
+}
+
+async function checkScopedFieldRows(driver, origin, context) {
+  await openFieldPage(driver, `${origin}/index.html`, '#consumer-field-row-scale .eg-switch', 8);
+  const samples = await driver.evaluate(`(async () => {
+    document.documentElement.removeAttribute('data-eg-register'); // Keep the other probes in Pulso.
+    await document.fonts.ready;
+    const type = 'fontSize lineHeight fontWeight fontFamily letterSpacing color';
+    const control = type + ' width height insetInlineStart top translate backgroundColor backgroundImage border borderRadius boxShadow';
+    const styles = (node, properties) => properties.split(' ').map(name => getComputedStyle(node)[name]);
+    const read = row => {
+      const [label, hint, track] = row.querySelectorAll('.eg-label, .eg-field-message, .eg-switch');
+      return {
+        semantics: [getComputedStyle(track).direction + '/' + track.getAttribute('aria-checked'),
+          label.control === track && label.textContent,
+          hint.id && track.getAttribute('aria-describedby') === hint.id && hint.textContent],
+        text: [styles(label, type), styles(hint, type)],
+        parts: [styles(track, control), styles(track.firstElementChild, control)]
+      };
+    };
+    return [...document.querySelectorAll('#consumer-field-row-scale > div')].map(pair => [...pair.children].map(read));
+  })()`);
+  context.diagnostic(driver.product);
+  const states = ['ltr/false', 'ltr/true', 'rtl/false', 'rtl/true'];
+  const expectedType = [
+    ['11.2px', 13.44, '500'],
+    ['11.2px', 13.44, '400'],
+    ['15px', 20.25, '500'],
+    ['13px', 18.85, '400']
+  ];
+  const paint = (row) => row.text.map((part) => part.slice(3));
+  assert.equal(samples.length, states.length);
+  for (const [i, [plain, scoped]] of samples.entries()) {
+    const state = states[i];
+    const expected = [state, 'Updates', 'Receive release news'];
+    assert.deepEqual([plain.semantics, scoped.semantics], [expected, expected]);
+    const [track, thumb] = plain.parts;
+    const geometry = [...track.slice(6, 8), ...thumb.slice(6, 11)].map((value) => +(parseFloat(value) || 0).toFixed(1));
+    assert.deepEqual(geometry, [28.8, 16, 11.2, 11.2, 1.6, 1.6, [0, 12.8, 0, -12.8][i]], state);
+    assert.deepEqual(scoped.parts, plain.parts, `${state}: unchanged track and thumb`);
+    assert.deepEqual(paint(scoped), paint(plain), state);
+    for (const [part, [size, leading, weight]] of expectedType.entries()) {
+      const [actualSize, actualLeading, actualWeight] = [...plain.text, ...scoped.text][part];
+      assert.deepEqual([actualSize, actualWeight], [size, weight], `${state}: row typography`);
+      assert.ok(Math.abs(parseFloat(actualLeading) - leading) < 0.02, `${state}: leading ${actualLeading}`);
+    }
+  }
+  await context.test('Sized Switches fit a narrow Field row with native CSS', () => checkSizedSwitches(driver));
+}
+
+async function checkFieldStories(driver, origin, context) {
+  const { page, evaluate, product } = driver;
+  await page('Emulation.setDeviceMetricsOverride', { width: 600, height: 720, deviceScaleFactor: 1, mobile: false });
+  const load = (name, selector, count) =>
+    openFieldPage(driver, `${origin}/iframe.html?id=molecules-field--${name}&viewMode=story`, selector, count);
+  for (const name of ['with-input', 'trailing-switch']) {
+    await load(name, '#storybook-root .eg-label');
+    const type = await evaluate(
+      `((s) => [s.fontSize, s.fontWeight])(getComputedStyle(document.querySelector('.eg-label')))`
+    );
+    assert.deepEqual(type, ['11.2px', name === 'with-input' ? '600' : '500'], name);
+  }
+  await load('trailing-row-scale', '.settings-row.eg-field', 2);
+  for (const dir of ['ltr', 'rtl']) {
+    const selector = `[dir="${dir}"] .settings-row.eg-field`;
+    const [fits, size, hintSize, x, y] = await evaluate(`(() => {
+      const field = document.querySelector(${JSON.stringify(selector)});
+      const [label, hint, track] = field.querySelectorAll('.eg-label, .eg-field-message, .eg-switch');
+      const control = track.getBoundingClientRect(), bounds = field.getBoundingClientRect(), box = label.getBoundingClientRect();
+      const direction = getComputedStyle(field).direction;
+      const fits = bounds.width < 200 && direction === ${JSON.stringify(dir)} && [label, hint].every(part => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        return part.offsetHeight > parseFloat(getComputedStyle(part).lineHeight) &&
+          [...range.getClientRects()].every(r => r.left >= bounds.left && r.right <= bounds.right &&
+            (direction === 'rtl' ? r.left >= control.right : r.right <= control.left));
+      });
+      return [fits, getComputedStyle(label).fontSize, getComputedStyle(hint).fontSize, box.x + box.width / 2, box.y + box.height / 2];
+    })()`);
+    assert.deepEqual([fits, size, hintSize], [true, '15px', '13px'], `${dir}: scope, wrap and logical placement`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await page('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    }
+    const switchSelector = JSON.stringify(`${selector} .eg-switch[aria-checked="true"]`);
+    assert.equal(await evaluate(`document.activeElement.matches(${switchSelector})`), true, dir);
+  }
+  await page('DOM.enable');
+  await page('CSS.enable');
+  const { root: dom } = await page('DOM.getDocument');
+  const { nodeId } = await page('DOM.querySelector', { nodeId: dom.nodeId, selector: '.settings-row .eg-label' });
+  const { fonts } = await page('CSS.getPlatformFontsForNode', { nodeId });
+  const conditions = await evaluate(`[
+    innerWidth, innerHeight, devicePixelRatio, document.documentElement.dataset.egRegister ?? 'grafito',
+    ...['prefers-reduced-motion: reduce', 'prefers-reduced-transparency: reduce', 'forced-colors: active']
+      .map(feature => matchMedia('(' + feature + ')').matches)]`);
+  context.diagnostic(
+    `Built Storybook iframe; ${product}; viewport/DPR/theme/reduced motion/transparency/forced colors: ${JSON.stringify(conditions)}; fonts: ${fonts.map(({ familyName }) => familyName).join(', ')}`
+  );
+}
+
+const fieldStorybook = join(root, 'storybook-static');
+const missingFieldStory = !existsSync(join(fieldStorybook, 'iframe.html')) && 'Run pnpm storybook-build first';
+const skipFieldStory = (!existsSync(chromePath) && 'Chrome not installed') || missingFieldStory;
+test('Field row-scale Storybook in LTR and RTL', { skip: skipFieldStory }, async (context) => {
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-field-storybook-'));
+  context.after(() => rmSync(temporary, { recursive: true, force: true }));
+  await withBuiltDocs(fieldStorybook, (origin) =>
+    withPilotBrowser(temporary, (driver) => checkFieldStories(driver, origin, context))
+  );
+});
+
 for (const [react, [types, domTypes]] of Object.entries(versions)) {
   test(`packed UI consumer with React ${react}`, { timeout: 360_000 }, async (context) => {
     const temporary = mkdtempSync(join(tmpdir(), 'egdev-package-consumption-'));
@@ -14498,7 +14698,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       }
       write(
         'index.html',
-        '<!doctype html><html data-eg-register="pulso"><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>'
+        `<!doctype html><html data-eg-register="pulso"><head><style>${fieldRowRule('label', 'label')}${fieldRowRule('field-message', 'description')}</style></head><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>`
       );
       write('tailwind.classes.html', `<div class="${tailwindClasses}"></div>`);
       write(
@@ -14512,7 +14712,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample)));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, FieldRowScaleSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, SwitchSizeSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample), createElement(FieldRowScaleSamples), createElement(SwitchSizeSamples)));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];
@@ -14611,6 +14811,14 @@ hydrateRoot(document.getElementById('sample'), createElement(Dock), {
               assert.match(paint[2], /Barlow/);
               assert.deepEqual(paint.slice(3), ['block', '2px', 'button', null]);
             })
+          )
+      );
+      await context.test(
+        'Field row scale uses the installed native CSS without reaching Switch parts',
+        { skip: !existsSync(chromePath) && 'Chrome not installed' },
+        (browser) =>
+          withBuiltDocs(join(fixture, 'dist'), (origin) =>
+            withPilotBrowser(temporary, (driver) => checkScopedFieldRows(driver, origin, browser))
           )
       );
       await context.test('Countdown footer in Chrome with native packed CSS', async (browser) => {

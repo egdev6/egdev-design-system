@@ -19,6 +19,8 @@ const tokenTypographySizes = [
   'nav-row',
   'nav-group',
   'nav-count',
+  'row-label',
+  'row-description',
   'meta',
   'cta-label',
   'code',
