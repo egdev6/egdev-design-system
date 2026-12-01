@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { EventEmitter, once } from 'node:events';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { readPackedFile } from '../packages/cli/src/release.mjs';
+import { packReleaseSet, releaseMembers } from './lib/pack-packages.mjs';
 
-// Build first: these checks verify exported artifacts, not CSS consumption or React compatibility.
+// Build first: the export and browser checks use built artifacts. The React version matrix runs separately.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
@@ -228,6 +234,432 @@ test('SectionShell ships scanned utilities and named section SSR (SS-07)', async
   }
   assert.doesNotMatch(utilities, /\.eg-section(?:__wrap)?\s*\{/);
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-section/);
+});
+
+test('SectionShell opt-in emits a real utility reset without moving the legacy rule (SS2-02)', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.match(css, /@layer theme,\s*base,\s*components,\s*utilities;/);
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  const legacy = cssBlock(cssBlock(css, /@layer components\s*\{/), /\.eg-section\s*\{/);
+  assert.match(legacy, /min-height:\s*var\(--section-min-height\)/);
+  assert.match(legacy, /padding-block:\s*calc\(var\(--nav-height\) \+ var\(--space-8\)\)/);
+  assert.match(cssBlock(utilities, /\.min-h-0\s*\{/), /min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/);
+  assert.match(cssBlock(utilities, /\.pt-8\s*\{/), /padding-top:\s*var\(--space-8\)/);
+});
+
+const CHROMIUM_STARTUP_TIMEOUT = 60_000;
+const CHROMIUM_STARTUP_ATTEMPTS = 2;
+class ChromiumCommandTimeout extends Error {}
+
+// Use Chromium's DevTools pipe so this fixture needs no server, browser driver or Tailwind compiler.
+function chromeCommands(browser) {
+  const [, , , commands, replies] = browser.stdio;
+  let id = 0;
+  let buffer = '';
+  let receive;
+  replies.setEncoding('utf8');
+  replies.on('data', (chunk) => {
+    buffer += chunk;
+    const messages = buffer.split('\0');
+    buffer = messages.pop();
+    for (const message of messages) {
+      const reply = JSON.parse(message);
+      if (reply.id === id) {
+        receive?.(reply);
+      }
+    }
+  });
+  commands.on('error', (error) => receive?.({ error }));
+  return (method, params = {}, sessionId, timeout = 5_000) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        receive = undefined;
+        reject(new ChromiumCommandTimeout(`Chromium did not respond to ${method}`));
+      }, timeout);
+      receive = ({ result, error }) => {
+        clearTimeout(timer);
+        receive = undefined;
+        if (error) {
+          reject(new Error(`${method}: ${error.message}`));
+        } else {
+          resolve(result);
+        }
+      };
+      commands.write(`${JSON.stringify({ id: ++id, method, params, sessionId })}\0`);
+    });
+}
+
+// Runs inside the real browser, across repeated SSR renders of the public package export.
+function measureSectionShell() {
+  const section = (id) => document.getElementById(id);
+  const measure = (element) => {
+    const style = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    const wrap = element.querySelector(':scope > .eg-section__wrap');
+    const gutter = wrap && getComputedStyle(wrap).paddingInlineStart;
+    return {
+      size: [box.width, box.height],
+      pad: [style.paddingTop, style.paddingBottom],
+      min: style.minHeight,
+      wrap: wrap && [wrap.offsetWidth, gutter, getComputedStyle(wrap).maxWidth],
+      childHeight: element.firstElementChild.getBoundingClientRect().height,
+      paint: [style.backgroundColor, style.backgroundImage, style.color],
+      inFlow:
+        style.position === 'relative' && style.overflowY === 'visible' && element.scrollHeight === element.clientHeight,
+      forwardedHeight: element.hasAttribute('height')
+    };
+  };
+  const bar = document.querySelector('nav');
+  const tokens = getComputedStyle(document.documentElement);
+  const first = section('broadcast');
+  const following = section('archive');
+  const rect = (element) => element.getBoundingClientRect();
+  const named = following.matches('section[data-zone=recordings][aria-labelledby=recordings-title]');
+  const adjacent = rect(first).bottom === rect(following).top;
+  const view = { first: measure(first), archive: measure(following), adjacent, named };
+  const registers = [...document.querySelectorAll('[data-register]')].map(measure);
+  return {
+    view,
+    registers,
+    width: innerWidth,
+    height: innerHeight,
+    space: parseFloat(tokens.getPropertyValue('--space-8')),
+    nav: parseFloat(tokens.getPropertyValue('--nav-height')),
+    surface: getComputedStyle(bar).backgroundColor,
+    reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches
+  };
+}
+
+function sectionShellScenes(SectionShell, createElement, renderToString) {
+  const h = createElement;
+  const section = (props, content) => h(SectionShell, props, content);
+  const content = (long) =>
+    h(
+      'div',
+      null,
+      h('h2', { id: 'recordings-title' }, 'Archive'),
+      h('button', { id: 'browse', type: 'button' }, 'Browse recordings'),
+      long &&
+        h(
+          'p',
+          null,
+          Array.from({ length: 90 }, (_, index) => h('span', { key: index }, 'Recording details', h('br')))
+        )
+    );
+  const registerFixtures = ['pro', 'show', 'flood', 'deep', 'grafito'].flatMap((register) =>
+    [true, false].flatMap((wrap) =>
+      [undefined, 'content'].map((height) =>
+        section(
+          { key: `${register}-${wrap}-${height}`, register, wrap, height, 'data-register': register },
+          h('div', null, 'Sample')
+        )
+      )
+    )
+  );
+  return Object.fromEntries(
+    [
+      ['omitted', undefined, false],
+      ['viewport', 'viewport', false],
+      ['invalid', 123, false],
+      ['compact', 'content', false],
+      ['viewportLong', undefined, true],
+      ['compactLong', 'content', true]
+    ].map(([name, height, long]) => [
+      name,
+      renderToString(
+        h(
+          'main',
+          null,
+          section(
+            { id: 'broadcast', 'aria-label': 'Broadcast', register: 'flood' },
+            h('button', { id: 'watch', type: 'button' }, 'Watch live')
+          ),
+          section(
+            { id: 'archive', 'aria-labelledby': 'recordings-title', 'data-zone': 'recordings', height },
+            content(long)
+          ),
+          ...registerFixtures
+        )
+      )
+    ])
+  );
+}
+
+async function startSectionShellBrowser(scratch, context, spawnChrome = spawn) {
+  for (let attempt = 1; attempt <= CHROMIUM_STARTUP_ATTEMPTS; attempt++) {
+    const browser = spawnChrome(
+      'google-chrome',
+      [
+        '--headless',
+        '--no-first-run',
+        '--disable-gpu',
+        '--disable-dev-shm-usage',
+        '--disable-background-networking',
+        '--disable-component-update',
+        `--user-data-dir=${join(scratch, `chrome-${attempt}`)}`,
+        '--remote-debugging-pipe',
+        'about:blank'
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+    );
+    let errors = '';
+    browser.stderr.on('data', (chunk) => {
+      errors = (errors + chunk).slice(-3000);
+    });
+    const exited = new Promise((resolve) => browser.once('close', resolve));
+    const stop = async () => {
+      browser.kill();
+      await exited;
+    };
+    try {
+      await once(browser, 'spawn');
+      const command = chromeCommands(browser);
+      const startup = (method, params) => command(method, params, undefined, CHROMIUM_STARTUP_TIMEOUT);
+      const { product } = await startup('Browser.getVersion');
+      const { targetId } = await startup('Target.createTarget', { url: 'about:blank' });
+      return { command, product, targetId, stop, stderr: () => errors };
+    } catch (error) {
+      await stop();
+      if (attempt === 1 && error.code === 'ENOENT') {
+        context.skip('google-chrome unavailable; real-browser evidence is pending');
+        return;
+      }
+      if (errors && error instanceof ChromiumCommandTimeout) {
+        context.diagnostic(errors);
+      }
+      if (!(error instanceof ChromiumCommandTimeout) || attempt === CHROMIUM_STARTUP_ATTEMPTS) {
+        throw error;
+      }
+      context.diagnostic(`${error.message}; retrying with a fresh Chromium profile`);
+    }
+  }
+}
+
+test('SectionShell Chromium startup tolerates slow probes and retries at most once', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const simulate = (delay) => {
+    const launches = [];
+    const stopped = [];
+    const diagnostics = [];
+    const startupContext = {
+      diagnostic: (message) => diagnostics.push(message),
+      skip: (message) => assert.fail(message)
+    };
+    const spawnChrome = (_file, args) => {
+      const attempt = launches.push(args);
+      const commands = new PassThrough();
+      const replies = new PassThrough();
+      const stderr = new PassThrough();
+      const browser = Object.assign(new EventEmitter(), {
+        stdio: [null, null, stderr, commands, replies],
+        stderr,
+        kill() {
+          stopped.push(attempt);
+          this.emit('close');
+        }
+      });
+      commands.on('data', (message) => {
+        const { id, method } = JSON.parse(message.toString().slice(0, -1));
+        context.mock.timers.tick(delay(attempt, method));
+        const result = method === 'Browser.getVersion' ? { product: 'Chrome/test' } : { targetId: 'fixture' };
+        replies.write(`${JSON.stringify({ id, result })}\0`);
+      });
+      queueMicrotask(() => browser.emit('spawn'));
+      return browser;
+    };
+    return {
+      launches,
+      stopped,
+      diagnostics,
+      start: () => startSectionShellBrowser(tmpdir(), startupContext, spawnChrome)
+    };
+  };
+
+  const slow = simulate((attempt, method) => {
+    if (attempt === 2) {
+      return 6_000;
+    }
+    return method === 'Target.createTarget' ? 60_000 : 0;
+  });
+  const browser = await slow.start();
+  try {
+    assert.deepEqual([browser.product, browser.targetId], ['Chrome/test', 'fixture']);
+    assert.deepEqual(slow.stopped, [1]);
+    const profiles = slow.launches.map((args) => {
+      assert.ok(args.includes('--disable-gpu'));
+      assert.ok(args.includes('--disable-dev-shm-usage'));
+      const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+      assert.ok(profile);
+      return profile;
+    });
+    assert.equal(profiles.length, 2);
+    assert.notEqual(profiles[0], profiles[1]);
+    await assert.rejects(browser.command('Target.createTarget', { url: 'about:blank' }), {
+      message: 'Chromium did not respond to Target.createTarget'
+    });
+    assert.equal(slow.launches.length, 2);
+  } finally {
+    await browser.stop();
+  }
+  assert.deepEqual(slow.stopped, [1, 2]);
+  assert.deepEqual(slow.diagnostics, [
+    'Chromium did not respond to Target.createTarget; retrying with a fresh Chromium profile'
+  ]);
+
+  const stalled = simulate(() => 60_000);
+  await assert.rejects(stalled.start(), { message: 'Chromium did not respond to Browser.getVersion' });
+  assert.equal(stalled.launches.length, 2);
+  assert.deepEqual(stalled.stopped, [1, 2]);
+  assert.deepEqual(stalled.diagnostics, [
+    'Chromium did not respond to Browser.getVersion; retrying with a fresh Chromium profile'
+  ]);
+});
+
+test('SectionShell packed CSS preserves viewport layout and fits the archive in a real browser (SS2-01–03)', {
+  // Allow both startup probes per launch without consuming the fixture's original budget.
+  timeout: 2 * CHROMIUM_STARTUP_TIMEOUT * CHROMIUM_STARTUP_ATTEMPTS + 60_000
+}, async (context) => {
+  const { SectionShell } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const scenes = sectionShellScenes(SectionShell, createElement, renderToString);
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-section-shell-browser-'));
+  let browser;
+  try {
+    browser = await startSectionShellBrowser(scratch, context);
+    if (!browser) {
+      return;
+    }
+    const packed = packReleaseSet({
+      root,
+      destination: scratch,
+      members: releaseMembers(root).filter(({ name }) => ['@egdev/tokens', '@egdev/ui'].includes(name))
+    });
+    const packedFile = (name, target) => {
+      const member = packed.find((entry) => entry.name === `@egdev/${name}`);
+      assert.ok(member, `Missing packed ${name} package`);
+      const content = readPackedFile(member.path, `package/${target.slice(2)}`);
+      assert.ok(content, `Missing packed ${name} export ${target}`);
+      assert.ok(content.equals(readFileSync(artifact(name, target))), `Packed ${name} export differs from the build`);
+      return content;
+    };
+    // The SSR fixture uses the built JS, byte-identical to the packed entry, and consumes the packed CSS directly.
+    packedFile('ui', ui.exports['.'].import);
+    const tokenCSS = packedFile('tokens', tokens.exports['./tokens.css']).toString('utf8');
+    const uiCSS = packedFile('ui', ui.exports['./styles.css']).toString('utf8');
+    const { command, product } = browser;
+    context.diagnostic(product);
+    context.diagnostic(packed.map(({ name, version }) => `${name}@${version}`).join(', '));
+    for (const [index, [width, height]] of [
+      [390, 700],
+      [1280, 900]
+    ].entries()) {
+      // A fresh page prevents the previous viewport's fragment from selecting the initial tab position.
+      const targetId =
+        index === 0 ? browser.targetId : (await command('Target.createTarget', { url: 'about:blank' })).targetId;
+      const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
+      const send = (method, params) => command(method, params, sessionId);
+      const evaluate = async (expression) => {
+        const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+        assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.exception?.description);
+        return result.result.value;
+      };
+      const {
+        frameTree: {
+          frame: { id: frameId }
+        }
+      } = await send('Page.getFrameTree');
+      const readScene = async (name) => {
+        await send('Page.setDocumentContent', {
+          frameId,
+          html: `<!doctype html><style>
+${tokenCSS}\n${uiCSS}
+html { scroll-padding-top: var(--nav-height); }
+body { margin: 0; }
+nav { position: fixed; inset: 0 0 auto; z-index: 1; height: var(--nav-height); background: var(--color-surface-0); }
+</style><nav><a id="skip" href="#archive">Go to archive</a></nav>${scenes[name]}`
+        });
+        return evaluate(`(${measureSectionShell.toString()})()`);
+      };
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      const baseline = await readScene('omitted');
+      const { first, archive } = baseline.view;
+      assert.deepEqual(
+        [baseline.width, baseline.height, first.min, first.size[1]],
+        [width, height, `${height}px`, height]
+      );
+      assert.deepEqual(first.pad.map(parseFloat), [baseline.nav + baseline.space, baseline.space]);
+      assert.ok(first.wrap[0] <= first.size[0] && parseFloat(first.wrap[1]) > 0);
+      assert.ok(first.inFlow && baseline.view.adjacent && baseline.view.named);
+      assert.ok((await readScene('viewportLong')).view.archive.size[1] > height);
+      await context.test(`viewport baseline ${width}×${height}`, () => {
+        assert.equal(archive.min, first.min);
+        assert.deepEqual(archive.pad, first.pad);
+        assert.equal(first.forwardedHeight || archive.forwardedHeight, false);
+      });
+      await context.test(`viewport fallback ${width}×${height}`, async () => {
+        for (const mode of ['viewport', 'invalid']) {
+          assert.deepEqual((await readScene(mode)).view, baseline.view);
+        }
+      });
+      await context.test(`content layout and focus ${width}×${height}`, async () => {
+        const compact = await readScene('compact');
+        const frame = compact.view.archive;
+        assert.equal(frame.min, '0px');
+        assert.deepEqual(frame.pad.map(parseFloat), [baseline.space, baseline.space]);
+        assert.ok(frame.size[1] < height && Math.abs(frame.size[1] - frame.childHeight - 2 * baseline.space) < 0.1);
+        assert.deepEqual(frame.wrap, archive.wrap);
+        assert.deepEqual(compact.view.first, first);
+        assert.ok(frame.inFlow && compact.view.adjacent && compact.view.named && !frame.forwardedHeight);
+        for (const active of ['skip', 'watch', 'browse']) {
+          for (const type of ['keyDown', 'keyUp']) {
+            await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+          }
+          assert.equal(await evaluate('document.activeElement.id'), active);
+        }
+        assert.equal(await evaluate('document.getElementById("skip").click(); location.hash'), '#archive');
+        const [top, heading, focusTop, focusBottom, barBottom, focused] = await evaluate(`(() => {
+          const button = document.getElementById('browse');
+          button.focus({ preventScroll: true });
+          return [document.getElementById('archive').getBoundingClientRect().top,
+            document.getElementById('recordings-title').getBoundingClientRect().top,
+            button.getBoundingClientRect().top, button.getBoundingClientRect().bottom,
+            document.querySelector('nav').getBoundingClientRect().bottom, document.activeElement === button];
+        })()`);
+        assert.ok(
+          Math.abs(top - barBottom) < 1 &&
+            heading >= barBottom &&
+            focusTop >= barBottom &&
+            focusBottom < height &&
+            focused
+        );
+        const long = (await readScene('compactLong')).view.archive;
+        assert.ok(long.inFlow && long.size[1] > height && long.min === '0px');
+      });
+      await context.test(`paint and wrap parity ${width}×${height}`, async () => {
+        for (const value of ['no-preference', 'reduce']) {
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value }] });
+          const { registers, surface, reduced } = await readScene('compact');
+          assert.equal(reduced, value === 'reduce');
+          for (let index = 0; index < registers.length; index += 2) {
+            assert.deepEqual(registers[index + 1].paint, registers[index].paint);
+            assert.deepEqual(registers[index + 1].wrap, registers[index].wrap);
+          }
+          assert.equal(registers[16].paint[0] === surface, reduced, 'grafito switches to the opaque surface');
+        }
+      });
+      await command('Target.closeTarget', { targetId });
+    }
+  } catch (error) {
+    const errors = browser?.stderr();
+    if (errors && error instanceof ChromiumCommandTimeout) {
+      context.diagnostic(errors);
+    }
+    throw error;
+  } finally {
+    await browser?.stop();
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });
 
 test('TopBar ships ordered native navigation and every scanned utility', async () => {

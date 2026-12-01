@@ -10,6 +10,7 @@ import * as props from './prop-naming.mjs';
 const { renderRegistry, runCli, validateRegistry } = props;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourcePath = 'scripts/prop-naming.test.mjs';
+const sectionHeightReference = 'docs/components/section-shell/v0.2/prop-naming-approval.json';
 const indicatorReference = 'docs/components/remaining-components/v0.1/ui-first-wave-owner-approvals.md';
 const indicatorConventions = [
   [
@@ -972,7 +973,9 @@ const postReceiptProposals = [
   'grid-columns',
   'layout-collapse-below',
   'grid-item-span',
-  'grid-item-row-span'
+  'grid-item-row-span',
+  // SectionShell v0.2 adds height under its own receipt; it is not part of the v0.1 approval.
+  'section-height'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -3629,8 +3632,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Scene titleVariant v0.2 adds one approved display-title recipe convention.
   // NowCard v0.4 adds one approved status-presentation convention.
   // Grid v0.1 adds four approved layout conventions (column count, collapse threshold, item span, item row span).
-  assert.equal(actual.length, 197);
-  assert.equal(beforeIndicatorConventions(actual).length, 194);
+  // SectionShell v0.2 adds one approved sizing policy.
+  assert.equal(actual.length, 198);
+  assert.equal(beforeIndicatorConventions(actual).length, 195);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
@@ -5302,6 +5306,7 @@ test('SectionShell binds approved plan conventions and only its reviewed own-pro
   }
   assert.deepEqual(
     actual
+      .filter(({ id, approval }) => id !== 'section-height' || approval?.reference !== sectionHeightReference)
       .flatMap((entry) =>
         entry.usages
           .filter((usage) => usage.component === 'SectionShell' || usage.source.path === path)
@@ -5310,6 +5315,44 @@ test('SectionShell binds approved plan conventions and only its reviewed own-pro
       .sort(),
     expected.map(([id]) => id).sort()
   );
+});
+
+test('SectionShell height binds its v0.2 owner approval separately from the register and wrap receipts', () => {
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, sectionHeightReference), 'utf8'));
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  assert.equal(receipt.kind, 'human-approval-record');
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.authority, 'assistant-recorded-forwarded-owner-approval');
+  assert.equal(receipt.evidence.channel, 'odd/tasks/website-backlog-v2.md#log');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar todos, con los nombres');
+  assert.match(receipt.evidence.interpretation, /L9 explicitly approves the SectionShell height name/);
+  const planBytes = fs.readFileSync(resolve(root, 'docs/components/section-shell/v0.2/implementation-plan.md'));
+  assert.ok(receipt.evidence.interpretation.includes(digest(planBytes).slice('sha256:'.length)));
+  const prior = 'docs/components/section-shell/v0.1/prop-naming-approval.json';
+  assert.deepEqual(receipt.priorReceipts, [
+    { path: prior, wholeFileSHA256: digest(fs.readFileSync(resolve(root, prior))) }
+  ]);
+  assert.deepEqual(receipt.semanticAmendments, []);
+  const scope = 'convention:section-height';
+  const contentHash = 'sha256:5679caf87fe0d7c83eb859c2d1d7ce55b6d7926d6ffec3d458d62267b8acdde1';
+  const entry = registry.find(({ id }) => id === 'section-height');
+  assert.ok(entry);
+  const { approval, usages, ...convention } = entry;
+  assert.deepEqual(approval, { reference: sectionHeightReference, scope, contentHash });
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+  assert.equal(props.conventionHash(convention), contentHash);
+  assert.deepEqual(convention.aliases, []);
+  assert.deepEqual(convention.exceptions, []);
+  const path = 'packages/ui/src/templates/section-shell/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  assert.deepEqual(usages, [
+    {
+      component: 'SectionShell',
+      type: "'viewport' | 'content'",
+      status: 'existing',
+      source: { path, symbol: 'SectionShellProps', revision }
+    }
+  ]);
 });
 
 test('Footer v0.4 receipt binds the section register and wrap amendments to the owner decisions', () => {

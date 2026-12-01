@@ -8646,7 +8646,7 @@
         "source": {
           "path": "packages/ui/src/templates/section-shell/types.ts",
           "symbol": "SectionShellProps",
-          "revision": "sha256:2ffb7ade60035149a30c05ad5f32666f4087e7d5ef0d522b8182876266585cd1"
+          "revision": "sha256:4f3c5e7a9f4cff27f9c43922a88bc8b6ae23b54472b6891498dc3260d7442e94"
         }
       },
       {
@@ -8683,7 +8683,7 @@
         "source": {
           "path": "packages/ui/src/templates/section-shell/types.ts",
           "symbol": "SectionShellProps",
-          "revision": "sha256:2ffb7ade60035149a30c05ad5f32666f4087e7d5ef0d522b8182876266585cd1"
+          "revision": "sha256:4f3c5e7a9f4cff27f9c43922a88bc8b6ae23b54472b6891498dc3260d7442e94"
         }
       },
       {
@@ -8694,6 +8694,33 @@
           "path": "packages/ui/src/organisms/footer/types.ts",
           "symbol": "FooterProps",
           "revision": "sha256:017dce7c459ba86411857a9a1c5c6be4980ad78e0fbe13f342796b5dfd9dbe6f"
+        }
+      }
+    ]
+  },
+  {
+    "id": "section-height",
+    "name": "height",
+    "meaning": "A finite policy for reserving a viewport minimum or sizing a section to its content.",
+    "whenToUse": "Choose between the viewport minimum with its nav reserve and natural section height with ordinary padding.",
+    "avoid": "Do not use for numeric dimensions, control density, tone or scrolling.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/section-shell/v0.2/prop-naming-approval.json",
+      "scope": "convention:section-height",
+      "contentHash": "sha256:5679caf87fe0d7c83eb859c2d1d7ce55b6d7926d6ffec3d458d62267b8acdde1"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "SectionShell",
+        "type": "'viewport' | 'content'",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/templates/section-shell/types.ts",
+          "symbol": "SectionShellProps",
+          "revision": "sha256:4f3c5e7a9f4cff27f9c43922a88bc8b6ae23b54472b6891498dc3260d7442e94"
         }
       }
     ]

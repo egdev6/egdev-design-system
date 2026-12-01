@@ -2340,6 +2340,32 @@ test('template and section layout includes source-backed slots and section recip
   );
 });
 
+test('SectionShell publishes the opt-in height policy, anatomy axis and scoped usage (SS2-04)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const section = artifact.components.find(({ name }) => name === 'SectionShell');
+  assert.deepEqual(
+    section.props.map(({ name }) => name),
+    ['children', 'height', 'register', 'wrap']
+  );
+  const height = section.props.find(({ name }) => name === 'height');
+  assert.equal(height.type, 'enum');
+  assert.equal(height.required, false);
+  assert.equal(height.default, 'viewport');
+  const root = section.anatomy.find(({ name }) => name === 'sectionShellVariants');
+  const axis = root.variants.height;
+  assert.deepEqual(Object.keys(axis).sort(), ['content', 'viewport']);
+  const utilityNames = (ids) => ids.map((id) => artifact.anatomyUtilities[id].className).sort();
+  assert.deepEqual(utilityNames(axis.content), ['min-h-0', 'pt-8']);
+  assert.deepEqual(utilityNames(axis.viewport), [
+    'min-h-[var(--section-min-height)]',
+    'pt-[calc(var(--nav-height)+var(--space-8))]'
+  ]);
+  const convention = artifact.propNaming.find(({ id }) => id === 'section-height');
+  assert.equal(convention?.name, 'height');
+  assert.equal(convention.status, 'approved');
+  assert.deepEqual(convention.components, ['SectionShell']);
+});
+
 test('layout extracts CSS declarations, custom-property assignments and unresolved dynamic classes', () => {
   const result = spawnSync(
     process.execPath,

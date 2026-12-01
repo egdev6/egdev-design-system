@@ -1383,7 +1383,7 @@
     "radix": "—",
     "compone": "Host-supplied children; host-composed group fades",
     "accion": "mover",
-    "notas": "Implemented v0.1 passive section frame with pro/show/flood/deep/grafito registers and an optional centered content wrapper. Group-edge fades are host-owned; the sticky Lab escape is excluded from v0.1. See [approved plan](components/section-shell/v0.1/implementation-plan.md). Browser and packed-consumer verification remain pending."
+    "notas": "Implemented v0.2 passive section frame with pro/show/flood/deep/grafito registers and an optional centered content wrapper. Viewport height remains the default; `height='content'` removes the viewport floor and extra nav reserve while retaining ordinary section padding. Group-edge fades remain host-owned; the sticky Lab escape is excluded. See [approved plan](components/section-shell/v0.2/implementation-plan.md)."
   },
   {
     "actual": "HomeTemplate",

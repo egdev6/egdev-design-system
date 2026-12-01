@@ -145,6 +145,19 @@ const sectionStyle: SectionShellProps = { ...sectionProps, style: { color: 'red'
 const sectionHtml: SectionShellProps = { ...sectionProps, dangerouslySetInnerHTML: { __html: 'x' } };
 // @ts-expect-error Register is a closed set.
 const sectionInvalid: SectionShellProps = { ...sectionProps, register: 'unknown' };
+export function SectionShellHeightSamples() {
+  return createElement(Fragment, null,
+    createElement(SectionShell, { ...sectionProps, id: 'omitted' }),
+    createElement(SectionShell, { ...sectionProps, id: 'viewport', height: 'viewport' }),
+    createElement(SectionShell, {
+      ...sectionProps, ...{ 'data-zone': 'recordings' }, id: 'content', height: 'content', 'aria-label': 'Archive'
+    })
+  );
+}
+// @ts-expect-error Height is a finite section sizing policy, not a CSS length.
+const sectionLength: SectionShellProps = { ...sectionProps, height: '100dvh' };
+// @ts-expect-error Height does not accept a numeric dimension.
+const sectionNumeric: SectionShellProps = { ...sectionProps, height: 420 };
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogCancel, AlertDialogAction } from '@egdev/ui';
 import type { AlertDialogProps, AlertDialogContentProps } from '@egdev/ui';
 import { AppShell, appShellVariants, CalendarGrid, calendarGridVariants, CommandPalette, Dialog, DialogTrigger, DialogContent, DialogClose, TabBar, tabBarVariants } from '@egdev/ui';
@@ -6642,6 +6655,16 @@ function assertSectionShellConsumerCSS(css) {
     assert.ok(css.includes(selector), 'Missing SectionShell utility ' + selector);
   }
   assert.match(css, /prefers-reduced-transparency:\s*reduce/);
+  const componentsLayer = css.indexOf('@layer components {');
+  const utilitiesLayer = css.indexOf('@layer utilities {');
+  assert.ok(componentsLayer >= 0 && utilitiesLayer > componentsLayer, 'Legacy section rules precede utility resets');
+  assert.match(
+    css.slice(componentsLayer, utilitiesLayer),
+    /\.eg-section\s*\{[^}]*min-height:\s*var\(--section-min-height\)/
+  );
+  const utilities = css.slice(utilitiesLayer);
+  assert.match(utilities, /\.min-h-0\s*\{[^}]*min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/);
+  assert.match(utilities, /\.pt-8\s*\{[^}]*padding-top:\s*var\(--space-8\)/);
 }
 
 function assertCommunityMarkImage(document) {
@@ -7907,7 +7930,7 @@ try {
   assert.ok(header.classList.contains('bg-surface-1'));
   assert.ok(!nav.parentElement.classList.contains('max-w-[var(--content-max)]'));
 } finally { topBarDOM.window.close(); }
-const { SectionShellSamples } = await import('./consumer.ts');
+const { SectionShellSamples, SectionShellHeightSamples } = await import('./consumer.ts');
 {
   const sectionDocument = new JSDOM(renderToString(createElement(SectionShellSamples)));
   try {
@@ -7920,6 +7943,24 @@ const { SectionShellSamples } = await import('./consumer.ts');
     }
     assert.equal(sections[3].querySelector('.eg-section__wrap'), null);
     assert.ok(sections[0].querySelector('.eg-section__wrap'));
+  } finally { sectionDocument.window.close(); }
+}
+{
+  const sectionDocument = new JSDOM(renderToString(createElement(SectionShellHeightSamples)));
+  try {
+    const [omitted, viewport, content] = sectionDocument.window.document.querySelectorAll('section');
+    assert.equal(viewport.className, omitted.className);
+    for (const frame of [omitted, viewport, content]) {
+      assert.ok(frame.classList.contains('eg-section'));
+      assert.ok(!frame.hasAttribute('height'));
+      assert.ok(frame.firstElementChild.classList.contains('eg-section__wrap'));
+    }
+    assert.equal(content.getAttribute('aria-label'), 'Archive');
+    assert.equal(content.id, 'content');
+    assert.equal(content.getAttribute('data-zone'), 'recordings');
+    for (const utility of ['min-h-0', 'pt-8', 'pb-8']) {
+      assert.ok(content.classList.contains(utility), 'Missing packed archive utility ' + utility);
+    }
   } finally { sectionDocument.window.close(); }
 }
 const { ToastSamples } = await import('./consumer.ts');
@@ -11929,6 +11970,8 @@ ${assertSearchTriggerCSS.toString()}
 ${assertSocialLinksCSS.toString()}
 ${assertMenuCSS.toString()}
 assertMenuCSS(emitted);
+${assertSectionShellConsumerCSS.toString()}
+assertSectionShellConsumerCSS(emitted);
 ${assertTabsCSS.toString()}
 ${assertPullQuoteCSS.toString()}
 ${assertModuleCardCSS.toString()}
@@ -12255,7 +12298,14 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         expectedPnpmVersion,
         'Fixture pnpm must match the root packageManager pin before installing dependencies'
       );
-      const install = ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies'];
+      const install = [
+        'install',
+        '--ignore-scripts',
+        '--no-frozen-lockfile',
+        '--strict-peer-dependencies',
+        '--store-dir',
+        join(temporary, 'store')
+      ];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
       } else {
