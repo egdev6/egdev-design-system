@@ -18,6 +18,8 @@
   the existing `trailing-actions` convention. (#622)
 - The artifact and reference publish the optional `LiveBandVod` preview props and their approved naming
   conventions. `LiveBand` remains the single catalog entry. (#620)
+- The Carousel contract and recipes document the centered rail, its emphasis and focus states, and the optional
+  trailing header action. The existing layouts and defaults remain published. (#617)
 
 ## 0.15.3
 

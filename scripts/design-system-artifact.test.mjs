@@ -119,8 +119,20 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   assert.equal(variant.default, 'default');
   assert.match(variant.description, /current-emphasis/);
   assert.match(variant.description, /full-width/);
+  assert.match(variant.description, /`rail`/);
+  const layout = carousel.props.find(({ name }) => name === 'trackLayout');
+  assert.equal(layout.type, 'enum');
+  assert.equal(layout.required, false);
+  assert.equal(layout.default, 'default');
+  assert.match(layout.description, /`rail`/);
+  const actions = carousel.props.find(({ name }) => name === 'actions');
+  assert.equal(actions.required, false);
+  assert.equal(actions.default, null);
+  assert.match(actions.type, /^false \| ReactElement<.*> \| null$/);
+  assert.match(actions.description, /One named Link or Button after the controls/);
   // The existing prop and every other Carousel prop stay published.
   assert.deepEqual(carousel.props.map(({ name }) => name).sort(), [
+    'actions',
     'defaultValue',
     'items',
     'label',
@@ -164,6 +176,11 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   const convention = artifact.propNaming.find(({ id }) => id === 'visual-treatment');
   assert.ok(convention, 'the visual-treatment convention is published');
   assert.ok(convention.components.includes('Carousel'), 'the visual-treatment convention lists Carousel');
+  assert.ok(slide.includes('basis-(--eg-carousel-rail-basis)'));
+  assert.ok(track.some((utility) => utility.startsWith('not-empty:after:flex-')));
+  for (const id of ['carousel-track-layout', 'trailing-actions']) {
+    assert.ok(artifact.propNaming.find((entry) => entry.id === id)?.components.includes('Carousel'), id);
+  }
 });
 
 test('Link publishes the quiet variant and keeps each variant ink in its own recipe literal (#562)', () => {

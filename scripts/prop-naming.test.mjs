@@ -465,7 +465,8 @@ const postReceiptUsages = [
     'interactive-value-change',
     'collection-items',
     'localized-messages',
-    'visual-treatment'
+    'visual-treatment',
+    'trailing-actions'
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/carousel/types.ts#CarouselProps'
@@ -1415,17 +1416,18 @@ test('Tabs layout conventions bind the owner choices, scoped receipt and reviewe
 
 test('Carousel track layout binds the owner choices, scoped receipt and every reviewed source', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
-  const reference = 'docs/components/carousel/v0.2/prop-naming-approval.json';
-  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-  assert.equal(receipt.kind, 'human-approval-record');
-  assert.equal(receipt.nativeReviewApproval, false);
+  const previousReference = 'docs/components/carousel/v0.2/prop-naming-approval.json';
+  const previousBytes = fs.readFileSync(resolve(root, previousReference), 'utf8');
+  const previousReceipt = JSON.parse(previousBytes);
+  assert.equal(previousReceipt.kind, 'human-approval-record');
+  assert.equal(previousReceipt.nativeReviewApproval, false);
   for (const [quote, locator] of [
     ['Aprobar las cuatro', 'nexo-adoption-m1-specs.md#log L5'],
     ['No, union inline en la prop', 'carousel-full-width-track.md#log L1'],
     ['Aprobar e implementar', 'carousel-full-width-track.md#log L1']
   ]) {
     assert.ok(
-      receipt.evidence.userStatements.some((item) => item.quote === quote && item.provenance.includes(locator))
+      previousReceipt.evidence.userStatements.some((item) => item.quote === quote && item.provenance.includes(locator))
     );
   }
   const path = 'packages/ui/src/molecules/carousel/types.ts';
@@ -1433,22 +1435,54 @@ test('Carousel track layout binds the owner choices, scoped receipt and every re
   const entry = registry.find(({ id }) => id === 'carousel-track-layout');
   assert.equal(entry.name, 'trackLayout');
   assert.equal(entry.status, 'approved');
+  assert.equal(
+    entry.whenToUse,
+    'Choose a padded default track, a full-width track with a visually hidden scrollbar, or a centered multi-item rail, while retaining native scrolling.'
+  );
   const { approval, usages, ...convention } = entry;
   const contentHash = props.conventionHash(entry);
+  const reference = 'docs/components/carousel/v0.5/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  const [previous] = previousReceipt.entries;
+  assert.equal(props.conventionHash(previous.convention), previous.contentHash);
+  assert.deepEqual({ ...convention, whenToUse: previous.convention.whenToUse }, previous.convention);
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.ok(
+    receipt.evidence.userStatements.some(
+      ({ quote, provenance }) =>
+        quote === 'Aprobar, sin token nuevo en #618' && provenance.includes('website-backlog-v2.md#log L14')
+    )
+  );
+  assert.deepEqual(receipt.priorReceipts, [{ path: previousReference, wholeFileSHA256: digest(previousBytes) }]);
+  assert.deepEqual(receipt.semanticAmendments, [
+    { id: entry.id, previousReference, previousContentHash: previous.contentHash, changedFields: ['whenToUse'] }
+  ]);
   assert.deepEqual(approval, { reference, scope: 'convention:carousel-track-layout', contentHash });
   assert.deepEqual(receipt.entries, [{ scope: approval.scope, contentHash, convention }]);
-  assert.deepEqual(usages, [
-    {
-      component: 'Carousel',
-      type: "'default' | 'full-width' (default 'default')",
-      status: 'existing',
-      source: { path, symbol: 'CarouselProps', revision }
-    }
-  ]);
+  const expectedUsage = (type) => ({
+    component: 'Carousel',
+    type,
+    status: 'existing',
+    source: { path, symbol: 'CarouselProps', revision }
+  });
+  assert.deepEqual(usages, [expectedUsage("'default' | 'full-width' | 'rail' (default 'default')")]);
+  const action = registry.find(({ id }) => id === 'trailing-actions');
+  assert.deepEqual(
+    action.usages.filter(({ component }) => component === 'Carousel'),
+    [expectedUsage('ReactElement | null | false (optional; one named Link or Button)')]
+  );
+  const visual = registry.find(({ id }) => id === 'visual-treatment');
+  assert.deepEqual(
+    visual.usages.filter(({ component }) => component === 'Carousel'),
+    [
+      expectedUsage(
+        "'default' | 'current-emphasis' (default 'default'); current-emphasis applies to 'default' and 'rail' tracks, resolves to 'default' on 'full-width'"
+      )
+    ]
+  );
   assert.deepEqual(historicalRegistry([entry]), []);
   const own = registry.flatMap((item) => item.usages.filter((usage) => usage.source.path === path));
-  // Nine reviewed usages plus the v0.4 `visual-treatment` usage for `variant` (#557).
-  assert.equal(own.length, 10);
+  assert.equal(own.length, 11);
   for (const usage of own) {
     assert.equal(usage.source.revision, revision);
     assert.ok(['CarouselProps', 'CarouselItem'].includes(usage.source.symbol));

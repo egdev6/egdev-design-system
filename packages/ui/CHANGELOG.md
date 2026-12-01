@@ -25,6 +25,11 @@ a local tarball from `pnpm release:pack`.
   timer. Omit the slot or pass `null` to keep the original readout. (#622)
 - `LiveBandVod` accepts optional `thumbnail` (`src` and `alt`) and localized `durationText`. The 16:9
   preview and decorative play glyph stay inside the existing native recording link; children-only usage is unchanged. (#620)
+- `Carousel` can opt into `trackLayout="rail"` for centered, equal-width posters with visible neighbors where space
+  permits. `current-emphasis` still highlights only the accepted slide, and remains inactive on `full-width`. (#617)
+- `Carousel` accepts one named trailing `actions` element after the controls, even in an empty collection. Omit it,
+  or pass `null` or `false`, to keep the original header. The action keeps its native activation and focus behavior.
+  (#617)
 
 ## 0.13.0
 

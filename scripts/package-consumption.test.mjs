@@ -2091,11 +2091,19 @@ export const carouselDefaultLayout: CarouselProps = { ...carouselProps, trackLay
 export const carouselFullWidthLayout: CarouselProps = { ...carouselProps, trackLayout: 'full-width' };
 export const carouselDefaultVariant: CarouselProps = { ...carouselProps, variant: 'default' };
 export const carouselCurrentEmphasis: CarouselProps = { ...carouselProps, variant: 'current-emphasis' };
-export function CarouselSamples({ value, empty = false, trackLayout, variant }: { value?: string; empty?: boolean; trackLayout?: CarouselProps['trackLayout']; variant?: CarouselProps['variant'] }) {
-  return createElement(Carousel, { ...carouselProps, value, trackLayout, variant, items: empty ? [] : carouselItems,
+export const carouselRailLayout: CarouselProps = {
+  ...carouselProps, trackLayout: 'rail', variant: 'current-emphasis', actions: createElement('a', { href: '#archive' }, 'Browse archive')
+};
+export const absentCarouselActions: CarouselProps['actions'][] = [null, false, undefined];
+export function CarouselSamples({ empty = false, ...props }: Pick<CarouselProps, 'value' | 'trackLayout' | 'variant' | 'actions'> & { empty?: boolean }) {
+  return createElement(Carousel, { ...carouselProps, ...props, items: empty ? [] : carouselItems,
     onValueChange: (next: string) => carouselChanges.push(next) });
 }
-// @ts-expect-error Track layout is the approved two-value union.
+// @ts-expect-error The slot accepts one element, not a collection of elements.
+const multipleCarouselActions: CarouselProps = { ...carouselProps, actions: [createElement('a'), createElement('button')] };
+// @ts-expect-error Only false, not true, represents an absent action.
+const trueCarouselAction: CarouselProps = { ...carouselProps, actions: true };
+// @ts-expect-error Track layout is a closed inline union.
 const invalidCarouselTrackLayout: CarouselProps = { ...carouselProps, trackLayout: 'edge' };
 // @ts-expect-error Variant is the approved two-value union.
 const invalidCarouselVariant: CarouselProps = { ...carouselProps, variant: 'spotlight' };
@@ -7475,10 +7483,17 @@ function assertCarouselCSS(css) {
     String.raw`.motion-reduce\:transition-none`,
     String.raw`.forced-colors\:aria-\[current\=true\]\:outline-solid[aria-current="true"]`,
     String.raw`.forced-colors\:aria-\[current\=true\]\:outline-\(length\:--focus-width\)[aria-current="true"]`,
-    String.raw`.forced-colors\:aria-\[current\=true\]\:outline-\[color\:Highlight\][aria-current="true"]`
+    String.raw`.forced-colors\:aria-\[current\=true\]\:outline-\[color\:Highlight\][aria-current="true"]`,
+    String.raw`.basis-\(--eg-carousel-rail-basis\)`,
+    String.raw`.\[\&\>\*\+\*\]\:ms-7`,
+    String.raw`.not-empty\:before\:flex-`,
+    String.raw`.not-empty\:after\:flex-`,
+    String.raw`.forced-colors\:focus-visible\:outline-offset-\(--focus-width\)`
   ]) {
     assert.ok(css.includes(selector), 'Missing Carousel utility ' + selector);
   }
+  assert.match(css, /--eg-carousel-rail-basis:\s*min\([^;]+var\(--space-20\)[^;]+var\(--space-24\)/);
+  assert.match(css, /flex-basis:\s*var\(--eg-carousel-rail-basis\)/);
   assert.match(css, /gap:\s*var\(--space-7[,)]/);
   assert.match(css, /scrollbar-width:\s*none/);
   assert.match(css, /::-webkit-scrollbar[^{}]*\{[^{}]*display:\s*none/);
@@ -8876,6 +8891,21 @@ try {
     assert.equal(slide.classList.contains('rounded-lg'), true);
   }
 } finally { emphasisCarousel.window.close(); emphasisFullWidth.window.close(); }
+const railCarousel = new JSDOM(renderToString(createElement(CarouselSamples, {
+  trackLayout: 'rail', variant: 'current-emphasis', value: 'beta',
+  actions: createElement('a', { href: '#archive' }, 'Browse archive')
+})));
+try {
+  const root = railCarousel.window.document.querySelector('.eg-carousel');
+  const action = root.querySelector('a[href="#archive"]');
+  const slides = [...root.querySelectorAll('[aria-roledescription="slide"]')];
+  assert.equal(action?.textContent, 'Browse archive');
+  assert.equal(slides[0].parentElement.contains(action), false);
+  assert.equal(slides.length, 3);
+  assert.equal(slides[1].getAttribute('aria-current'), 'true');
+  assert.ok(slides.every((slide) => slide.classList.contains('basis-(--eg-carousel-rail-basis)')));
+  assert.equal(root.matches('[tracklayout], [variant], [actions]'), false);
+} finally { railCarousel.window.close(); }
 // MeterRow SSR has one semantic owner, coherent text and generated description references.
 for (const value of [42.5, Number.NaN]) {
   const dom = new JSDOM(renderToString(createElement(MeterRowSamples, { value })));
@@ -11552,6 +11582,26 @@ try {
   await act(async () => root.render(createElement(CarouselSamples, { value: 'beta' })));
   assert.equal(controlledCarousel.querySelector('[aria-current="true"]').getAttribute('aria-label'), '2 of 3: Beta');
   assert.deepEqual(carouselChanges, ['beta']);
+  carouselChanges.length = 0;
+  let railActionClicks = 0;
+  const railProps = {
+    trackLayout: 'rail', variant: 'current-emphasis', value: 'beta',
+    actions: createElement('button', { type: 'button', onClick: () => { railActionClicks++; } }, 'Open archive')
+  };
+  await act(async () => root.render(createElement(CarouselSamples, railProps)));
+  const railAction = [...controlledCarousel.querySelectorAll('button')].find((button) => button.textContent === 'Open archive');
+  assert.ok(railAction);
+  await act(async () => { railAction.focus(); railAction.click(); });
+  assert.equal(railActionClicks, 1);
+  const railCurrent = controlledCarousel.querySelector('[aria-current="true"]');
+  assert.equal(railCurrent.getAttribute('aria-label'), '2 of 3: Beta');
+  await act(async () => railCurrent.focus());
+  await act(async () => root.render(createElement(CarouselSamples, { ...railProps, empty: true })));
+  assert.equal(document.activeElement, controlledCarousel);
+  assert.equal(railAction.disabled, false);
+  assert.equal(railAction.isConnected, true);
+  assert.equal(controlledCarousel.querySelector('[role="status"]').textContent, '');
+  assert.deepEqual(carouselChanges, []);
   await act(async () => root.render(null));
   stage('carousel:complete');
   stage('social-links:native:start');
