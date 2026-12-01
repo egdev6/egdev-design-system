@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ListItem, ListItemBody, ListItemContent, ListItemMeta, ListItemTitle } from '../../molecules/list-item';
+import { SectionShell } from '../../templates/section-shell';
 import { Heading } from './Heading';
 import { Text } from './Text';
 
@@ -14,8 +15,11 @@ import { Text } from './Text';
  *
  * ## Usage guidelines
  * Use Heading for document hierarchy; Text never takes a heading role. Supply whitespace in
- * children before a separate accented word; punctuation accents attach directly. Choose
- * `tone="raised"` on surface-1…3 or overlays; the host background is never inspected or painted.
+ * children before a separate accented word; punctuation accents attach directly. Controls list
+ * tones together, but the choices depend on the recipe. Title accents use canvas (their default)
+ * or raised on surface-1…3 and overlays. Only an explicit or default eyebrow accepts flood:
+ * use it on an opaque flood band to give both the label and its diamond on-flood ink. Omit the
+ * eyebrow tone to keep the secondary label and neon diamond. Text neither inspects nor paints the host.
  * Body foreground defaults to inherit. Explicit default, secondary, muted, warning and danger are
  * intended for solid surface-0…3; on flood use inherit or on-flood, and on deep use inherit or
  * default. Check contrast against actual pixels for translucent hosts. Status copy needs meaningful
@@ -59,6 +63,46 @@ export const Eyebrow: Story = {
         <Heading accent='in public'>Building </Heading>
       </div>
     </div>
+  )
+};
+
+/** Both host contexts use the same opaque flood band and ink, without changing the eyebrow scale. */
+export const FloodEyebrow: Story = {
+  args: { variant: 'eyebrow', tone: 'flood', children: 'Live · Twitch' },
+  render: (args) => (
+    <div className='grid gap-4'>
+      {[
+        ['Flood over black canvas', 'bg-primitive-black p-4'],
+        ['Flood over Grafito', 'bg-surface-0 p-4']
+      ].map(([label, underlay]) => (
+        <div key={label} className={underlay}>
+          <SectionShell register='flood' aria-label={label}>
+            <Text {...args} />
+            <Heading variant='inverse'>Watch the stream</Heading>
+          </SectionShell>
+        </div>
+      ))}
+    </div>
+  )
+};
+
+/** A narrow flood label preserves its diamond and a separate disclosure exposes the complete copy. */
+export const TruncatedFloodEyebrow: Story = {
+  args: {
+    tone: 'flood',
+    truncate: true,
+    children: 'Live · Twitch — extended coverage and interviews with the complete team'
+  },
+  render: (args) => (
+    <SectionShell register='flood' aria-label='Stream coverage'>
+      <div className='w-full min-w-0 max-w-48'>
+        <Text {...args} />
+      </div>
+      <details>
+        <summary>View complete label</summary>
+        <p>{args.children}</p>
+      </details>
+    </SectionShell>
   )
 };
 
