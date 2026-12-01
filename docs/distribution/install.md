@@ -208,6 +208,36 @@ Grafito. The same rule will use the website's black canvas when [the website reg
 is available and in scope; apps keep Grafito. Keep the canvas tied to its token, not a scrim,
 an effects color, or a hard-coded substitute.
 
+## Next.js App Router
+
+When rendering `@egdev/ui` from a Server Component, import through a client entry in your app.
+Re-export only the UI symbols the route needs:
+
+```tsx
+// src/app/ui-client.ts
+'use client';
+
+export { Badge } from '@egdev/ui';
+```
+
+```tsx
+// src/app/page.tsx — a Server Component
+import { Badge } from './ui-client';
+
+export default function Page() {
+  return <Badge>Available</Badge>;
+}
+```
+
+Alternatively, import `@egdev/ui` inside an app-local Client Component wrapper. Pass supported
+serializable props from the server route; keep callbacks and client state inside the wrapper.
+Keep global [stylesheet imports](#component-stylesheets) in the app layout's shared CSS entry
+(for example, `src/app/globals.css`).
+
+`Badge` is a Client Component in this setup and can still render in the initial server HTML.
+The client entry does not disable SSR or require `dynamic(..., { ssr: false })`. Direct imports
+from `@egdev/ui` in Server Components remain unsupported, even for passive widgets.
+
 ## Manual fallback
 
 Run this from an empty folder. `EGDEV_RELEASE_DIR` must point at the folder written by
