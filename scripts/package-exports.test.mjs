@@ -6786,7 +6786,21 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(renderToString(createElement(Text, { truncate: true, children: 'Complete eyebrow copy' })));
+  const dom = new JSDOM(
+    renderToString(
+      createElement(
+        'div',
+        null,
+        createElement(Text, { truncate: true, children: 'Complete eyebrow copy' }),
+        createElement(Text, { variant: 'eyebrow', tone: 'flood', id: 'flood-ink' }, 'Live'),
+        createElement(
+          Text,
+          { tone: 'flood', asChild: true, truncate: true },
+          createElement('span', { id: 'flood-slot' }, 'Full label')
+        )
+      )
+    )
+  );
   try {
     const text = dom.window.document.querySelector('p.eg-text');
     assert.ok(text);
@@ -6796,9 +6810,26 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
     }
     assert.equal(text.classList.contains('inline-flex'), false);
     assert.equal(text.hasAttribute('truncate'), false);
+    const doc = dom.window.document;
+    for (const [id, tag, copy] of [
+      ['flood-ink', 'P', 'Live'],
+      ['flood-slot', 'SPAN', 'Full label']
+    ]) {
+      const root = doc.getElementById(id);
+      assert.equal(root.tagName, tag);
+      assert.equal(root.textContent, copy);
+      assert.equal(root.children.length, 0);
+      assert.ok(root.classList.contains('text-fg-on-flood'));
+      assert.ok(root.classList.contains('before:bg-fg-on-flood'));
+      assert.ok(
+        !root.classList.contains('text-fg-secondary') && !root.classList.contains('before:bg-fg-brand-default')
+      );
+      assert.equal(root.hasAttribute('tone'), false);
+    }
   } finally {
     dom.window.close();
   }
+  assert.match(rule(String.raw`.before\:bg-fg-on-flood::before`), /background-color:\s*var\(--color-fg-on-flood[,)]/);
   assert.match(rule('.block'), /display:\s*block/);
   assert.match(rule('.min-w-0'), /min-width:\s*var\(--space-0[,)]/);
   const truncateRule = rule('.truncate');

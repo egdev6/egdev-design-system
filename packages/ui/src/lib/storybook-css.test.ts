@@ -339,7 +339,7 @@ describe('Storybook preview CSS', () => {
     }
   });
 
-  it('compiles the shared AlertDialog placement and scrim from production sources without story scanning', {
+  it('compiles Text flood ink and AlertDialog placement and scrim without scanning stories', {
     timeout: 30_000
   }, async () => {
     const result = await build({
@@ -377,6 +377,12 @@ describe('Storybook preview CSS', () => {
     expect(dialogOverlayVariants({ scope: 'container', flush: false }).split(' ')).toContain('absolute');
     expect(dialogOverlayVariants({ scope: 'viewport', flush: false }).split(' ')).toContain('fixed');
     expect(dialogScrimVariants()).not.toContain('eg-');
+    expect(rule('.text-fg-on-flood', production)).toMatch(/color:\s*var\(--color-fg-on-flood[,)]/);
+    expect(rule(String.raw`.before\:bg-fg-on-flood::before`, production)).toMatch(
+      /background-color:\s*var\(--color-fg-on-flood[,)]/
+    );
+    expect(rule('.bg-bg-flood', production)).toMatch(/background-color:\s*var\(--color-bg-flood[,)]/);
+    expect(rule('.bg-none', production)).toMatch(/background-image:\s*none/);
   });
 
   it('compiles compact Heading metrics and display family from existing tokens', () => {

@@ -1727,7 +1727,6 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       {
         variant: '"eyebrow"',
         foreground: '"inherit"',
-        tone: '"canvas"',
         accentBreak: 'true',
         asChild: 'false',
         truncate: 'false'
@@ -1849,6 +1848,15 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.truncate?.table?.defaultValue?.summary).toBe('false');
     expect(args).not.toHaveProperty('truncate');
     expect(story('Heading').argTypes.truncate).toBeUndefined();
+  });
+
+  it('maps Text flood and title accent tones without a global default or a new Heading choice', () => {
+    const { argTypes, args } = story('Text');
+    expect(argTypes.tone?.control).toEqual({ type: 'select' });
+    expect([...(argTypes.tone?.options ?? [])].sort()).toEqual(['canvas', 'flood', 'raised']);
+    expect(argTypes.tone?.table?.defaultValue).toBeUndefined();
+    expect(args).not.toHaveProperty('tone');
+    expect([...(story('Heading').argTypes.tone?.options ?? [])].sort()).toEqual(['canvas', 'raised']);
   });
 
   it('maps Text and compact Heading foreground to seven choices without injecting arguments', () => {

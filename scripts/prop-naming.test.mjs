@@ -3162,7 +3162,11 @@ test('Text binds its body foreground exception and reviewed Text and Heading sou
       revision: 'sha256:7c4907d2f3aa220550309b32a1262e2a4ed69ed940c586801115814f01217d7d'
     }
   });
-  assert.match(usages.find(({ component }) => component === 'Text').type, /TextTone.*TextForeground/);
+  assert.match(
+    usages.find(({ component }) => component === 'Text').type,
+    /TextTone \(canvas\|raised; title accent\); tone\?: 'flood' \(eyebrow only\); TextForeground .*body foreground exception/
+  );
+  assert.doesNotMatch(usages.find(({ component }) => component === 'Heading').type, /eyebrow|tone\?: 'flood'/);
   assert.match(
     registry.find(({ id }) => id === 'visual-treatment').usages.find(({ component }) => component === 'Text').type,
     /body\|body-large\|lede/
