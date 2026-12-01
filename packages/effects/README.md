@@ -18,6 +18,34 @@ Como referencia histórica, `reference/` guarda el código aprobado tal cual sal
 
 Reglas del port: respetar la API y los valores de configuración y parar el bucle con `prefers-reduced-motion` y cuando la capa está a opacidad 0. Cualquier dependencia nueva sigue requiriendo confirmación.
 
+## Section entrances with ScrollReveal
+
+Use one default `ScrollReveal` around an in-flow content group in each selected below-fold section. Leave the named section, heading and hash target outside the motion wrapper. The host still owns layout, navigation and any sticky or measured anchors. For a consumer without Tailwind, load the shipped styles:
+
+```tsx
+import '@egdev/tokens/tokens.css';
+import '@egdev/effects/styles.css';
+import { ScrollReveal } from '@egdev/effects';
+
+export function ReadingSection() {
+  return (
+    <section id="reading" aria-labelledby="reading-heading">
+      <h2 id="reading-heading">Reading</h2>
+      <ScrollReveal>
+        <p>Notes and references from recent reading.</p>
+        <a href="/reading">Browse the reading list</a>
+      </ScrollReveal>
+    </section>
+  );
+}
+```
+
+Keep the default fade and rise: omit `variant`, `delay` and `asChild`. Keep the wrapper mounted; do not key it by the active section or nest reveal wrappers. A group that has entered stays visible on reverse scroll or a return through a section link. Do not wrap the entire section, navigation or skip targets, or change which elements participate in the host's grid, flex layout or anchor measurements.
+
+Content that starts in view, including an in-view hash destination or restored position, is visible without an entrance. Content also stays readable with server-rendered HTML alone or when observation or motion preference APIs are unavailable. Focus on an armed group's link reveals it immediately without moving focus. Reduced motion skips the transition, including when the preference is turned on while the group is waiting. The wrapper does not intercept scrolling, links or keyboard navigation.
+
+See **Atoms / ScrollReveal / Section Entrance** in Storybook for two independent groups under stable section links.
+
 ## HomeTemplate
 
 `HomeTemplate` coordinates an ambient canvas and one 3D isotipo across consumer-defined page sections. Install `@egdev/effects`, `@egdev/tokens`, React and the package's peer dependencies, including `three`, then load both stylesheets:
