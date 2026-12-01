@@ -309,6 +309,22 @@
   font: var(--text-cta-label--font-weight) var(--text-cta-label) / var(--text-cta-label--line-height) var(--font-sans);
   letter-spacing: var(--text-cta-label--letter-spacing);
 }
+.eg-docs .eg-docs-layout-example {
+  margin-block-start: var(--space-6);
+}
+.eg-docs .eg-docs-layout-track {
+  padding-inline: var(--gutter);
+  background: var(--color-surface-0);
+}
+.eg-docs .eg-docs-layout-column {
+  box-sizing: border-box;
+  inline-size: min(100%, var(--content-max));
+  margin-inline: auto;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-control);
+  background: var(--color-surface-2);
+  text-align: center;
+}
 .eg-docs .eg-docs-spacing {
   display: grid;
   gap: var(--space-3);

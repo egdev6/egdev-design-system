@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fresh dual-package `init` uses combined CSS when the selected effects tarball exports it.
+  `upgrade --add effects` gives UI-only apps manual switch instructions without editing their
+  styles or modules. DS030 accepts combined or the legacy split pair and rejects mixing.
+  Existing split entries and older release sets retain their prior behavior. Refs #392.
+
 ## 0.7.0
 
 - `doctor` DS046 and DS047 treat design-system components imported through a local barrel exactly as direct imports. A

@@ -1,8 +1,8 @@
 import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { NavListCollapsibleGroup, NavListEntry, NavListLink } from '../nav-list';
-import { NavList } from '../nav-list';
+import type { NavListCollapsibleGroup, NavListEntry, NavListLink } from '../../index';
+import { NavList } from '../../index';
 import { useNavList } from '../nav-list/useNavList';
 
 const home: NavListLink = { id: 'home', label: 'Home', href: '#home', icon: 'compass' };
@@ -28,6 +28,68 @@ describe('NavList public contract v0.3', () => {
     expect(nav.querySelector('[role]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '#home');
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['no metadata', {}],
+    ['label language only', { lang: 'en-GB' }],
+    ['target language only', { hrefLang: 'es-ES' }],
+    ['both languages', { lang: 'en-GB', hrefLang: 'es-ES' }]
+  ] as const)('preserves native rows and forwards %s through every row host', async (_scenario, metadata) => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn<NonNullable<React.ComponentProps<typeof NavList>['onNavigate']>>((_, event) =>
+      event.preventDefault()
+    );
+    const rows = ['Standalone', 'Static row', 'Disclosed row'].map((label) => ({
+      ...metadata,
+      id: label,
+      label,
+      href: `#${label.toLowerCase().replaceAll(' ', '-')}`,
+      'aria-current': label === 'Standalone' ? ('page' as const) : undefined
+    }));
+    render(
+      <NavList
+        label='Workspace'
+        lang='fr'
+        items={[
+          ...rows.slice(0, 1),
+          { kind: 'group', id: 'static', label: 'Static', items: rows.slice(1, 2) },
+          group({ items: rows.slice(2) }),
+          home
+        ]}
+        onNavigate={onNavigate}
+      />
+    );
+    const nav = screen.getByRole('navigation', { name: 'Workspace' });
+    const trigger = within(nav).getByRole('button', { name: 'Content' });
+    expect(nav).toHaveAttribute('lang', 'fr');
+    expect(nav).not.toHaveAttribute('hreflang');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(within(nav).queryByRole('link', { name: 'Disclosed row' })).not.toBeInTheDocument();
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveFocus();
+    expect(onNavigate).not.toHaveBeenCalled();
+    for (const [index, row] of rows.entries()) {
+      const link = within(nav).getByRole('link', { name: row.label });
+      expect(link.tagName).toBe('A');
+      expect(link).toHaveAttribute('href', row.href);
+      expect(link.getAttribute('lang')).toBe('lang' in metadata ? metadata.lang : null);
+      expect(link.getAttribute('hreflang')).toBe('hrefLang' in metadata ? metadata.hrefLang : null);
+      expect(link.getAttribute('aria-current')).toBe(row['aria-current'] ?? null);
+      expect(link.classList.contains('eg-surface')).toBe(row['aria-current'] === 'page');
+      expect(fireEvent.click(link)).toBe(false);
+      expect(onNavigate).toHaveBeenCalledTimes(index + 1);
+      expect(onNavigate.mock.calls[index]?.[0]).toBe(row);
+      expect(onNavigate.mock.calls[index]?.[1].defaultPrevented).toBe(true);
+    }
+    const unaffected = within(nav).getByRole('link', { name: 'Home' });
+    expect(unaffected).not.toHaveAttribute('lang');
+    expect(unaffected).not.toHaveAttribute('hreflang');
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(within(nav).queryByRole('link', { name: 'Disclosed row' })).not.toBeInTheDocument();
+    expect(onNavigate).toHaveBeenCalledTimes(rows.length);
   });
 
   it('composes a flat-edged Surface on the current anchor and clears it on update', async () => {

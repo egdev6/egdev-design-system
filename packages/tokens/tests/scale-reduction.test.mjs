@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PULSO_SELECTOR, toDeclarationMap } from '../scripts/token-css.mjs';
 
 // Issue #218 (T10, spec S13/L8): owner-approved global scale ×0.8 with exact
 // sub-pixel values ("Exactos"). The single value source is src/theme.css; this
@@ -37,6 +38,19 @@ test('issue #218 scales one representative token per group to exact ×0.8', () =
   assert.equal(declaration('--nav-height'), '54.4px', 'nav height scales ×0.8');
   assert.equal(declaration('--content-max'), '1024px', 'content max scales ×0.8');
   assert.equal(declaration('--gutter'), 'clamp(12.8px, 3.2vw, 32px)', 'gutter scales ×0.8');
+});
+
+test('Pulso keeps the #218 gutter, navigation height, spacing and relative measures', () => {
+  const defaults = toDeclarationMap(themeSource);
+  const pulso = toDeclarationMap(themeSource, { selector: PULSO_SELECTOR });
+  for (const [name, value] of defaults) {
+    if (
+      /^--(?:space-|spacing-|radius-|icon-|bp-|breakpoint-)/.test(name) ||
+      ['--gutter', '--nav-height', '--section-min-height', '--container-quote-pull'].includes(name)
+    ) {
+      assert.equal(pulso.get(name), value, name);
+    }
+  }
 });
 
 test('issue #218 keeps rendering constants, breakpoints and shadows unscaled', () => {
