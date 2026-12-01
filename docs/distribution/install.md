@@ -182,6 +182,32 @@ tokens and remove any separate effects stylesheet import. Do not mix the combine
 of a complete legacy split pair. That compatibility check does not guarantee split cascade parity.
 DS031 still enforces the Tailwind token import rule.
 
+## WebTemplate canvas
+
+`WebTemplate` is a transparent page frame. The app owns the document canvas, inherited text and
+fonts, and any decorative layers. A `pro` section and the transparent areas of a `show` section
+reveal that backdrop. Installing the packages or running `egdev-ds init` does not paint the canvas.
+
+For UI only, load `@egdev/tokens/tokens.css` in native mode, or `tailwindcss` followed by
+`@egdev/tokens/theme.css` in Tailwind mode, then `@egdev/ui/styles.css`. If you also install effects,
+use the [supported dual-package setup](#component-stylesheets) for your release instead.
+
+Add this rule to your app's global CSS after the imports:
+
+```css
+body {
+  background-color: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font-family: var(--font-sans);
+}
+```
+
+The active tokens must be in scope on `body` or an ancestor such as `:root`. A register set only on
+a descendant of `body` cannot change the body's paint. Current packages resolve the canvas token to
+Grafito. The same rule will use the website's black canvas when [the website register (#608)](https://github.com/egdev6/egdev-design-system/issues/608)
+is available and in scope; apps keep Grafito. Keep the canvas tied to its token, not a scrim,
+an effects color, or a hard-coded substitute.
+
 ## Next.js App Router
 
 When rendering `@egdev/ui` from a Server Component, import through a client entry in your app.
@@ -329,8 +355,8 @@ EGDEV_CSS_MODE=native pnpm exec vite build
 
 `scripts/package-release.test.mjs` runs that block verbatim, from an empty temporary folder,
 against the tarballs produced by a real `pnpm release:pack` into a temporary output folder, and
-asserts that the install and both builds succeed. The guide is therefore executable evidence, not
-prose. It is the only `sh` block in this file.
+asserts that the install and both builds succeed. This is the only executable `sh` block in the
+guide; apply the [canvas rule](#webtemplate-canvas) separately in your app's CSS.
 
 ### Why each step is required
 

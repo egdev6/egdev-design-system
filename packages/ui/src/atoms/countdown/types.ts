@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority';
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithoutRef, ReactElement } from 'react';
 
 /** Digit scale preset: the source default and small fluid recipes. */
 export type CountdownSize = 'md' | 'sm';
@@ -101,6 +101,13 @@ export type CountdownProps = CountdownNativeProps & {
    * @default Time unavailable
    */
   unavailableText?: string;
+  /**
+   * One caller-owned Button or Link beside the date, outside the timer. Countdown still owns the date.
+   * Omit or pass null to keep the original layout. Non-element values are ignored.
+   * @control false
+   * @controlReason Non-serializable React element; use the WithFooterAction story.
+   */
+  actions?: ReactElement | null;
 };
 
 /** Root: stable marker and foreground; no panel paint, the host owns its field. */
@@ -144,6 +151,10 @@ export const countdownDateVariants = cva('mt-3 block font-sans text-body-default
   variants: { tone: secondaryTone },
   defaultVariants: { tone: 'inherit' }
 });
+
+export const countdownFooterVariants = cva('mt-3 flex flex-wrap items-center gap-x-3 gap-y-2');
+
+export const countdownFooterDateVariants = cva('mt-0 ms-auto min-w-0 wrap-anywhere text-end');
 
 export const countdownStatusVariants = cva('m-0 mt-3 font-sans text-body-default', {
   variants: { tone: secondaryTone },

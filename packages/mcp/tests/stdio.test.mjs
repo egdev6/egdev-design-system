@@ -70,6 +70,11 @@ test('stdio tools project the installed artifact, validate inputs, and survive e
       tokens,
       total: tokens.length
     });
+    assert.deepEqual(await value('get_tokens', { group: 'theme', prefix: '--color-surface-pulso' }), {
+      designSystem,
+      tokens: [],
+      total: 0
+    });
     assert.deepEqual(await value('get_material_recipe'), { designSystem, recipes: artifact.materialRecipes });
     assert.deepEqual(await value('get_material_recipe', { id: artifact.materialRecipes[0].id }), {
       designSystem,

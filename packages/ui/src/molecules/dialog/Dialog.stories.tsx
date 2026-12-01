@@ -31,6 +31,8 @@ import { Dialog, DialogClose, DialogContent, DialogTrigger } from './Dialog';
  * Pending locks only this root's owned close paths, not arbitrary children or controlled state.
  * Prevent the initiating close and duplicate starts synchronously; supply visible progress, recovery,
  * and any separately designed announcement. aria-busy does not itself announce progress.
+ * Use Content's onCloseAutoFocus only when the return target has disappeared or navigation
+ * has already moved focus. Keep Radix's default restoration for ordinary dismissal.
  */
 const meta = {
   title: 'Molecules/Dialog',
@@ -231,6 +233,45 @@ export const Controlled: Story = {
     );
   }
 };
+/** Finishing removes the launcher, so focus moves to the remaining settings control. */
+export const CloseAutoFocusFallback: Story = {
+  render: function CloseAutoFocusFallbackStory() {
+    const [complete, setComplete] = useState(false);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const fallback = useRef<HTMLButtonElement>(null);
+    return (
+      <Stack gap={4}>
+        <Button ref={fallback} variant='secondary' onClick={() => setComplete(false)}>
+          Settings overview
+        </Button>
+        <Dialog>
+          {!complete && (
+            <DialogTrigger ref={trigger} asChild={true}>
+              <Button variant='secondary'>Open setup</Button>
+            </DialogTrigger>
+          )}
+          <DialogContent
+            title='Initial setup'
+            onCloseAutoFocus={(event) => {
+              if (!trigger.current && fallback.current) {
+                event.preventDefault();
+                fallback.current.focus();
+              }
+            }}
+            actions={
+              <DialogClose asChild={true}>
+                <Button onClick={() => setComplete(true)}>Finish setup</Button>
+              </DialogClose>
+            }
+          >
+            Review your initial settings.
+          </DialogContent>
+        </Dialog>
+      </Stack>
+    );
+  }
+};
+
 /** The consumer synchronously guards the first close and supplies visible progress during an independent lock. */
 export const PendingAction: Story = {
   render: function PendingActionStory() {

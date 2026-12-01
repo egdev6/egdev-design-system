@@ -7,6 +7,8 @@ const cell = (value) =>
     .replaceAll('|', '\\|')
     .replaceAll('\n', ' ');
 const tokenSource = 'tokens[] · packages/tokens/src/theme.css';
+const scopeSource = 'tokenScopes[] · packages/tokens/src/theme.css';
+const pulso = ':root[data-eg-register="pulso"]';
 const recipeSource = 'materialRecipes[] · docs/MATERIAL.md';
 const namingSource = 'propNaming[] · skills/_shared/prop-naming.json';
 
@@ -147,6 +149,25 @@ export function renderSystemMd(artifact) {
         )
       )
     );
+  }
+  const defaults = new Map(tokens.map(({ name, value }) => [name, value]));
+  for (const { selector, overrides } of sorted(artifact.tokenScopes, (scope) => scope.selector)) {
+    section(selector === pulso ? 'Pulso token scope' : 'Opt-in token scope', [
+      `Document selector: \`${cell(selector)}\`. These authored declarations do not replace the default token tables.`,
+      ...(selector === pulso
+        ? [
+            'The website host selects Pulso on the document root and paints the black canvas. Missing or unknown values retain Grafito.',
+            'Use the tinted Material ladder with light edges and two-layer elevation. Use solid wells and a solid level-2 overlay when mixing, blur or transparency is unavailable.',
+            'Keep level 1 as the solid card fallback; use the alpha fill only on approved controlled backdrops. Glow is one decorative signature, never focus or elevation. Use raised ink for small branded text on tint. See docs/MATERIAL.md.'
+          ]
+        : []),
+      '| Scope token | Scoped declaration | Default counterpart | Source |',
+      '| --- | --- | --- | --- |',
+      ...sorted(overrides, (entry) => entry.name).map(
+        ({ name, value }) =>
+          `| \`${cell(name)}\` | \`${cell(value)}\` | ${defaults.has(name) ? `\`${cell(defaults.get(name))}\`` : 'No default'} | ${scopeSource} |`
+      )
+    ]);
   }
   section(
     'Material rules',

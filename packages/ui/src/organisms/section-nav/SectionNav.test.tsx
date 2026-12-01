@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { toDeclarationMap } from '../../../../tokens/scripts/token-css.mjs';
 import { SectionNav } from '.';
 import storyMeta, { ManySections } from './SectionNav.stories';
 import type { SectionNavProps } from './types';
@@ -496,12 +497,7 @@ describe('SectionNav numbers and labels (v0.3, #563)', () => {
 // number emits, so a changed recipe or token changes the numbers instead of leaving a free-standing check green.
 describe('SectionNav number contrast on the solid fallbacks', () => {
   const theme = readFileSync(resolve(import.meta.dirname, '../../../../tokens/src/theme.css'), 'utf8');
-  const declarations = new Map<string, string>();
-  for (const [, name, value] of theme.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;{}]+);/g)) {
-    if (name && value) {
-      declarations.set(name, value.trim());
-    }
-  }
+  const declarations = toDeclarationMap(theme);
   const resolveToken = (name: string, seen: string[] = []): string => {
     const value = declarations.get(name);
     if (value === undefined || seen.includes(name)) {

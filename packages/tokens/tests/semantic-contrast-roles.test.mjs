@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compile } from 'tailwindcss';
-import { extractGroupedDeclarations, toDeclarationMap } from '../scripts/token-css.mjs';
+import {
+  COLOR_MIX_SUPPORT,
+  extractGroupedDeclarations,
+  PULSO_SELECTOR,
+  toDeclarationMap
+} from '../scripts/token-css.mjs';
+import { assertRatio, composite, contrast } from './fixtures/contrast.mjs';
 
 // Issue #425: the owner approved these aliases, not new values. Expectations live
 // in tests; theme.css remains the only manual source of production token values.
@@ -121,24 +127,6 @@ test('Tailwind generates background, text and border utilities for every color r
   }
 });
 
-function luminance(hex) {
-  assert.match(hex, /^#[\da-f]{6}$/i);
-  const channels = [1, 3, 5].map((index) => {
-    const value = Number.parseInt(hex.slice(index, index + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-}
-
-function contrast(first, second) {
-  const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
-  return (values[0] + 0.05) / (values[1] + 0.05);
-}
-
-function assertRatio(first, second, expected) {
-  assert.equal(contrast(first, second).toFixed(2), expected.toFixed(2), `${first} on ${second}`);
-}
-
 test('approved solid color contrast evidence reproduces from source aliases', () => {
   const value = (name) => resolveValue(source, name);
   const surfaces = [
@@ -180,3 +168,60 @@ test('approved selected gradient stop contrast evidence reproduces without round
   [5.76, 5.31, 4.68].forEach((ratio, index) => assertRatio(ink, stops[index], ratio));
   assertRatio(stops[2], resolveValue(source, '--color-state-selected-surface'), 3.02);
 });
+
+for (const [label, css] of [
+  ['source', themeSource],
+  ['native', nativeCss]
+]) {
+  test(`${label}: Pulso text, boundaries and focus meet the approved contrast matrix`, () => {
+    const scoped = toDeclarationMap(css, { selector: PULSO_SELECTOR, conditions: [COLOR_MIX_SUPPORT] });
+    const value = (name) => resolveValue(scoped, `--${name}`);
+    const black = value('color-bg-canvas');
+    const white = value('color-primitive-white');
+    assert.equal(black, '#000000', 'WR-02: document canvas');
+    assert.equal(value('color-ambient-bg'), black, 'WR-02: mount-time ambient base is hex black');
+    assert.equal(value('color-link-default'), '#FF8FA6', 'raised link ink differs from neon');
+    const sheen = Number(/rgba\(255, 255, 255, ([\d.]+)\)/.exec(value('gradient-sheen'))?.[1]);
+    assert.equal(sheen, 0.045);
+    const raised = (paint) => composite(white, sheen, paint);
+    const [well, level1, level2, level3] = [0, 1, 2, 3].map((level) => value(`color-surface-${level}`));
+    const mixOver = (name, backdrop) => {
+      const match = /^color-mix\(in srgb, (#[\da-f]{6}) ([\d.]+)%, transparent\)$/i.exec(value(name));
+      assert.ok(match, `${name}: expected the approved form`);
+      return composite(match[1], Number(match[2]) / 100, backdrop);
+    };
+    const card = 'color-surface-pulso-card';
+    const overlay = 'color-surface-overlay';
+    const inks = [
+      'fg-default',
+      'fg-secondary',
+      'fg-muted',
+      'link-default',
+      'status-danger',
+      'focus-ring',
+      'control-boundary'
+    ].map((name) => value(`color-${name}`));
+    for (const [background, ratios] of [
+      [black, [21, 13.08, 8.25, 9.73, 7.46, 5.31, 4.98]],
+      [well, [19.77, 12.31, 7.76, 9.16, 7.03, 4.99, 4.69]],
+      [raised(well), [18.22, 11.35, 7.16, 8.44, 6.48, 4.6, 4.32]],
+      [raised(level1), [16.96, 10.56, 6.66, 7.86, 6.03, 4.29, 4.02]],
+      [raised(level2), [15.65, 9.74, 6.15, 7.25, 5.56, 3.95, 3.71]],
+      [raised(level3), [14.06, 8.75, 5.52, 6.51, 5.0, 3.55, 3.33]],
+      [raised(mixOver(card, black)), [17.22, 10.72, 6.76, 7.98, 6.12, 4.35, 4.08]],
+      [raised(mixOver(card, white)), [13.54, 8.43, 5.32, 6.27, 4.81, 3.42, 3.21]],
+      [mixOver(overlay, black), [17.94, 11.17, 7.05, 8.31, 6.38, 4.53, 4.25]],
+      [mixOver(overlay, white), [13.27, 8.26, 5.21, 6.15, 4.72, 3.35, 3.15]]
+    ]) {
+      inks.forEach((ink, index) => {
+        assertRatio(ink, background, ratios[index]);
+        assert.ok(contrast(ink, background) >= (index < 5 ? 4.5 : 3));
+      });
+    }
+    const neon = value('color-focus-ring');
+    assert.ok(contrast(neon, raised(level1)) < 4.5, 'small neon ink is not raised ink');
+    assertRatio(neon, black, 5.31);
+    assertRatio(value('color-fg-on-flood'), value('color-bg-flood'), 5.31);
+    assert.ok(contrast(value('color-focus-ring-inverse'), value('color-bg-flood')) >= 3);
+  });
+}

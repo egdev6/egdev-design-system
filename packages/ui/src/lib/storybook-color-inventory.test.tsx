@@ -6,7 +6,8 @@ import { ColorInventory, parseColorTokens } from '../../../../.storybook/color-i
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, '../../../../', path), 'utf8');
 const source = read('packages/tokens/src/theme.css');
-const declarations = [...source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w*-]+)\s*:\s*([^;]+);/g)]
+const defaultSource = source.split(':root[data-eg-register="pulso"]')[0] ?? '';
+const declarations = [...defaultSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w*-]+)\s*:\s*([^;]+);/g)]
   .map((match) => [match[1] ?? '', match[2]?.trim() ?? ''])
   .filter(
     ([name = '']) => (name.startsWith('--color-') && name !== '--color-*') || /^--logo-red(?:-shade)?$/.test(name)
@@ -20,7 +21,7 @@ it('integrates every source color once, rather than a curated MDX subset', () =>
     /import tokenSource from ['"]\.\.\/\.\.\/packages\/tokens\/src\/theme\.css\?raw['"]/
   );
   expect(mdx).toMatch(/import \{ ColorInventory \} from ['"]\.\.\/\.\.\/\.storybook\/color-inventory['"]/);
-  expect(mdx).toContain('<ColorInventory source={tokenSource} />');
+  expect(mdx).toContain('<ColorInventory source={tokenSource} register={register} />');
   expect(mdx).not.toContain('data-color=');
   const { container } = render(<ColorInventory source={source} />);
   const names = [...container.querySelectorAll('[data-token]')].map((card) => card.getAttribute('data-token'));
@@ -54,6 +55,23 @@ it('preserves literals and references while resolving forward aliases and logo c
     ['--logo-red', '#E91B35', '#E91B35'],
     ['--logo-red-shade', '#800C1D', '#800C1D']
   ]);
+});
+
+it('keeps default color cards scoped to Grafito despite authored Pulso overrides', () => {
+  const fixture = `:root { --color-a: #141518; --color-b: var(--color-a); }
+    :root[data-eg-register="pulso"] { --color-a: #000000; --color-scoped: var(--color-b); }`;
+  expect(parseColorTokens(fixture).map(({ name, canonical }) => [name, canonical])).toEqual([
+    ['--color-a', '#141518'],
+    ['--color-b', '#141518']
+  ]);
+  expect(parseColorTokens(fixture, 'pulso').map(({ name, canonical }) => [name, canonical])).toEqual([
+    ['--color-a', '#000000'],
+    ['--color-b', '#000000'],
+    ['--color-scoped', '#000000']
+  ]);
+  const { container } = render(<ColorInventory source={fixture} register='pulso' />);
+  expect(container.querySelector('[data-token="--color-a"]')).toHaveTextContent('Grafito default: #141518');
+  expect(container.querySelector('[data-token="--color-scoped"]')).toHaveTextContent('Grafito default: No default');
 });
 
 it('rejects missing references and cycles explicitly instead of inventing canonical colors', () => {

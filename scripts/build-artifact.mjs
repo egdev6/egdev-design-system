@@ -7,7 +7,11 @@ import React from 'react';
 import docgen from 'react-docgen-typescript';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
-import { extractGroupedDeclarations } from '../packages/tokens/scripts/token-css.mjs';
+import {
+  COLOR_MIX_SUPPORT,
+  extractGroupedDeclarations,
+  extractTokenDeclarations
+} from '../packages/tokens/scripts/token-css.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(resolve(root, path), 'utf8'));
@@ -510,9 +514,17 @@ function composedOf(entry) {
 }
 
 // Visual anatomy is deliberately separate from the legacy flattened CVA contract.
-const tokenDeclarations = extractGroupedDeclarations(
-  readFileSync(resolve(root, 'packages/tokens/src/theme.css'), 'utf8')
+const tokenSource = readFileSync(resolve(root, 'packages/tokens/src/theme.css'), 'utf8');
+const tokenDeclarations = extractGroupedDeclarations(tokenSource);
+const scopedDeclarations = extractTokenDeclarations(tokenSource).filter(
+  ({ selector, conditions }) => selector !== null && conditions.every((condition) => condition === COLOR_MIX_SUPPORT)
 );
+const tokenScopes = Object.entries(Object.groupBy(scopedDeclarations, ({ selector }) => selector))
+  .sort(([a], [b]) => compare(a, b))
+  .map(([selector, declarations]) => ({
+    selector,
+    overrides: declarations.map(({ name, value }) => ({ name, value })).sort((a, b) => compare(a.name, b.name))
+  }));
 const tokenNames = new Set(tokenDeclarations.map(({ name }) => name));
 const anatomyUtilities = [];
 const anatomyUtilityIds = new Map();
@@ -1164,6 +1176,7 @@ const artifact = {
   compositionRecipes: compositionRecipes(),
   types: [...typeMap.values()].sort((a, b) => compare(a.name, b.name)),
   tokens: tokenDeclarations.sort((a, b) => compare(a.name, b.name)),
+  ...(tokenScopes.length ? { tokenScopes } : {}),
   materialRecipes: [
     {
       id: 'Elevated surface',
