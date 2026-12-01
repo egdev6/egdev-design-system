@@ -2552,12 +2552,22 @@ const nowCardSample: NowCardProps = {
 // union is closed.
 const nowCardBandLabel = createElement(Fragment, null, createElement(Icon, { name: 'hammer', size: 'sm' }), 'Building');
 const nowCardBand: NowCardProps = { ...nowCardSample, statusBadge: nowCardBandLabel, statusPresentation: 'band' };
+const nowCardDate: NowCardProps = {
+  title: 'Currently streaming', size: 'sm',
+  children: createElement(NowCardFooter, { children: [
+    createElement(NowCardDetail, { key: 'date', children: createElement(Fragment, null,
+      'Next: ', createElement('b', null, createElement('time', { dateTime: '2026-11-05T18:00:00Z' }, 'Thu, Nov 5, 2026 at 18:00 UTC'))) }),
+    createElement(IconButton, { key: 'stream', asChild: true, label: 'Open stream', variant: 'outline',
+      icon: createElement(Icon, { name: 'twitch' }), children: createElement('a', { href: '#stream' }) })
+  ] })
+};
 export function NowCardSamples({ size = 'md' }: { size?: NowCardSize }) {
   return createElement('div', null,
     createElement(NowCard, { ...nowCardSample, size, id: 'now-card' }),
     createElement(NowCard, { ...nowCardSample, size: 'sm', id: 'now-card-sm' }),
     createElement(NowCard, { ...nowCardBand, id: 'now-card-band' }),
     createElement(NowCard, { ...nowCardBand, size: 'sm', id: 'now-card-band-sm' }),
+    createElement(NowCard, { ...nowCardDate, id: 'now-card-date' }),
     // The explicit default presentation is the unchanged pill.
     createElement(NowCard, { ...nowCardSample, statusPresentation: 'badge', id: 'now-card-pill' }),
     // Omitted, null and boolean slots render no wrapper at all.
@@ -7723,6 +7733,23 @@ function assertListItemCSS(css) {
   assert.match(css, /calc\(var\(--space-20\)\s*\+\s*var\(--space-2\)\)/);
 }
 
+function assertNowCardDate(document) {
+  const card = document.getElementById('now-card-date');
+  const footer = card.querySelector('.eg-now-card__foot');
+  const detail = footer.querySelector('.eg-now-card__detail');
+  const actions = [...card.querySelectorAll('a[href], button, [tabindex]')];
+  assert.equal(detail.textContent, 'Next: Thu, Nov 5, 2026 at 18:00 UTC');
+  assert.equal(detail.querySelector('b > time')?.dateTime, '2026-11-05T18:00:00Z');
+  assert.equal(actions.length, 1, 'The icon-only link is the only tab stop');
+  const [link] = actions;
+  assert.equal(detail.nextElementSibling, link);
+  assert.equal(link.getAttribute('href'), '#stream');
+  assert.equal(link.tabIndex, 0);
+  assert.equal(link.textContent, 'Open stream');
+  assert.equal(link.querySelector('svg')?.getAttribute('aria-hidden'), 'true');
+  return link;
+}
+
 const ssr = `
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
@@ -8722,6 +8749,8 @@ try {
   const pill = document.getElementById('now-card-pill');
   assert.equal(pill.hasAttribute('statuspresentation'), false);
   assert.equal(pill.firstElementChild.className, badgeWrapper.className);
+  ${assertNowCardDate.toString()}
+  assertNowCardDate(document);
 } finally {
   nowDocument.window.close();
 }
@@ -10504,6 +10533,13 @@ try {
   assert.equal(document.activeElement, heroProfiles[0]);
   await act(async () => root.render(null));
   document.documentElement.removeAttribute('data-eg-register');
+  const { NowCardSamples } = await import('./consumer.ts');
+  await act(async () => root.render(createElement(NowCardSamples)));
+  ${assertNowCardDate.toString()}
+  const streamLink = assertNowCardDate(document);
+  streamLink.focus();
+  assert.equal(document.activeElement, streamLink);
+  await act(async () => root.render(null));
   // Grid client render: both parts mount without a wrapper, and a rerender swaps the utility of a changed prop.
   const { GridSamples } = await import('./consumer.ts');
   const { Grid, GridItem } = await import('@egdev/ui');
@@ -13164,8 +13200,9 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { build, version } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
-import { extractTokenDeclarations, PULSO_SELECTOR } from './token-css.mjs';
-import { CountdownActionSample } from './consumer.ts';
+import { extractTokenDeclarations, PULSO_SELECTOR, toDeclarationMap } from './token-css.mjs';
+import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
+import { CountdownActionSample, NowCardSamples } from './consumer.ts';
 const instances = { react: new Set(), 'react-dom': new Set() };
 const result = await build({ configFile: false, logLevel: 'error', build: { cssMinify: false }, plugins: [{
   name: 'consumer-react-instances',
@@ -13388,11 +13425,46 @@ assert.ok(twAssets.length > 0, 'Tailwind build must emit CSS');
 assert.deepEqual(inventory(emitted, PULSO_SELECTOR), scoped, 'native consumption must retain scoped roles');
 assert.deepEqual(inventory(twCss, PULSO_SELECTOR), scoped, 'Tailwind consumption must retain scoped roles');
 assert.deepEqual(typeOverrides(twCss), scopedType, 'Tailwind consumption must retain approved scoped sizes');
+const nowCardMarkup = renderToString(createElement(NowCardSamples));
+const nowCardRoles = [
+  ['bg-surface-1', 'background-color', '--color-surface-1'],
+  ['bg-surface-0', 'background-color', '--color-surface-0'],
+  ['text-heading-small', 'font-size', '--text-heading-small'],
+  ['text-body-large', 'font-size', '--text-body-large']
+];
 for (const [mode, css] of [['native', emitted], ['Tailwind', twCss]]) {
   for (const utility of ['sr-only', 'rotate-180', 'text-body-large', 'border-alpha-red-22']) {
     const candidate = '[:root[data-eg-register=pulso]_&]:' + utility;
     const selector = '.' + candidate.replace(/[^\\w-]/g, '\\\\$&');
     assert.ok(css.includes(selector), mode + ': missing SectionNav contextual selector ' + selector);
+  }
+  // Assert shipped utility bindings and effective token values. This fixture does not measure browser geometry.
+  for (const [utility, property, name] of nowCardRoles) {
+    assert.match(css, new RegExp('[.]' + utility + '\\\\s*[{][^}]*' + property + ':\\\\s*var[(]' + name + '[,)]'), mode + ': ' + utility);
+  }
+  for (const [root, nested] of [['', ''], ['unknown', ''], ['', 'pulso'], ['pulso', '']]) {
+    const register = (value) => value ? ' data-eg-register="' + value + '"' : '';
+    const dom = new JSDOM('<html' + register(root) + '><body><main' + register(nested) + '>' + nowCardMarkup + '</main></body></html>');
+    try {
+      const { document } = dom.window;
+      const pulso = root === 'pulso';
+      assert.equal(document.documentElement.matches(PULSO_SELECTOR), pulso);
+      const tokens = toDeclarationMap(css, { selector: pulso ? PULSO_SELECTOR : null });
+      const values = nowCardRoles.map(([, , name]) => {
+        const value = tokens.get(name);
+        return (value?.startsWith('var(') ? tokens.get(value.slice(4, -1)) : value)?.toLowerCase();
+      });
+      assert.deepEqual(values, pulso ? ['#200c12', '#13070a', '24px', '20px'] : ['#1b1c20', '#141518', '19.2px', '16px'],
+        mode + ': root=' + root + ', nested=' + nested);
+      for (const [id, titleStep] of [['now-card', 'text-heading-small'], ['now-card-sm', 'text-body-large']]) {
+        const card = document.getElementById(id);
+        assert.ok(card.classList.contains('bg-surface-1'));
+        assert.ok(card.querySelector('.eg-now-card__foot').classList.contains('bg-surface-0'));
+        assert.ok(document.getElementById(card.getAttribute('aria-labelledby')).classList.contains(titleStep));
+      }
+    } finally {
+      dom.window.close();
+    }
   }
   const references = (name) => [',', ')'].some((ending) => css.includes('var(' + name + ending));
   for (const recipe of ['body-default', 'title-section', 'quote-display', 'countdown-md']) {
