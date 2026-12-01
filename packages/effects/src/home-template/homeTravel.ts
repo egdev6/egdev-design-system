@@ -56,6 +56,21 @@ const validRect = (rect: Rect | null): rect is Rect =>
   rect.width > 0 &&
   rect.height > 0;
 
+const validViewport = ({ width, height }: Viewport) =>
+  Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;
+
+function project(anchor: Rect, viewport: Viewport): Projection {
+  const size = Math.min(anchor.width, anchor.height);
+  return { viewport, anchor, pad: Math.round(size * 0.14), feather: Math.round(size * 0.2) };
+}
+
+export function computeFixed(scene: IsotipoScene, anchor: Rect | null, viewport: Viewport) {
+  // Use the renderer's authored static pose as the base; the loop still supplies its local intro/idle clock.
+  return validRect(anchor) && validViewport(viewport)
+    ? { pose: isotipoPose(scene, 0, true), projection: project(anchor, viewport) }
+    : null;
+}
+
 export function computeTravel(
   a: TravelEndpoint,
   b: TravelEndpoint,
@@ -64,15 +79,7 @@ export function computeTravel(
   viewport: Viewport,
   reducedMotion: boolean
 ): { pose: IsotipoPose; projection: Projection } | null {
-  if (
-    !validRect(a.anchor) ||
-    !validRect(b.anchor) ||
-    !Number.isFinite(viewport.width) ||
-    !Number.isFinite(viewport.height) ||
-    viewport.width <= 0 ||
-    viewport.height <= 0 ||
-    !Number.isFinite(t)
-  ) {
+  if (!validRect(a.anchor) || !validRect(b.anchor) || !validViewport(viewport) || !Number.isFinite(t)) {
     return null;
   }
   const rect = (endpoint: TravelEndpoint, anchor: Rect): Rect => ({
@@ -102,7 +109,6 @@ export function computeTravel(
   if (!validRect(anchor)) {
     return null;
   }
-  const size = Math.min(anchor.width, anchor.height);
   return {
     pose: {
       az: mix(pa.az, pb.az),
@@ -111,6 +117,6 @@ export function computeTravel(
       ex: mix(pa.ex, pb.ex),
       halo: mix(pa.halo, pb.halo)
     },
-    projection: { viewport, anchor, pad: Math.round(size * 0.14), feather: Math.round(size * 0.2) }
+    projection: project(anchor, viewport)
   };
 }

@@ -1,4 +1,6 @@
 import type { FC } from 'react';
+import { Icon } from '../../atoms/icon';
+import { PhotoFrame } from '../../atoms/photo-frame';
 import type {
   LiveBandFieldProps,
   LiveBandListProps,
@@ -18,10 +20,29 @@ export const LiveBandStreams: FC<LiveBandStreamsProps> = (props) => {
   const { children, rootProps } = useLiveBandStreams(props);
   return <div {...rootProps}>{children}</div>;
 };
-/** Single whole-card recording link. */
+/** Single whole-card recording link with an optional managed preview. */
 export const LiveBandVod: FC<LiveBandVodProps> = (props) => {
-  const { children, rootProps } = useLiveBandVod(props);
-  return <a {...rootProps}>{children}</a>;
+  const { children, rootProps, media, duration } = useLiveBandVod(props);
+  const length = duration && <div className={duration.className}>{duration.text}</div>;
+  return (
+    <a {...rootProps}>
+      {media && (
+        <div className={media.containerClassName}>
+          <div className={media.className}>
+            <div className={media.frameClassName}>
+              <PhotoFrame {...media.thumbnail} ratio={16 / 9} variant='default' />
+              <span className={media.playClassName}>
+                <Icon name='play' filled={true} />
+              </span>
+            </div>
+            {length}
+          </div>
+        </div>
+      )}
+      {children}
+      {!media && length}
+    </a>
+  );
 };
 /** Passive column preserving consumer order. */
 export const LiveBandList: FC<LiveBandListProps> = ({ children }) => {

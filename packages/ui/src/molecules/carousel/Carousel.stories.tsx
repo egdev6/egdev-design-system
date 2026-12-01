@@ -85,14 +85,18 @@ const tips: [CarouselItem, CarouselItem, CarouselItem] = [
  * Home/End reach the boundaries. Text selection is preserved; media/background supports mouse dragging.
  * Controlled requests commit only when accepted. Never drive periodic value changes to simulate autoplay.
  * Full-width tracks hide the scrollbar visually while retaining native scrolling; fit content inside each slide.
- * The control row uses 9.6px default-token spacing to separate the expanded navigation targets.
+ * The `rail` layout centers equal-width posters. Neighbors are fully visible where space permits, with a peek on
+ * narrower tracks. Fill the slide box for a flush frame. The control row uses 9.6px default-token spacing to separate
+ * expanded navigation targets.
+ * Supply one named Link or Button in `actions`, not a fragment. It follows the navigation controls in Tab order.
+ * The consumer owns the action's destination or activation, its touch target and its focus if disabled or removed.
  * Root className supports only width, margins and layout placement. No stylesheet or part override API.
  *
  * ## Current-slide emphasis
  * `variant='current-emphasis'` is an opt-in. Carousel then paints only the current slide's transparent frame: a brand
  * border and glow keyed off `aria-current`, while neighbours keep their own paint. The frame reserves a transparent
  * border on every slide and adds token padding around the track for the glow, so slide geometry changes only when
- * opted in. It applies to the default track; with `trackLayout='full-width'` it resolves to `default`. The frame
+ * opted in. It applies to the default track and rail; with `trackLayout='full-width'` it resolves to `default`. The frame
  * follows the slide box, not its content: slide content should fill the slide with corners at or below `--radius-xl`.
  * The emphasis is decorative redundancy, because the current slide is also stated in its accessible name,
  * `aria-current`, the visible counter and the progress bar. It moves with the accepted slide, not frame by frame while
@@ -139,6 +143,42 @@ export const CurrentEmphasisTipCards: Story = {
 /** With the full-width track the variant resolves to default, so this renders exactly as FullWidth. */
 export const CurrentEmphasisFullWidth: Story = {
   args: { variant: 'current-emphasis', trackLayout: 'full-width' }
+};
+
+const posterRailArgs = {
+  label: 'Field notes',
+  items: tips,
+  trackLayout: 'rail',
+  variant: 'current-emphasis',
+  className: 'w-full max-w-[calc(var(--space-20)*15)]'
+} satisfies Partial<CarouselProps>;
+
+/** Three posters share the wide track; only the centered, accepted poster is emphasized. */
+export const PosterRail: Story = { args: { ...posterRailArgs, defaultValue: 'test' } };
+
+/** One independent native link follows the controls and stays outside the track. */
+export const RailWithAction: Story = {
+  args: {
+    ...posterRailArgs,
+    defaultValue: 'test',
+    actions: (
+      <Button asChild={true} size='lg' labelWrap={true} className='max-w-full'>
+        <a href='?path=/docs/molecules-carousel--docs' target='_top'>
+          Browse the Carousel guide
+        </a>
+      </Button>
+    )
+  }
+};
+
+/** An unaccepted request realigns to the supplied identity; the narrow track shows a neighbor peek. */
+export const ControlledRailNarrow: Story = {
+  args: {
+    ...posterRailArgs,
+    className: 'w-full max-w-[calc(var(--space-20)*5)]',
+    value: 'test',
+    onValueChange: action('onValueChange')
+  }
 };
 
 /** A one-item collection retains its readable slide while both controls are disabled. */

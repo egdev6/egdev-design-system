@@ -2,10 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buttonVariants } from '../atoms/button/types';
 import { gaugeCircleVariants } from '../atoms/gauge/types';
+import * as publicAPI from '../index';
 import {
   breadcrumbCurrentVariants,
   breadcrumbLinkVariants,
@@ -322,6 +325,55 @@ function gridCollapseCascadeProblems(source: string): string[] {
 }
 
 describe('Storybook preview CSS', () => {
+  it('LV-03 emits a bounded upper-edge intersection with in-flow VOD duration wrapping', () => {
+    expect(rule(classSelector('@container'))).toMatch(/container-type:\s*inline-size/);
+    const rows = classSelector('grid-rows-[auto_clamp(0px,calc(28.125cqi_-_var(--space-7)),var(--space-8))_auto]');
+    expect(rule(rows)).toMatch(
+      /grid-template-rows:\s*auto\s+clamp\(0px,\s*calc\(28\.125cqi\s*-\s*var\(--space-7\)\),\s*var\(--space-8\)\)\s+auto/
+    );
+    expect(rule('.row-start-2')).toMatch(/grid-row-start:\s*2/);
+    expect(rule('.row-end-4')).toMatch(/grid-row-end:\s*4/);
+    expect(rule('.row-start-1')).toMatch(/grid-row-start:\s*1/);
+    expect(rule('.row-end-3')).toMatch(/grid-row-end:\s*3/);
+    expect(rule('.justify-self-end')).toMatch(/justify-self:\s*(?:flex-)?end\b/);
+    expect(rule('.me-2')).toMatch(/margin-inline-end:\s*var\(--space-2\)/);
+    expect(rule('.whitespace-normal')).toMatch(/white-space:\s*normal/);
+    expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it('LV-04 emits opaque VOD treatment and token/system-color focus paint', () => {
+    const forced = mediaBlocks('(forced-colors: active)').join('\n');
+    expect(rule(classSelector('forced-colors:bg-[color:Canvas]'), forced)).toMatch(/background-color:\s*canvas/i);
+    expect(rule(classSelector('forced-colors:text-[color:CanvasText]'), forced)).toMatch(/color:\s*canvastext/i);
+    expect(
+      rule(`${classSelector('forced-colors:focus-visible:outline-[color:Highlight]')}:focus-visible`, forced)
+    ).toMatch(/outline-color:\s*highlight/i);
+    expect(rule('.bg-surface-2')).toMatch(/background-color:\s*var\(--color-surface-2\b/);
+    expect(rule('.pointer-events-none')).toMatch(/pointer-events:\s*none/);
+    expect(rule(`${classSelector('focus-visible:shadow-focus')}:focus-visible`)).toMatch(
+      /box-shadow:\s*[^;]*var\(--tw-shadow\)/
+    );
+  });
+
+  it('emits the public CommunityCard mark image containment and intrinsic sizing utilities', () => {
+    const Image = publicAPI.CommunityCardMarkImage;
+    expect(Image).toBeTypeOf('function');
+    const html = renderToStaticMarkup(createElement(Image, { src: '/diagnostic.svg', alt: '', width: 96, height: 48 }));
+    const classes = /<img[^>]+class="([^"]+)"/.exec(html)?.[1]?.split(' ');
+    for (const [utility, declaration] of [
+      ['w-auto', /width:\s*auto/],
+      ['h-auto', /height:\s*auto/],
+      ['min-w-0', /min-width:\s*(?:var\(--space-0\)|0)/],
+      ['max-w-full', /max-width:\s*100%/],
+      ['max-h-16', /max-height:\s*var\(--space-16\)/],
+      ['shrink', /flex-shrink:\s*1/],
+      ['object-contain', /object-fit:\s*contain/]
+    ] as const) {
+      expect(classes).toContain(utility);
+      expect(rule(`.${utility}`)).toMatch(declaration);
+    }
+  });
+
   it('emits marker-free sheet opt-in utilities from the production Dialog recipes', () => {
     expect(rule('.line-clamp-2')).toMatch(/-webkit-line-clamp:\s*2/);
     expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
@@ -339,7 +391,7 @@ describe('Storybook preview CSS', () => {
     }
   });
 
-  it('compiles the shared AlertDialog placement and scrim from production sources without story scanning', {
+  it('compiles Text flood ink and AlertDialog placement and scrim without scanning stories', {
     timeout: 30_000
   }, async () => {
     const result = await build({
@@ -377,6 +429,12 @@ describe('Storybook preview CSS', () => {
     expect(dialogOverlayVariants({ scope: 'container', flush: false }).split(' ')).toContain('absolute');
     expect(dialogOverlayVariants({ scope: 'viewport', flush: false }).split(' ')).toContain('fixed');
     expect(dialogScrimVariants()).not.toContain('eg-');
+    expect(rule('.text-fg-on-flood', production)).toMatch(/color:\s*var\(--color-fg-on-flood[,)]/);
+    expect(rule(String.raw`.before\:bg-fg-on-flood::before`, production)).toMatch(
+      /background-color:\s*var\(--color-fg-on-flood[,)]/
+    );
+    expect(rule('.bg-bg-flood', production)).toMatch(/background-color:\s*var\(--color-bg-flood[,)]/);
+    expect(rule('.bg-none', production)).toMatch(/background-image:\s*none/);
   });
 
   it('compiles compact Heading metrics and display family from existing tokens', () => {
@@ -511,6 +569,15 @@ describe('Storybook preview CSS', () => {
     css = String(stylesheet.source).replace(/\/\*[\s\S]*?\*\//g, '');
   }, 30_000);
 
+  it('compiles the marked ArticleFeature cover spacing, flexible word clip and fixed mark', () => {
+    expect(rule('.gap-2')).toMatch(/gap:\s*var\(--space-2[,)]/);
+    expect(rule('.flex-1')).toMatch(/flex:\s*1\b/);
+    expect(rule('.min-w-0')).toMatch(/min-width:\s*var\(--space-0[,)]/);
+    expect(rule('.overflow-hidden')).toMatch(/overflow:\s*hidden/);
+    expect(rule('.whitespace-nowrap')).toMatch(/white-space:\s*nowrap/);
+    expect(rule('.shrink-0')).toMatch(/flex-shrink:\s*0\b/);
+  });
+
   it.each([
     ['.w-75', /width:\s*calc\(var\(--space-1\)\s*\*\s*75\)/],
     [String.raw`.min-w-\[calc\(var\(--space-1\)\*7\.5\)\]`, /min-width:\s*calc\(var\(--space-1\)\s*\*\s*7\.5\)/],
@@ -530,6 +597,16 @@ describe('Storybook preview CSS', () => {
     [String.raw`.size-\(--icon-size\)`, /width:\s*var\(--icon-size\)/]
   ])('emits NavList/Sidebar token geometry for %s', (selector, declaration) => {
     expect(rule(selector)).toMatch(declaration);
+  });
+
+  it('emits the Countdown footer spacing, wrapping and logical date alignment in the real preview', () => {
+    expect(rule('.mt-3')).toMatch(/margin-top:\s*var\(--space-3[,)]/);
+    expect(rule('.gap-x-3')).toMatch(/column-gap:\s*var\(--space-3[,)]/);
+    expect(rule('.gap-y-2')).toMatch(/row-gap:\s*var\(--space-2[,)]/);
+    expect(rule('.flex-wrap')).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule('.ms-auto')).toMatch(/margin-inline-start:\s*auto/);
+    expect(rule('.text-end')).toMatch(/text-align:\s*end/);
+    expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
   it('emits the NavList typography, Surface and attribute-driven hover/current paint', () => {
@@ -833,6 +910,28 @@ describe('Storybook preview CSS', () => {
     const preview = readFileSync(new URL('../../../../.storybook/preview.css', import.meta.url), 'utf8');
     expect(preview).toContain('@source "../packages/ui/src/molecules/**/*.stories.tsx";');
     expect(preview).toContain('@source "../packages/ui/src/templates/app-shell/AppShell.stories.tsx";');
+  });
+
+  it('emits the SectionShell height and gutter utilities above the retained legacy section rule (SS2-02)', () => {
+    const componentsLayer = css.indexOf('@layer components {');
+    const utilityLayer = css.indexOf('@layer utilities {');
+    expect(componentsLayer).toBeGreaterThanOrEqual(0);
+    expect(utilityLayer).toBeGreaterThan(componentsLayer);
+    expect(rule('.eg-section', css.slice(componentsLayer, utilityLayer))).toMatch(
+      /min-height:\s*var\(--section-min-height\)/
+    );
+    const utilities = css.slice(utilityLayer);
+    for (const [token, declaration] of [
+      ['min-h-[var(--section-min-height)]', /min-height:\s*var\(--section-min-height\)/],
+      ['pt-[calc(var(--nav-height)+var(--space-8))]', /padding-top:\s*calc\(var\(--nav-height\) \+ var\(--space-8\)\)/],
+      ['min-h-0', /min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/],
+      ['pt-8', /padding-top:\s*var\(--space-8\)/],
+      ['pb-8', /padding-bottom:\s*var\(--space-8\)/],
+      ['max-w-[var(--content-max)]', /max-width:\s*var\(--content-max\)/],
+      ['px-[var(--gutter)]', /padding-inline:\s*var\(--gutter\)/]
+    ] as const) {
+      expect(rule(classSelector(token), utilities)).toMatch(declaration);
+    }
   });
 
   it('emits the AppShell literal viewport threshold and docking utilities from the template scan', () => {
@@ -1601,6 +1700,45 @@ describe('Storybook preview CSS', () => {
       /max-width:\s*calc\(var\(--space-24\)\s*\*\s*4\)/
     );
     expect(rule('.w-full')).toMatch(/width:\s*100%/);
+  });
+
+  it('emits centered rail geometry from one token-backed basis and logical, non-empty bookends', () => {
+    const track = carouselTrackVariants({ trackLayout: 'rail', variant: 'current-emphasis' }).split(/\s+/);
+    const utility = (prefix: string) => {
+      const match = track.find((name) => name.startsWith(prefix));
+      expect(match, prefix).toBeDefined();
+      return `.${match?.replace(/[^\w-]/g, '\\$&')}`;
+    };
+    const basis = rule(utility('[--eg-carousel-rail-basis:'));
+    expect(basis).toMatch(/--eg-carousel-rail-basis:\s*min\(/);
+    expect(basis).toContain('var(--space-20)');
+    expect(basis).toContain('var(--space-24)');
+    for (const edge of ['before', 'after']) {
+      const selector = utility(`not-empty:${edge}:flex-`);
+      const start = css.indexOf(selector);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      const fragment = css.slice(start + selector.length, start + selector.length + 350);
+      expect(fragment).toMatch(new RegExp(`^:not\\(\\*?:empty\\)::?${edge}`));
+      const declaration = fragment.slice(fragment.indexOf('{'), fragment.indexOf('}'));
+      expect(declaration).toMatch(/content:\s*var\(--tw-content\)/);
+      expect(declaration).toMatch(/flex:\s*0 0 calc\([^;]*var\(--eg-carousel-rail-basis\)/);
+    }
+    const siblingGap = utility('[&>*+*]:ms-7');
+    expect(emitted(`${siblingGap} > * + *`).replace(/\s/g, '')).toContain('margin-inline-start:var(--space-7)');
+    expect(rule(String.raw`.basis-\(--eg-carousel-rail-basis\)`)).toMatch(
+      /flex-basis:\s*var\(--eg-carousel-rail-basis\)/
+    );
+  });
+
+  it('emits a distinct rail focus cue in forced colors without forcing color adjustment', () => {
+    const source = mediaBlocks('(forced-colors: active)').join('\n');
+    const focus = String.raw`.forced-colors\:focus-visible\:outline-offset-\(--focus-width\):focus-visible`;
+    const currentFocus = String.raw`.forced-colors\:aria-\[current\=true\]\:focus-visible\:outline-\[color\:CanvasText\][aria-current="true"]:focus-visible`;
+    expect(emitted(focus, source)).toMatch(/outline-offset:\s*var\(--focus-width\)/);
+    expect(emitted(currentFocus, source)).toMatch(/outline-color:\s*canvastext/i);
+    const slide = carouselSlideVariants({ trackLayout: 'rail', variant: 'current-emphasis' });
+    expect(slide).toContain('forced-colors:aria-[current=true]:focus-visible:outline-[color:CanvasText]');
+    expect(slide).not.toContain('forced-color-adjust');
   });
 
   it('keeps the Carousel focus ring above the glow by specificity, not by source order', () => {

@@ -1,0 +1,27 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Approve isotipo-placement / isotipoPlacement for the HomeTemplate v0.3 opt-in in #641.",
+  "evidence": {
+    "channel": "odd/tasks/website-backlog-v2.md, L17",
+    "ownerChoice": "Aprobar las dos",
+    "interpretation": "L17 records the approved #641 name, optional travel/fixed type and travel default. This record only binds the #641 naming decision in HomeTemplate v0.3 spec §3 (payload SHA-256 8ae3ed6bc820c109f343f58c9dcfc84f017110503864c4ef6487f9c31b754ada). It does not approve any other component or the visual gate."
+  },
+  "entries": [
+    {
+      "scope": "convention:isotipo-placement",
+      "contentHash": "sha256:3357fdb021a3803a534c7d0d99425ac4758124746e2bd6f5a9a691171a0065f5",
+      "convention": {
+        "id": "isotipo-placement",
+        "name": "isotipoPlacement",
+        "meaning": "Select whether HomeTemplate travels between measured isotipo slots or keeps the mark in the selected slot with a scroll-independent base pose.",
+        "whenToUse": "Opt into slot-relative projection instead of scroll-driven travel and pose.",
+        "avoid": "Viewport pinning, changing section layout, or choosing the scene pose family.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

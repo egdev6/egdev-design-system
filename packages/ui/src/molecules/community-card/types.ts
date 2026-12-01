@@ -66,7 +66,8 @@ export type CommunityCardProps = CommunityCardNativeProps & {
  */
 export type CommunityCardMarkProps = {
   /**
-   * Exactly one consumer-supplied, non-interactive mark element: no anchor, button or tab stop.
+   * Exactly one consumer-supplied, non-interactive mark element: a `CommunityCardMarkImage`,
+   * native image or custom wordmark, never an anchor, button or tab stop.
    * Either named — `role="img"` with `aria-label`, or `img` with `alt` — so it joins the card
    * content, or decorative — `img` with `alt=""` or `aria-hidden` — when the mark repeats the
    * visible name, so the card is not announced twice. Non-image marks must fit within 153.6 ×
@@ -81,6 +82,28 @@ export type CommunityCardMarkProps = {
    * @control text
    */
   className?: string;
+};
+
+type CommunityCardNativeImageProps = ComponentPropsWithoutRef<'img'>;
+
+/** The sole, passive image inside CommunityCardMark. No children, native passthrough, ref or style overrides. */
+export type CommunityCardMarkImageProps = {
+  /** A non-blank consumer image URL. Blank or missing values suppress the image.
+   * @control text
+   */
+  src: Extract<CommunityCardNativeImageProps['src'], string>;
+  /** Native image alternative; supply an explicit empty string when the mark repeats the card heading.
+   * @control text
+   */
+  alt: Extract<CommunityCardNativeImageProps['alt'], string>;
+  /** Intrinsic pixel width as a positive safe integer, not a CSS display width.
+   * @control number
+   */
+  width: Extract<CommunityCardNativeImageProps['width'], number>;
+  /** Intrinsic pixel height as a positive safe integer, not a CSS display height.
+   * @control number
+   */
+  height: Extract<CommunityCardNativeImageProps['height'], number>;
 };
 
 /** Bottom-edge zone for the card's single supplied action; the card itself stays passive.
@@ -127,6 +150,11 @@ export const communityCardEyebrowTextVariants = cva('min-w-0 wrap-anywhere line-
 /** Consumer mark slot on the trailing edge; a consumer image keeps its aspect inside the cap. */
 export const communityCardMarkVariants = cva(
   'eg-community-card__mark ms-auto flex max-h-16 max-w-[calc(var(--space-24)*2)] shrink items-center justify-center [&>img]:max-h-16 [&>img]:max-w-full [&>img]:object-contain'
+);
+
+/** Contain the native image within the token-capped mark slot and let it shrink with the row. */
+export const communityCardMarkImageVariants = cva(
+  'eg-community-card__mark-image h-auto w-auto min-w-0 max-h-16 max-w-full shrink object-contain'
 );
 
 /** Display name typography, independent of the heading rank: display family in uppercase (spec §4);

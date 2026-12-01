@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { EventEmitter, once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 import { packReleaseSet } from './lib/pack-packages.mjs';
@@ -26,6 +30,157 @@ function run(cwd, command, args, timeout) {
     process.stderr.write(result.stderr);
   }
   return result.stdout.trim();
+}
+
+// The local native fixture needs a real layout engine and trusted key events, not jsdom geometry.
+async function checkCountdownBrowser(context, fixture) {
+  const executable = process.env.EGDEV_CHROME_BIN ?? 'google-chrome';
+  const version = spawnSync(executable, ['--version'], { encoding: 'utf8', timeout: 5000 });
+  if (version.error?.code === 'ENOENT' && !process.env.EGDEV_CHROME_BIN) {
+    context.skip('Chrome unavailable for the native Countdown layout check (set EGDEV_CHROME_BIN)');
+    return;
+  }
+  assert.equal(version.status, 0, `Chrome version check failed: ${version.error ?? version.stderr}`);
+  const profile = join(fixture, 'chrome');
+  const env = { ...process.env };
+  env.XDG_CONFIG_HOME = profile;
+  env.XDG_CACHE_HOME = profile;
+  const chrome = spawn(
+    executable,
+    [
+      '--headless=new',
+      '--remote-debugging-pipe',
+      '--no-first-run',
+      '--disable-background-networking',
+      '--disable-component-update',
+      `--user-data-dir=${profile}`,
+      'about:blank'
+    ],
+    { env, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+  );
+  const errors = [];
+  chrome.stderr.setEncoding('utf8').on('data', (chunk) => errors.push(chunk));
+  const exited = once(chrome, 'exit');
+  const commands = chrome.stdio[3];
+  commands.on('error', (error) => errors.push(error.message));
+  const replies = chrome.stdio[4];
+  const responses = replies.setEncoding('utf8')[Symbol.asyncIterator]();
+  let buffer = '';
+  let id = 0;
+  let sessionId;
+  let pendingMethod;
+  let timeout;
+  const deadline = new Promise((_, reject) => {
+    timeout = setTimeout(
+      () => reject(new Error(`Chrome did not answer ${pendingMethod}:\n${errors.join('').slice(-2000)}`)),
+      15_000
+    );
+  });
+  async function send(method, params = {}) {
+    pendingMethod = method;
+    commands.write(`${JSON.stringify({ id: ++id, method, params, sessionId })}\0`);
+    for (;;) {
+      const boundary = buffer.indexOf('\0');
+      if (boundary < 0) {
+        const chunk = await Promise.race([responses.next(), deadline]);
+        assert.ok(!chunk.done, `Chrome closed the CDP pipe before ${method}:\n${errors.join('')}`);
+        buffer += chunk.value;
+        continue;
+      }
+      const response = JSON.parse(buffer.slice(0, boundary));
+      buffer = buffer.slice(boundary + 1);
+      if (response.id === id) {
+        assert.equal(response.error, undefined, `${method}: ${JSON.stringify(response.error)}`);
+        return response.result;
+      }
+    }
+  }
+  async function evaluate(expression) {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+    assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.exception?.description);
+    return result.result.value;
+  }
+  async function press(key, windowsVirtualKeyCode) {
+    const event = { key, code: key, windowsVirtualKeyCode };
+    // Enter carries a carriage return in Chromium, which triggers the button's native activation.
+    const text = key === 'Enter' ? '\r' : undefined;
+    await send('Input.dispatchKeyEvent', { ...event, type: text ? 'keyDown' : 'rawKeyDown', text });
+    await send('Input.dispatchKeyEvent', { ...event, type: 'keyUp' });
+  }
+  try {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }));
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const { frameTree } = await send('Page.getFrameTree');
+    await send('Page.setDocumentContent', {
+      frameId: frameTree.frame.id,
+      html: readFileSync(join(fixture, 'countdown-native.html'), 'utf8')
+    });
+    const layout = await evaluate(`(() => {
+      const verify = (ok, message) => { if (!ok) throw new Error(message); };
+      const pixel = document.createElement('canvas').getContext('2d');
+      const luminance = (color) => {
+        pixel.fillStyle = color;
+        pixel.fillRect(0, 0, 1, 1);
+        return Array.from(pixel.getImageData(0, 0, 1, 1).data).slice(0, 3).reduce((sum, value, index) => {
+          const channel = value / 255;
+          const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          return sum + linear * [0.2126, 0.7152, 0.0722][index];
+        }, 0);
+      };
+      const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      return Array.from(document.querySelectorAll('[data-layout]'), (host) => {
+        const kind = host.dataset.layout;
+        const timer = host.querySelector('[role=timer]');
+        const action = host.querySelector('button');
+        const date = host.querySelector('time');
+        verify(action && date && host.querySelectorAll('time').length === 1, kind + ': expected one action and one date');
+        const row = action.parentElement;
+        verify(timer.nextElementSibling === row && action.nextElementSibling === date, kind + ': action/date order');
+        const box = row.getBoundingClientRect();
+        const button = action.getBoundingClientRect();
+        const time = date.getBoundingClientRect();
+        verify(Math.abs(button.left - box.left) < 1 && Math.abs(time.right - box.right) < 1, kind + ': logical edges');
+        verify(kind === 'wide' ? button.right < time.left && time.top < button.bottom : time.top > button.bottom, kind + ': incorrect wrap');
+        const range = document.createRange();
+        range.selectNodeContents(date);
+        const lines = Array.from(range.getClientRects());
+        verify(lines.every((line) => line.left >= box.left - 1 && line.right <= box.right + 1) && row.scrollWidth <= row.clientWidth, kind + ': date overflow');
+        verify(kind !== 'long' || lines.length > 1, 'Long date must wrap its text');
+        const dateContrast = contrast(luminance(getComputedStyle(date).color), luminance(getComputedStyle(host).backgroundColor));
+        const buttonContrast = contrast(luminance(getComputedStyle(action).color), luminance(getComputedStyle(action).backgroundColor));
+        verify(dateContrast >= 4.5 && buttonContrast >= 4.5, kind + ': insufficient text contrast');
+        return { kind, width: box.width, lines: lines.length, dateContrast, buttonContrast };
+      });
+    })()`);
+    assert.equal(layout.length, 3);
+    const restingShadow = await evaluate(`getComputedStyle(document.getElementById('wide-action')).boxShadow`);
+    await evaluate(
+      `document.getElementById('wide-action').addEventListener('click', (event) => { document.body.dataset.activated = String(event.isTrusted); })`
+    );
+    await press('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'before');
+    await press('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'wide-action');
+    assert.equal(await evaluate(`document.activeElement.matches(':focus-visible')`), true);
+    assert.notEqual(
+      await evaluate('getComputedStyle(document.activeElement).boxShadow'),
+      restingShadow,
+      'Focus ring must paint'
+    );
+    await press('Enter', 13);
+    assert.equal(await evaluate('document.body.dataset.activated'), 'true');
+    await press('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'narrow-action', 'No extra timer or date stop');
+    context.diagnostic(JSON.stringify({ chrome: version.stdout.trim(), layout, keyboardFocusAndActivation: true }));
+  } finally {
+    clearTimeout(timeout);
+    chrome.kill('SIGKILL');
+    commands.destroy();
+    replies.destroy();
+    chrome.stderr.destroy();
+    await exited;
+  }
 }
 
 const consumer = `
@@ -145,6 +300,19 @@ const sectionStyle: SectionShellProps = { ...sectionProps, style: { color: 'red'
 const sectionHtml: SectionShellProps = { ...sectionProps, dangerouslySetInnerHTML: { __html: 'x' } };
 // @ts-expect-error Register is a closed set.
 const sectionInvalid: SectionShellProps = { ...sectionProps, register: 'unknown' };
+export function SectionShellHeightSamples() {
+  return createElement(Fragment, null,
+    createElement(SectionShell, { ...sectionProps, id: 'omitted' }),
+    createElement(SectionShell, { ...sectionProps, id: 'viewport', height: 'viewport' }),
+    createElement(SectionShell, {
+      ...sectionProps, ...{ 'data-zone': 'recordings' }, id: 'content', height: 'content', 'aria-label': 'Archive'
+    })
+  );
+}
+// @ts-expect-error Height is a finite section sizing policy, not a CSS length.
+const sectionLength: SectionShellProps = { ...sectionProps, height: '100dvh' };
+// @ts-expect-error Height does not accept a numeric dimension.
+const sectionNumeric: SectionShellProps = { ...sectionProps, height: 420 };
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogCancel, AlertDialogAction } from '@egdev/ui';
 import type { AlertDialogProps, AlertDialogContentProps } from '@egdev/ui';
 import { AppShell, appShellVariants, CalendarGrid, calendarGridVariants, CommandPalette, Dialog, DialogTrigger, DialogContent, DialogClose, TabBar, tabBarVariants } from '@egdev/ui';
@@ -209,7 +377,7 @@ import type { MenuProps, MenuEntry, MenuActionItem, MenuLinkItem, MenuSeparatorI
 import { createElement, createRef, forwardRef, Fragment } from 'react';
 import type { ChangeEvent, ComponentProps, ComponentPropsWithoutRef, ComponentRef, ReactElement } from 'react';
 import { ToastProvider, useToast } from '@egdev/ui';
-import { ArticleFeature, ArticleFeatureCover, AspectRatio, AttachmentField, Avatar, Badge, Button, ButtonGroup, Carousel, Checkbox, Chip, ChipGroup, Cluster, CommunityCard, CommunityCardAction, CommunityCardMark, Countdown, Divider, Dropzone, Field, FieldMessage, Gauge, Grid, GridItem, Heading, Icon, IconButton, Input, Kbd, Label, Link, ListItem, ListItemActions, ListItemBody, ListItemContent, ListItemFooter, ListItemLeading, ListItemMedia, ListItemMeta, ListItemTitle, ListItemTrailing, Logo, MeterRow, ModuleCard, NavList, Notice, NowCard, NowCardBody, NowCardDetail, NowCardFooter, PageHeader, Popover, PopoverClose, PopoverContent, PopoverTrigger, PreviewFrame, ProgressBar, ProjectCard, ProjectCardCode, ProjectCardFooter, ProjectCardTags, PullQuote, RadioGroup, SearchTrigger, SectionHeader, Select, SelectTile, Skeleton, Slider, Slot, Slottable, SocialLinks, Spinner, Stack, Stat, StatusDot, Surface, Switch, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, Textarea, Timeline, TipCard, Toggle, Tooltip, VisuallyHidden, badgeVariants, chipVariants, dropzoneVariants, navListVariants, noticeVariants, progressBarVariants, radioGroupVariants, sliderVariants, statVariants, surfaceVariants, tabsVariants, tooltipVariants } from '@egdev/ui';
+import { ArticleFeature, ArticleFeatureCover, AspectRatio, AttachmentField, Avatar, Badge, Button, ButtonGroup, Carousel, Checkbox, Chip, ChipGroup, Cluster, CommunityCard, CommunityCardAction, CommunityCardMark, CommunityCardMarkImage, Countdown, Divider, Dropzone, Field, FieldMessage, Gauge, Grid, GridItem, Heading, Icon, IconButton, Input, Kbd, Label, Link, ListItem, ListItemActions, ListItemBody, ListItemContent, ListItemFooter, ListItemLeading, ListItemMedia, ListItemMeta, ListItemTitle, ListItemTrailing, Logo, MeterRow, ModuleCard, NavList, Notice, NowCard, NowCardBody, NowCardDetail, NowCardFooter, PageHeader, Popover, PopoverClose, PopoverContent, PopoverTrigger, PreviewFrame, ProgressBar, ProjectCard, ProjectCardCode, ProjectCardFooter, ProjectCardTags, PullQuote, RadioGroup, SearchTrigger, SectionHeader, Select, SelectTile, Skeleton, Slider, Slot, Slottable, SocialLinks, Spinner, Stack, Stat, StatusDot, Surface, Switch, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, Textarea, Timeline, TipCard, Toggle, Tooltip, VisuallyHidden, badgeVariants, chipVariants, dropzoneVariants, navListVariants, noticeVariants, progressBarVariants, radioGroupVariants, sliderVariants, statVariants, surfaceVariants, tabsVariants, tooltipVariants } from '@egdev/ui';
 import type {
   ArticleFeatureCoverProps,
   AttachmentFieldMessages,
@@ -286,6 +454,7 @@ import type {
   PageHeaderLevel,
   CommunityCardProps,
   CommunityCardMarkProps,
+  CommunityCardMarkImageProps,
   CommunityCardActionProps,
   CommunityCardLevel,
   ProjectCardProps,
@@ -513,7 +682,10 @@ type DialogScrimNotExported = (typeof import('@egdev/ui'))['dialogScrimVariants'
 const homeZones: readonly HomeTemplateZone[] = [{ id: 'intro', isotipo: true, scene: 'hero' }];
 const homeAnchorProps: HomeTemplateAnchorProps = { zone: 'intro', children: 'Fallback' };
 export const homeProps: HomeTemplateProps = { zoneTable: homeZones, id: 'packed-home', children: createElement(HomeTemplateAnchor, homeAnchorProps) };
-export function HomeSamples() { return createElement(HomeTemplate, homeProps); }
+const fixedHomeProps: HomeTemplateProps = { ...homeProps, isotipoPlacement: 'fixed' };
+export function HomeSamples() { return createElement(HomeTemplate, fixedHomeProps); }
+// @ts-expect-error Unknown strings are not accepted by the public placement type.
+const invalidHomePlacement: HomeTemplateProps = { ...homeProps, isotipoPlacement: 'viewport' };
 // @ts-expect-error Root refs are not supported in either React version.
 const homeRef: HomeTemplateProps = { ...homeProps, ref: createRef<HTMLDivElement>() };
 // @ts-expect-error Anchor refs are not supported in either React version.
@@ -1105,11 +1277,12 @@ type SectionNavPrivate = (typeof import('@egdev/ui'))['sectionNavRootVariants'];
 export type SectionNavNegatives = [typeof sectionNavRole, typeof sectionNavStyle, typeof sectionNavChildren, typeof sectionNavAria, typeof sectionNavHtml, SectionNavPrivate];
 const liveField: LiveBandFieldProps = { id: 'live-field', children: [createElement('p', { key: 'text' }, 'Text'), createElement('div', { key: 'photo' }, 'Photo')] };
 const liveVod: LiveBandVodProps = { href: '#vod', children: [createElement('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording'] };
+const managedLiveVod: LiveBandVodProps = { href: '#vod', thumbnail: { src: '/cover.png', alt: 'Workbench' }, durationText: ' 30 minutes ', children: createElement('strong', null, 'Recording') };
 const liveRow: LiveBandRowProps = { children: createElement(ListItem, { variant: 'editorial-divided', asChild: true, children: createElement('a', { href: '#row' }, 'Row') }) };
 const liveRows: LiveBandRowsProps = { children: createElement(LiveBandRow, liveRow) };
 const liveList: LiveBandListProps = { children: [createElement('h2', { key: 'heading' }, 'Past'), createElement(LiveBandRows, { key: 'rows', ...liveRows }), createElement('a', { key: 'archive', href: '#archive' }, 'Archive')] };
 const liveStreams: LiveBandStreamsProps = { children: [createElement(LiveBandVod, { key: 'vod', ...liveVod }), createElement(LiveBandList, { key: 'list', ...liveList })] };
-export function LiveBandSamples({ empty = false }: { empty?: boolean } = {}) { return createElement('main', null, createElement(LiveBandField, liveField), createElement(LiveBandStreams, { ...liveStreams, children: [createElement(LiveBandVod, { key: 'vod', ...liveVod }), createElement(LiveBandList, { key: 'list', children: [createElement('h2', { key: 'heading' }, 'Past'), createElement(LiveBandRows, { key: 'rows', children: empty ? [] : liveRows.children }), createElement('a', { key: 'archive', href: '#archive' }, 'Archive')] })] })); }
+export function LiveBandSamples({ empty = false, managed = false }: { empty?: boolean; managed?: boolean } = {}) { return createElement('main', null, createElement(LiveBandField, liveField), createElement(LiveBandStreams, { ...liveStreams, children: [createElement(LiveBandVod, { key: 'vod', ...(managed ? managedLiveVod : liveVod) }), createElement(LiveBandList, { key: 'list', children: [createElement('h2', { key: 'heading' }, 'Past'), createElement(LiveBandRows, { key: 'rows', children: empty ? [] : liveRows.children }), createElement('a', { key: 'archive', href: '#archive' }, 'Archive')] })] })); }
 // @ts-expect-error Field protects role.
 const liveFieldRole: LiveBandFieldProps = { ...liveField, role: 'region' };
 // @ts-expect-error Streams protects inline style.
@@ -1118,6 +1291,10 @@ const liveStreamsStyle: LiveBandStreamsProps = { ...liveStreams, style: {} };
 const liveVodClass: LiveBandVodProps = { ...liveVod, className: 'extra' };
 // @ts-expect-error Vod requires a destination.
 const liveVodMissing: LiveBandVodProps = { children: null };
+// @ts-expect-error A supplied thumbnail requires explicit alternative text.
+const liveVodNoAlt: LiveBandVodProps = { ...liveVod, thumbnail: { src: '/cover.png' } };
+// @ts-expect-error Duration is localized display text, not a numeric time.
+const liveVodNumericLength: LiveBandVodProps = { ...liveVod, durationText: 30 };
 // @ts-expect-error List only accepts children.
 const liveListClass: LiveBandListProps = { ...liveList, className: 'extra' };
 // @ts-expect-error Rows protect raw HTML.
@@ -1126,7 +1303,7 @@ const liveRowsHtml: LiveBandRowsProps = { ...liveRows, dangerouslySetInnerHTML: 
 const liveRowText: LiveBandRowProps = { children: 'text' };
 // @ts-expect-error Recipes are private.
 type LiveBandPrivate = (typeof import('@egdev/ui'))['liveBandFieldVariants'];
-export type LiveBandNegatives = [typeof liveFieldRole, typeof liveStreamsStyle, typeof liveVodClass, typeof liveVodMissing, typeof liveListClass, typeof liveRowsHtml, typeof liveRowText, LiveBandPrivate];
+export type LiveBandNegatives = [typeof liveFieldRole, typeof liveStreamsStyle, typeof liveVodClass, typeof liveVodMissing, typeof liveVodNoAlt, typeof liveVodNumericLength, typeof liveListClass, typeof liveRowsHtml, typeof liveRowText, LiveBandPrivate];
 export const nowStripProps: NowStripProps = { label: 'Current activity', children: ['One', 'Two', 'Three'].map((title, index) => createElement(NowCard, { key: title, title, size: 'sm', children: createElement(NowCardFooter, { children: createElement(Link, { href: '#' + index, children: title }) }) })) };
 export function NowStripSamples() { return createElement(NowStrip, nowStripProps); }
 // @ts-expect-error A visible label is required.
@@ -1796,7 +1973,7 @@ const interceptedAttachmentPaste: AttachmentFieldProps = { label: 'Attachments',
 const referencedAttachmentField: AttachmentFieldProps = { label: 'Attachments', ref: createRef<HTMLDivElement>() };
 // @ts-expect-error No asChild composition API.
 const composedAttachmentField: AttachmentFieldProps = { label: 'Attachments', asChild: true };
-// Countdown stays outside App: it owns a client clock and adds no focusable parts.
+// Countdown stays outside App: it owns a client clock, and the caller owns the optional action.
 export const countdownExpirations: number[] = [];
 export const countdownUnits: CountdownUnits = ['días', 'horas', 'min', 's'];
 const countdownSize: CountdownSize = 'sm';
@@ -1811,6 +1988,21 @@ export function CountdownSamples({ deadline = countdownProps.deadline }: { deadl
     createElement('p', { id: 'launch-hint' }, 'Times are UTC.'),
     createElement(Countdown, { ...countdownProps, deadline }));
 }
+export function CountdownActionSample({
+  deadline = countdownProps.deadline, deadlineText = countdownProps.deadlineText, id = 'with-action'
+}: { deadline?: number; deadlineText?: string; id?: string } = {}) {
+  return createElement(Countdown, {
+    deadline, deadlineText, id, size: 'sm',
+    actions: createElement(Button, { id: id + '-action', variant: 'dark', size: 'sm', children: 'Event details' })
+  });
+}
+const countdownWithoutAction: CountdownProps = { ...countdownProps, actions: null };
+// @ts-expect-error A string is not an action element.
+const stringCountdownAction: CountdownProps = { ...countdownProps, actions: 'Event details' };
+// @ts-expect-error A list is not a single element.
+const listCountdownActions: CountdownProps = { ...countdownProps, actions: [createElement('button')] };
+// @ts-expect-error Booleans are not elements or null.
+const booleanCountdownAction: CountdownProps = { ...countdownProps, actions: false };
 // @ts-expect-error deadline and deadlineText are required.
 const missingDeadline: CountdownProps = { deadlineText: 'Soon' };
 // @ts-expect-error No ISO-string coercion: the deadline is Unix epoch milliseconds.
@@ -1899,11 +2091,19 @@ export const carouselDefaultLayout: CarouselProps = { ...carouselProps, trackLay
 export const carouselFullWidthLayout: CarouselProps = { ...carouselProps, trackLayout: 'full-width' };
 export const carouselDefaultVariant: CarouselProps = { ...carouselProps, variant: 'default' };
 export const carouselCurrentEmphasis: CarouselProps = { ...carouselProps, variant: 'current-emphasis' };
-export function CarouselSamples({ value, empty = false, trackLayout, variant }: { value?: string; empty?: boolean; trackLayout?: CarouselProps['trackLayout']; variant?: CarouselProps['variant'] }) {
-  return createElement(Carousel, { ...carouselProps, value, trackLayout, variant, items: empty ? [] : carouselItems,
+export const carouselRailLayout: CarouselProps = {
+  ...carouselProps, trackLayout: 'rail', variant: 'current-emphasis', actions: createElement('a', { href: '#archive' }, 'Browse archive')
+};
+export const absentCarouselActions: CarouselProps['actions'][] = [null, false, undefined];
+export function CarouselSamples({ empty = false, ...props }: Pick<CarouselProps, 'value' | 'trackLayout' | 'variant' | 'actions'> & { empty?: boolean }) {
+  return createElement(Carousel, { ...carouselProps, ...props, items: empty ? [] : carouselItems,
     onValueChange: (next: string) => carouselChanges.push(next) });
 }
-// @ts-expect-error Track layout is the approved two-value union.
+// @ts-expect-error The slot accepts one element, not a collection of elements.
+const multipleCarouselActions: CarouselProps = { ...carouselProps, actions: [createElement('a'), createElement('button')] };
+// @ts-expect-error Only false, not true, represents an absent action.
+const trueCarouselAction: CarouselProps = { ...carouselProps, actions: true };
+// @ts-expect-error Track layout is a closed inline union.
 const invalidCarouselTrackLayout: CarouselProps = { ...carouselProps, trackLayout: 'edge' };
 // @ts-expect-error Variant is the approved two-value union.
 const invalidCarouselVariant: CarouselProps = { ...carouselProps, variant: 'spotlight' };
@@ -2534,9 +2734,28 @@ export const communityCardProps: CommunityCardProps = {
     })
   ]
 };
+const imageMark: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', width: 64, height: 42 };
+// @ts-expect-error Source is required.
+const noImageSource: CommunityCardMarkImageProps = { alt: '', width: 64, height: 42 };
+// @ts-expect-error Alt is required even for a decorative image.
+const noImageAlt: CommunityCardMarkImageProps = { src: communityLogoSrc, width: 64, height: 42 };
+// @ts-expect-error Both intrinsic dimensions are required.
+const noImageWidth: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', height: 42 };
+// @ts-expect-error Both intrinsic dimensions are required.
+const noImageHeight: CommunityCardMarkImageProps = { src: communityLogoSrc, alt: '', width: 64 };
+// @ts-expect-error Native string dimension syntax is intentionally not accepted.
+const stringImageWidth: CommunityCardMarkImageProps = { ...imageMark, width: '64' };
+// @ts-expect-error The image accepts no ref.
+const imageRef: CommunityCardMarkImageProps = { ...imageMark, ref: createRef<HTMLImageElement>() };
+// @ts-expect-error The image is a void element with no children API.
+const imageChildren: CommunityCardMarkImageProps = { ...imageMark, children: 'Injected' };
 export function CommunityCardSamples() {
   return createElement(Fragment, null,
     createElement(CommunityCard, { key: 'named', ...communityCardProps }),
+    createElement(CommunityCard, {
+      key: 'mark-image', id: 'consumer-mark-image', title: 'Packed image part',
+      children: createElement(CommunityCardMark, { children: createElement(CommunityCardMarkImage, imageMark) })
+    }),
     createElement(CommunityCard, {
       key: 'decorative',
       title: 'Decorative only',
@@ -2811,6 +3030,18 @@ export function LinkSamples({ external = true }: { external?: boolean }) {
     createElement(Link, { asChild: true, external, rel: 'author', ref: linkSlotRef, newTabText: '(new window)',
       children: createElement(RouterLink, { href: '#router', id: 'link-router', ref: linkChildRef, target: '_self', rel: 'help' }, 'Router documentation') }));
 }
+export const composedButtonLinkRefs = [createRef<HTMLAnchorElement>(), createRef<HTMLAnchorElement>()];
+export function ComposedButtonLinkSamples() {
+  return createElement('section', { 'aria-label': 'Button-style external links' },
+    (['start', 'end'] as const).map((iconPosition, index) => createElement(Button, {
+      key: iconPosition, asChild: true, iconPosition, icon: createElement(Icon, { name: 'arrow-right' }),
+      children: createElement(Link, {
+        ref: composedButtonLinkRefs[index], href: '#guide-' + iconPosition, external: true, arrow: false,
+        rel: 'author author noopener', newTabText: '(new window)', children: 'Read the ' + iconPosition + ' guide'
+      })
+    }))
+  );
+}
 // @ts-expect-error A native link requires its destination.
 const missingLinkDestination: LinkProps = { children: 'Docs' };
 // @ts-expect-error asChild delegates href to the child, never to Link.
@@ -3068,10 +3299,27 @@ const invalidTruncation: TextProps = { children: 'Copy', truncate: 'true' };
 // @ts-expect-error Heading does not expose Text truncation.
 const headingTruncation: HeadingProps = { children: 'Heading', truncate: true };
 export type TextTruncationNegatives = [typeof invalidTruncation, typeof headingTruncation];
+const floodEyebrow: TextProps = { variant: 'eyebrow', tone: 'flood', id: 'flood-eyebrow', children: 'Live' };
+const floodEyebrowSlot: TextProps = { tone: 'flood', asChild: true, truncate: true, children: createElement('span', { id: 'flood-eyebrow-slot', lang: 'en' }, 'Complete flood label') };
+// @ts-expect-error Canvas is for title accents, not eyebrows.
+const canvasEyebrow: TextProps = { tone: 'canvas', children: 'No' };
+// @ts-expect-error Flood does not widen title accents.
+const floodTextTone: TextTone = 'flood';
+// @ts-expect-error Display recipes cannot select the eyebrow treatment.
+const floodTitle: TextProps = { variant: 'hero', tone: 'flood', children: 'No' };
+// @ts-expect-error Body copy uses foreground, not tone.
+const floodBody: TextProps = { variant: 'body', tone: 'flood', children: 'No' };
+// @ts-expect-error Heading does not gain the eyebrow tone.
+const floodHeading: HeadingProps = { tone: 'flood', children: 'No' };
+type FloodEyebrowNegatives = [typeof canvasEyebrow, typeof floodTextTone, typeof floodTitle, typeof floodBody, typeof floodHeading];
 type TypographySampleProps = { headingLevel?: HeadingLevel };
 export function TypographySamples({ headingLevel = 1 }: TypographySampleProps) {
   return createElement('section', { 'aria-labelledby': 'title-hero' },
     createElement(Text, { variant: textVariant, id: 'title-eyebrow', children: 'Weekly stream' }),
+    createElement(SectionShell, { register: 'flood', children: [
+      createElement(Text, { ...floodEyebrow, key: 'eyebrow' }),
+      createElement(Text, { ...floodEyebrowSlot, key: 'slot' })
+    ] }),
     createElement(Heading, { ...headingHero, level: headingLevel }),
     createElement(Heading, headingCompact),
     createElement(Heading, { variant: 'display', accent: '.', accentBreak: false, id: 'title-punctuation', children: 'Talk' }),
@@ -4226,6 +4474,31 @@ function assertPopoverCSS(css) {
   assert.doesNotMatch(css, /\.eg-popover\s*[,{]/, 'Popover has no authored stylesheet');
 }
 
+function assertFloodEyebrows(document) {
+  for (const [id, tag, copy] of [
+    ['flood-eyebrow', 'P', 'Live'],
+    ['flood-eyebrow-slot', 'SPAN', 'Complete flood label']
+  ]) {
+    const root = document.getElementById(id);
+    assert.equal(root.tagName, tag);
+    assert.equal(root.textContent, copy);
+    assert.equal(root.children.length, 0);
+    assert.ok(root.closest('section.bg-bg-flood.bg-none'));
+    for (const name of ['eg-text', 'text-label-eyebrow', 'text-fg-on-flood', 'before:bg-fg-on-flood']) {
+      assert.ok(root.classList.contains(name), id + ' must select ' + name);
+    }
+    for (const name of ['text-fg-secondary', 'before:bg-fg-brand-default']) {
+      assert.ok(!root.classList.contains(name), id + ' must omit ' + name);
+    }
+    for (const name of ['tone', 'truncate', 'role', 'aria-live', 'tabindex', 'style']) {
+      assert.equal(root.hasAttribute(name), false);
+    }
+  }
+  const slot = document.getElementById('flood-eyebrow-slot');
+  assert.equal(slot.getAttribute('lang'), 'en');
+  assert.ok(slot.classList.contains('truncate') && slot.classList.contains('before:inline-block'));
+}
+
 function assertSurfaceCSS(css) {
   for (const selector of [
     '.bg-surface-0',
@@ -4892,6 +5165,10 @@ function assertCountdownCSS(css) {
     '.text-countdown-sm',
     '.gap-x-countdown-column',
     '.min-w-countdown-unit',
+    '.gap-x-3',
+    '.ms-auto',
+    '.text-end',
+    '.wrap-anywhere',
     '.tabular-nums',
     '.not-italic',
     '.text-inherit',
@@ -6474,6 +6751,9 @@ function assertLiveBandConsumerCSS(css) {
   }
   assert.doesNotMatch(utilities, /\.eg-live-band\s*\{/);
   assert.match(block(css, /@layer components\s*\{/), /\.eg-live-band/);
+  assert.match(utilities, /grid-template-rows:\s*auto\s+clamp\(0px,\s*calc\(28\.125cqi\s*-\s*var\(--space-7\)\)/);
+  assert.match(block(utilities, /\.bg-surface-2\s*\{/), /background-color:\s*var\(--color-surface-2\b/);
+  assert.match(block(utilities, /\.object-cover\s*\{/), /object-fit:\s*cover/);
 }
 
 function assertNowStripConsumerCSS(css) {
@@ -6580,6 +6860,31 @@ function assertSectionShellConsumerCSS(css) {
     assert.ok(css.includes(selector), 'Missing SectionShell utility ' + selector);
   }
   assert.match(css, /prefers-reduced-transparency:\s*reduce/);
+  const componentsLayer = css.indexOf('@layer components {');
+  const utilitiesLayer = css.indexOf('@layer utilities {');
+  assert.ok(componentsLayer >= 0 && utilitiesLayer > componentsLayer, 'Legacy section rules precede utility resets');
+  assert.match(
+    css.slice(componentsLayer, utilitiesLayer),
+    /\.eg-section\s*\{[^}]*min-height:\s*var\(--section-min-height\)/
+  );
+  const utilities = css.slice(utilitiesLayer);
+  assert.match(utilities, /\.min-h-0\s*\{[^}]*min-height:\s*(?:var\(--space-0\)|0(?:px)?)\s*;/);
+  assert.match(utilities, /\.pt-8\s*\{[^}]*padding-top:\s*var\(--space-8\)/);
+}
+
+function assertCommunityMarkImage(document) {
+  const card = document.getElementById('consumer-mark-image');
+  assert.equal(card.tagName, 'ARTICLE');
+  assert.equal(document.getElementById(card.getAttribute('aria-labelledby')).textContent, 'Packed image part');
+  const slot = card.querySelector('.eg-community-card__band .eg-community-card__mark');
+  assert.equal(slot.children.length, 1);
+  const img = slot.firstElementChild;
+  assert.ok(img.matches('img.eg-community-card__mark-image.object-contain'));
+  assert.match(img.getAttribute('src'), /^data:image\/svg\+xml,/);
+  assert.equal(img.getAttribute('width'), '64');
+  assert.equal(img.getAttribute('height'), '42');
+  assert.equal(img.getAttribute('alt'), '');
+  assert.deepEqual(img.getAttributeNames().sort(), ['alt', 'class', 'height', 'src', 'width']);
 }
 
 function assertCommunityCardConsumerCSS(css) {
@@ -6598,6 +6903,10 @@ function assertCommunityCardConsumerCSS(css) {
     '.border-b',
     '.ms-auto',
     '.max-h-16',
+    '.max-w-full',
+    '.object-contain',
+    '.w-auto',
+    '.h-auto',
     '.shrink-0',
     '.backdrop-filter-none',
     '.\\[\\&\\>img\\]\\:max-h-16',
@@ -6764,6 +7073,8 @@ for (const name of ['block', 'min-w-0', 'truncate', 'before:inline-block', 'befo
   const selector = '.' + name.replace(/[^a-zA-Z0-9_-]/g, (char) => String.fromCharCode(92) + char);
   assert.ok(shippedStyles.includes(selector), 'Packed styles must include Text truncation utility ' + name);
 }
+const floodMark = shippedStyles.match(/\\.before\\\\:bg-fg-on-flood::before\\s*\\{([^}]*)\\}/);
+assert.match(floodMark?.[1] ?? '', /background-color:\\s*var\\(--color-fg-on-flood[,)]/);
 const truncationStart = shippedStyles.indexOf('.truncate');
 const truncationRule = shippedStyles.slice(truncationStart, truncationStart + 200).replaceAll(' ', '').replaceAll(String.fromCharCode(10), '');
 for (const declaration of ['overflow:hidden', 'text-overflow:ellipsis', 'white-space:nowrap']) {
@@ -6838,6 +7149,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'CommunityCard',
   'CommunityCardAction',
   'CommunityCardMark',
+  'CommunityCardMarkImage',
   'Countdown',
   'DetailHeader',
   'Dialog',
@@ -7177,10 +7489,17 @@ function assertCarouselCSS(css) {
     String.raw`.motion-reduce\:transition-none`,
     String.raw`.forced-colors\:aria-\[current\=true\]\:outline-solid[aria-current="true"]`,
     String.raw`.forced-colors\:aria-\[current\=true\]\:outline-\(length\:--focus-width\)[aria-current="true"]`,
-    String.raw`.forced-colors\:aria-\[current\=true\]\:outline-\[color\:Highlight\][aria-current="true"]`
+    String.raw`.forced-colors\:aria-\[current\=true\]\:outline-\[color\:Highlight\][aria-current="true"]`,
+    String.raw`.basis-\(--eg-carousel-rail-basis\)`,
+    String.raw`.\[\&\>\*\+\*\]\:ms-7`,
+    String.raw`.not-empty\:before\:flex-`,
+    String.raw`.not-empty\:after\:flex-`,
+    String.raw`.forced-colors\:focus-visible\:outline-offset-\(--focus-width\)`
   ]) {
     assert.ok(css.includes(selector), 'Missing Carousel utility ' + selector);
   }
+  assert.match(css, /--eg-carousel-rail-basis:\s*min\([^;]+var\(--space-20\)[^;]+var\(--space-24\)/);
+  assert.match(css, /flex-basis:\s*var\(--eg-carousel-rail-basis\)/);
   assert.match(css, /gap:\s*var\(--space-7[,)]/);
   assert.match(css, /scrollbar-width:\s*none/);
   assert.match(css, /::-webkit-scrollbar[^{}]*\{[^{}]*display:\s*none/);
@@ -7197,6 +7516,16 @@ function assertCarouselCSS(css) {
 }
 
 function assertLinkCSS(css) {
+  const components = css.match(/^@layer components\s*\{[\s\S]*?^\}/m)?.[0];
+  const glyph = String.raw`\.eg-icon:where\(:not\(\.eg-link\.eg-btn\s*>\s*\.eg-btn__icon\s+\*\)\)`;
+  const motion = new RegExp(
+    String.raw`^[ \t]*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`,
+    'm'
+  );
+  assert.ok(
+    components && motion.test(components),
+    'Packed Link motion must guard both selectors in the components layer'
+  );
   for (const selector of [
     '.border-0',
     '.text-link-default',
@@ -7228,6 +7557,24 @@ function assertLinkCSS(css) {
   assert.match(css, /transition-duration:\s*var\(--duration-fast\)/);
   assert.match(css, /@media \(prefers-reduced-motion:\s*no-preference\)/);
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
+}
+
+function assertComposedButtonLinkDOM(section) {
+  const anchors = [...section.querySelectorAll('a')];
+  assert.equal(anchors.length, 2);
+  for (const [index, position] of ['start', 'end'].entries()) {
+    const anchor = anchors[index];
+    assert.equal(anchor.parentElement, section);
+    assert.ok(anchor.matches('a.eg-btn.eg-link:not([role]):not([tabindex])'));
+    assert.equal(anchor.getAttribute('href'), '#guide-' + position);
+    assert.equal(anchor.getAttribute('target'), '_blank');
+    assert.equal(anchor.rel, 'author noopener noreferrer');
+    assert.equal(anchor.textContent.trim(), 'Read the ' + position + ' guide (new window)');
+    const slot = anchor.querySelector(':scope > .eg-btn__icon[aria-hidden="true"]');
+    assert.ok(slot?.querySelector('svg.eg-icon[aria-hidden="true"][focusable="false"]'));
+    assert.equal(anchor.querySelectorAll('svg').length, 1, 'Link must not add its own arrow');
+  }
+  return anchors;
 }
 
 function assertListItemCSS(css) {
@@ -7265,7 +7612,20 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 import { AspectRatio, Divider, Gauge } from '@egdev/ui';
+import { CommunityCardSamples } from './consumer.ts';
+${assertCommunityMarkImage.toString()}
+const communityMarkup = new JSDOM(renderToString(createElement(CommunityCardSamples)));
+try { assertCommunityMarkImage(communityMarkup.window.document); }
+finally { communityMarkup.window.close(); }
 const { ColorSwatchGroupSamples } = await import('./consumer.ts');
+const { ComposedButtonLinkSamples } = await import('./consumer.ts');
+${assertComposedButtonLinkDOM.toString()}
+const composedLinkDOM = new JSDOM(renderToString(createElement(ComposedButtonLinkSamples)));
+try {
+  assertComposedButtonLinkDOM(composedLinkDOM.window.document.querySelector('section'));
+} finally {
+  composedLinkDOM.window.close();
+}
 const colorSwatchDOM = new JSDOM(renderToString(createElement(ColorSwatchGroupSamples)));
 try {
   const doc = colorSwatchDOM.window.document;
@@ -7750,8 +8110,8 @@ const { SectionNavSamples } = await import('./consumer.ts');
   } finally { dom.window.close(); }
 }
 const { LiveBandSamples } = await import('./consumer.ts');
-for (const empty of [false, true]) {
-  const dom = new JSDOM(renderToString(createElement(LiveBandSamples, { empty })));
+for (const [empty, managed] of [[false, false], [true, false], [false, true]]) {
+  const dom = new JSDOM(renderToString(createElement(LiveBandSamples, { empty, managed })));
   try {
     const doc = dom.window.document;
     assert.deepEqual([...doc.querySelector('.eg-live-band').children].map((node) => node.textContent), ['Text', 'Photo']);
@@ -7760,6 +8120,18 @@ for (const empty of [false, true]) {
     assert.ok(vod.parentElement.classList.contains('[@media(width<=1080px)]:grid-cols-1'));
     assert.ok(vod.classList.contains('eg-surface'));
     assert.ok(vod.querySelector('[aria-hidden="true"]'));
+    if (managed) {
+      assert.equal(vod.querySelector('img')?.getAttribute('alt'), 'Workbench');
+      assert.equal(vod.querySelector('figure')?.dataset.ratio, String(16 / 9));
+      assert.equal(vod.querySelector('svg')?.getAttribute('focusable'), 'false');
+      assert.equal(vod.textContent, '30 minutesRecording');
+      assert.equal(vod.lastElementChild.textContent, 'Recording');
+      assert.ok(!vod.hasAttribute('thumbnail') && !vod.hasAttribute('durationtext'));
+    } else {
+      assert.equal(vod.querySelector('figure, svg'), null);
+      assert.equal(vod.firstElementChild.textContent, '▶');
+      assert.equal(vod.lastChild.nodeValue, 'Recording');
+    }
     assert.deepEqual([...doc.querySelectorAll('a')].map((a) => a.getAttribute('href')), empty ? ['#vod', '#archive'] : ['#vod', '#row', '#archive']);
     assert.equal(doc.querySelectorAll('ul').length, empty ? 0 : 1);
     if (!empty) { assert.equal(doc.querySelectorAll('ul > li').length, 1); assert.equal(doc.querySelector('ul > li > a')?.getAttribute('href'), '#row'); }
@@ -7824,7 +8196,7 @@ try {
   assert.ok(header.classList.contains('bg-surface-1'));
   assert.ok(!nav.parentElement.classList.contains('max-w-[var(--content-max)]'));
 } finally { topBarDOM.window.close(); }
-const { SectionShellSamples } = await import('./consumer.ts');
+const { SectionShellSamples, SectionShellHeightSamples } = await import('./consumer.ts');
 {
   const sectionDocument = new JSDOM(renderToString(createElement(SectionShellSamples)));
   try {
@@ -7837,6 +8209,24 @@ const { SectionShellSamples } = await import('./consumer.ts');
     }
     assert.equal(sections[3].querySelector('.eg-section__wrap'), null);
     assert.ok(sections[0].querySelector('.eg-section__wrap'));
+  } finally { sectionDocument.window.close(); }
+}
+{
+  const sectionDocument = new JSDOM(renderToString(createElement(SectionShellHeightSamples)));
+  try {
+    const [omitted, viewport, content] = sectionDocument.window.document.querySelectorAll('section');
+    assert.equal(viewport.className, omitted.className);
+    for (const frame of [omitted, viewport, content]) {
+      assert.ok(frame.classList.contains('eg-section'));
+      assert.ok(!frame.hasAttribute('height'));
+      assert.ok(frame.firstElementChild.classList.contains('eg-section__wrap'));
+    }
+    assert.equal(content.getAttribute('aria-label'), 'Archive');
+    assert.equal(content.id, 'content');
+    assert.equal(content.getAttribute('data-zone'), 'recordings');
+    for (const utility of ['min-h-0', 'pt-8', 'pb-8']) {
+      assert.ok(content.classList.contains(utility), 'Missing packed archive utility ' + utility);
+    }
   } finally { sectionDocument.window.close(); }
 }
 const { ToastSamples } = await import('./consumer.ts');
@@ -7859,6 +8249,9 @@ try {
     [anchor.firstElementChild, ['data-[state=painted]:opacity-0']]
   ]) for (const name of names) assert.ok(element.classList.contains(name), 'Missing own HomeTemplate class ' + name);
   assert.equal(anchor.textContent, 'Fallback');
+  assert.equal(anchor.firstElementChild.hasAttribute('data-state'), false);
+  assert.equal(home.hasAttribute('isotipoplacement'), false);
+  assert.equal(isotipo.style.getPropertyValue('--eg-home-isotipo-opacity'), '0');
 } finally { homeDOM.window.close(); }
 import { ScrollRevealSamples } from './consumer.ts';
 const revealHTML = renderToString(createElement(ScrollRevealSamples));
@@ -8504,6 +8897,21 @@ try {
     assert.equal(slide.classList.contains('rounded-lg'), true);
   }
 } finally { emphasisCarousel.window.close(); emphasisFullWidth.window.close(); }
+const railCarousel = new JSDOM(renderToString(createElement(CarouselSamples, {
+  trackLayout: 'rail', variant: 'current-emphasis', value: 'beta',
+  actions: createElement('a', { href: '#archive' }, 'Browse archive')
+})));
+try {
+  const root = railCarousel.window.document.querySelector('.eg-carousel');
+  const action = root.querySelector('a[href="#archive"]');
+  const slides = [...root.querySelectorAll('[aria-roledescription="slide"]')];
+  assert.equal(action?.textContent, 'Browse archive');
+  assert.equal(slides[0].parentElement.contains(action), false);
+  assert.equal(slides.length, 3);
+  assert.equal(slides[1].getAttribute('aria-current'), 'true');
+  assert.ok(slides.every((slide) => slide.classList.contains('basis-(--eg-carousel-rail-basis)')));
+  assert.equal(root.matches('[tracklayout], [variant], [actions]'), false);
+} finally { railCarousel.window.close(); }
 // MeterRow SSR has one semantic owner, coherent text and generated description references.
 for (const value of [42.5, Number.NaN]) {
   const dom = new JSDOM(renderToString(createElement(MeterRowSamples, { value })));
@@ -9641,6 +10049,8 @@ for (const frame of [square, wide]) {
     assert.ok(layout.className.includes('min-w-0'));
   }
   // Text/Heading: native semantics, level independent of recipe, accent placement and tone.
+  ${assertFloodEyebrows.toString()}
+  assertFloodEyebrows(document);
   const eyebrow = document.getElementById('title-eyebrow');
   assert.equal(eyebrow.tagName, 'P');
   assert.ok(eyebrow.classList.contains('eg-text') && eyebrow.classList.contains('text-label-eyebrow'));
@@ -9863,6 +10273,7 @@ console.log(JSON.stringify({ ssr: ['Gauge finite, bounded and unavailable', 'dec
 
 const csr = `
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 const stage = (csrStage) => console.log(JSON.stringify({ csrStage }));
 stage('setup:start');
@@ -9882,7 +10293,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 stage('setup:complete');
 const { act, createElement, createRef } = await import('react');
 const { Avatar, Badge, Button, Icon, Label, Link, SearchTrigger, Slot, Slottable } = await import('@egdev/ui');
-const { createRoot } = await import('react-dom/client');
+const { createRoot, hydrateRoot } = await import('react-dom/client');
+const { renderToString } = await import('react-dom/server');
+const { CountdownActionSample } = await import('./consumer.ts');
 const { ToastSamples, packedToast, packedToastOptions, toastActions } = await import('./consumer.ts');
 const { PageHeaderSamples } = await import('./consumer.ts');
 const { photoFrameNumericSamples, photoFrameSamples } = await import('./consumer.ts');
@@ -9891,6 +10304,18 @@ const { App, AttachmentFieldSamples, attachmentChanges, attachmentRejections, Bu
 stage('imports:complete');
 const root = createRoot(document.getElementById('app'));
 try {
+  const { ComposedButtonLinkSamples, composedButtonLinkRefs } = await import('./consumer.ts');
+  ${assertComposedButtonLinkDOM.toString()}
+  await act(async () => root.render(createElement(ComposedButtonLinkSamples)));
+  const composedLinks = assertComposedButtonLinkDOM(document.querySelector('section'));
+  assert.ok(composedButtonLinkRefs.every(({ current }, index) => current === composedLinks[index]));
+  await act(async () => root.render(null));
+  assert.ok(composedButtonLinkRefs.every(({ current }) => current === null));
+  const { CommunityCardSamples } = await import('./consumer.ts');
+  ${assertCommunityMarkImage.toString()}
+  await act(async () => root.render(createElement(CommunityCardSamples)));
+  assertCommunityMarkImage(document);
+  await act(async () => root.render(null));
   // Grid client render: both parts mount without a wrapper, and a rerender swaps the utility of a changed prop.
   const { GridSamples } = await import('./consumer.ts');
   const { Grid, GridItem } = await import('@egdev/ui');
@@ -9911,6 +10336,26 @@ try {
   assert.ok(gridRerendered.classList.contains('grid-cols-2'));
   assert.equal(gridRerendered.classList.contains('grid-cols-3'), false);
   assert.equal([...gridRerendered.classList].some((name) => name.includes('@media')), false);
+  await act(async () => root.render(null));
+  const { LiveBandSamples } = await import('./consumer.ts');
+  await act(async () => root.render(createElement(LiveBandSamples, { managed: true })));
+  const packedVod = document.querySelector('a[href="#vod"]');
+  const packedPreview = packedVod.querySelector('img');
+  assert.equal(packedPreview.closest('figure').dataset.ratio, String(16 / 9));
+  assert.equal(packedVod.querySelector('svg[aria-hidden="true"]').getAttribute('focusable'), 'false');
+  assert.equal(packedVod.textContent, '30 minutesRecording');
+  assert.equal(packedVod.querySelector('a, button, [tabindex]'), null);
+  await act(async () => {
+    const navigated = once(window, 'hashchange', { signal: AbortSignal.timeout(3000) });
+    packedPreview.click();
+    await navigated;
+  });
+  assert.equal(window.location.hash, '#vod');
+  window.history.replaceState(null, '', '/');
+  await act(async () => root.render(createElement(LiveBandSamples)));
+  assert.equal(document.querySelector('a[href="#vod"]'), packedVod);
+  assert.equal(packedVod.querySelector('figure, svg'), null);
+  assert.equal(packedVod.textContent, '▶Recording');
   await act(async () => root.render(null));
   const { Dialog, DialogTrigger, DialogContent, DialogClose } = await import('@egdev/ui');
   const packedTriggerRef = createRef();
@@ -10002,6 +10447,8 @@ try {
   alertHost.remove();
   const { TypographySamples, textTruncatedChildRef } = await import('./consumer.ts');
   await act(async () => root.render(createElement(TypographySamples)));
+  ${assertFloodEyebrows.toString()}
+  assertFloodEyebrows(document);
   const truncatedSlot = document.getElementById('text-truncated-slot');
   assert.equal(textTruncatedChildRef.current, truncatedSlot);
   assert.equal(truncatedSlot.textContent, 'Complete glow');
@@ -11037,6 +11484,33 @@ try {
   assert.equal(countdownTimer.querySelector('time'), null);
   assert.deepEqual(countdownExpirations, [pastDeadline]);
   await act(async () => root.render(null));
+  const footerHost = document.createElement('div');
+  const footerView = (deadline) => createElement(CountdownActionSample, { deadline });
+  const validDeadline = Date.UTC(2030, 0, 2, 1, 1, 1);
+  footerHost.innerHTML = renderToString(footerView(validDeadline));
+  document.body.append(footerHost);
+  let hydrated;
+  try {
+    const shell = footerHost.firstElementChild;
+    const action = shell.querySelector('button');
+    const date = shell.querySelector('time');
+    assert.equal(shell.querySelector('[role=timer]').getAttribute('aria-live'), 'off');
+    assert.ok(action && action.nextElementSibling === date, 'SSR action precedes the owned date');
+    const errors = [];
+    action.focus();
+    await act(async () => { hydrated = hydrateRoot(footerHost, footerView(validDeadline), { onRecoverableError: (e) => errors.push(e) }); });
+    assert.deepEqual(errors, []);
+    assert.equal(shell.querySelector('time'), date);
+    for (const deadline of [Number.NaN, validDeadline]) {
+      await act(async () => hydrated.render(footerView(deadline)));
+      assert.equal(document.activeElement, action, 'The action keeps focus across deadline changes');
+      assert.equal(shell.querySelector('button'), action);
+      assert.equal(shell.querySelector('time')?.id, Number.isNaN(deadline) ? undefined : date.id);
+    }
+  } finally {
+    if (hydrated) await act(async () => hydrated.unmount());
+    footerHost.remove();
+  }
   stage('countdown:clock:complete');
   stage('module-card:start');
   await act(async () => root.render(createElement(ModuleCardSamples, { status: 'error' })));
@@ -11114,6 +11588,26 @@ try {
   await act(async () => root.render(createElement(CarouselSamples, { value: 'beta' })));
   assert.equal(controlledCarousel.querySelector('[aria-current="true"]').getAttribute('aria-label'), '2 of 3: Beta');
   assert.deepEqual(carouselChanges, ['beta']);
+  carouselChanges.length = 0;
+  let railActionClicks = 0;
+  const railProps = {
+    trackLayout: 'rail', variant: 'current-emphasis', value: 'beta',
+    actions: createElement('button', { type: 'button', onClick: () => { railActionClicks++; } }, 'Open archive')
+  };
+  await act(async () => root.render(createElement(CarouselSamples, railProps)));
+  const railAction = [...controlledCarousel.querySelectorAll('button')].find((button) => button.textContent === 'Open archive');
+  assert.ok(railAction);
+  await act(async () => { railAction.focus(); railAction.click(); });
+  assert.equal(railActionClicks, 1);
+  const railCurrent = controlledCarousel.querySelector('[aria-current="true"]');
+  assert.equal(railCurrent.getAttribute('aria-label'), '2 of 3: Beta');
+  await act(async () => railCurrent.focus());
+  await act(async () => root.render(createElement(CarouselSamples, { ...railProps, empty: true })));
+  assert.equal(document.activeElement, controlledCarousel);
+  assert.equal(railAction.disabled, false);
+  assert.equal(railAction.isConnected, true);
+  assert.equal(controlledCarousel.querySelector('[role="status"]').textContent, '');
+  assert.deepEqual(carouselChanges, []);
   await act(async () => root.render(null));
   stage('carousel:complete');
   stage('social-links:native:start');
@@ -11782,12 +12276,418 @@ const tailwindClasses = [
   ...spacingClasses
 ].join(' ');
 
+// A separate strict fixture makes the new public assignments independently testable on the built tarballs.
+const articleFeatureFixture = `
+import { ArticleFeature, ArticleFeatureCover, Logo, PhotoFrame } from '@egdev/ui';
+import type { ArticleFeatureCoverProps, ArticleFeatureProps } from '@egdev/ui';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const mark = h(Logo, { variant: 'mark', size: 'lg', label: 'Editorial mark' });
+const word = { coverWord: '/DESIGN-SYSTEM/DESIGN-SYSTEM', badge: 'Featured' };
+const unmarked: ArticleFeatureCoverProps = word;
+const noMark: ArticleFeatureCoverProps = { ...word, coverMark: null };
+const marked: ArticleFeatureCoverProps = { ...word, coverMark: mark };
+// @ts-expect-error Only a React element or null can be a cover mark.
+const invalid: ArticleFeatureCoverProps = { ...word, coverMark: 'Editorial mark' };
+// @ts-expect-error Only the cover part accepts coverMark, not the card's native anchor.
+const invalidCard: ArticleFeatureProps = { title: 'Article', href: '#article', coverMark: mark };
+// @ts-expect-error The cover does not inherit native attributes.
+const invalidCover: ArticleFeatureCoverProps = { coverMark: mark, tabIndex: 0 };
+export type CoverMarkNegatives = [typeof invalid, typeof invalidCard, typeof invalidCover];
+
+const description = 'Article summary';
+const cover = (props: ArticleFeatureCoverProps) => h(ArticleFeatureCover, props);
+const media = h(PhotoFrame, {
+  ratio: 'auto',
+  loading: 'eager',
+  alt: 'Editorial photograph',
+  src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22640%22 height=%22320%22/%3E'
+});
+console.log(renderToStaticMarkup(h('main', null,
+  h(ArticleFeature, { id: 'narrow', title: 'Narrow article', description, href: '#narrow-target' }, cover(marked)),
+  h(ArticleFeature, { asChild: true, title: 'Wide article', description },
+    h('a', { id: 'wide', href: '#wide-target' }, cover(marked))),
+  h(ArticleFeature, { id: 'word-only', title: 'Word only', description, href: '#unmarked' }, cover(unmarked)),
+  h(ArticleFeature, { id: 'null-mark', title: 'Null mark', href: '#null' }, cover(noMark)),
+  h(ArticleFeature, { id: 'media', title: 'Media article', href: '#media-target' },
+    cover({ badge: 'Featured', coverMark: mark, children: media })),
+  h(ArticleFeature, { id: 'media-unmarked', title: 'Media article', href: '#media-target' },
+    cover({ badge: 'Featured', children: media })))));
+`;
+
+class ChromeCommandTimeout extends Error {}
+
+function launchArticleFeatureChrome(executable, profile, spawnBrowser) {
+  const chrome = spawnBrowser(
+    executable,
+    [
+      '--headless',
+      '--no-first-run',
+      '--disable-background-networking',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--remote-debugging-pipe',
+      '--window-size=900,900',
+      '--user-data-dir=' + profile
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+  );
+  const closed = new Promise((resolve) => chrome.once('close', resolve));
+  let stderr = '';
+  chrome.stderr.setEncoding('utf8').on('data', (chunk) => {
+    stderr = (stderr + chunk).slice(-4_000);
+  });
+  let id = 0;
+  const actions = new Map();
+  const fail = (error) => {
+    for (const { reject } of actions.values()) {
+      reject(error);
+    }
+  };
+  chrome.on('error', fail);
+  chrome.stdio[3].on('error', fail);
+  chrome.on('close', (code) => fail(new Error(`Chrome exited (${code}): ${stderr}`)));
+  let buffer = '';
+  chrome.stdio[4].setEncoding('utf8').on('data', (chunk) => {
+    const messages = (buffer + chunk).split('\0');
+    buffer = messages.pop();
+    for (const message of messages) {
+      const { id, error, result } = JSON.parse(message);
+      const action = actions.get(id);
+      if (action) {
+        if (error) {
+          action.reject(new Error(error.message));
+        } else {
+          action.resolve(result);
+        }
+      }
+    }
+  });
+  const send = async (method, params = {}, { sessionId, timeout = 10_000 } = {}) => {
+    const requestId = ++id;
+    let timer;
+    const response = new Promise((resolve, reject) => {
+      actions.set(requestId, { resolve, reject });
+      timer = setTimeout(() => reject(new ChromeCommandTimeout(`Chrome ${method} timed out: ${stderr}`)), timeout);
+      chrome.stdio[3].write(JSON.stringify({ id: requestId, sessionId, method, params }) + '\0');
+    });
+    try {
+      return await response;
+    } finally {
+      clearTimeout(timer);
+      actions.delete(requestId);
+    }
+  };
+  const close = async (signal) => {
+    chrome.kill(signal);
+    if (signal === 'SIGKILL') {
+      // A subprocess can still hold an inherited pipe open after the browser exits.
+      for (const stream of chrome.stdio.slice(2)) {
+        stream.destroy();
+      }
+    }
+    // The temp profile must no longer be in use when the fixture's teardown removes it.
+    await closed;
+  };
+  return { send, close };
+}
+
+async function startArticleFeatureChrome(executable, temporary, spawnBrowser = spawn) {
+  for (let attempt = 1; ; attempt++) {
+    const chrome = launchArticleFeatureChrome(executable, join(temporary, `chrome-${attempt}`), spawnBrowser);
+    try {
+      // The first CDP response includes Chrome's cold startup latency on CI runners.
+      const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank' }, { timeout: 60_000 });
+      return { ...chrome, targetId };
+    } catch (error) {
+      const timedOut = error instanceof ChromeCommandTimeout;
+      // Don't wait for a stalled startup to handle graceful termination before retrying.
+      await chrome.close(timedOut ? 'SIGKILL' : undefined);
+      if (!timedOut || attempt === 2) {
+        throw error;
+      }
+    }
+  }
+}
+
+function emulateChrome(reply) {
+  const launches = [];
+  return {
+    launches,
+    spawnBrowser(_executable, args) {
+      assert.ok(
+        launches.every(({ closed }) => closed),
+        'Wait for Chrome to close before relaunching it'
+      );
+      const attempt = launches.length + 1;
+      const launch = { args, closed: false };
+      launches.push(launch);
+      const chrome = new EventEmitter();
+      const input = new PassThrough();
+      const output = new PassThrough();
+      chrome.stderr = new PassThrough();
+      chrome.stdio = [null, null, chrome.stderr, input, output];
+      chrome.kill = (signal) => {
+        queueMicrotask(() => {
+          // Simulate subprocesses retaining the write ends after the main process is killed.
+          if (signal === 'SIGKILL' && chrome.stdio.slice(2).some((stream) => !stream.destroyed)) {
+            return;
+          }
+          launch.closed = true;
+          chrome.emit('close', null);
+        });
+      };
+      input.setEncoding('utf8').on('data', (message) => {
+        const { id, method } = JSON.parse(message.slice(0, -1));
+        const answer = reply(attempt, method);
+        if (answer) {
+          output.write(JSON.stringify({ id, ...answer }) + '\0');
+        }
+      });
+      return chrome;
+    }
+  };
+}
+
+test('ArticleFeature Chrome gives the first target 60s and retries with a fresh profile', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { launches, spawnBrowser } = emulateChrome((attempt, method) =>
+    attempt === 2 && method === 'Target.createTarget' ? { result: { targetId: 'target' } } : undefined
+  );
+  const opening = startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser);
+  // Observe rejection even while advancing the simulated clock.
+  const outcome = opening.then(
+    (chrome) => ({ chrome }),
+    (error) => ({ error })
+  );
+  context.mock.timers.tick(59_999);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [false],
+    'Chrome must have 60s to create its first target'
+  );
+  context.mock.timers.tick(1);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true, false]
+  );
+  const { chrome, error } = await outcome;
+  assert.ifError(error);
+  try {
+    assert.equal(chrome.targetId, 'target');
+    const profiles = launches.map(({ args }) => {
+      assert.ok(args.includes('--disable-gpu'));
+      assert.ok(args.includes('--disable-dev-shm-usage'));
+      const profile = args.find((arg) => arg.startsWith('--user-data-dir='));
+      assert.ok(profile);
+      return profile;
+    });
+    assert.notEqual(profiles[0], profiles[1]);
+    const attach = assert.rejects(chrome.send('Target.attachToTarget', { targetId: chrome.targetId, flatten: true }), {
+      message: 'Chrome Target.attachToTarget timed out: '
+    });
+    context.mock.timers.tick(10_000);
+    await attach;
+    assert.equal(launches.length, 2);
+  } finally {
+    await chrome.close();
+  }
+});
+
+test('ArticleFeature Chrome stops after the second startup timeout', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { launches, spawnBrowser } = emulateChrome(() => undefined);
+  const outcome = startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser).catch((error) => error);
+  context.mock.timers.tick(60_000);
+  await nextTurn();
+  context.mock.timers.tick(60_000);
+  await nextTurn();
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true, true]
+  );
+  assert.equal((await outcome).message, 'Chrome Target.createTarget timed out: ');
+});
+
+test('ArticleFeature Chrome does not retry a DevTools error', async () => {
+  const { launches, spawnBrowser } = emulateChrome(() => ({ error: { message: 'Cannot create target' } }));
+  await assert.rejects(startArticleFeatureChrome('google-chrome', tmpdir(), spawnBrowser), {
+    message: 'Cannot create target'
+  });
+  assert.deepEqual(
+    launches.map(({ closed }) => closed),
+    [true]
+  );
+});
+
+// Exercise the prebuilt CSS and server markup in the native browser (no consumer compiler).
+async function checkArticleFeatureBrowser(context, fixture, temporary) {
+  const executable = 'google-chrome';
+  const version = spawnSync(executable, ['--version'], { encoding: 'utf8', timeout: 5_000 });
+  if (version.error?.code === 'ENOENT') {
+    context.skip('Google Chrome is not installed; native layout and accessibility verification is pending.');
+    return;
+  }
+  assert.equal(version.status, 0, String(version.error ?? version.stderr));
+  const html = run(fixture, process.execPath, ['article-feature.ts'], 20_000);
+  const tokens = readFileSync(join(fixture, 'node_modules/@egdev/tokens/dist/tokens.css'), 'utf8');
+  const ui = readFileSync(join(fixture, 'node_modules/@egdev/ui/dist/styles.css'), 'utf8');
+  const server = createServer((req, res) => {
+    if (req.url === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="/native.css">
+        <style>body{background:var(--color-bg-canvas)}
+        #narrow,#word-only,#null-mark{width:240px}#wide,#media,#media-unmarked{width:460px}</style></head>
+        <body>${html}</body></html>`);
+    } else if (req.url === '/native.css') {
+      res.writeHead(200, { 'Content-Type': 'text/css' });
+      res.end(tokens + '\n' + ui);
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+  const listening = once(server, 'listening');
+  server.listen(0, '127.0.0.1');
+  await listening;
+  let chrome;
+  try {
+    chrome = await startArticleFeatureChrome(executable, temporary);
+    const { sessionId } = await chrome.send('Target.attachToTarget', { targetId: chrome.targetId, flatten: true });
+    const send = (method, params) => chrome.send(method, params, { sessionId });
+    const evaluate = async (expression) => {
+      const { result, exceptionDetails } = await send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise: true
+      });
+      assert.equal(exceptionDetails, undefined, result.description);
+      return result.value;
+    };
+    await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+    await evaluate(`new Promise(resolve => document.readyState === 'complete'
+      ? resolve() : addEventListener('load', () => resolve(), { once: true }))`);
+    await evaluate('Promise.all(Array.from(document.images, (image) => image.decode()))');
+    const details = await evaluate(`Array.from(document.querySelectorAll('main > a'), card => {
+      const well = card.querySelector('[data-radix-aspect-ratio-wrapper]');
+      const padding = parseFloat(getComputedStyle(well).paddingBottom);
+      const word = well.querySelector('span[aria-hidden="true"]');
+      const mark = well.querySelector('[aria-label="Editorial mark"]')?.parentElement;
+      const plate = word?.parentElement;
+      const { width, height } = well.getBoundingClientRect();
+      const gap = plate && parseFloat(getComputedStyle(plate).columnGap);
+      const space = parseFloat(getComputedStyle(card).getPropertyValue('--space-2'));
+      return { id: card.id, width, height, padding, marked: !!mark, gap, space,
+        overflow: card.scrollWidth > card.clientWidth,
+        badgeOutside: !well.contains(card.querySelector('.eg-badge')),
+        wordClipped: !!word && word.scrollWidth > word.clientWidth,
+        ordered: !!mark && word.nextElementSibling === mark,
+        fits: !!mark && word.getBoundingClientRect().right + gap <= mark.getBoundingClientRect().left + 1
+          && mark.getBoundingClientRect().right <= plate.getBoundingClientRect().right,
+        clip: word && getComputedStyle(word).overflowX,
+        mediaHeight: well.querySelector('figure')?.getBoundingClientRect().height };
+    })`);
+    assert.deepEqual(
+      details.map(({ id }) => id),
+      ['narrow', 'wide', 'word-only', 'null-mark', 'media', 'media-unmarked']
+    );
+    for (const item of details) {
+      assert.ok(
+        Math.abs(item.width / 2 - item.height) < 1 && Math.abs(item.padding - item.height) < 1,
+        JSON.stringify(item)
+      );
+      assert.ok(!item.overflow && item.badgeOutside, JSON.stringify(item));
+    }
+    const [narrow, wide, wordOnly, nullMark, media, unmarkedMedia] = details;
+    for (const item of [narrow, wide]) {
+      assert.ok(
+        item.marked && item.ordered && item.fits && item.clip === 'hidden' && item.gap === item.space,
+        'The word must yield to the decorative mark: ' + JSON.stringify(item)
+      );
+    }
+    assert.ok(narrow.wordClipped && wide.width > narrow.width);
+    assert.deepEqual({ ...wordOnly, id: nullMark.id }, nullMark);
+    assert.equal(narrow.width, wordOnly.width);
+    assert.ok(!wordOnly.marked && !media.marked && Math.abs(media.mediaHeight - media.height) < 1);
+    assert.deepEqual({ ...media, id: unmarkedMedia.id }, unmarkedMedia);
+    const { nodes } = await send('Accessibility.getFullAXTree');
+    const visible = nodes.filter(({ ignored }) => !ignored);
+    assert.deepEqual(
+      visible.filter(({ role }) => role.value === 'link').map(({ name }) => name.value),
+      [
+        'Featured Narrow article Article summary',
+        'Featured Wide article Article summary',
+        'Featured Word only Article summary',
+        'Featured Null mark',
+        // Chromium exposes the PhotoFrame alt as its own named image under the figure.
+        // The native link name is the same with or without the ignored mark.
+        'Featured Media article',
+        'Featured Media article'
+      ]
+    );
+    assert.deepEqual(
+      visible.filter(({ role }) => role.value === 'image').map(({ name }) => name.value),
+      ['Editorial photograph', 'Editorial photograph']
+    );
+    const key = async (key, windowsVirtualKeyCode, modifiers = 0) => {
+      for (const type of ['rawKeyDown', 'keyUp']) {
+        await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode, modifiers });
+      }
+    };
+    const unfocused = await evaluate('getComputedStyle(document.querySelector("#narrow")).boxShadow');
+    const host = await evaluate('getComputedStyle(document.body).backgroundColor');
+    const luminance = (rgb) => {
+      assert.match(rgb, /^rgb\(/);
+      const weights = [0.2126, 0.7152, 0.0722];
+      return rgb.match(/\d+/g).reduce((total, value, index) => {
+        const channel = Number(value) / 255;
+        const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        return total + linear * weights[index];
+      }, 0);
+    };
+    const ratios = [];
+    for (const id of ['narrow', 'wide']) {
+      await key('Tab', 9);
+      assert.equal(await evaluate('document.activeElement.id'), id);
+      assert.equal(await evaluate('document.activeElement.matches(":focus-visible")'), true);
+      const focused = await evaluate('getComputedStyle(document.activeElement).boxShadow');
+      assert.notEqual(focused, unfocused);
+      const outerRing = focused.match(/rgb\([^)]+\)/g)?.at(-1);
+      assert.ok(outerRing, focused);
+      const levels = [luminance(outerRing), luminance(host)].sort((a, b) => b - a);
+      const ratio = (levels[0] + 0.05) / (levels[1] + 0.05);
+      assert.ok(ratio >= 3, `Focus ring against the token canvas: ${ratio}:1`);
+      ratios.push(ratio);
+      await key('Enter', 13);
+      assert.equal(await evaluate('location.hash'), `#${id}-target`);
+    }
+    await key('Tab', 9);
+    assert.equal(await evaluate('document.activeElement.id'), 'word-only');
+    await key('Tab', 9, 8);
+    assert.equal(await evaluate('document.activeElement.id'), 'wide');
+    context.diagnostic(
+      `${version.stdout.trim()}: ${narrow.width}px / ${wide.width}px wells, no overlap or overflow; exact AX names, native focus/Enter and ≥${Math.min(...ratios).toFixed(2)}:1 ring contrast`
+    );
+  } finally {
+    try {
+      await chrome?.close();
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }
+}
+
 const css = `
 import assert from 'node:assert/strict';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { build, version } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
+import { CountdownActionSample } from './consumer.ts';
 const instances = { react: new Set(), 'react-dom': new Set() };
 const result = await build({ configFile: false, logLevel: 'error', build: { cssMinify: false }, plugins: [{
   name: 'consumer-react-instances',
@@ -11802,6 +12702,16 @@ const assets = [result].flat().flatMap((bundle) => bundle.output).filter((asset)
 const emitted = assets.map((asset) => String(asset.source)).join('\\n');
 assert.ok(assets.length > 0, 'Vite must emit consumer CSS');
 assert.ok(!emitted.includes('@theme'), 'Native consumption must not need Tailwind to interpret @theme');
+const countdownHosts = [
+  ['wide', 620, 'Jan 2, 2030, 01:01:01 UTC'],
+  ['narrow', 160, 'Jan 2, 2030, 01:01:01 UTC'],
+  ['long', 160, 'Wednesday, January 2, 2030 at 01:01:01 CoordinatedUniversalTimeWithAnUnbrokenTextSegment']
+].map(([id, width, deadlineText]) =>
+  '<div data-layout="' + id + '" class="bg-bg-flood text-fg-on-flood" style="width:' + width + 'px">' +
+  renderToString(createElement(CountdownActionSample, { deadlineText, id })) + '</div>'
+).join('');
+writeFileSync('countdown-native.html', '<!doctype html><meta charset="utf-8"><style>' + emitted +
+  '</style><button id="before">Before</button>' + countdownHosts);
 for (const ambientValue of ['--eg-ambient-opacity', '--color-ambient-bg', 'forced-colors']) {
   assert.ok(emitted.includes(ambientValue), 'Native consumer is missing ambient CSS: ' + ambientValue);
 }
@@ -11837,6 +12747,8 @@ ${assertSearchTriggerCSS.toString()}
 ${assertSocialLinksCSS.toString()}
 ${assertMenuCSS.toString()}
 assertMenuCSS(emitted);
+${assertSectionShellConsumerCSS.toString()}
+assertSectionShellConsumerCSS(emitted);
 ${assertTabsCSS.toString()}
 ${assertPullQuoteCSS.toString()}
 ${assertModuleCardCSS.toString()}
@@ -12156,6 +13068,11 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         include: ['consumer.ts']
       });
       write('consumer.ts', consumer);
+      write('article-feature.ts', articleFeatureFixture);
+      writeJSON('tsconfig.article-feature.json', {
+        extends: './tsconfig.json',
+        include: ['article-feature.ts']
+      });
       for (const [name, source] of Object.entries({ entries, ssr, csr, css })) {
         write(`${name}.mjs`, source);
       }
@@ -12182,14 +13099,35 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         expectedPnpmVersion,
         'Fixture pnpm must match the root packageManager pin before installing dependencies'
       );
-      const install = ['install', '--ignore-scripts', '--no-frozen-lockfile', '--strict-peer-dependencies'];
+      const install = [
+        'install',
+        '--ignore-scripts',
+        '--no-frozen-lockfile',
+        '--strict-peer-dependencies',
+        '--store-dir',
+        join(temporary, 'store'),
+        '--cache-dir',
+        join(temporary, 'cache'),
+        `--config.state-dir=${join(temporary, 'state')}`
+      ];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
+      } else {
+        // Online installs use a fixture-owned store, cleaned up with the temporary consumer.
+        install.push('--store-dir', join(temporary, 'store'));
+        // Online verification may populate a store and metadata cache; keep both inside test scratch.
+        install.push('--store-dir', join(temporary, 'store'), `--config.cache-dir=${join(temporary, 'cache')}`);
       }
       run(fixture, 'pnpm', install, 120_000);
       await context.test('command-palette typed consumer and type-level negatives', () => {
         run(fixture, 'pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], 30_000);
       });
+      await context.test('ArticleFeature coverMark has separate strict public types', () => {
+        run(fixture, 'pnpm', ['exec', 'tsc', '-p', 'tsconfig.article-feature.json'], 30_000);
+      });
+      await context.test('ArticleFeature marked layout and accessibility with native packed CSS', (browser) =>
+        checkArticleFeatureBrowser(browser, fixture, temporary)
+      );
       const timeouts = { entries: 20_000, types: 30_000, ssr: 20_000, csr: 60_000, css: 60_000 };
       for (const [name, timeout] of Object.entries(timeouts)) {
         await context.test(name, () => {
@@ -12200,6 +13138,9 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
           context.diagnostic(output || 'Strict public types compiled, including negative prop checks');
         });
       }
+      await context.test('Countdown footer in Chrome with native packed CSS', async (browser) => {
+        await checkCountdownBrowser(browser, fixture);
+      });
     } finally {
       // Only remove the unique directory owned by this invocation, including on failure.
       rmSync(temporary, { recursive: true, force: true });
