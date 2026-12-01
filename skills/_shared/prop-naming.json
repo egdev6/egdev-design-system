@@ -1657,7 +1657,7 @@
         "source": {
           "path": "packages/ui/src/molecules/terminal-card/types.ts",
           "symbol": "TerminalCardRow",
-          "revision": "sha256:8f38012a58012acd15571c9150980195448da25fcb21c6dc2da8ec3a6ce4b0d1"
+          "revision": "sha256:272636033bfd749938ee312ba4b4087cb8f5c5b553397df524c480d783ef375d"
         }
       },
       {
@@ -2232,7 +2232,7 @@
         "source": {
           "path": "packages/ui/src/molecules/terminal-card/types.ts",
           "symbol": "TerminalCardProps",
-          "revision": "sha256:8f38012a58012acd15571c9150980195448da25fcb21c6dc2da8ec3a6ce4b0d1"
+          "revision": "sha256:272636033bfd749938ee312ba4b4087cb8f5c5b553397df524c480d783ef375d"
         }
       },
       {
@@ -4338,7 +4338,7 @@
         "source": {
           "path": "packages/ui/src/molecules/terminal-card/types.ts",
           "symbol": "TerminalCardListProps",
-          "revision": "sha256:8f38012a58012acd15571c9150980195448da25fcb21c6dc2da8ec3a6ce4b0d1"
+          "revision": "sha256:272636033bfd749938ee312ba4b4087cb8f5c5b553397df524c480d783ef375d"
         }
       },
       {
@@ -8590,7 +8590,7 @@
         "source": {
           "path": "packages/ui/src/molecules/terminal-card/types.ts",
           "symbol": "TerminalCardBarProps",
-          "revision": "sha256:8f38012a58012acd15571c9150980195448da25fcb21c6dc2da8ec3a6ce4b0d1"
+          "revision": "sha256:272636033bfd749938ee312ba4b4087cb8f5c5b553397df524c480d783ef375d"
         }
       }
     ]
@@ -8617,7 +8617,7 @@
         "source": {
           "path": "packages/ui/src/molecules/terminal-card/types.ts",
           "symbol": "TerminalCardRow",
-          "revision": "sha256:8f38012a58012acd15571c9150980195448da25fcb21c6dc2da8ec3a6ce4b0d1"
+          "revision": "sha256:272636033bfd749938ee312ba4b4087cb8f5c5b553397df524c480d783ef375d"
         }
       }
     ]

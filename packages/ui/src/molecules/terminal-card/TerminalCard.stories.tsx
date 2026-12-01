@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StatusDot } from '../../atoms/status-dot';
+import { Grid, GridItem } from '../../primitives/grid';
+import { SectionShell } from '../../templates/section-shell';
 import { TerminalCard, TerminalCardBar, TerminalCardList } from './TerminalCard';
 import type { TerminalCardRow } from './types';
 
@@ -20,7 +22,8 @@ import type { TerminalCardRow } from './types';
  * Compose `TerminalCardBar` and `TerminalCardList` as direct children in that order. Success
  * rows keep their readable condition text, because colour is never the only cue. The card is
  * passive: no tab stop, no interactions, no state. Root `className` is outer layout only and
- * the card has no built-in maximum width.
+ * the card has no built-in maximum width. Only the Pulso document register adds a quiet red
+ * rim to the raised frame and tints the tonal surfaces; no React prop selects this finish.
  */
 const meta = {
   title: 'Molecules/TerminalCard',
@@ -175,6 +178,51 @@ export const Widths: Story = {
         <TerminalCardList items={profileRows} />
       </TerminalCard>
     </div>
+  )
+};
+
+/** The About grid owns the card's column: split above 860px and stacked at or below it. */
+export const PulsoAboutColumn: Story = {
+  args: {
+    label: 'About the studio',
+    children: (
+      <>
+        <TerminalCardBar shell='zsh'>~/egdev/very-long-project-directory-name</TerminalCardBar>
+        <TerminalCardList items={profileRows} />
+      </>
+    )
+  },
+  parameters: { layout: 'fullscreen', docs: { story: { inline: false } } },
+  beforeEach: ({ viewMode }) => {
+    // Canvas and the iframe in Docs each have a preview document, separate from the manager.
+    if (
+      typeof document === 'undefined' ||
+      viewMode !== 'story' ||
+      !document.location.pathname.endsWith('/iframe.html')
+    ) {
+      return;
+    }
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  },
+  render: (args) => (
+    <SectionShell register='pro' aria-label='About'>
+      <Grid columnCount={12} gap={10} alignItems='stretch' collapseBelow={860}>
+        <GridItem span={5}>Design engineering and open-source tools.</GridItem>
+        <GridItem span={7}>
+          <TerminalCard {...args} />
+        </GridItem>
+      </Grid>
+    </SectionShell>
   )
 };
 

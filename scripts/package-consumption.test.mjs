@@ -6015,6 +6015,10 @@ function assertArticleFeatureConsumerCSS(css) {
   );
 }
 function assertTerminalCardConsumerCSS(css) {
+  // The document-scoped rim must work in both native and Tailwind consumers.
+  const rim = css.indexOf(String.raw`.\[\:root\[data-eg-register\=pulso\]_\&\]\:border-alpha-red-22`);
+  assert.ok(rim >= 0, 'Missing the TerminalCard Pulso rim utility');
+  assert.match(css.slice(rim, css.indexOf('}', rim)), /border-color:\s*var\(--color-alpha-red-22[,)]/);
   // Frame, bar band, wrap, tone ink and caret pulse ship as scanned token utilities; the
   // eg-terminal-card marker never becomes a component CSS rule.
   for (const selector of [
@@ -8724,6 +8728,7 @@ import { App, AttachmentFieldSamples, ButtonGroupSamples, ButtonWrapSamples, Car
     assert.equal(terminalRoot.getAttribute('aria-label'), 'Consumer profile');
     assert.equal(terminalRoot.id, 'consumer-terminal-card');
     assert.ok(terminalRoot.classList.contains('eg-surface') && terminalRoot.classList.contains('box-border'));
+    assert.ok(terminalRoot.classList.contains('[:root[data-eg-register=pulso]_&]:border-alpha-red-22'));
     const terminalBar = terminalRoot.querySelector('.eg-terminal-card__bar');
     assert.ok(terminalBar.querySelector('svg').getAttribute('aria-hidden') === 'true');
     assert.equal(terminalBar.querySelector('.eg-terminal-card__shell').textContent, 'zsh');
@@ -10545,6 +10550,15 @@ try {
   assert.equal(packedVod.querySelector('figure, svg'), null);
   assert.equal(packedVod.textContent, '▶Recording');
   await act(async () => root.render(null));
+  const { TerminalCardSamples } = await import('./consumer.ts');
+  document.documentElement.setAttribute('data-eg-register', 'pulso');
+  await act(async () => root.render(createElement(TerminalCardSamples)));
+  const terminal = document.getElementById('consumer-terminal-card');
+  assert.equal(terminal.getAttribute('aria-label'), 'Consumer profile');
+  assert.ok(terminal.classList.contains('[:root[data-eg-register=pulso]_&]:border-alpha-red-22'));
+  assert.equal(terminal.querySelector('[data-tone=success]').textContent, 'online');
+  await act(async () => root.render(null));
+  document.documentElement.removeAttribute('data-eg-register');
   const { Dialog, DialogTrigger, DialogContent, DialogClose } = await import('@egdev/ui');
   const packedTriggerRef = createRef();
   const packedCloseRef = createRef();
