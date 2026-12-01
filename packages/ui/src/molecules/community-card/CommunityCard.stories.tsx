@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../atoms/button';
 import { Link } from '../../atoms/link';
-import { CommunityCard, CommunityCardAction, CommunityCardMark } from './CommunityCard';
+import { CommunityCard, CommunityCardAction, CommunityCardMark, CommunityCardMarkImage } from './CommunityCard';
 
 /**
  * ## Description
@@ -18,14 +18,21 @@ import { CommunityCard, CommunityCardAction, CommunityCardMark } from './Communi
  * The card is passive: it adds no tab stop and never reacts to pointer hover; only the supplied
  * action is interactive. The mark must be one non-interactive element: named (`role="img"` with
  * `aria-label`, or `img` with `alt`) or decorative (`img alt=""`) when it repeats the visible name.
- * Non-image marks must fit within 153.6 × 51.2 CSS pixels without distortion; the card does not clip them.
- * Supply no mark artwork of your own invention on the card: the boxed wordmark in these stories is
- * consumer content, exactly as a real consumer would supply it. Card width and equal-height
- * stretching are consumer layout; the pinned action aligns across stretched cards with unequal copy.
+ * Place `CommunityCardMarkImage` in `CommunityCardMark`, with a non-blank `src`, explicit `alt`,
+ * and positive integer intrinsic `width` and `height`. It contains the supplied art without cropping
+ * and adds no wrapper, ref, native prop passthrough or appearance overrides. Use `alt=""` when art
+ * repeats the heading. A supplied raw image or wordmark is still supported; non-image marks must
+ * fit within 153.6 × 51.2 CSS pixels without distortion. The card neither paints nor clips the wordmark.
+ * Card width and equal-height stretching are consumer layout; the pinned action aligns across stretched cards.
  */
 const meta: Meta<typeof CommunityCard> = {
   title: 'Molecules/CommunityCard',
   component: CommunityCard,
+  subcomponents: {
+    communityCardMark: CommunityCardMark,
+    communityCardMarkImage: CommunityCardMarkImage,
+    communityCardAction: CommunityCardAction
+  },
   tags: ['autodocs'],
   parameters: {
     layout: 'padded'
@@ -86,6 +93,83 @@ export const WithImageMark: Story = {
       </>
     )
   }
+};
+
+/** An inline diagnostic asset only; production artwork belongs to the consumer. */
+const diagnosticMark = (width: number, height: number) => ({
+  src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="Canvas"/><circle cx="50%" cy="50%" r="20%" fill="CanvasText"/></svg>`)}`,
+  width,
+  height
+});
+
+/** The named image part exposes its authored alternative independently of the card heading. */
+export const WithMarkImagePart: Story = {
+  args: {
+    title: 'Open Studio',
+    eyebrow: 'Open community',
+    children: (
+      <>
+        <CommunityCardMark>
+          <CommunityCardMarkImage {...diagnosticMark(120, 80)} alt='Circle badge' />
+        </CommunityCardMark>
+        <p>Share work in progress and review it together.</p>
+        <CommunityCardAction>
+          <Button>Join</Button>
+        </CommunityCardAction>
+      </>
+    )
+  }
+};
+
+/** A redundant square badge uses empty alt text while the heading continues to name the card. */
+export const WithDecorativeMarkImagePart: Story = {
+  args: {
+    title: 'Open Studio',
+    eyebrow: 'Open community',
+    children: (
+      <>
+        <CommunityCardMark>
+          <CommunityCardMarkImage {...diagnosticMark(96, 96)} alt='' />
+        </CommunityCardMark>
+        <p>Share work in progress and review it together.</p>
+        <CommunityCardAction>
+          <Button>Join</Button>
+        </CommunityCardAction>
+      </>
+    )
+  }
+};
+
+/** Narrow and wide cards constrain square, wide and tall art alongside a long relationship line. */
+export const MarkImageFit: Story = {
+  render: () => (
+    <div className='grid grid-cols-2 items-stretch gap-6'>
+      {(
+        [
+          ['Square', 96, 96],
+          ['Wide', 288, 64],
+          ['Tall', 64, 288]
+        ] as const
+      ).flatMap(([shape, width, height]) =>
+        (['w-full max-w-48', 'w-full max-w-96'] as const).map((className) => (
+          <CommunityCard
+            key={`${shape}-${className}`}
+            title={`${shape} diagnostic badge`}
+            eyebrow='A long relationship line for a community that reviews work together'
+            className={className}
+          >
+            <CommunityCardMark>
+              <CommunityCardMarkImage {...diagnosticMark(width, height)} alt='' />
+            </CommunityCardMark>
+            <p>Shared description.</p>
+            <CommunityCardAction>
+              <Button>Join</Button>
+            </CommunityCardAction>
+          </CommunityCard>
+        ))
+      )}
+    </div>
+  )
 };
 
 /** The web's boxed `role="img"` wordmark, supplied exactly as consumer mark content. */

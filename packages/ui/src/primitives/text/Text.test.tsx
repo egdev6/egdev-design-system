@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, type ReactNode } from 'react';
+import { createRef, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ListItem,
@@ -15,9 +15,9 @@ import {
   ListItemTitle,
   type ListItemTitleProps
 } from '../../molecules/list-item';
-import { Heading } from './Heading';
-import { Text } from './Text';
-import { type HeadingProps, type TextForeground, type TextProps, textVariants } from './types';
+import { SectionShell } from '../../templates/section-shell';
+import { Heading, type HeadingProps, Text, type TextForeground, type TextProps, type TextTone } from './index';
+import { textVariants } from './types';
 import { useText } from './useText';
 
 const theme = readFileSync(resolve(import.meta.dirname, '../../../../tokens/src/theme.css'), 'utf8');
@@ -47,6 +47,198 @@ describe('useText', () => {
     } as unknown as TextProps;
     const { result } = renderHook(() => useText(untyped));
     expect(Object.hasOwn(result.current.rootProps, 'dangerouslySetInnerHTML')).toBe(false);
+  });
+});
+
+describe('Text flood eyebrow', () => {
+  it.each([
+    ['eyebrow', 'bg-primitive-black'],
+    [undefined, 'bg-surface-0']
+  ] as const)('selects only the flood inks for variant %s on a solid flood host', (variant, underlay) => {
+    const band = (tone?: 'flood') => (
+      <div className={underlay}>
+        <SectionShell register='flood' aria-label='Stream'>
+          <Text variant={variant} tone={tone}>
+            Live · Twitch
+          </Text>
+          <Heading variant='inverse'>Watch the stream</Heading>
+        </SectionShell>
+      </div>
+    );
+    const { rerender } = render(band());
+    const root = screen.getByText('Live · Twitch');
+    const region = screen.getByRole('region', { name: 'Stream' });
+    expect(region).toContainElement(root);
+    expect(region).toHaveClass('bg-bg-flood', 'bg-none');
+    expect(region.parentElement).toHaveClass(underlay);
+    expect(root).toHaveClass('text-fg-secondary', 'before:bg-fg-brand-default');
+    const standard = [...root.classList];
+    rerender(band('flood'));
+    const flood = [...root.classList];
+    expect(flood.filter((name) => !standard.includes(name))).toEqual(['text-fg-on-flood', 'before:bg-fg-on-flood']);
+    expect(standard.filter((name) => !flood.includes(name))).toEqual([
+      'text-fg-secondary',
+      'before:bg-fg-brand-default'
+    ]);
+    expect(root).toHaveClass(
+      'font-display',
+      'uppercase',
+      'text-label-eyebrow',
+      'gap-2.5',
+      'before:size-2',
+      'before:rotate-45'
+    );
+    expect(root).not.toHaveClass('text-title-display');
+    expect(root.className).not.toMatch(/(?:^|\s)(?:bg-|shadow-|animate-)/);
+    expect(root).not.toHaveAttribute('tone');
+    expect(root).not.toHaveAttribute('style');
+    expect(screen.getByRole('heading', { name: 'Watch the stream' })).toHaveClass(
+      'text-title-display',
+      'text-fg-on-flood'
+    );
+    rerender(band());
+    expect([...root.classList]).toEqual(standard);
+  });
+
+  it.each([
+    { variant: 'eyebrow', tone: 'canvas' },
+    { tone: 'raised' },
+    { variant: 'malformed', tone: 'flood' },
+    { variant: null, tone: 'flood' }
+  ])('does not opt in for %j', (input) => {
+    const props = { ...input, children: 'Fallback' } as unknown as TextProps;
+    render(<Text {...props} />);
+    const root = screen.getByText('Fallback');
+    expect(root).toHaveClass('text-label-eyebrow', 'text-fg-secondary', 'before:bg-fg-brand-default');
+    expect(root).not.toHaveClass('text-fg-on-flood');
+    expect(root).not.toHaveClass('before:bg-fg-on-flood');
+    expect(root).not.toHaveAttribute('tone');
+    expect(root).not.toHaveAttribute('variant');
+  });
+
+  it.each(['display', 'hero', 'section', 'show', 'inverse', 'body', 'body-large', 'lede'] as const)(
+    'ignores an untyped flood tone on %s without disturbing its recipe or attributes',
+    (variant) => {
+      const props: TextProps =
+        variant === 'body' || variant === 'body-large' || variant === 'lede'
+          ? { variant, foreground: 'muted', children: <strong>Copy</strong> }
+          : { variant, accent: 'accent', children: 'Copy ' };
+      const { container, rerender } = render(<Text {...props} />);
+      const previous = container.innerHTML;
+      rerender(<Text {...({ ...props, tone: 'flood' } as unknown as TextProps)} />);
+      expect(container.innerHTML).toBe(previous);
+      expect(container.firstElementChild).not.toHaveAttribute('tone');
+    }
+  );
+
+  it('keeps existing normal and inverse Heading ink for an untyped flood tone', () => {
+    const view = (tone?: 'flood') => (
+      <>
+        <Heading {...({ variant: 'hero', tone, accent: 'the scene', children: 'Open ' } as unknown as HeadingProps)} />
+        <Heading
+          {...({ variant: 'inverse', tone, accent: 'the stream', children: 'Watch ' } as unknown as HeadingProps)}
+        />
+      </>
+    );
+    const { container, rerender } = render(view());
+    const previous = container.innerHTML;
+    rerender(view('flood'));
+    expect(container.innerHTML).toBe(previous);
+    expect(screen.getByText('the scene')).toHaveClass('text-fg-brand-default');
+    expect(screen.getByText('the stream')).toHaveClass('text-fg-on-flood');
+  });
+
+  it.each([false, true])('keeps native/Slot semantics and full copy while clipped (asChild=%s)', async (asChild) => {
+    const copy = 'Live coverage and extended interviews with the complete team';
+    const ref = createRef<HTMLSpanElement>();
+    function Sample({ truncate }: { truncate: boolean }) {
+      const [showFullLabel, setShowFullLabel] = useState(false);
+      return (
+        <>
+          <Text tone='flood' asChild={asChild} truncate={truncate} id='live-copy' lang='en' className='w-32 w-24'>
+            {asChild ? (
+              <span ref={ref} data-origin='child'>
+                {copy}
+              </span>
+            ) : (
+              copy
+            )}
+          </Text>
+          <button type='button' aria-expanded={showFullLabel} onClick={() => setShowFullLabel(!showFullLabel)}>
+            View complete label
+          </button>
+          {showFullLabel && <p>{copy}</p>}
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    const { container, rerender } = render(<Sample truncate={true} />);
+    const root = screen.getByText(copy);
+    expect(container.firstElementChild).toBe(root);
+    expect(root.tagName).toBe(asChild ? 'SPAN' : 'P');
+    if (asChild) {
+      expect(ref.current).toBe(root);
+      expect(root).toHaveAttribute('data-origin', 'child');
+    }
+    expect(root).toHaveAttribute('lang', 'en');
+    expect(root).toHaveAttribute('id', 'live-copy');
+    expect(root).toHaveClass(
+      'eg-text',
+      'w-24',
+      'block',
+      'truncate',
+      "before:content-['']",
+      'before:inline-block',
+      'before:me-2.5',
+      'before:bg-fg-on-flood'
+    );
+    expect(root).not.toHaveClass('w-32');
+    expect(root.children).toHaveLength(0);
+    expect(root.textContent).toBe(copy);
+    for (const name of ['tone', 'truncate', 'role', 'aria-live', 'aria-label', 'tabindex', 'title']) {
+      expect(root).not.toHaveAttribute(name);
+    }
+    const disclosure = screen.getByRole('button', { name: 'View complete label' });
+    await user.tab();
+    expect(disclosure).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByText(copy)).toHaveLength(2);
+    rerender(<Sample truncate={false} />);
+    expect(container.firstElementChild).toBe(root);
+    expect(root).toHaveClass('inline-flex', 'gap-2.5', 'before:bg-fg-on-flood');
+    expect(root).not.toHaveClass('truncate');
+  });
+
+  it('types flood only on explicit or default eyebrows without widening TextTone or Heading', () => {
+    const allowed: TextProps[] = [
+      { children: 'Live', tone: 'flood' },
+      { children: 'Live', variant: 'eyebrow', tone: 'flood' }
+    ];
+    // @ts-expect-error Canvas is a title accent tone, not an eyebrow tone.
+    const canvas: TextProps = { children: 'Live', tone: 'canvas' };
+    // @ts-expect-error Raised is a title accent tone, not an eyebrow tone.
+    const raised: TextProps = { children: 'Live', variant: 'eyebrow', tone: 'raised' };
+    // @ts-expect-error Flood is not in the exported title accent tone type.
+    const accentTone: TextTone = 'flood';
+    // @ts-expect-error Flood is not a display title tone.
+    const title: TextProps = { children: 'Title', variant: 'hero', tone: 'flood' };
+    // @ts-expect-error Inverse has no tone choice.
+    const inverse: TextProps = { children: 'Title', variant: 'inverse', tone: 'flood' };
+    // @ts-expect-error Body uses foreground, not tone.
+    const body: TextProps = { children: 'Body', variant: 'body', tone: 'flood' };
+    // @ts-expect-error Heading keeps its original tone choices.
+    const heading: HeadingProps = { children: 'Heading', tone: 'flood' };
+    // @ts-expect-error Foreground remains body-only.
+    const foreground: TextProps = { children: 'Live', tone: 'flood', foreground: 'on-flood' };
+    // @ts-expect-error The eyebrow does not accept an accent.
+    const accent: TextProps = { children: 'Live', tone: 'flood', accent: 'No' };
+    // @ts-expect-error The eyebrow does not accept accent layout.
+    const accentBreak: TextProps = { children: 'Live', tone: 'flood', accentBreak: false };
+    expect([canvas, raised, accentTone, title, inverse, body, heading, foreground, accent, accentBreak]).toHaveLength(
+      10
+    );
+    expect(allowed.map(({ tone }) => tone)).toEqual(['flood', 'flood']);
   });
 });
 

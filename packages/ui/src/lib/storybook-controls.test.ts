@@ -97,6 +97,7 @@ const components = [
   ['TerminalCardList', 'molecules/terminal-card'],
   ['CommunityCard', 'molecules/community-card'],
   ['CommunityCardMark', 'molecules/community-card'],
+  ['CommunityCardMarkImage', 'molecules/community-card'],
   ['CommunityCardAction', 'molecules/community-card'],
   ['PhotoFrame', 'atoms/photo-frame'],
   ['Table', 'molecules/table'],
@@ -326,7 +327,7 @@ const expected: Record<string, Record<string, string | false>> = {
   footernavigation: { label: 'text', level: 'select', items: false },
   footersocial: { children: false },
   footerlegal: { children: false },
-  sectionshell: { register: 'select', wrap: 'boolean', children: false },
+  sectionshell: { height: 'select', register: 'select', wrap: 'boolean', children: false },
   topbar: {
     label: 'text',
     items: false,
@@ -427,6 +428,7 @@ const expected: Record<string, Record<string, string | false>> = {
     className: 'text'
   },
   communitycardmark: { children: false, className: 'text' },
+  communitycardmarkimage: { src: 'text', alt: 'text', width: 'number', height: 'number' },
   communitycardaction: { children: false, className: 'text' },
   tipcard: {
     title: 'text',
@@ -824,7 +826,7 @@ const ownPropCounts: Record<string, number> = {
   footersocial: 1,
   footerlegal: 1,
   table: 16,
-  sectionshell: 3,
+  sectionshell: 4,
   topbar: 6,
   topbarbrand: 1,
   topbarend: 1,
@@ -859,6 +861,7 @@ const ownPropCounts: Record<string, number> = {
   projectcardfooter: 2,
   communitycard: 5,
   communitycardmark: 2,
+  communitycardmarkimage: 4,
   communitycardaction: 2,
   tipcard: 7,
   timeline: 7,
@@ -1239,6 +1242,19 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(action.argTypes.className?.control).toEqual({ type: 'text' });
     for (const composed of [card, mark, action]) {
       expect(composed.args).toEqual({});
+    }
+  });
+
+  it('exposes four required CommunityCardMarkImage controls without defaults', () => {
+    const { argTypes } = story('CommunityCardMarkImage');
+    expect(Object.keys(argTypes).sort()).toEqual(['alt', 'height', 'src', 'width']);
+    for (const [prop, control] of Object.entries(expected.communitycardmarkimage ?? {})) {
+      expect(argTypes[prop]?.control, prop).toEqual({ type: control });
+      expect(argTypes[prop]?.type, prop).toMatchObject({
+        name: control === 'text' ? 'string' : 'number',
+        required: true
+      });
+      expect(argTypes[prop]?.table?.defaultValue, prop).toBeUndefined();
     }
   });
 
@@ -1642,6 +1658,14 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
+  it('offers SectionShell height as an unset optional dropdown in extractor order (SS2-04)', () => {
+    const { argTypes, args } = story('SectionShell');
+    expect(argTypes.height?.control).toEqual({ type: 'select' });
+    expect(argTypes.height?.options).toEqual(['content', 'viewport']);
+    expect(argTypes.height?.type?.required).not.toBe(true);
+    expect(args).not.toHaveProperty('height');
+  });
+
   it('exposes Panel fill as an optional boolean control with a false default and only on Panel', () => {
     const { argTypes, args } = story('Panel');
     expect(argTypes.fill?.control).toEqual({ type: 'boolean' });
@@ -1710,7 +1734,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     ['Pixel', { state: '"idle"' }],
     ['StepMeter', { steps: '4' }],
     ['Embed', { ratio: '16 / 9', loading: '"lazy"' }],
-    ['SectionShell', { register: '"pro"', wrap: 'true' }],
+    ['SectionShell', { height: '"viewport"', register: '"pro"', wrap: 'true' }],
     ['TipCard', { level: '3', focalPoint: '"center"' }],
     ['Collapsible', { defaultOpen: 'false', disabled: 'false' }],
     ['Gauge', { state: '"normal"', size: 'md', unavailableText: '"Data unavailable"' }],
@@ -1732,7 +1756,6 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       {
         variant: '"eyebrow"',
         foreground: '"inherit"',
-        tone: '"canvas"',
         accentBreak: 'true',
         asChild: 'false',
         truncate: 'false'
@@ -1854,6 +1877,15 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.truncate?.table?.defaultValue?.summary).toBe('false');
     expect(args).not.toHaveProperty('truncate');
     expect(story('Heading').argTypes.truncate).toBeUndefined();
+  });
+
+  it('maps Text flood and title accent tones without a global default or a new Heading choice', () => {
+    const { argTypes, args } = story('Text');
+    expect(argTypes.tone?.control).toEqual({ type: 'select' });
+    expect([...(argTypes.tone?.options ?? [])].sort()).toEqual(['canvas', 'flood', 'raised']);
+    expect(argTypes.tone?.table?.defaultValue).toBeUndefined();
+    expect(args).not.toHaveProperty('tone');
+    expect([...(story('Heading').argTypes.tone?.options ?? [])].sort()).toEqual(['canvas', 'raised']);
   });
 
   it('maps Text and compact Heading foreground to seven choices without injecting arguments', () => {
