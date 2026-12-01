@@ -22,6 +22,8 @@ export type FieldCounter = {
  * Root className supports outer grid placement, margins and width only, merged last with cn.
  * In choice-trailing only, a root-scoping class may target eg-label and eg-field-message
  * for token-backed font family, size, weight and line-height; not colors, geometry or control parts.
+ * The row scale for eg-label uses --text-row-label, --text-row-label--line-height and --text-row-label--font-weight.
+ * For eg-field-message, use --text-row-description, --text-row-description--line-height and --text-row-description--font-weight.
  * CSS layer and specificity determine precedence for scoped rules; cn only merges utilities.
  * No Field ref or asChild API; the child keeps its own ref through Radix Slot.
  * @classNameAllows width min-width max-width inline-size min-inline-size max-inline-size

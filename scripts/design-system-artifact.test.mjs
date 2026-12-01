@@ -3135,11 +3135,22 @@ test('the generator publishes only authored scope rows and preserves byte-identi
   assert.equal(base.status, 0, base.stderr);
   assert.equal(base.stderr, '');
   assert.ok(!Object.hasOwn(JSON.parse(base.stdout), 'tokenScopes'));
+  const rowTypography = [
+    ['--text-row-description', '13px'],
+    ['--text-row-description--font-weight', '400'],
+    ['--text-row-description--line-height', '1.45'],
+    ['--text-row-label', '15px'],
+    ['--text-row-label--font-weight', '500'],
+    ['--text-row-label--line-height', '1.35']
+  ].map(([name, value]) => ({ name, value, group: 'theme' }));
+  const isRowToken = ({ name }) => rowTypography.some((row) => row.name === name);
   for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
-    // Exact sorted default rows of origin/main (1677c0c), independent of checkout history.
-    assert.equal(artifact.tokens.length, 314);
+    assert.deepEqual(artifact.tokens.filter(isRowToken), rowTypography);
+    assert.equal(artifact.tokens.length, 320);
+    // Exact 314 sorted default rows of origin/main (1677c0c), independent of checkout history.
+    const original = artifact.tokens.filter((row) => !isRowToken(row));
     assert.equal(
-      createHash('sha256').update(JSON.stringify(artifact.tokens)).digest('hex'),
+      createHash('sha256').update(JSON.stringify(original)).digest('hex'),
       '09ab008a8820168cce48a31d42cd377322dfbbcfa410e875a22b08fb50f89922'
     );
   }

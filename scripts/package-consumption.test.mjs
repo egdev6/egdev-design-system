@@ -2734,6 +2734,15 @@ const invalidNavActions: NavListEntry[] = [
   // @ts-expect-error Only an action can mark the current in-view section.
   { ...navHome, kind: 'link', 'aria-current': 'true' }
 ];
+export function FieldRowScaleSamples() {
+  const props = { layout: 'choice-trailing' as const, label: 'Updates', hint: 'Receive release news' };
+  return createElement('section', { id: 'consumer-field-row-scale' }, ['ltr', 'rtl'].flatMap((dir) =>
+    [false, true].map((defaultChecked) => createElement('div', { dir, key: dir + defaultChecked },
+      createElement(Field, { ...props, children: createElement(Switch, { defaultChecked }) }),
+      createElement(Field, { ...props, className: 'settings-row', children: createElement(Switch, { defaultChecked }) })
+    ))
+  ));
+}
 // SectionPanel stays outside App so the intrinsic focus harness remains unchanged.
 import { SectionPanel } from '@egdev/ui';
 import type { SectionPanelLevel, SectionPanelProps, SectionPanelVariant } from '@egdev/ui';
@@ -12716,12 +12725,18 @@ const typographyNames = [
   'countdown-md',
   'countdown-sm'
 ];
-// The navigation recipes intentionally have only these fields, unlike typographyNames.
+// These recipes intentionally have only the listed fields, unlike typographyNames.
 const partialTypography = {
   'nav-row': { '': '13.5px' },
   'nav-group': { '': '14px', '--line-height': '1', '--letter-spacing': '0.14em' },
-  'nav-count': { '': '11.5px' }
+  'nav-count': { '': '11.5px' },
+  'row-label': { '': '15px', '--line-height': '1.35', '--font-weight': '500' },
+  'row-description': { '': '13px', '--line-height': '1.45', '--font-weight': '400' }
 };
+const fieldRowRule = (part, token) => `.settings-row.eg-field .eg-${part} {
+  font-size: var(--text-row-${token}); line-height: var(--text-row-${token}--line-height);
+  font-weight: var(--text-row-${token}--font-weight);
+}`;
 const spacingClasses = [
   'p-0',
   'p-1',
@@ -13588,7 +13603,8 @@ const partialTypography = ${JSON.stringify(partialTypography)};
 // #465 adds the owner-approved --gradient-spectrum: 311 + 1 = 312.
 // Tabs v0.4 adds the owner-approved --mask-scroll-fade-inline: 312 + 1 = 313.
 // Prose v0.1 adds the owner-confirmed --container-prose reading measure (#569): 313 + 1 = 314.
-assert.equal(names.length, 314, 'Packed native artifact must expose 314 variables');
+// Field v0.5 adds six approved row typography declarations (#668): 314 + 6 = 320.
+assert.equal(names.length, 320, 'Packed native artifact must expose 320 variables');
 for (const token of names) assert.ok(emitted.includes(token + ':'), 'Missing shipped token definition ' + token);
 for (const token of ['--color-surface-0', '--radius-full', '--shadow-well']) assert.ok(emitted.includes('var(' + token + ')'), 'UI must consume shipped token ' + token);
 for (const name of typography) {
@@ -14427,6 +14443,126 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
   });
 }
 
+async function openFieldPage({ page, evaluate }, url, selector, count = 1) {
+  await page('Page.navigate', { url });
+  await evaluate(`(async () => {
+    const deadline = performance.now() + 8000;
+    while (location.href !== ${JSON.stringify(url)} || document.querySelectorAll(${JSON.stringify(selector)}).length < ${count}) {
+      if (performance.now() > deadline) throw new Error('Field fixture did not mount: ' + location.href);
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    await document.fonts.ready;
+  })()`);
+}
+
+async function checkScopedFieldRows(driver, origin, context) {
+  await openFieldPage(driver, `${origin}/index.html`, '#consumer-field-row-scale .eg-switch', 8);
+  const samples = await driver.evaluate(`(async () => {
+    document.documentElement.removeAttribute('data-eg-register'); // Keep the other probes in Pulso.
+    await document.fonts.ready;
+    const type = 'fontSize lineHeight fontWeight fontFamily letterSpacing color';
+    const control = type + ' width height insetInlineStart top translate backgroundColor backgroundImage border borderRadius boxShadow';
+    const styles = (node, properties) => properties.split(' ').map(name => getComputedStyle(node)[name]);
+    const read = row => {
+      const [label, hint, track] = row.querySelectorAll('.eg-label, .eg-field-message, .eg-switch');
+      return {
+        semantics: [getComputedStyle(track).direction + '/' + track.getAttribute('aria-checked'),
+          label.control === track && label.textContent,
+          hint.id && track.getAttribute('aria-describedby') === hint.id && hint.textContent],
+        text: [styles(label, type), styles(hint, type)],
+        parts: [styles(track, control), styles(track.firstElementChild, control)]
+      };
+    };
+    return [...document.querySelectorAll('#consumer-field-row-scale > div')].map(pair => [...pair.children].map(read));
+  })()`);
+  context.diagnostic(driver.product);
+  const states = ['ltr/false', 'ltr/true', 'rtl/false', 'rtl/true'];
+  const expectedType = [
+    ['11.2px', 13.44, '500'],
+    ['11.2px', 13.44, '400'],
+    ['15px', 20.25, '500'],
+    ['13px', 18.85, '400']
+  ];
+  const paint = (row) => row.text.map((part) => part.slice(3));
+  assert.equal(samples.length, states.length);
+  for (const [i, [plain, scoped]] of samples.entries()) {
+    const state = states[i];
+    const expected = [state, 'Updates', 'Receive release news'];
+    assert.deepEqual([plain.semantics, scoped.semantics], [expected, expected]);
+    const [track, thumb] = plain.parts;
+    const geometry = [...track.slice(6, 8), ...thumb.slice(6, 11)].map((value) => +(parseFloat(value) || 0).toFixed(1));
+    assert.deepEqual(geometry, [28.8, 16, 11.2, 11.2, 1.6, 1.6, [0, 12.8, 0, -12.8][i]], state);
+    assert.deepEqual(scoped.parts, plain.parts, `${state}: unchanged track and thumb`);
+    assert.deepEqual(paint(scoped), paint(plain), state);
+    for (const [part, [size, leading, weight]] of expectedType.entries()) {
+      const [actualSize, actualLeading, actualWeight] = [...plain.text, ...scoped.text][part];
+      assert.deepEqual([actualSize, actualWeight], [size, weight], `${state}: row typography`);
+      assert.ok(Math.abs(parseFloat(actualLeading) - leading) < 0.02, `${state}: leading ${actualLeading}`);
+    }
+  }
+}
+
+async function checkFieldStories(driver, origin, context) {
+  const { page, evaluate, product } = driver;
+  await page('Emulation.setDeviceMetricsOverride', { width: 600, height: 720, deviceScaleFactor: 1, mobile: false });
+  const load = (name, selector, count) =>
+    openFieldPage(driver, `${origin}/iframe.html?id=molecules-field--${name}&viewMode=story`, selector, count);
+  for (const name of ['with-input', 'trailing-switch']) {
+    await load(name, '#storybook-root .eg-label');
+    const type = await evaluate(
+      `((s) => [s.fontSize, s.fontWeight])(getComputedStyle(document.querySelector('.eg-label')))`
+    );
+    assert.deepEqual(type, ['11.2px', name === 'with-input' ? '600' : '500'], name);
+  }
+  await load('trailing-row-scale', '.settings-row.eg-field', 2);
+  for (const dir of ['ltr', 'rtl']) {
+    const selector = `[dir="${dir}"] .settings-row.eg-field`;
+    const [fits, size, hintSize, x, y] = await evaluate(`(() => {
+      const field = document.querySelector(${JSON.stringify(selector)});
+      const [label, hint, track] = field.querySelectorAll('.eg-label, .eg-field-message, .eg-switch');
+      const control = track.getBoundingClientRect(), bounds = field.getBoundingClientRect(), box = label.getBoundingClientRect();
+      const direction = getComputedStyle(field).direction;
+      const fits = bounds.width < 200 && direction === ${JSON.stringify(dir)} && [label, hint].every(part => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        return part.offsetHeight > parseFloat(getComputedStyle(part).lineHeight) &&
+          [...range.getClientRects()].every(r => r.left >= bounds.left && r.right <= bounds.right &&
+            (direction === 'rtl' ? r.left >= control.right : r.right <= control.left));
+      });
+      return [fits, getComputedStyle(label).fontSize, getComputedStyle(hint).fontSize, box.x + box.width / 2, box.y + box.height / 2];
+    })()`);
+    assert.deepEqual([fits, size, hintSize], [true, '15px', '13px'], `${dir}: scope, wrap and logical placement`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await page('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    }
+    const switchSelector = JSON.stringify(`${selector} .eg-switch[aria-checked="true"]`);
+    assert.equal(await evaluate(`document.activeElement.matches(${switchSelector})`), true, dir);
+  }
+  await page('DOM.enable');
+  await page('CSS.enable');
+  const { root: dom } = await page('DOM.getDocument');
+  const { nodeId } = await page('DOM.querySelector', { nodeId: dom.nodeId, selector: '.settings-row .eg-label' });
+  const { fonts } = await page('CSS.getPlatformFontsForNode', { nodeId });
+  const conditions = await evaluate(`[
+    innerWidth, innerHeight, devicePixelRatio, document.documentElement.dataset.egRegister ?? 'grafito',
+    ...['prefers-reduced-motion: reduce', 'prefers-reduced-transparency: reduce', 'forced-colors: active']
+      .map(feature => matchMedia('(' + feature + ')').matches)]`);
+  context.diagnostic(
+    `Built Storybook iframe; ${product}; viewport/DPR/theme/reduced motion/transparency/forced colors: ${JSON.stringify(conditions)}; fonts: ${fonts.map(({ familyName }) => familyName).join(', ')}`
+  );
+}
+
+const fieldStorybook = join(root, 'storybook-static');
+const missingFieldStory = !existsSync(join(fieldStorybook, 'iframe.html')) && 'Run pnpm storybook-build first';
+const skipFieldStory = (!existsSync(chromePath) && 'Chrome not installed') || missingFieldStory;
+test('Field row-scale Storybook in LTR and RTL', { skip: skipFieldStory }, async (context) => {
+  const temporary = mkdtempSync(join(tmpdir(), 'egdev-field-storybook-'));
+  context.after(() => rmSync(temporary, { recursive: true, force: true }));
+  await withBuiltDocs(fieldStorybook, (origin) =>
+    withPilotBrowser(temporary, (driver) => checkFieldStories(driver, origin, context))
+  );
+});
+
 for (const [react, [types, domTypes]] of Object.entries(versions)) {
   test(`packed UI consumer with React ${react}`, { timeout: 360_000 }, async (context) => {
     const temporary = mkdtempSync(join(tmpdir(), 'egdev-package-consumption-'));
@@ -14498,7 +14634,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       }
       write(
         'index.html',
-        '<!doctype html><html data-eg-register="pulso"><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>'
+        `<!doctype html><html data-eg-register="pulso"><head><style>${fieldRowRule('label', 'label')}${fieldRowRule('field-message', 'description')}</style></head><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>`
       );
       write('tailwind.classes.html', `<div class="${tailwindClasses}"></div>`);
       write(
@@ -14512,7 +14648,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample)));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, FieldRowScaleSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample), createElement(FieldRowScaleSamples)));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];
@@ -14611,6 +14747,14 @@ hydrateRoot(document.getElementById('sample'), createElement(Dock), {
               assert.match(paint[2], /Barlow/);
               assert.deepEqual(paint.slice(3), ['block', '2px', 'button', null]);
             })
+          )
+      );
+      await context.test(
+        'Field row scale uses the installed native CSS without reaching Switch parts',
+        { skip: !existsSync(chromePath) && 'Chrome not installed' },
+        (browser) =>
+          withBuiltDocs(join(fixture, 'dist'), (origin) =>
+            withPilotBrowser(temporary, (driver) => checkScopedFieldRows(driver, origin, browser))
           )
       );
       await context.test('Countdown footer in Chrome with native packed CSS', async (browser) => {

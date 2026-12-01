@@ -26,6 +26,14 @@ const globalReset = /--\*\s*:\s*initial\s*;/;
 const themeBlock = themeSource.match(/@theme\s+static\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
 const inlineBlock = themeSource.match(/@theme\s+inline\s+static\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
 const rootBlock = themeSource.match(/\n:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+const rowTypography = {
+  '--text-row-label': '15px',
+  '--text-row-label--line-height': '1.35',
+  '--text-row-label--font-weight': '500',
+  '--text-row-description': '13px',
+  '--text-row-description--line-height': '1.45',
+  '--text-row-description--font-weight': '400'
+};
 
 test('theme.css keeps exactly the static theme and the inline spacing theme', () => {
   const headers = [...themeSource.matchAll(/@theme[^\n{]*\{/g)].map(([header]) => header.replace(/\s+/g, ' ').trim());
@@ -54,11 +62,22 @@ test('theme.css keeps the Tailwind color reset instead of a global reset', () =>
 // #465 adds the owner-approved --gradient-spectrum root token: 65 + 1 = 66 root, 311 + 1 = 312 total.
 // Tabs v0.4 adds the owner-approved --mask-scroll-fade-inline root token: 66 + 1 = 67 root, 312 + 1 = 313 total.
 // Prose v0.1 adds the owner-confirmed --container-prose reading measure (#569): 230 + 1 = 231 utility, 313 + 1 = 314 total.
-test('theme.css declares exactly 231 utility variables, 16 inline aliases, and 67 root variables', () => {
-  assert.equal(extractDeclarations(themeBlock).length, 231, 'utility namespace declaration count');
+// Field v0.5 adds six approved row typography declarations (#668): 237 utility, 320 total.
+test('theme.css declares exactly 237 utility variables, 16 inline aliases, and 67 root variables', () => {
+  assert.equal(extractDeclarations(themeBlock).length, 237, 'utility namespace declaration count');
   assert.equal(extractDeclarations(inlineBlock).length, 16, 'inline spacing alias count');
   assert.equal(extractDeclarations(rootBlock).length, 67, 'root declaration count');
-  assert.equal(tokenCss.extractGroupedDeclarations(themeSource).length, 314, 'default declaration count');
+  assert.equal(tokenCss.extractGroupedDeclarations(themeSource).length, 320, 'default declaration count');
+});
+
+test('AC-01: both CSS exports declare the six approved row typography defaults once', () => {
+  for (const css of [themeSource, readFileSync(at('../dist/tokens.css'), 'utf8')]) {
+    const rows = tokenCss
+      .extractGroupedDeclarations(css)
+      .filter(({ name }) => Object.hasOwn(rowTypography, name))
+      .map(({ name, value }) => [name, value]);
+    assert.deepEqual(rows.sort(), Object.entries(rowTypography).sort());
+  }
 });
 
 test('theme.css declares the owner-approved spectrum gradient for the custom color control (#465)', () => {
@@ -151,13 +170,13 @@ test('package publishes compiled tokens and keeps backward CSS exports', () => {
   assert.ok(manifest.files.includes('dist'), 'compiled artifact must ship');
 });
 
-test('compiled dist/tokens.css exposes the 314 manual variables and preserves the original 168 values', () => {
+test('compiled dist/tokens.css exposes the 320 manual variables and preserves the original 168 values', () => {
   const artifactPath = at('../dist/tokens.css');
   assert.ok(existsSync(artifactPath), 'dist/tokens.css missing — run pnpm tokens before this test');
   const artifact = readFileSync(artifactPath, 'utf8');
   assert.doesNotMatch(artifact, /@theme/, 'compiled artifact must not keep the @theme at-rule');
   const compiled = toDeclarationMap(artifact);
-  assert.equal(compiled.size, 314, 'compiled artifact must expose 314 variables');
+  assert.equal(compiled.size, 320, 'compiled artifact must expose 320 variables');
   assert.match(artifact, /@keyframes\s+pulse\s*\{/, 'compiled artifact must ship the pulse keyframes');
   assert.match(artifact, /@keyframes\s+spin\s*\{/, 'compiled artifact must ship the spin keyframes');
   // Tailwind emits a resolved fallback followed by the authored status color in this branch.
@@ -316,7 +335,13 @@ test('unscoped source and native CSS retain the origin/main byte baseline', () =
   const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
   const mixBranch = `@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\) \\{\\s*${scopeBlock}\\s*\\}`;
   const withoutPulso = (css) => css.replace(new RegExp(`\\n(?:\\n)?(?:${scopeBlock}|${mixBranch})(?=\\n)`, 'g'), '');
-  const sha = (css) => createHash('sha256').update(withoutPulso(css)).digest('hex');
+  const sha = (css) => {
+    let payload = withoutPulso(css);
+    for (const [name, value] of Object.entries(rowTypography)) {
+      payload = payload.replace(`\n  ${name}: ${value};\n`, '\n');
+    }
+    return createHash('sha256').update(payload).digest('hex');
+  };
   assert.equal(sha(themeSource), '2ba17e32736996e47b666d59a7997ecf584d0ab230f9ed8775f221f4774376c9');
   assert.equal(
     sha(readFileSync(at('../dist/tokens.css'), 'utf8')),

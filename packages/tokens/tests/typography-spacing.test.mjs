@@ -291,6 +291,8 @@ test('typography recipes introduce no family or casing tokens', () => {
     '--font-display',
     '--font-mono',
     '--font-sans',
+    '--text-row-description--font-weight',
+    '--text-row-label--font-weight',
     ...[...TYPOGRAPHY, ...TITLE_TYPOGRAPHY, ...STAT_TYPOGRAPHY, ...COUNTDOWN_TYPOGRAPHY, ...QUOTE_TYPOGRAPHY].map(
       ({ name }) => `--text-${name}--font-weight`
     )

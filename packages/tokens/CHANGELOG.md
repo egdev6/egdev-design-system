@@ -4,6 +4,10 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+- Added `--text-row-label` and `--text-row-description` with line-height and font-weight companions in both CSS exports. (#668)
+
 ## 0.8.0
 
 - Add the opt-in Pulso document register to both CSS exports. Grafito remains the default.

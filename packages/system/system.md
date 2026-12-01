@@ -222,6 +222,12 @@ Representative source recipes, not a computed cascade; unresolved means no token
 | --text-quote-pull--font-weight | 500 | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-quote-pull--letter-spacing | 0 | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-quote-pull--line-height | 1.4 | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-row-description | 13px | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-row-description--font-weight | 400 | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-row-description--line-height | 1.45 | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-row-label | 15px | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-row-label--font-weight | 500 | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-row-label--line-height | 1.35 | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-shadow-title-hero | 0 0 40px var(--color-alpha-red-30) | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-title-display | clamp(51.2px, 7.68vw, 131.2px) | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-title-display--font-weight | 800 | theme |  | tokens[] · packages/tokens/src/theme.css |

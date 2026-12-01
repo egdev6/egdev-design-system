@@ -185,6 +185,42 @@ export const TrailingScopedTypography: Story = {
   ]
 };
 
+/** The opt-in row scale wraps long (including unbroken) text in narrow LTR and RTL hosts without resizing the Switch. */
+export const TrailingRowScale: Story = {
+  args: {
+    label: 'Notifications with an ExtraordinarilyLongUnbrokenPreferenceIdentifier',
+    layout: 'choice-trailing',
+    hint: 'Receive a reminder when this device reconnects after being offline.',
+    className: 'settings-row',
+    children: <Switch />
+  },
+  decorators: [
+    (Story) => (
+      <>
+        <style>{`
+        .settings-row.eg-field .eg-label {
+          font-size: var(--text-row-label);
+          line-height: var(--text-row-label--line-height);
+          font-weight: var(--text-row-label--font-weight);
+        }
+        .settings-row.eg-field .eg-field-message {
+          font-size: var(--text-row-description);
+          line-height: var(--text-row-description--line-height);
+          font-weight: var(--text-row-description--font-weight);
+        }
+      `}</style>
+        <div className='flex flex-wrap gap-4'>
+          {(['ltr', 'rtl'] as const).map((dir) => (
+            <div key={dir} className='w-48' dir={dir}>
+              <Story />
+            </div>
+          ))}
+        </div>
+      </>
+    )
+  ]
+};
+
 /** Field dims its own parts once; the disabled control owns its separate opacity. The hint and counter share the bottom row. */
 export const Disabled: Story = {
   args: {

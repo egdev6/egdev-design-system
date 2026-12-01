@@ -2410,15 +2410,31 @@ describe('Storybook TypeScript docgen contract', () => {
     const stories = ast(source('molecules/field/Field.stories.tsx'));
     expect(exportedStoryNames(stories)).toEqual(
       expect.arrayContaining([
+        'WithInput',
         'TrailingSwitch',
         'TrailingCheckbox',
         'TrailingDisabled',
         'TrailingLongText',
         'TrailingRtl',
-        'TrailingScopedTypography'
+        'TrailingScopedTypography',
+        'TrailingRowScale'
       ])
     );
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
+    const contract = file.statements
+      .find((node) => ts.isTypeAliasDeclaration(node) && node.name.text === 'FieldProps')
+      ?.getFullText(file);
+    expect(contract).toMatch(/In choice-trailing only, a root-scoping class may target eg-label and eg-field-message/);
+    expect(contract).toContain('not colors, geometry or control parts');
+    expect(contract).toContain('CSS layer and specificity determine precedence');
+    for (const [root, token] of [
+      ['eg-label', '--text-row-label'],
+      ['eg-field-message', '--text-row-description']
+    ] as const) {
+      const row = contract?.split('\n').find((line) => line.includes(root) && line.includes(`${token},`));
+      expect(row).toContain(`${token}--line-height`);
+      expect(row).toContain(`${token}--font-weight`);
+    }
   });
   it('compiles Field trailing choice utilities from the production CSS entry in memory', {
     timeout: 30_000

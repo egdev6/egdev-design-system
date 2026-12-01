@@ -44,7 +44,7 @@ test('WTS-01/05: Grafito and unknown registers retain every app step', () => {
   for (const css of [theme, native]) {
     for (const selector of [null, ':root[data-eg-register=""]', ':root[data-eg-register="future"]']) {
       const app = toDeclarationMap(css, { selector });
-      assert.equal(app.size, 314);
+      assert.equal(app.size, 320);
       for (const [recipe, appSize] of sizes) {
         assert.equal(app.get(`--text-${recipe}`), appSize, recipe);
       }

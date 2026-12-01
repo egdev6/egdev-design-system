@@ -4,6 +4,7 @@
 
 ### Added
 
+- Published the six default-scope row typography tokens in the artifact inventory and generated reference. (#668)
 - Published `SectionPanel` with its catalog entry, native landmark contract, and prop metadata. (#624)
 
 ### Changed
