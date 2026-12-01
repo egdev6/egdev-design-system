@@ -1228,12 +1228,14 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
     - communityCardEyebrowVariants base: font-(weight:--text-label-eyebrow--font-weight) → --text-label-eyebrow--font-weight
     - communityCardTitleVariants base: font-display → --font-display
     - communityCardTitleVariants base: text-title-section → --text-title-section
+    - communityCardTitleVariants base: [:root[data-eg-register=pulso]_&]:text-heading-section → --text-heading-section
     - communityCardTopRowVariants base: gap-3 → --spacing-3
     - communityCardTopRowVariants base: px-6 → --spacing-6
     - communityCardTopRowVariants base: py-4 → --spacing-4
     - communityCardTopRowVariants base: min-[48rem]:px-8 → --spacing-8
     - communityCardTopRowVariants base: min-[48rem]:py-5 → --spacing-5
     - communityCardVariants base: gap-0 → --spacing-0
+    - communityCardVariants base: [@container_style(--shadow-pulso-glow)]:[@media(prefers-reduced-transparency:no-preference)_and_(forced-colors:none)]:[:root[data-eg-register=pulso]_&]:shadow-[var(--shadow-edge),var(--shadow-elev-1),var(--shadow-pulso-glow)] → --shadow-edge, --shadow-elev-1, unresolved
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/community-card/useCommunityCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/community-card/useCommunityCard.ts; see Surface anatomy
   - children: ReactNode; Free descriptive copy in reading order: paragraphs and phrasing content, never headings or interactive content. Direct CommunityCardMark children are hoisted into the header band's top row; a CommunityCardAction child stays in the body flow where it is placed. (components[] · packages/ui/src/molecules/community-card/types.ts)

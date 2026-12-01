@@ -6836,7 +6836,10 @@ describe('CommunityCard metadata contract', () => {
       'HeadingRanks',
       'LongContent',
       'LongEyebrow',
-      'Widths'
+      'Widths',
+      'PulsoCommunity',
+      'PulsoCommunityNarrow',
+      'GrafitoCommunity'
     ]);
     expect(stories.getText()).toMatch(/title: 'Molecules\/CommunityCard'/);
     expect(stories.getText()).not.toMatch(/\bargTypes\s*:|\bplay\s*:/);

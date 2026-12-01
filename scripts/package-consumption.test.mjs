@@ -7059,6 +7059,21 @@ const footerMottoUtility =
   '[:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]';
 const footerMottoSelector = `:root[data-eg-register=pulso] .${footerMottoUtility.replace(/[^\w-]/g, '\\$&')} > .eg-text`;
 
+// Check the scoped delta in either combined consumer build, independent of layer block ordering.
+function assertCommunityPulsoCSS(css) {
+  const pulso = [...css.matchAll(/:root\[data-eg-register="?pulso"?\]\s+[^{}]+\{([^}]+)\}/g)]
+    .map(([, declarations]) => declarations)
+    .join(' ');
+  assert.match(pulso, /border-bottom-width:\s*0(?:px)?;/, 'Pulso band reset must survive packaging');
+  assert.match(pulso, /font-size:\s*var\(--text-heading-section[,)]/, 'Pulso fixed title must survive packaging');
+  assert.match(
+    pulso,
+    /--tw-shadow:\s*var\(--shadow-edge\),\s*var\(--shadow-elev-1\),\s*var\(--shadow-pulso-glow\)/,
+    'Pulso signature must survive packaging'
+  );
+  assert.match(css, /@container\s+style\(--shadow-pulso-glow\)\s*\{/, 'A missing glow must keep the base shadow');
+}
+
 const entries = `
 import assert from 'node:assert/strict';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -13402,6 +13417,8 @@ ${assertPanelConsumerCSS.toString()}
 assertPanelConsumerCSS(emitted);
 ${assertTerminalCardConsumerCSS.toString()}
 assertTerminalCardConsumerCSS(emitted);
+${assertCommunityPulsoCSS.toString()}
+assertCommunityPulsoCSS(emitted);
 ${assertCollapsibleConsumerCSS.toString()}
 assertCollapsibleConsumerCSS(emitted);
 ${assertDialogConsumerCSS.toString()}
@@ -13589,6 +13606,7 @@ assertNavListCSS(twCss);
 assertLanguageSwitcherCSS(twCss);
 assertPanelConsumerCSS(twCss);
 assertTerminalCardConsumerCSS(twCss);
+assertCommunityPulsoCSS(twCss);
 assertCollapsibleConsumerCSS(twCss);
 assertIndicatorConsumerCSS(twCss);
 assertLabelCSS(twCss);
@@ -14377,6 +14395,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         expectedPnpmVersion,
         'Fixture pnpm must match the root packageManager pin before installing dependencies'
       );
+      // Both modes use one fixture-local store and one metadata cache.
       const install = [
         'install',
         '--ignore-scripts',
@@ -14390,9 +14409,6 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       ];
       if (process.env.EGDEV_CONSUMER_OFFLINE === '1') {
         install.push('--offline');
-      } else {
-        // Online verification may populate a store and metadata cache; keep both inside test scratch.
-        install.push('--store-dir', join(temporary, 'store'), `--config.cache-dir=${join(temporary, 'cache')}`);
       }
       run(fixture, 'pnpm', install, 120_000);
       await context.test('command-palette typed consumer and type-level negatives', () => {

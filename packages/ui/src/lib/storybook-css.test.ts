@@ -359,6 +359,32 @@ describe('Storybook preview CSS', () => {
     );
   });
 
+  it.each([
+    ['CC4-01', 'border-b-0', /border-bottom-width:\s*0/],
+    [
+      'CC4-02',
+      'shadow-[var(--shadow-edge)',
+      /--tw-shadow:\s*var\(--shadow-edge\),\s*var\(--shadow-elev-1\),\s*var\(--shadow-pulso-glow\)/
+    ],
+    ['CC4-03', 'text-heading-section', /font-size:\s*var\(--text-heading-section[,) ]/]
+  ] as const)('CC4-05 emits the %s root-scoped CommunityCard %s utility', (_row, utility, declaration) => {
+    const html = renderToStaticMarkup(createElement(publicAPI.CommunityCard, { title: 'Gentleman Programming' }));
+    const candidate = [...html.matchAll(/\bclass="([^"]+)"/g)]
+      .flatMap(([, classes]) => classes?.replaceAll('&amp;', '&').split(' ') ?? [])
+      .find((token) => token.includes('data-eg-register=pulso') && token.split(']:').at(-1)?.startsWith(utility));
+    if (!candidate) {
+      throw new Error(`The public CommunityCard is missing its Pulso ${utility} recipe`);
+    }
+    const optimized = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+    const selector = `:root[data-eg-register=pulso] ${classSelector(candidate)}`;
+    if (utility.startsWith('shadow-')) {
+      const guard = /@container\s+style\(--shadow-pulso-glow\)\s*\{/.exec(optimized);
+      expect(guard).not.toBeNull();
+      expect(optimized.slice(guard?.index, optimized.indexOf(selector) + selector.length)).toContain(selector);
+    }
+    expect(emitted(selector, optimized)).toMatch(declaration);
+  });
+
   it('emits the public CommunityCard mark image containment and intrinsic sizing utilities', () => {
     const Image = publicAPI.CommunityCardMarkImage;
     expect(Image).toBeTypeOf('function');

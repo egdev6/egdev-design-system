@@ -1287,7 +1287,8 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       'aria-selected',
       'aria-live',
       'ref',
-      'asChild'
+      'asChild',
+      'variant'
     ]) {
       expect(card.argTypes[name], name).toBeUndefined();
     }

@@ -124,15 +124,18 @@ export type CommunityCardActionProps = {
   className?: string;
 };
 
-/** Raised Material frame; the band and the body zone own their spacing and typography. */
-export const communityCardVariants = cva(
-  'eg-community-card flex min-w-0 flex-col items-stretch gap-0 overflow-hidden backdrop-filter-none'
-);
+/** Raised Material frame; Pulso adds one decorative layer to the existing edge and elevation. */
+export const communityCardVariants = cva([
+  'eg-community-card flex min-w-0 flex-col items-stretch gap-0 overflow-hidden backdrop-filter-none',
+  // Apply the full shadow list only when the document token is available on the host.
+  '[@container_style(--shadow-pulso-glow)]:[@media(prefers-reduced-transparency:no-preference)_and_(forced-colors:none)]:[:root[data-eg-register=pulso]_&]:shadow-[var(--shadow-edge),var(--shadow-elev-1),var(--shadow-pulso-glow)]'
+]);
 
-/** Tonal header band: top radius and bottom hairline, kept inside the rounded frame by the root. */
-export const communityCardBandVariants = cva(
-  'eg-community-card__band h-[var(--space-24)] shrink-0 border-b border-border-hairline rounded-t-xl min-[48rem]:h-[calc(var(--space-16)+var(--space-10))]'
-);
+/** Tonal band: keep the fixed height and round top edge; the divider is Grafito-only. */
+export const communityCardBandVariants = cva([
+  'eg-community-card__band h-[var(--space-24)] shrink-0 border-b border-border-hairline rounded-t-xl min-[48rem]:h-[calc(var(--space-16)+var(--space-10))]',
+  '[:root[data-eg-register=pulso]_&]:border-b-0'
+]);
 
 /** Top row inside the band; collapses to its single supplied child. The 48rem breakpoint is the
  * owner-authorized local variant (responsive amendment): the token theme defines no default md. */
@@ -157,11 +160,11 @@ export const communityCardMarkImageVariants = cva(
   'eg-community-card__mark-image h-auto w-auto min-w-0 max-h-16 max-w-full shrink object-contain'
 );
 
-/** Display name typography, independent of the heading rank: display family in uppercase (spec §4);
- * the section token supplies only size, line height and weight. */
-export const communityCardTitleVariants = cva(
-  'm-0 min-w-0 wrap-anywhere font-display uppercase text-title-section text-fg-default'
-);
+/** Uppercase display name with natural wrapping, using the fixed section step only in Pulso. */
+export const communityCardTitleVariants = cva([
+  'm-0 min-w-0 wrap-anywhere font-display uppercase text-title-section text-fg-default',
+  '[:root[data-eg-register=pulso]_&]:text-heading-section'
+]);
 
 /** Body zone: the frame's large padding step and inherited copy typography. The 48rem breakpoint
  * is the owner-authorized local variant (responsive amendment): no default md token breakpoint. */

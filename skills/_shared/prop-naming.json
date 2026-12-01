@@ -5643,7 +5643,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
+          "revision": "sha256:99a7b1d50b75ae6f3e2f98d9b8e10da1842a830cf1bfc5de18836af665366d1e"
         }
       },
       {
@@ -5830,7 +5830,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
+          "revision": "sha256:99a7b1d50b75ae6f3e2f98d9b8e10da1842a830cf1bfc5de18836af665366d1e"
         }
       },
       {
@@ -6209,7 +6209,7 @@
         "source": {
           "path": "packages/ui/src/molecules/community-card/types.ts",
           "symbol": "CommunityCardProps",
-          "revision": "sha256:baebf54388d2e91e256bac6c04d50b570f1e5ddb503b43f3db16de178bee2506"
+          "revision": "sha256:99a7b1d50b75ae6f3e2f98d9b8e10da1842a830cf1bfc5de18836af665366d1e"
         }
       },
       {
