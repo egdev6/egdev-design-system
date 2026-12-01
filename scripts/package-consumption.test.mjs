@@ -2737,11 +2737,18 @@ const invalidNavActions: NavListEntry[] = [
 ];
 export function FieldRowScaleSamples() {
   const props = { layout: 'choice-trailing' as const, label: 'Updates', hint: 'Receive release news' };
+  const slider = {
+    label: 'Ring size', hint: 'Adjust the ring diameter.', readout: '56 px',
+    children: createElement(Slider, { label: 'Ring size', defaultValue: 56 })
+  };
   return createElement('section', { id: 'consumer-field-row-scale' }, ['ltr', 'rtl'].flatMap((dir) =>
     [false, true].map((defaultChecked) => createElement('div', { dir, key: dir + defaultChecked },
       createElement(Field, { ...props, children: createElement(Switch, { defaultChecked }) }),
       createElement(Field, { ...props, className: 'settings-row', children: createElement(Switch, { defaultChecked }) })
     ))
+  ), createElement('section', { id: 'consumer-field-slider-row-scale' },
+    createElement(Field, slider),
+    createElement(Field, { ...slider, className: 'settings-row' })
   ));
 }
 // SectionPanel stays outside App so the intrinsic focus harness remains unchanged.
@@ -14520,7 +14527,7 @@ async function checkSizedSwitches(driver) {
 
 async function checkScopedFieldRows(driver, origin, context) {
   await openFieldPage(driver, `${origin}/index.html`, '#consumer-field-row-scale .eg-switch', 8);
-  const samples = await driver.evaluate(`(async () => {
+  const { switches: samples, sliders } = await driver.evaluate(`(async () => {
     document.documentElement.removeAttribute('data-eg-register'); // Keep the other probes in Pulso.
     await document.fonts.ready;
     const type = 'fontSize lineHeight fontWeight fontFamily letterSpacing color';
@@ -14536,7 +14543,22 @@ async function checkScopedFieldRows(driver, origin, context) {
         parts: [styles(track, control), styles(track.firstElementChild, control)]
       };
     };
-    return [...document.querySelectorAll('#consumer-field-row-scale > div')].map(pair => [...pair.children].map(read));
+    const readSlider = row => {
+      const label = row.querySelector('.eg-label');
+      const readout = row.querySelector('output.eg-field-readout');
+      const hint = row.querySelector('.eg-field-message');
+      const slider = row.querySelector('.eg-slider');
+      const track = slider.firstElementChild;
+      const thumb = slider.querySelector('[role="slider"]');
+      return {
+        text: [label, readout, hint].map(part => styles(part, type)),
+        parts: [slider, track, track.firstElementChild, thumb].map(part => styles(part, control))
+      };
+    };
+    return {
+      switches: [...document.querySelectorAll('#consumer-field-row-scale > div')].map(pair => [...pair.children].map(read)),
+      sliders: [...document.querySelectorAll('#consumer-field-slider-row-scale > .eg-field')].map(readSlider)
+    };
   })()`);
   context.diagnostic(driver.product);
   const states = ['ltr/false', 'ltr/true', 'rtl/false', 'rtl/true'];
@@ -14563,6 +14585,18 @@ async function checkScopedFieldRows(driver, origin, context) {
       assert.ok(Math.abs(parseFloat(actualLeading) - leading) < 0.02, `${state}: leading ${actualLeading}`);
     }
   }
+  assert.equal(sliders.length, 2);
+  const [plainSlider, scopedSlider] = sliders;
+  assert.deepEqual(
+    scopedSlider.text.map(([size, , weight]) => [size, weight]),
+    [
+      ['15px', '500'], // label
+      ['15px', '500'], // readout
+      ['13px', '400'] // message
+    ]
+  );
+  assert.deepEqual(paint(scopedSlider), paint(plainSlider), 'unchanged stacked text paint');
+  assert.deepEqual(scopedSlider.parts, plainSlider.parts, 'unchanged Slider root, track, range and thumb');
   await context.test('Sized Switches fit a narrow Field row with native CSS', () => checkSizedSwitches(driver));
 }
 
@@ -14698,7 +14732,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       }
       write(
         'index.html',
-        `<!doctype html><html data-eg-register="pulso"><head><style>${fieldRowRule('label', 'label')}${fieldRowRule('field-message', 'description')}</style></head><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>`
+        `<!doctype html><html data-eg-register="pulso"><head><style>${fieldRowRule('label', 'label')}${fieldRowRule('field-readout', 'label')}${fieldRowRule('field-message', 'description')}</style></head><body><div id="app"></div><script type="module" src="/main.ts"></script></body></html>`
       );
       write('tailwind.classes.html', `<div class="${tailwindClasses}"></div>`);
       write(
@@ -14814,7 +14848,7 @@ hydrateRoot(document.getElementById('sample'), createElement(Dock), {
           )
       );
       await context.test(
-        'Field row scale uses the installed native CSS without reaching Switch parts',
+        'Field row scale uses the installed native CSS without reaching Switch or Slider parts',
         { skip: !existsSync(chromePath) && 'Chrome not installed' },
         (browser) =>
           withBuiltDocs(join(fixture, 'dist'), (origin) =>

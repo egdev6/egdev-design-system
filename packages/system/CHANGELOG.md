@@ -10,6 +10,7 @@
 
 ### Changed
 
+- The row typography tokens also support scoped label, message and `eg-field-readout` styling in any Field layout. (Refs #668)
 - The Icon reference now describes a 52-glyph set. Its required `name` prop remains an `enum` without a list of
   literal values. (Refs #605)
 
