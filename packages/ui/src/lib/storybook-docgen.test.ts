@@ -1263,6 +1263,17 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     const vod = extracted.find(({ displayName }) => displayName === 'LiveBandVod');
     expect(vod?.props.href).toMatchObject({ required: true, tags: { control: 'text' } });
+    expect(vod?.props.thumbnail, 'LV-05').toMatchObject({
+      required: false,
+      defaultValue: null,
+      tags: { control: 'false', controlReason: expect.stringContaining('WithRecordingPreview') }
+    });
+    expect(vod?.props.durationText, 'LV-05').toMatchObject({
+      required: false,
+      defaultValue: null,
+      type: { name: 'string' },
+      tags: { control: 'text' }
+    });
     for (const prop of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'target', 'rel']) {
       expect(vod?.props[prop], prop).toBeDefined();
     }
@@ -1278,7 +1289,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'LiveBandRowsProps',
       'LiveBandRowProps'
     ]);
-    expect(properties).toHaveLength(7);
+    expect(properties).toHaveLength(9);
     for (const property of properties) {
       const tags = ts.getJSDocTags(property);
       expect(tags.filter(({ tagName }) => tagName.text === 'control')).toHaveLength(1);

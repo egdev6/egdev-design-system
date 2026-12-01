@@ -2175,6 +2175,46 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
   }
 });
 
+test('LiveBandVod publishes additive preview props and records its composition', () => {
+  const { catalog, components, propNaming } = read('packages/system/design-system.json');
+  const vod = components.find(({ name }) => name === 'LiveBandVod');
+  assert.deepEqual(
+    vod.props.map(({ name, required, default: value }) => [name, required, value]),
+    [
+      ['children', true, null],
+      ['durationText', false, null],
+      ['href', true, null],
+      ['thumbnail', false, null]
+    ]
+  );
+  assert.equal(vod.props.find(({ name }) => name === 'durationText').type, 'string');
+  assert.match(vod.props.find(({ name }) => name === 'thumbnail').type, /Pick<PhotoFrameProps, (?=.*"src")(?=.*"alt")/);
+  assert.deepEqual(
+    vod.composedOf.map(({ name }) => name),
+    ['Icon', 'PhotoFrame']
+  );
+  assert.ok(catalog.some(({ name }) => name === 'LiveBand'));
+  assert.ok(!catalog.some(({ name }) => name === 'LiveBandVod'));
+  for (const [id, name] of [
+    ['recording-thumbnail', 'thumbnail'],
+    ['recording-duration-text', 'durationText']
+  ]) {
+    const convention = propNaming.find((entry) => entry.id === id);
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.deepEqual(convention.components, ['LiveBandVod']);
+  }
+  for (const { name, props } of components) {
+    if (name.startsWith('LiveBand') && name !== 'LiveBandVod') {
+      assert.deepEqual(
+        props.map((prop) => prop.name),
+        ['children'],
+        name
+      );
+    }
+  }
+});
+
 test('shared hooks attribute only the selected part and preserve public recipe exports', () => {
   const { components } = read('packages/system/design-system.json');
   const expected = [
@@ -3028,7 +3068,18 @@ test('own props match docgen for every exported props alias and reject removal o
         required,
         default: value
       }));
-      assert.deepEqual(observed, actual, component.name);
+      // Literal-union member order depends on the TypeScript program the extractor sees; compare it order-insensitively.
+      const unionOrderFree = (props) =>
+        props.map((prop) => ({
+          ...prop,
+          type: prop.type.replace(/"[^"]*"(?:\s*\|\s*"[^"]*")+/g, (union) =>
+            union
+              .split(/\s*\|\s*/)
+              .sort()
+              .join(' | ')
+          )
+        }));
+      assert.deepEqual(unionOrderFree(observed), unionOrderFree(actual), component.name);
       if (actual.length) {
         assert.throws(() => assert.deepEqual(observed.slice(1), actual));
         assert.throws(() => assert.deepEqual([{ ...observed[0], type: 'changed' }, ...observed.slice(1)], actual));

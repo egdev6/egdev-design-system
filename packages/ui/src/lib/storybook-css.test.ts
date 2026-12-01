@@ -325,6 +325,36 @@ function gridCollapseCascadeProblems(source: string): string[] {
 }
 
 describe('Storybook preview CSS', () => {
+  it('LV-03 emits a bounded upper-edge intersection with in-flow VOD duration wrapping', () => {
+    expect(rule(classSelector('@container'))).toMatch(/container-type:\s*inline-size/);
+    const rows = classSelector('grid-rows-[auto_clamp(0px,calc(28.125cqi_-_var(--space-7)),var(--space-8))_auto]');
+    expect(rule(rows)).toMatch(
+      /grid-template-rows:\s*auto\s+clamp\(0px,\s*calc\(28\.125cqi\s*-\s*var\(--space-7\)\),\s*var\(--space-8\)\)\s+auto/
+    );
+    expect(rule('.row-start-2')).toMatch(/grid-row-start:\s*2/);
+    expect(rule('.row-end-4')).toMatch(/grid-row-end:\s*4/);
+    expect(rule('.row-start-1')).toMatch(/grid-row-start:\s*1/);
+    expect(rule('.row-end-3')).toMatch(/grid-row-end:\s*3/);
+    expect(rule('.justify-self-end')).toMatch(/justify-self:\s*(?:flex-)?end\b/);
+    expect(rule('.me-2')).toMatch(/margin-inline-end:\s*var\(--space-2\)/);
+    expect(rule('.whitespace-normal')).toMatch(/white-space:\s*normal/);
+    expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it('LV-04 emits opaque VOD treatment and token/system-color focus paint', () => {
+    const forced = mediaBlocks('(forced-colors: active)').join('\n');
+    expect(rule(classSelector('forced-colors:bg-[color:Canvas]'), forced)).toMatch(/background-color:\s*canvas/i);
+    expect(rule(classSelector('forced-colors:text-[color:CanvasText]'), forced)).toMatch(/color:\s*canvastext/i);
+    expect(
+      rule(`${classSelector('forced-colors:focus-visible:outline-[color:Highlight]')}:focus-visible`, forced)
+    ).toMatch(/outline-color:\s*highlight/i);
+    expect(rule('.bg-surface-2')).toMatch(/background-color:\s*var\(--color-surface-2\b/);
+    expect(rule('.pointer-events-none')).toMatch(/pointer-events:\s*none/);
+    expect(rule(`${classSelector('focus-visible:shadow-focus')}:focus-visible`)).toMatch(
+      /box-shadow:\s*[^;]*var\(--tw-shadow\)/
+    );
+  });
+
   it('emits the public CommunityCard mark image containment and intrinsic sizing utilities', () => {
     const Image = publicAPI.CommunityCardMarkImage;
     expect(Image).toBeTypeOf('function');

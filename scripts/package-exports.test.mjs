@@ -3970,14 +3970,21 @@ test('LiveBand ships every recipe utility in its bounded responsive blocks', () 
   }
   assert.doesNotMatch(utilities, /\.eg-live-band\s*\{/);
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-live-band/);
+  assert.match(utilities, /grid-template-rows:\s*auto\s+clamp\(0px,\s*calc\(28\.125cqi\s*-\s*var\(--space-7\)\)/);
+  assert.match(cssBlock(utilities, /\.bg-surface-2\s*\{/), /background-color:\s*var\(--color-surface-2\b/);
+  assert.match(cssBlock(utilities, /\.object-cover\s*\{/), /object-fit:\s*cover/);
 });
 
-test('LiveBand package SSR preserves field, recording and semantic archive order', async () => {
+test('LiveBand package SSR preserves archive order with children-only and managed recording links', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
-  for (const empty of [false, true]) {
+  for (const [empty, managed] of [
+    [false, false],
+    [true, false],
+    [false, true]
+  ]) {
     const row = h(exported.LiveBandRow, {
       children: h(exported.ListItem, {
         variant: 'editorial-divided',
@@ -4003,7 +4010,10 @@ test('LiveBand package SSR preserves field, recording and semantic archive order
             h(exported.LiveBandVod, {
               key: 'vod',
               href: '#vod',
-              children: [h('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording']
+              ...(managed && { thumbnail: { src: '/cover.png', alt: 'Workbench' }, durationText: ' 30 minutes ' }),
+              children: managed
+                ? h('strong', null, 'Recording')
+                : [h('span', { key: 'play', 'aria-hidden': true }, '▶'), 'Recording']
             }),
             list
           ]
@@ -4023,7 +4033,20 @@ test('LiveBand package SSR preserves field, recording and semantic archive order
       assert.ok(vod.parentElement.classList.contains('[@media(width<=1080px)]:grid-cols-1'));
       assert.ok(vod.classList.contains('eg-surface'));
       assert.ok(vod.querySelector('[aria-hidden="true"]'));
-      assert.equal(vod.querySelector('a'), null);
+      assert.equal(vod.querySelector('a, button'), null);
+      if (managed) {
+        const image = vod.querySelector('img');
+        assert.equal(image.getAttribute('alt'), 'Workbench');
+        assert.equal(image.closest('figure').dataset.ratio, String(16 / 9));
+        assert.ok(vod.querySelector('svg[aria-hidden="true"][focusable="false"]')?.classList.contains('fill-current'));
+        assert.equal(vod.textContent, '30 minutesRecording');
+        assert.equal(vod.lastElementChild.textContent, 'Recording');
+        assert.ok(!vod.hasAttribute('thumbnail') && !vod.hasAttribute('durationtext'));
+      } else {
+        assert.equal(vod.querySelector('figure, svg'), null);
+        assert.equal(vod.firstElementChild.textContent, '▶');
+        assert.equal(vod.lastChild.nodeValue, 'Recording');
+      }
       assert.deepEqual(
         [...doc.querySelectorAll('a')].map((a) => a.getAttribute('href')),
         empty ? ['#vod', '#archive'] : ['#vod', '#row', '#archive']

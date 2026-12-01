@@ -16,6 +16,8 @@
   `decorative-cover-mark` naming convention. (#619)
 - The artifact and system reference document Countdown's optional `actions` slot, its layout utilities and its use of
   the existing `trailing-actions` convention. (#622)
+- The artifact and reference publish the optional `LiveBandVod` preview props and their approved naming
+  conventions. `LiveBand` remains the single catalog entry. (#620)
 
 ## 0.15.3
 

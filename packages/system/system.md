@@ -2687,6 +2687,8 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · Slot
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'full' }) · packages/ui/src/molecules/timeline/useTimeline.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-3', elevation: 1, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'lg' }) · packages/ui/src/organisms/preview-frame/usePreviewFrame.ts; see Surface anatomy
@@ -3213,29 +3215,47 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - liveBandFieldVariants base: gap-10 → --spacing-10
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
 ### LiveBandList
 - LiveBandList (components[] · packages/ui/src/organisms/live-band/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
 ### LiveBandRow
 - LiveBandRow (components[] · packages/ui/src/organisms/live-band/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
 ### LiveBandRows
 - LiveBandRows (components[] · packages/ui/src/organisms/live-band/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - liveBandRowsVariants base: p-0 → --spacing-0
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
 ### LiveBandStreams
 - LiveBandStreams (components[] · packages/ui/src/organisms/live-band/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - liveBandStreamsVariants base: gap-7 → --spacing-7
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
 ### LiveBandVod
 - LiveBandVod (components[] · packages/ui/src/organisms/live-band/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - liveBandVodDurationVariants base: px-2 → --spacing-2
+    - liveBandVodDurationVariants base: py-1 → --spacing-1
+    - liveBandVodDurationVariants base: font-display → --font-display
+    - liveBandVodDurationVariants base: text-meta → --text-meta
+    - liveBandVodDurationVariants base: forced-colors:text-[color:CanvasText] → unresolved
+    - liveBandVodPlayVariants base: forced-colors:text-[color:CanvasText] → unresolved
     - liveBandVodVariants base: focus-visible:shadow-focus → --shadow-focus
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
 ### NotesBoardList
 - NotesBoardList (components[] · packages/ui/src/organisms/notes-board/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
@@ -3383,6 +3403,8 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'full' }) · packages/ui/src/molecules/timeline/useTimeline.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-3', elevation: 1, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'lg' }) · packages/ui/src/organisms/preview-frame/usePreviewFrame.ts; see Surface anatomy
@@ -3860,6 +3882,8 @@ Not exported:
 - product-identity: product; approved; ModuleRail, Sidebar (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-source: source; approved; PullQuote (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-text: text; approved; PullQuote (propNaming[] · skills/_shared/prop-naming.json)
+- recording-duration-text: durationText; approved; LiveBandVod (propNaming[] · skills/_shared/prop-naming.json)
+- recording-thumbnail: thumbnail; approved; LiveBandVod (propNaming[] · skills/_shared/prop-naming.json)
 - render-mode: mode; approved; Chip (propNaming[] · skills/_shared/prop-naming.json)
 - results-busy: busy; approved; CommandPalette (propNaming[] · skills/_shared/prop-naming.json)
 - row-selection: selectable; approved; Table (propNaming[] · skills/_shared/prop-naming.json)

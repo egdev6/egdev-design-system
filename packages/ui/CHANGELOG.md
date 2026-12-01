@@ -23,6 +23,8 @@ a local tarball from `pnpm release:pack`.
   from assistive technology, ignored when media is supplied and does not change unmarked covers. (#619)
 - `Countdown` accepts one caller-owned Button or Link in `actions`, beside its existing date and outside the quiet
   timer. Omit the slot or pass `null` to keep the original readout. (#622)
+- `LiveBandVod` accepts optional `thumbnail` (`src` and `alt`) and localized `durationText`. The 16:9
+  preview and decorative play glyph stay inside the existing native recording link; children-only usage is unchanged. (#620)
 
 ## 0.13.0
 

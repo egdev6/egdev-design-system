@@ -9636,5 +9636,59 @@
         }
       }
     ]
+  },
+  {
+    "id": "recording-thumbnail",
+    "name": "thumbnail",
+    "meaning": "Image descriptor for the preview of a linked recording.",
+    "whenToUse": "Supply the linked recording preview image and its alternative text.",
+    "avoid": "Selectable-option metadata, a playback source or an interactive slot.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/live-band/v0.2/prop-naming-approval.json",
+      "scope": "convention:recording-thumbnail",
+      "contentHash": "sha256:cd7a1ac03ac932a593b7eca6fa6c63ca00e93edc7f39327154ae09db413e36e9"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "LiveBandVod",
+        "type": "Pick<PhotoFrameProps, 'src' | 'alt'>",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/live-band/types.ts",
+          "symbol": "LiveBandVodProps",
+          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
+        }
+      }
+    ]
+  },
+  {
+    "id": "recording-duration-text",
+    "name": "durationText",
+    "meaning": "Optional localized display text giving the total length of a recording.",
+    "whenToUse": "Display the total recording length with a recording link.",
+    "avoid": "Elapsed time, a deadline, animation or dismissal.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/components/live-band/v0.2/prop-naming-approval.json",
+      "scope": "convention:recording-duration-text",
+      "contentHash": "sha256:bf7732dbbfc62e3c1954a94a4b6c63117e16701ed3771be7a7e96cc9317a6858"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "LiveBandVod",
+        "type": "string",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/live-band/types.ts",
+          "symbol": "LiveBandVodProps",
+          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
+        }
+      }
+    ]
   }
 ]
