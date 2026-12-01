@@ -1141,7 +1141,7 @@
     "radix": "— (native navigation links)",
     "compone": "Consumer-supplied brand, search, end, user and mobile parts; Surface recipe",
     "accion": "mover",
-    "notas": "Working-tree React organism under the [approved v0.3 amendment](components/top-bar/v0.3/spec-amendment.md): fixed native navigation with a free end slot, automatic scroll glass with host override, optional solid initial backing and content/full row widths. The inclusive 900px container switch and solid reduced-transparency fallback remain; no NavigationMenu, MobileMenu or UserMenu export. Browser and packed-consumer verification remain pending."
+    "notas": "Working-tree React organism under the [approved v0.3 amendment](components/top-bar/v0.3/spec-amendment.md): fixed native navigation with a free end slot, automatic scroll glass with host override, optional solid initial backing and content/full row widths. The inclusive 900px container switch and solid reduced-transparency fallback remain; no NavigationMenu, MobileMenu or UserMenu export. When using UI and effects together, use the [combined stylesheet setup](distribution/install.md#component-stylesheets) to preserve the container switch."
   },
   {
     "actual": "MobileMenu",

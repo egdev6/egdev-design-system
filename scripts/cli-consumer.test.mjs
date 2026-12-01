@@ -1,17 +1,17 @@
 // AC19 (docs/distribution/egdev-ds-cli.md §10, §13, Q12): real consumers of the real release set.
 // The workspace must be built first (`pnpm build`; CI runs it before this test). The set is packed
-// into a temporary folder, never into `release/`. Two consumers are created in temporary folders:
-// npm + Vite (native CSS), bootstrapped from the CLI tarball (§3), and pnpm + Next.js (Tailwind), run
-// from this checkout. Each one runs `egdev-ds init` with the real install, `ds:doctor`, a production
-// build, `egdev-ds upgrade` against a second release and `ds:doctor` again. The second release holds
-// the same tarballs relabelled with another commit, which is what upgrade keys on.
+// into a temporary folder, never into `release/`. Keep the npm + Vite UI-only smoke and run dual
+// Vite and pinned Next.js production consumers in native and Tailwind mode. Chrome measures the
+// real query container and tab order, including the known split-order failure. Upgrade uses the
+// same tarballs under a second commit, which is what upgrade keys on.
 //
 // The installs need the network. Locally the test is skipped with a message when the registry does
 // not resolve, or when EGDEV_SKIP_CLI_CONSUMER=1. In CI (`CI` set) an offline registry fails instead.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
+import { once } from 'node:events';
 import {
   copyFileSync,
   existsSync,
@@ -22,11 +22,14 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import test, { after } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
+import { readRelease } from '../packages/cli/src/release.mjs';
 import { runReleasePack } from './lib/pack-packages.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -108,10 +111,10 @@ function packReleases() {
     error: (line) => lines.push(line)
   });
   assert.equal(exitCode, 0, `release:pack failed:\n${lines.join('\n')}`);
-  const record = JSON.parse(readFileSync(join(releaseA, 'release.json'), 'utf8'));
-  assert.ok(
-    record.packages.some((entry) => entry.name === '@egdev/cli'),
-    'The real release set includes @egdev/cli'
+  const record = readRelease(releaseA);
+  assert.deepEqual(
+    record.packages.map(({ name }) => name),
+    ['@egdev/tokens', '@egdev/ui', '@egdev/effects', '@egdev/system', '@egdev/mcp', '@egdev/cli']
   );
   const releaseB = join(scratch, 'release-b');
   mkdirSync(releaseB);
@@ -132,9 +135,9 @@ function packReleases() {
   };
 }
 
-// npm + Vite + native CSS: the CSS is imported by the `index.html` entry module.
-function npmViteConsumer(work) {
-  const project = join(work, 'npm-vite');
+function npmViteConsumer(work, name, mode) {
+  const project = join(work, name);
+  const tailwind = mode === 'tailwind';
   write(
     join(project, 'package.json'),
     json({
@@ -143,7 +146,12 @@ function npmViteConsumer(work) {
       type: 'module',
       scripts: { build: 'vite build' },
       dependencies: { react: versions.react, 'react-dom': versions.react },
-      devDependencies: { postcss: versions.postcss, typescript: versions.typescript, vite: versions.vite }
+      devDependencies: {
+        postcss: versions.postcss,
+        typescript: versions.typescript,
+        vite: versions.vite,
+        ...(tailwind ? { '@tailwindcss/vite': versions.tailwindcss, tailwindcss: versions.tailwindcss } : {})
+      }
     })
   );
   write(
@@ -174,14 +182,20 @@ function npmViteConsumer(work) {
       ''
     ].join('\n')
   );
-  write(join(project, 'src/index.css'), ':root { color-scheme: dark; }\n');
+  if (tailwind) {
+    write(
+      join(project, 'vite.config.mjs'),
+      "import tailwind from '@tailwindcss/vite';\nexport default { plugins: [tailwind()] };\n"
+    );
+  }
+  write(join(project, 'src/index.css'), tailwind ? '@import "tailwindcss";\n' : ':root { color-scheme: dark; }\n');
   return project;
 }
 
-// pnpm + Next.js + Tailwind, pinned through `packageManager` with no lockfile yet. JSX files keep
-// Next from setting up TypeScript.
-function pnpmNextConsumer(work) {
-  const project = join(work, 'pnpm-next');
+// JSX keeps Next from setting up TypeScript. Native has no Tailwind dependency or PostCSS plugin.
+function pnpmNextConsumer(work, name, mode) {
+  const project = join(work, name);
+  const tailwind = mode === 'tailwind';
   write(
     join(project, 'package.json'),
     json({
@@ -192,15 +206,16 @@ function pnpmNextConsumer(work) {
       scripts: { build: 'next build' },
       dependencies: { next: versions.next, react: versions.react, 'react-dom': versions.react },
       devDependencies: {
-        '@tailwindcss/postcss': versions.tailwindcss,
         postcss: versions.postcss,
-        tailwindcss: versions.tailwindcss,
-        typescript: versions.typescript
+        typescript: versions.typescript,
+        ...(tailwind ? { '@tailwindcss/postcss': versions.tailwindcss, tailwindcss: versions.tailwindcss } : {})
       }
     })
   );
-  write(join(project, 'postcss.config.mjs'), "export default { plugins: { '@tailwindcss/postcss': {} } };\n");
-  write(join(project, 'src/app/globals.css'), '@import "tailwindcss";\n');
+  if (tailwind) {
+    write(join(project, 'postcss.config.mjs'), "export default { plugins: { '@tailwindcss/postcss': {} } };\n");
+  }
+  write(join(project, 'src/app/globals.css'), tailwind ? '@import "tailwindcss";\n' : '');
   write(
     join(project, 'src/app/layout.jsx'),
     [
@@ -218,20 +233,341 @@ function pnpmNextConsumer(work) {
       ''
     ].join('\n')
   );
-  write(
-    join(project, 'src/app/page.jsx'),
-    [
-      "'use client';",
-      '',
-      "import { Button } from '@egdev/ui';",
-      '',
-      'export default function Page() {',
-      '  return <Button>Go</Button>;',
-      '}',
-      ''
-    ].join('\n')
-  );
   return project;
+}
+
+const widths = [899, 900, 901];
+const split = ['@egdev/ui/styles.css', '@egdev/effects/styles.css'];
+const combined = '@egdev/effects/combined.css';
+const importLines = (mode, entries) =>
+  [...(mode === 'tailwind' ? ['tailwindcss', '@egdev/tokens/theme.css'] : ['@egdev/tokens/tokens.css']), ...entries]
+    .map((target) => `@import "${target}";\n`)
+    .join('');
+
+function writeSpecimen(project, framework, withEffects) {
+  const next = framework === 'next';
+  write(
+    join(project, next ? 'src/app/page.jsx' : 'src/specimen.jsx'),
+    `'use client';
+import React from 'react';
+import { Button, Link, TopBar, TopBarBrand, TopBarMobileTrigger, TopBarSearchCompact } from '@egdev/ui';
+${withEffects ? "import { AmbientBackground, Isotipo3D } from '@egdev/effects';" : ''}
+
+export default function Specimen() {
+  return <>
+    <TopBar id="fixture-topbar" label="Primary" items={[{ id: 'page', href: '#page', label: 'Desktop destination' }]}>
+      <TopBarBrand><Link href="#home" id="fixture-brand">Home mark</Link></TopBarBrand>
+      <TopBarSearchCompact><Button id="fixture-search">Compact search</Button></TopBarSearchCompact>
+      <TopBarMobileTrigger><Button id="fixture-menu">Open navigation</Button></TopBarMobileTrigger>
+    </TopBar>
+    <main style={{ paddingTop: 100 }}>
+      <Button>After header</Button>
+      ${withEffects ? '<div style={{ position: "relative", width: 180, height: 180 }}><AmbientBackground id="fixture-ambient" /><Isotipo3D id="fixture-isotipo" paused progress={1} /></div>' : ''}
+    </main>
+  </>;
+}
+`
+  );
+  if (!next) {
+    write(
+      join(project, 'src/main.ts'),
+      `import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import Specimen from './specimen';
+import './index.css';
+createRoot(document.getElementById('root')).render(createElement(Specimen));
+`
+    );
+  }
+}
+
+// Only processes and files owned by this scratch fixture participate in browser verification.
+async function withProcess(command, args, options, callback) {
+  const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  let output = '';
+  let error;
+  child.on('error', (failure) => {
+    error = failure;
+  });
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.on('data', (chunk) => {
+      output = (output + chunk).slice(-8000);
+    });
+  }
+  const alive = () => {
+    assert.ok(!error && child.exitCode === null && !child.signalCode, `${command} exited: ${error ?? output}`);
+  };
+  try {
+    return await callback(alive);
+  } finally {
+    if (child.pid && child.exitCode === null && !child.signalCode) {
+      const exited = once(child, 'exit');
+      process.kill(-child.pid, 'SIGTERM');
+      await exited;
+    }
+  }
+}
+
+async function until(read, name, alive) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    alive?.();
+    const value = await read();
+    if (value) {
+      return value;
+    }
+    await delay(100);
+  }
+  assert.fail(`Timed out waiting for ${name}`);
+}
+
+async function fetchLocal(url) {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    return response.ok ? response : null;
+  } catch {
+    return null;
+  }
+}
+
+async function withBrowser(callback) {
+  const profile = mkdtempSync(join(scratch, 'chrome-'));
+  const browserHome = Object.fromEntries(['XDG_CONFIG_HOME', 'XDG_CACHE_HOME'].map((key) => [key, profile]));
+  const browserEnv = { ...childEnv, ...browserHome };
+  return withProcess(
+    process.env.EGDEV_CHROME ?? 'google-chrome',
+    [
+      '--headless',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-background-networking',
+      '--no-first-run',
+      '--window-size=1280,900',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profile}`,
+      'about:blank'
+    ],
+    { env: browserEnv },
+    async (alive) => {
+      const portFile = join(profile, 'DevToolsActivePort');
+      const port = await until(
+        () => existsSync(portFile) && Number(readFileSync(portFile, 'utf8').split('\n')[0]),
+        'Chrome debugging port',
+        alive
+      );
+      const tab = await until(
+        async () => {
+          const response = await fetchLocal(`http://127.0.0.1:${port}/json/list`);
+          return response && (await response.json()).find(({ type }) => type === 'page');
+        },
+        'Chrome tab',
+        alive
+      );
+      const socket = new WebSocket(tab.webSocketDebuggerUrl);
+      await once(socket, 'open');
+      let id = 0;
+      const send = (method, params = {}) => {
+        const request = ++id;
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            socket.removeEventListener('message', onMessage);
+            reject(new Error(`Chrome did not answer ${method}`));
+          }, 10_000);
+          function onMessage(event) {
+            const reply = JSON.parse(event.data);
+            if (reply.id === request) {
+              clearTimeout(timer);
+              socket.removeEventListener('message', onMessage);
+              if (reply.error) {
+                reject(new Error(`${method}: ${reply.error.message}`));
+              } else {
+                resolve(reply.result);
+              }
+            }
+          }
+          socket.addEventListener('message', onMessage);
+          socket.send(JSON.stringify({ id: request, method, params }));
+        });
+      };
+      try {
+        await callback(send);
+      } finally {
+        socket.close();
+      }
+    }
+  );
+}
+
+async function withProduction(project, framework, callback) {
+  const next = framework === 'next';
+  ok(run(project, 'pnpm', ['exec', next ? 'next' : 'vite', 'build'], 600_000), `${framework} production build`);
+  const reservation = createServer();
+  reservation.listen(0, '127.0.0.1');
+  await once(reservation, 'listening');
+  const { port } = reservation.address();
+  reservation.close();
+  await once(reservation, 'close');
+  const url = `http://127.0.0.1:${port}`;
+  const args = next
+    ? ['exec', 'next', 'start', '--hostname', '127.0.0.1', '--port', String(port)]
+    : ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'];
+  await withProcess('pnpm', args, { cwd: project, env: childEnv }, async (alive) => {
+    const response = await until(() => fetchLocal(url), `${framework} production server`, alive);
+    assert.match(await response.text(), next ? /\/_next\/static\// : /\/assets\//, 'Only production HTML/assets count');
+    await callback(url);
+  });
+}
+
+async function evaluate(send, expression) {
+  const response = await send('Runtime.evaluate', { expression, returnByValue: true });
+  assert.ok(!response.exceptionDetails, JSON.stringify(response.exceptionDetails));
+  return response.result.value;
+}
+
+function dimension(node) {
+  const { width, height } = node.getBoundingClientRect();
+  return [getComputedStyle(node).display, width, height];
+}
+
+async function measureTopBar(send, width) {
+  const layout = await evaluate(
+    send,
+    `(() => {
+    const size = ${dimension};
+    const header = document.getElementById('fixture-topbar');
+    header.style.width = '${width}px';
+    const container = [...header.querySelectorAll('div')].find((node) => getComputedStyle(node).containerType === 'inline-size');
+    const search = document.getElementById('fixture-search');
+    const menu = document.getElementById('fixture-menu');
+    document.getElementById('fixture-brand').focus();
+    return {
+      width: container.getBoundingClientRect().width,
+      rootContainer: getComputedStyle(header).containerName,
+      search: size(search.parentElement), searchControl: size(search),
+      menu: size(menu.parentElement), menuControl: size(menu),
+      nav: size(header.querySelector('nav[aria-label="Primary"]'))
+    };
+  })()`
+  );
+  const tab = [];
+  for (let step = 0; step < (width <= 900 ? 3 : 2); step++) {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    }
+    tab.push(
+      await evaluate(
+        send,
+        "document.activeElement === document.body ? '(body)' : document.activeElement.textContent.trim()"
+      )
+    );
+  }
+  return { ...layout, tab };
+}
+
+function assertTopBar(layout, compact) {
+  for (const slot of ['search', 'menu']) {
+    assert.equal(layout[slot][0], compact ? 'block' : 'none', `${slot} slot at ${layout.width}px`);
+    const [, width, height] = layout[`${slot}Control`];
+    assert.equal(width > 0 && height > 0, compact);
+  }
+  assert.equal(layout.nav[0] !== 'none', !compact);
+  assert.deepEqual(
+    layout.tab,
+    compact ? ['Compact search', 'Open navigation', 'After header'] : ['Desktop destination', 'After header']
+  );
+}
+
+async function assertCascade(t, send, url, setup, hasEffects) {
+  await send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'forced-colors', value: 'none' },
+      { name: 'prefers-reduced-motion', value: 'no-preference' }
+    ]
+  });
+  await send('Page.navigate', { url: `${url}/?#${setup}` });
+  await until(
+    () => evaluate(send, "document.readyState === 'complete' && Boolean(document.getElementById('fixture-menu'))"),
+    'mounted TopBar and loaded production stylesheets'
+  );
+  const preferences = await evaluate(
+    send,
+    `({
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      forcedColors: matchMedia('(forced-colors: active)').matches,
+      viewport: innerWidth,
+      dpr: devicePixelRatio
+    })`
+  );
+  t.diagnostic(JSON.stringify({ setup, ...preferences }));
+  assert.equal(preferences.colorScheme, 'dark');
+  assert.equal(preferences.reducedMotion || preferences.forcedColors, false);
+  for (const width of widths) {
+    const layout = await measureTopBar(send, width);
+    t.diagnostic(JSON.stringify({ setup, ...layout }));
+    assert.equal(layout.width, width, 'measure the actual query container, not the viewport');
+    assert.equal(layout.rootContainer, 'none', 'the shipped utility overrides the legacy components layer');
+    if (setup === 'legacy' && width <= 900) {
+      assert.throws(() => assertTopBar(layout, true), {
+        code: 'ERR_ASSERTION',
+        message: new RegExp(`^search slot at ${width}px`),
+        actual: 'none',
+        expected: 'block'
+      });
+      for (const part of ['search', 'menu', 'nav']) {
+        assert.deepEqual(layout[part], ['none', 0, 0]);
+      }
+      assert.equal(layout.tab[0], 'After header');
+    } else {
+      assertTopBar(layout, width <= 900);
+    }
+  }
+  if (!hasEffects) {
+    return;
+  }
+  const effect = () =>
+    evaluate(
+      send,
+      `(() => {
+    const size = ${dimension};
+    const root = document.getElementById('fixture-isotipo');
+    const canvas = size(root.querySelector('canvas'));
+    const svg = size(root.querySelector('svg'));
+    return { state: root.dataset.state, canvas, svg, ambient: size(document.querySelector('#fixture-ambient canvas')) };
+  })()`
+    );
+  const running = await until(async () => {
+    const view = await effect();
+    return view.state !== 'loading' && view;
+  }, 'Isotipo3D first frame');
+  t.diagnostic(JSON.stringify({ setup, running }));
+  assert.equal(running.state, 'running');
+  assert.ok(running.canvas[0] === 'block' && running.canvas[1] > 0 && running.canvas[2] > 0);
+  assert.deepEqual(running.svg, ['none', 0, 0]);
+  assert.equal(running.ambient[0], 'block');
+  await evaluate(
+    send,
+    `(() => {
+    const canvas = document.querySelector('#fixture-isotipo canvas');
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    gl.getExtension('WEBGL_lose_context').loseContext();
+  })()`
+  );
+  const fallback = await until(async () => {
+    const view = await effect();
+    return view.state === 'fallback' && view;
+  }, 'Isotipo3D SVG fallback');
+  assert.deepEqual(fallback.canvas, ['none', 0, 0]);
+  assert.ok(fallback.svg[0] === 'block' && fallback.svg[1] > 0 && fallback.svg[2] > 0);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+  assert.equal(await evaluate(send, "matchMedia('(forced-colors: active)').matches"), true);
+  const forced = await effect();
+  t.diagnostic(JSON.stringify({ setup, fallback, forcedColors: forced }));
+  assert.deepEqual(forced.ambient, ['none', 0, 0]);
+  assert.deepEqual(forced.canvas, fallback.canvas);
+  assert.deepEqual(forced.svg, fallback.svg);
+  assertTopBar(await measureTopBar(send, 901), false);
 }
 
 const skip = await skipReason();
@@ -249,8 +585,8 @@ test('AC19 real consumers: init → install → ds:doctor → build → upgrade 
   // DS014, DS017 and DS052 skip without --from; DS051 skips without design/system.md.
   const doctorSummary = '0 errors, 0 warnings, 4 skipped.';
 
-  await t.test('AC19 npm + Vite (native), init bootstrapped from the CLI tarball', () => {
-    const project = npmViteConsumer(work);
+  await t.test('AC19 npm + Vite (native), UI-only init bootstrapped from the CLI tarball', async (t) => {
+    const project = npmViteConsumer(work, 'npm-vite', 'native');
     const init = ok(
       run(work, 'npm', [
         'exec',
@@ -288,26 +624,64 @@ test('AC19 real consumers: init → install → ds:doctor → build → upgrade 
     assert.ok(doctor.includes(doctorSummary), doctor);
     const again = ok(egdevDs(['upgrade', 'npm-vite', '--from', release.releaseB, ...release.dirty]), 'second upgrade');
     assert.match(again, new RegExp(`Already at ${release.shortB}; 5 vendored integrities verified; no changes\\.`));
+    writeSpecimen(project, 'vite', false);
+    await withBrowser(async (send) => {
+      t.diagnostic((await send('Browser.getVersion')).product);
+      await withProduction(project, 'vite', (url) => assertCascade(t, send, url, 'ui-only', false));
+    });
   });
 
-  await t.test('AC19 pnpm + Next.js (Tailwind), run from the checkout', () => {
-    const project = pnpmNextConsumer(work);
-    const init = ok(egdevDs(['init', 'pnpm-next', '--from', release.releaseA, ...release.dirty]), 'egdev-ds init');
-    assert.match(init, new RegExp(`Initialized at ${release.shortA}; 5 vendored integrities verified\\.`));
-    assert.equal(
-      readFileSync(join(project, 'src/app/globals.css'), 'utf8'),
-      '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n'
-    );
-    let doctor = ok(run(project, 'pnpm', ['--silent', 'ds:doctor']), 'pnpm ds:doctor');
-    assert.ok(doctor.includes(`${doctorClean}pnpm, next, tailwind)`) && doctor.includes(doctorSummary), doctor);
-    ok(run(project, 'pnpm', ['build'], 600_000), 'pnpm build (next build)');
-
-    const upgrade = ok(
-      egdevDs(['upgrade', 'pnpm-next', '--from', release.releaseB, ...release.dirty]),
-      'egdev-ds upgrade'
-    );
-    assert.match(upgrade, new RegExp(`Upgraded to ${release.shortB}; 5 vendored integrities verified\\.`));
-    doctor = ok(run(project, 'pnpm', ['--silent', 'ds:doctor']), 'pnpm ds:doctor after upgrade');
-    assert.ok(doctor.includes(doctorSummary), doctor);
-  });
+  for (const framework of ['vite', 'next']) {
+    for (const mode of ['native', 'tailwind']) {
+      const name = `${framework}-${mode}`;
+      await t.test(`#392 ${framework} production — ${mode}: legacy baseline and combined cascade`, async (t) => {
+        const next = framework === 'next';
+        const project = (next ? pnpmNextConsumer : npmViteConsumer)(work, name, mode);
+        writeSpecimen(project, framework, true);
+        const css = join(project, next ? 'src/app/globals.css' : 'src/index.css');
+        const args = [
+          'init',
+          name,
+          '--from',
+          release.releaseA,
+          '--packages',
+          'tokens,ui,effects,system,mcp',
+          ...release.dirty
+        ];
+        const init = ok(
+          next
+            ? egdevDs(args)
+            : run(work, 'npm', ['exec', '--yes', `--package=${release.cliTarball}`, '--', 'egdev-ds', ...args]),
+          'dual init'
+        );
+        assert.match(init, new RegExp(`Initialized at ${release.shortA}; 6 vendored integrities verified\\.`));
+        const initialCss = readFileSync(css, 'utf8');
+        const diagnose = () => {
+          const pm = next ? 'pnpm' : 'npm';
+          const command = pm === 'npm' ? ['run', '--silent', 'ds:doctor'] : ['--silent', 'ds:doctor'];
+          const result = ok(run(project, pm, command), 'doctor');
+          assert.ok(
+            result.includes(`${doctorClean}${pm}, ${framework}, ${mode})`) && result.includes(doctorSummary),
+            result
+          );
+        };
+        await withBrowser(async (send) => {
+          t.diagnostic((await send('Browser.getVersion')).product);
+          write(css, importLines(mode, split));
+          diagnose();
+          t.diagnostic(`Legacy imports: ${importLines(mode, split).trim().replaceAll('\n', ' ')}`);
+          await withProduction(project, framework, (url) => assertCascade(t, send, url, 'legacy', true));
+          assert.ok(initialCss.startsWith(importLines(mode, [combined])), `Fresh dual imports were: ${initialCss}`);
+          write(css, initialCss);
+          diagnose();
+          t.diagnostic(`Combined imports: ${importLines(mode, [combined]).trim().replaceAll('\n', ' ')}`);
+          await withProduction(project, framework, (url) => assertCascade(t, send, url, 'combined', true));
+        });
+        const upgrade = ok(egdevDs(['upgrade', name, '--from', release.releaseB, ...release.dirty]), 'dual upgrade');
+        assert.match(upgrade, new RegExp(`Upgraded to ${release.shortB}; 6 vendored integrities verified\\.`));
+        diagnose();
+        assert.equal(readFileSync(css, 'utf8'), initialCss, relative(project, css));
+      });
+    }
+  }
 });
