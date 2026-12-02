@@ -106,7 +106,7 @@ Stop at these decisions. Record scoped approval of the exact draft and token val
 
 ## 7. Pulso parity amendment
 
-**Draft for owner approval · 2 December 2026.** The [amended register decision](../../DECISIONES.md#2-december-2026-amendment) replaces uniform restoration of the earlier scale with literal `pulso.html` parity for the web register. This table supersedes §3 as the **Pulso target**. It does not change the app column, reopen register selection, or erase the [approved #612 baseline plan](612-implementation-plan.md). The [Wave 1 geometry/focus addendum](../website-vi/pulso-parity-wave-1.md) governs those separate values.
+**Approved by the owner · 2 December 2026** (implemented in `ced634ff` and `433b5ef5`). The [amended register decision](../../DECISIONES.md#2-december-2026-amendment) replaces uniform restoration of the earlier scale with literal `pulso.html` parity for the web register. This table supersedes §3 as the **Pulso target**. It does not change the app column, reopen register selection, or erase the [approved #612 baseline plan](612-implementation-plan.md). The [Wave 1 geometry/focus addendum](../website-vi/pulso-parity-wave-1.md) governs those separate values.
 
 **Evidence.** P = `pulso.html` CSS, whose style block matches `pulso-source.html`; M = `values.md`, computed at 1440×900 CSS px in Chromium 1243, DPR 2, DS `3b333c0` and site `4d18cfe` (M:1–3); T = current [`theme.css`](../../../packages/tokens/src/theme.css). Current token values are resolved in the Pulso scope; measured element values are identified separately. Retain the authored fluid rules and media conditions where they exist: a desktop sample is not a fixed token. Ignore font-stack fallback differences and the mismatched social-label width.
 

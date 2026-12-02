@@ -1,6 +1,6 @@
 # Pulso parity — Wave 1 geometry and focus
 
-**Draft for owner approval · 2 December 2026.** The [register decision](../../DECISIONES.md#2-december-2026-amendment) sets the target. Approve this addendum and the [#612 type amendment](../website-v/612-web-type-scale.md#7-pulso-parity-amendment) before T2 (`odd/tasks/pulso-parity.md`, S2). This is a token proposal, not approval of the later Material or component recipes.
+**Approved by the owner · 2 December 2026** (implemented in `ced634ff` and `433b5ef5`). The [register decision](../../DECISIONES.md#2-december-2026-amendment) sets the target. Approve this addendum and the [#612 type amendment](../website-v/612-web-type-scale.md#7-pulso-parity-amendment) before T2 (`odd/tasks/pulso-parity.md`, S2). This is a token proposal, not approval of the later Material or component recipes.
 
 **Evidence.** P = read-only `pulso.html` CSS (lines below; the style block matches `pulso-source.html`). M = `values.md`, measured in Chromium 1243 at 1440×900 CSS px, DPR 2, DS `3b333c0` and site `4d18cfe` (M:1–3). T = current [`packages/tokens/src/theme.css`](../../../packages/tokens/src/theme.css). P gives authored values and responsive rules; M corroborates equivalent rendered parts, not the token cascade. Ignore the fallback font names, zero-width border style differences, the #666 different-element radius row and the #613 social-label width comparison. Do not treat Grafito-contaminated surfaces as Pulso evidence.
 
