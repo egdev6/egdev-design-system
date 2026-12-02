@@ -21,7 +21,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.topBar",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       }
     ]
@@ -4067,7 +4067,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.content",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       },
       {
@@ -4435,7 +4435,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.messages",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       },
       {
@@ -6172,7 +6172,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.footer",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       },
       {

@@ -14,7 +14,16 @@ import { WebSection } from '../../organisms/web-section';
 import { SectionShell } from '../section-shell';
 import { WebTemplate } from './WebTemplate';
 
-/** A structural page with consumer-owned header, content and footer. */
+/**
+ * ## Description
+ * A structural page with consumer-owned header, content and footer.
+ *
+ * ## Usage guidelines
+ * Outside Pulso, a supplied header gets a `--nav-height` minimum on its host.
+ * With `data-eg-register="pulso"` on the document root, the host reserves no clearance.
+ * In Pulso, the first content after a fixed TopBar must supply its own clearance,
+ * for example with `<SectionShell height="viewport">`.
+ */
 const meta = {
   title: 'Templates/WebTemplate',
   component: WebTemplate,
@@ -30,7 +39,10 @@ export const Full: Story = { args: { topBar: <header>Page header</header>, foote
 /** The skip link accepts localized text. */
 export const Localized: Story = { args: { messages: { skipToContent: 'Jump to main content' } } };
 
-/** A consumer-composed catalog page; effects and choreography remain the host's responsibility. */
+/**
+ * A consumer-composed catalog page. The first viewport SectionShell clears the fixed TopBar in Pulso.
+ * Effects and choreography remain the host's responsibility.
+ */
 export const CatalogPage: Story = {
   args: {
     topBar: (
@@ -42,8 +54,8 @@ export const CatalogPage: Story = {
     ),
     content: (
       <>
-        <h1 id='home'>Studio catalog</h1>
-        <SectionShell id='writing' aria-labelledby='writing-heading'>
+        <SectionShell id='writing' height='viewport' aria-labelledby='writing-heading'>
+          <h1 id='home'>Studio catalog</h1>
           <WebSection
             header={<h2 id='writing-heading'>Writing</h2>}
             body={

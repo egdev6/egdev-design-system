@@ -7,7 +7,11 @@ export type WebTemplateProps = Omit<
   ComponentPropsWithoutRef<'div'>,
   'children' | 'content' | 'role' | 'style' | 'dangerouslySetInnerHTML'
 > & {
-  /** Consumer page header; nullish values omit the clearance host.
+  /**
+   * Consumer page header; nullish values omit the host. Outside Pulso, the host reserves `--nav-height`.
+   * With `data-eg-register="pulso"` on the document root, the host reserves no clearance.
+   * The first content after a fixed TopBar must provide its own clearance in Pulso,
+   * for example with `<SectionShell height="viewport">`.
    * @control false
    * @controlReason ReactNode content is not serializable; see the Full story.
    */
@@ -29,4 +33,7 @@ export type WebTemplateProps = Omit<
   messages?: AppShellMessages;
 };
 export const webTemplateVariants = cva('eg-web-template');
-export const webTemplateTopBarVariants = cva('min-h-[var(--nav-height)]');
+export const webTemplateTopBarVariants = cva([
+  'min-h-[var(--nav-height)]',
+  '[:root[data-eg-register=pulso]_&]:min-h-0'
+]);
