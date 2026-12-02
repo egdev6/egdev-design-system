@@ -294,7 +294,7 @@ Representative source recipes, not a computed cascade; unresolved means no token
 | --shadow-elev-1 | 0 1px 2px rgba(0, 0, 0, 0.7), 0 4px 14px -2px rgba(0, 0, 0, 0.55) | theme | Elevated surface | tokens[] · packages/tokens/src/theme.css |
 | --shadow-elev-2 | 0 2px 4px rgba(0, 0, 0, 0.7), 0 14px 36px -6px rgba(0, 0, 0, 0.75) | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --shadow-elev-3 | 0 4px 10px rgba(0, 0, 0, 0.7), 0 28px 70px -10px rgba(0, 0, 0, 0.9) | theme | Overlay | tokens[] · packages/tokens/src/theme.css |
-| --shadow-focus | 0 0 0 2px #141518, 0 0 0 4px #FF0036 | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --shadow-focus | 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring) | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --shadow-glow-active | 0 8px 30px 0 rgba(255, 0, 54, 0.30) | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --shadow-glow-base | 0 4px 20px 0 rgba(255, 0, 54, 0.15) | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --shadow-glow-hot | 0 0 4px 1px rgba(255, 255, 255, 0.85), 0 0 18px 4px rgba(255, 0, 54, 0.75), 0 0 60px 12px rgba(255, 0, 54, 0.35) | theme |  | tokens[] · packages/tokens/src/theme.css |
@@ -357,7 +357,7 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--radius-md` | `12px` | `9.6px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-sm` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-xl` | `22px` | `17.6px` | tokenScopes[] · packages/tokens/src/theme.css |
-| `--shadow-focus` | `0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)` | `0 0 0 2px #141518, 0 0 0 4px #FF0036` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--shadow-focus` | `0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)` | `0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-pulso-glow` | `0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-1` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-10` | `40px` | `32px` | tokenScopes[] · packages/tokens/src/theme.css |

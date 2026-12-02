@@ -377,8 +377,8 @@
   --shadow-glow-intense: 0 0 22px 4px rgba(255, 0, 54, 0.65), 0 0 55px 8px rgba(255, 0, 54, 0.28);
   /* --shadow-cta-hover — Hover del CTA. Conserva las tres capas. */
   --shadow-cta-hover: 0 0 16px 4px rgba(255, 0, 54, 0.35), 0 0 45px 10px rgba(255, 0, 54, 0.15), inset 0 0 16px 0 rgba(255, 0, 54, 0.08);
-  /* --shadow-focus — Anillo de foco de 2px con separación de 2px en color canvas. Grafito: el hueco de 2px toma el color del canvas (#141518). */
-  --shadow-focus: 0 0 0 2px #141518, 0 0 0 4px #FF0036;
+  /* --shadow-focus — 2px focus ring with a 2px canvas-colored gap. Colors read the focus roles at runtime so register overrides (pulso) reach the utility; Grafito resolves to 0 0 0 2px #141518, 0 0 0 4px #FF0036. */
+  --shadow-focus: 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring);
   /* --shadow-card — Sombra de card en hover tal como la usa egdev.es. */
   --shadow-card: 0 0 0 1px rgba(255, 0, 54, 0.12), 0 8px 40px 0 rgba(255, 0, 54, 0.12), inset 0 0 16px 0 rgba(255, 0, 54, 0.08);
   /* --shadow-glow-hot — Registro Show: glow 'incandescente' con núcleo blanco, tomado de tu capa de efectos de Affinity. Un único elemento por pieza. */

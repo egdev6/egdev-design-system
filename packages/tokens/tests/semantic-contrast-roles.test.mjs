@@ -272,3 +272,12 @@ for (const [label, css] of [
     }
   });
 }
+
+test('the shadow-focus utility reads the focus roles at runtime so register overrides reach every component', async () => {
+  const compiler = await compile(`${themeSource}\n@tailwind utilities;`);
+  const block = compiler.build(['shadow-focus']).match(/\.shadow-focus\s*\{([^}]*)\}/)?.[1];
+  assert.ok(block, 'missing .shadow-focus');
+  assert.match(block, /var\(--color-bg-canvas\)/, 'gap color follows the register canvas');
+  assert.match(block, /var\(--color-focus-ring\)/, 'ring color follows the register focus role');
+  assert.doesNotMatch(block, /#141518|#FF0036/i, 'no Grafito literal is inlined into the utility');
+});

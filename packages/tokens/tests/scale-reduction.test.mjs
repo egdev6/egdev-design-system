@@ -84,7 +84,12 @@ test('issue #218 keeps rendering constants, breakpoints and shadows unscaled', (
   assert.equal(declaration('--bp-md'), '960px', 'viewport thresholds are not size tokens');
   assert.equal(declaration('--bp-lg'), '1260px', 'viewport thresholds are not size tokens');
   assert.equal(declaration('--breakpoint-section-header-split'), '860px', 'media-query breakpoints stay unchanged');
-  assert.equal(declaration('--shadow-focus'), '0 0 0 2px #141518, 0 0 0 4px #FF0036', 'focus shadow geometry stays');
+  // Geometry stays 2px gap + 4px ring; colors read the focus roles so registers can re-paint the utility (pulso-parity T2b).
+  assert.equal(
+    declaration('--shadow-focus'),
+    '0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)',
+    'focus shadow geometry stays'
+  );
   assert.equal(declaration('--radius-full'), '9999px', 'pills and circles stay');
   assert.equal(declaration('--radius-none'), '0px', 'no radius stays');
   assert.equal(declaration('--spacing-countdown-unit'), '1.9ch', 'relative measure stays');

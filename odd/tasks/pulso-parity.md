@@ -15,7 +15,7 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - T0 — feature doc + triage replies on #665/#666/#667 — inline — done (triage comment posted on all three issues, 2026-12-01)
 - T1 — S1+S2 spec amendments (decision record, #612 re-base, geometry/focus addendum) — worker — done, approved L4 (docs/proposals/website-vi/pulso-parity-wave-1.md, 612 amendment, DECISIONES 2 Dec) — 1c980e76
 - T2 — S2 Wave 1 token implementation — worker — done (93 token tests, 5088 suite, test:artifact 87/87; Grafito byte-identical)
-- T2b — S2 focus utility: `shadow-focus` compiles @theme literals (#141518/#FF0036), so 32 components never see the pulso white ring — needs owner OK to make @theme --shadow-focus var-based (same resolved app value) — pending
+- T2b — S2 focus utility: @theme --shadow-focus now `0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)` (Grafito resolves identical; utility re-paints under pulso for all 32 shadow-focus users) — inline — done (RED/GREEN; tokens 94, artifact 87, system 50, suite 5088 with worker-budget passing under plain `pnpm test`, typecheck, lint)
 - T3 — S2 independent verification — verify — pending
 - T3b — S2 follow-ups: Foundations prose (docs/storybook/layout.mdx:16, typography.mdx:33, docs/tokens-reference.md:25); artifact drops @media rules so desktop Hero override is absent from system/MCP (scripts/build-artifact.mjs:519); packed fixture/loaded-font checks not run — pending
 - T4 — S3 Wave 2 Material glass spec (owner approval gate) — pending
@@ -31,3 +31,5 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - L3: References copied for workers to /tmp/pulso-ref (pulso.html, pulso-source.html from egdev-website egdev-foundation/reference-web; values.md from egdev-website origin/ds-references 2026-12-01).
 - L4: Owner approved T1 amendments on 2026-12-02 ("Aprobado, seguí con T2"), including the theme.css token value changes they specify.
 - L5: T2 worker returned partial: tokens done; IconButton/SearchTrigger focus still neon because Tailwind inlines @theme shadow literals (pre-existing, affects all shadow-focus users); artifact test pinned 35 pulso rows (now 60, 25 text) — fixed inline.
+- L6: Owner approved T2b on 2026-12-02 ("Sí, arreglalo"): make @theme --shadow-focus var-based.
+- L7: test-worker-budget fails only when the suite runs under `pnpm -s` (silent loglevel suppresses the `> vitest run` echo it asserts); passes under plain `pnpm test`. Not a regression.

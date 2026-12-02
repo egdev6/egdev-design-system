@@ -140,7 +140,7 @@ test('theme.css declares the indeterminate spin animation token with its keyfram
 // #425 adds 14 aliases, for 68 references in total.
 test('theme.css preserves all 68 default aliases and has no default duplicates, missing targets, or cycles', () => {
   const declarations = tokenCss.extractGroupedDeclarations(themeSource);
-  assert.equal(declarations.filter(({ value }) => value.includes('var(')).length, 68, 'alias count');
+  assert.equal(declarations.filter(({ value }) => value.includes('var(')).length, 69, 'alias count'); // +1: --shadow-focus colors (pulso-parity T2b)
   assert.deepEqual(findDuplicates(declarations), [], 'duplicate declarations');
   assert.deepEqual(findUnresolvedAliases(declarations), [], 'unresolved aliases');
   assert.deepEqual(findAliasCycles(declarations), [], 'alias cycles');
@@ -217,7 +217,9 @@ test('compiled dist/tokens.css exposes the 320 manual variables and preserves th
     ['--gutter', 'clamp(12.8px, 3.2vw, 32px)'],
     ['--nav-height', '54.4px'],
     // Owner visual review 2026-11-01 ("Todo neón"): brand text on raised surfaces uses neon.
-    ['--color-fg-brand-raised', 'var(--color-primitive-red-neon)']
+    ['--color-fg-brand-raised', 'var(--color-primitive-red-neon)'],
+    // Owner approval 2026-12-02 (pulso-parity T2b): same resolved Grafito value, colors read the focus roles.
+    ['--shadow-focus', '0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)']
   ]);
   const original = toDeclarationMap(baseline);
   assert.equal(original.size, 168, 'baseline fixture must keep its 168 original tokens');
@@ -395,7 +397,8 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
 });
 
 test('unscoped source and native CSS retain the origin/main byte baseline', () => {
-  // Built from origin/main 1677c0c with the pinned toolchain, before adding the register.
+  // Built from origin/main 1677c0c with the pinned toolchain, before adding the register;
+  // re-pinned for the owner-approved var-based --shadow-focus (pulso-parity T2b, same resolved Grafito value).
   // Strip only the register blocks (including the paint and desktop branches), not reprinted CSS.
   const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
   const mixBranch = '@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\)';
@@ -409,10 +412,10 @@ test('unscoped source and native CSS retain the origin/main byte baseline', () =
     }
     return createHash('sha256').update(payload).digest('hex');
   };
-  assert.equal(sha(themeSource), '2ba17e32736996e47b666d59a7997ecf584d0ab230f9ed8775f221f4774376c9');
+  assert.equal(sha(themeSource), '08aae564bd3881a011dac189f8e3507f09741ae894a6728ab45c3200f68c5d2a');
   assert.equal(
     sha(readFileSync(at('../dist/tokens.css'), 'utf8')),
-    '2ed5ff8f8ac03eb61ff412746247b592a3b114f1ab9224d70f7f53cf273fdbc0'
+    '055455ba9a20a3d70ea343a660157d4d0c69de14c272e54964b57b8a6454f4ba'
   );
 });
 

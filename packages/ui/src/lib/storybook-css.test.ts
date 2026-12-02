@@ -1632,7 +1632,12 @@ describe('Storybook preview CSS', () => {
     expect(focusRing, '--shadow-focus must exist in theme.css').toBeDefined();
     const tokenRing = (focusRing ?? '')
       .split(/\s*,\s*/)
-      .map((layer) => layer.replace(/(#[0-9A-Fa-f]{3,8})$/, (hex) => `var(--tw-shadow-color, ${hex.toLowerCase()})`))
+      .map((layer) =>
+        layer.replace(
+          /(#[0-9A-Fa-f]{3,8}|var\(--[\w-]+\))$/,
+          (color) => `var(--tw-shadow-color, ${color.startsWith('#') ? color.toLowerCase() : color})`
+        )
+      )
       .join(', ');
     const space = (step: string) => `var\\(--space-${step}[,)]`;
     const rows: readonly (readonly [token: string, declaration: RegExp])[] = [
