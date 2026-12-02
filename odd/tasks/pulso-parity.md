@@ -13,12 +13,14 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 ## Tasks
 
 - T0 — feature doc + triage replies on #665/#666/#667 — inline — done (triage comment posted on all three issues, 2026-12-01)
-- T1 — S1+S2 spec amendments (decision record, #612 re-base, geometry/focus addendum) — worker — done, awaiting owner approval (docs/proposals/website-vi/pulso-parity-wave-1.md, 612 amendment, DECISIONES 2 Dec)
-- T2 — S2 Wave 1 token implementation — worker — pending (after T1 approval)
+- T1 — S1+S2 spec amendments (decision record, #612 re-base, geometry/focus addendum) — worker — done, approved L4 (docs/proposals/website-vi/pulso-parity-wave-1.md, 612 amendment, DECISIONES 2 Dec) — 1c980e76
+- T2 — S2 Wave 1 token implementation — worker — done (93 token tests, 5088 suite, test:artifact 87/87; Grafito byte-identical)
+- T2b — S2 focus utility: `shadow-focus` compiles @theme literals (#141518/#FF0036), so 32 components never see the pulso white ring — needs owner OK to make @theme --shadow-focus var-based (same resolved app value) — pending
 - T3 — S2 independent verification — verify — pending
+- T3b — S2 follow-ups: Foundations prose (docs/storybook/layout.mdx:16, typography.mdx:33, docs/tokens-reference.md:25); artifact drops @media rules so desktop Hero override is absent from system/MCP (scripts/build-artifact.mjs:519); packed fixture/loaded-font checks not run — pending
 - T4 — S3 Wave 2 Material glass spec (owner approval gate) — pending
 - T5 — S3 Wave 2 implementation + verify — pending
-- T6 — S4 Wave 3 defect fixes (offset, padding) — pending
+- T6 — S4 Wave 3 defect fixes (offset, padding; Hero show recipe 96px vs approved 94.5px; Button forced-colors focus is #553) — pending
 - T7 — S4 Wave 3 per-component amendments — pending
 - T8 — release + close #665/#666/#667 — pending (needs grants)
 
@@ -27,3 +29,5 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - L1: Triage verdict (explorer, 2026-12-01): most measured diffs trace to approved #608/#612 decisions, not defects; root classes A geometry, B type, C material glass, D focus, E component layout, F evidence noise. Probable true defects: WebTemplate/SectionShell double offset; #665.3 archive card padding; #610 silent engine failure on non-hex color.
 - L2: Owner approved literal parity (four structured answers above).
 - L3: References copied for workers to /tmp/pulso-ref (pulso.html, pulso-source.html from egdev-website egdev-foundation/reference-web; values.md from egdev-website origin/ds-references 2026-12-01).
+- L4: Owner approved T1 amendments on 2026-12-02 ("Aprobado, seguí con T2"), including the theme.css token value changes they specify.
+- L5: T2 worker returned partial: tokens done; IconButton/SearchTrigger focus still neon because Tailwind inlines @theme shadow literals (pre-existing, affects all shadow-focus users); artifact test pinned 35 pulso rows (now 60, 25 text) — fixed inline.

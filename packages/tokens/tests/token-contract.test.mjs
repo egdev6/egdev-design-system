@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { compile } from 'tailwindcss';
 import * as tokenCss from '../scripts/token-css.mjs';
 import {
   compareParity,
@@ -12,6 +13,7 @@ import {
   findUnresolvedAliases,
   toDeclarationMap
 } from '../scripts/token-css.mjs';
+import { geometry } from './fixtures/pulso-geometry.mjs';
 
 // The single source of truth is src/theme.css. The baseline fixture is an immutable
 // snapshot of the pre-CSS-only tokens.css and is used only to prove compilation parity.
@@ -268,7 +270,69 @@ test('duplicates, missing required references and cross-scope cycles are checked
   assert.deepEqual(findAliasCycles(solid), []);
 });
 
-test('WR-01/06: the exact scoped roles and solid fallback survive native compilation without leaking into Grafito', () => {
+test('Wave 1 geometry revalues exactly the approved steps regardless of paint support', () => {
+  const values = geometry.map(([name, , value]) => [name, value]).sort();
+  const names = new Set(values.map(([name]) => name));
+  const retained = [
+    ['--radius-none', '0px'],
+    ['--radius-2xl', '19.2px'],
+    ['--radius-full', '9999px'],
+    ['--space-0', '0px'],
+    ['--effect-grid-size', '32px'],
+    ['--icon-stroke', '1.75'],
+    ['--content-max', '1200px'],
+    ['--container-footer-motto', '18ch'],
+    ['--container-quote-pull', '40ch'],
+    ['--section-min-height', '100dvh']
+  ];
+  for (const css of [themeSource, readFileSync(at('../dist/tokens.css'), 'utf8')]) {
+    const overrides = tokenCss
+      .extractTokenDeclarations(css)
+      .filter(({ selector, name }) => selector && names.has(name));
+    assert.deepEqual(overrides.map(({ name, value }) => [name, value]).sort(), values);
+    for (const { selector, conditions } of overrides) {
+      assert.equal(selector, pulso);
+      assert.deepEqual(conditions, []);
+    }
+    for (const conditions of [[tokenCss.COLOR_MIX_SUPPORT], [fallback]]) {
+      const effective = toDeclarationMap(css, { selector: pulso, conditions });
+      for (const [name, value] of [...values, ...retained]) {
+        assert.equal(effective.get(name), value, name);
+      }
+    }
+  }
+});
+
+test('native aliases and the real Tailwind compiler use the scoped integer and fractional spacing steps', async () => {
+  const utilities = [
+    ['rounded-md', 'border-radius', 'var(--radius-md)'],
+    ['size-10', 'width', 'var(--space-10)'],
+    ['size-10', 'height', 'var(--space-10)'],
+    ['min-h-12', 'min-height', 'var(--space-12)'],
+    ['py-3', 'padding-block', 'var(--space-3)'],
+    ['px-5.5', 'padding-inline', 'calc(var(--space-1) * 5.5)'],
+    ['gap-2.5', 'gap', 'calc(var(--space-1) * 2.5)']
+  ];
+  const compiler = await compile(`${themeSource}\n@tailwind utilities;`);
+  const compiled = compiler.build([...new Set(utilities.map(([candidate]) => candidate))]);
+  const native = readFileSync(at('../dist/tokens.css'), 'utf8');
+  for (const [candidate, property, value] of utilities) {
+    const selector = candidate.replace('.', '\\.');
+    assert.ok(compiled.split(`.${selector} {`)[1]?.split('}')[0]?.includes(`${property}: ${value};`), candidate);
+  }
+  for (const css of [compiled, native]) {
+    const effective = toDeclarationMap(css, { selector: pulso });
+    assert.equal(effective.get('--spacing'), 'var(--space-1)');
+    for (const [name, , value] of geometry) {
+      assert.equal(effective.get(name), value, name);
+      if (name.startsWith('--space-')) {
+        assert.equal(effective.get(name.replace('--space-', '--spacing-')), `var(${name})`, name);
+      }
+    }
+  }
+});
+
+test('WR-01/06: the scoped paint, focus and solid fallback survive compilation without leaking into Grafito', () => {
   const native = readFileSync(at('../dist/tokens.css'), 'utf8');
   const authored = {
     '--color-bg-canvas': 'var(--color-primitive-black)',
@@ -279,6 +343,7 @@ test('WR-01/06: the exact scoped roles and solid fallback survive native compila
     '--color-surface-3': '#381822',
     '--color-surface-overlay': 'color-mix(in srgb, var(--color-surface-2) 90%, transparent)',
     '--color-fg-brand-raised': 'var(--color-primitive-red-200)',
+    '--color-focus-ring': 'var(--color-primitive-white)',
     '--shadow-focus':
       '0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)',
     '--color-surface-pulso-card': 'color-mix(in srgb, var(--color-surface-1) 92%, transparent)',
@@ -287,11 +352,10 @@ test('WR-01/06: the exact scoped roles and solid fallback survive native compila
   for (const css of [themeSource, native]) {
     const entries = tokenCss.extractTokenDeclarations(css);
     const scoped = entries.filter(({ selector }) => selector === pulso);
-    const layout = ['--content-max', '--container-footer-motto'];
+    const layout = ['--content-max', '--container-footer-motto', ...geometry.map(([name]) => name)];
     const paint = scoped.filter(({ name }) => !name.startsWith('--text-') && !layout.includes(name));
     const modern = tokenCss.COLOR_MIX_SUPPORT;
-    assert.equal(scoped.length, 36, '35 authored roles and one runtime fallback');
-    assert.equal(paint.length, 12, 'the #608 paint roles and fallback are unchanged');
+    assert.equal(paint.length, 13, 'only the Pulso focus alias extends the #608 paint inventory');
     assert.deepEqual(
       Object.fromEntries(
         paint.filter(({ conditions }) => !conditions.includes(fallback)).map(({ name, value }) => [name, value])
@@ -326,15 +390,18 @@ test('WR-01/06: the exact scoped roles and solid fallback survive native compila
     assert.equal(defaults.has('--color-surface-pulso-card'), false);
     assert.equal(defaults.has('--shadow-pulso-glow'), false);
     assert.deepEqual(toDeclarationMap(css, { selector: ':root[data-eg-register="unknown"]' }), defaults);
+    assert.equal(scoped.length, 62, '60 scoped roles, one desktop revaluation and one runtime fallback');
   }
 });
 
 test('unscoped source and native CSS retain the origin/main byte baseline', () => {
   // Built from origin/main 1677c0c with the pinned toolchain, before adding the register.
-  // Remove only the approved block and its feature fallback, not normalized or reprinted CSS.
+  // Strip only the register blocks (including the paint and desktop branches), not reprinted CSS.
   const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
-  const mixBranch = `@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\) \\{\\s*${scopeBlock}\\s*\\}`;
-  const withoutPulso = (css) => css.replace(new RegExp(`\\n(?:\\n)?(?:${scopeBlock}|${mixBranch})(?=\\n)`, 'g'), '');
+  const mixBranch = '@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\)';
+  const desktop = '@media \\(min-width: 961px\\)';
+  const wrapped = `(?:${mixBranch}|${desktop}) \\{\\s*${scopeBlock}\\s*\\}`;
+  const withoutPulso = (css) => css.replace(new RegExp(`\\n(?:\\n)?(?:${scopeBlock}|${wrapped})(?=\\n)`, 'g'), '');
   const sha = (css) => {
     let payload = withoutPulso(css);
     for (const [name, value] of Object.entries(rowTypography)) {

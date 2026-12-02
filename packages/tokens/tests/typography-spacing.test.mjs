@@ -162,12 +162,16 @@ test('static theme publishes the 13 typography recipes with Tailwind companion f
   );
 });
 
-test('Pulso preserves every typography companion, eyebrow and bespoke navigation size', () => {
+test('Pulso preserves typography companions, bespoke navigation sizes and fonts except the approved leading', () => {
   const defaults = toDeclarationMap(themeSource);
   const pulso = toDeclarationMap(themeSource, { selector: PULSO_SELECTOR });
+  const leading = new Map([
+    ['--text-label-eyebrow--line-height', '1.55'],
+    ['--text-cta-label--line-height', '1']
+  ]);
   for (const [name, value] of defaults) {
-    if (/^--text-.*--|^--text-(?:label-eyebrow|nav-)|^--font-/.test(name)) {
-      assert.equal(pulso.get(name), value, name);
+    if (/^--text-.*--|^--text-nav-|^--font-/.test(name)) {
+      assert.equal(pulso.get(name), leading.get(name) ?? value, name);
     }
   }
 });

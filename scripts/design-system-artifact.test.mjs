@@ -3183,10 +3183,10 @@ test('the website scale, width and motto measure are scope facts, never new or r
   const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
   const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
   assert.ok(scope);
-  assert.equal(scope.overrides.length, 35);
+  assert.equal(scope.overrides.length, 60);
   assert.equal(scope.overrides.find(({ name }) => name === '--container-footer-motto')?.value, '18ch');
   assert.ok(!artifact.tokens.some(({ name }) => name === '--container-footer-motto'));
-  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 22);
+  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 25);
   for (const { name, value } of scope.overrides) {
     assert.equal(source.find((entry) => entry.selector === PULSO_SELECTOR && entry.name === name)?.value, value, name);
   }

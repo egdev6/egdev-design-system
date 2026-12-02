@@ -202,26 +202,73 @@ for (const [label, css] of [
       'control-boundary'
     ].map((name) => value(`color-${name}`));
     for (const [background, ratios] of [
-      [black, [21, 13.08, 8.25, 9.73, 7.46, 5.31, 4.98]],
-      [well, [19.77, 12.31, 7.76, 9.16, 7.03, 4.99, 4.69]],
-      [raised(well), [18.22, 11.35, 7.16, 8.44, 6.48, 4.6, 4.32]],
-      [raised(level1), [16.96, 10.56, 6.66, 7.86, 6.03, 4.29, 4.02]],
-      [raised(level2), [15.65, 9.74, 6.15, 7.25, 5.56, 3.95, 3.71]],
-      [raised(level3), [14.06, 8.75, 5.52, 6.51, 5.0, 3.55, 3.33]],
-      [raised(mixOver(card, black)), [17.22, 10.72, 6.76, 7.98, 6.12, 4.35, 4.08]],
-      [raised(mixOver(card, white)), [13.54, 8.43, 5.32, 6.27, 4.81, 3.42, 3.21]],
-      [mixOver(overlay, black), [17.94, 11.17, 7.05, 8.31, 6.38, 4.53, 4.25]],
-      [mixOver(overlay, white), [13.27, 8.26, 5.21, 6.15, 4.72, 3.35, 3.15]]
+      [black, [21, 13.08, 8.25, 9.73, 7.46, 21, 4.98]],
+      [well, [19.77, 12.31, 7.76, 9.16, 7.03, 19.77, 4.69]],
+      [raised(well), [18.22, 11.35, 7.16, 8.44, 6.48, 18.22, 4.32]],
+      [raised(level1), [16.96, 10.56, 6.66, 7.86, 6.03, 16.96, 4.02]],
+      [raised(level2), [15.65, 9.74, 6.15, 7.25, 5.56, 15.65, 3.71]],
+      [raised(level3), [14.06, 8.75, 5.52, 6.51, 5.0, 14.06, 3.33]],
+      [raised(mixOver(card, black)), [17.22, 10.72, 6.76, 7.98, 6.12, 17.22, 4.08]],
+      [raised(mixOver(card, white)), [13.54, 8.43, 5.32, 6.27, 4.81, 13.54, 3.21]],
+      [mixOver(overlay, black), [17.94, 11.17, 7.05, 8.31, 6.38, 17.94, 4.25]],
+      [mixOver(overlay, white), [13.27, 8.26, 5.21, 6.15, 4.72, 13.27, 3.15]]
     ]) {
       inks.forEach((ink, index) => {
         assertRatio(ink, background, ratios[index]);
         assert.ok(contrast(ink, background) >= (index < 5 ? 4.5 : 3));
       });
     }
-    const neon = value('color-focus-ring');
+    const neon = value('color-primitive-red-neon');
     assert.ok(contrast(neon, raised(level1)) < 4.5, 'small neon ink is not raised ink');
     assertRatio(neon, black, 5.31);
     assertRatio(value('color-fg-on-flood'), value('color-bg-flood'), 5.31);
     assert.ok(contrast(value('color-focus-ring-inverse'), value('color-bg-flood')) >= 3);
+  });
+
+  test(`${label}: Wave 1 white focus meets 3:1 on the specified adjacent dark and red paints`, () => {
+    const app = toDeclarationMap(css);
+    assert.equal(resolveValue(app, '--color-focus-ring'), '#FF0036');
+    assert.equal(resolveValue(app, '--color-focus-ring-inverse'), '#FFFFFF');
+    assert.equal(resolveValue(app, '--shadow-focus'), '0 0 0 2px #141518, 0 0 0 4px #FF0036');
+
+    for (const conditions of [[COLOR_MIX_SUPPORT], [COLOR_MIX_SUPPORT.replace('@supports ', '@supports not ')]]) {
+      const scoped = toDeclarationMap(css, { selector: PULSO_SELECTOR, conditions });
+      const value = (name) => resolveValue(scoped, `--${name}`);
+      const ring = value('color-focus-ring');
+      const gap = value('color-bg-canvas');
+      const red = value('color-bg-flood');
+      const white = value('color-primitive-white');
+      assert.equal(scoped.get('--color-focus-ring'), 'var(--color-primitive-white)');
+      assert.equal(scoped.get('--color-focus-ring-inverse'), app.get('--color-focus-ring-inverse'));
+      assert.equal(value('focus-width'), '2px');
+      assert.equal(value('focus-offset'), '2px');
+      assert.equal(value('shadow-focus'), '0 0 0 2px #000000, 0 0 0 calc(2px + 2px) #FFFFFF');
+
+      // Reference paints are evidence only, not a Wave 1 Material recipe.
+      const brightestStop = (name) => {
+        const stops = value(name).match(/#[\da-f]{6}\b/gi);
+        assert.equal(stops?.length, 3);
+        return stops.reduce((brightest, stop) => (contrast(ring, stop) < contrast(ring, brightest) ? stop : brightest));
+      };
+      for (const [paint, ratio] of [
+        [gap, 21],
+        ['#0A0A0A', 19.8],
+        ['#1A1A1A', 17.4],
+        [composite(white, 0.08, gap), 18.36],
+        [composite(white, 0.08, red), 3.86],
+        [composite('#0A0A0A', 0.55, white), 4.4],
+        [red, 3.96],
+        ['#FF335E', 3.57],
+        [brightestStop('gradient-btn-primary'), 3.64],
+        [brightestStop('gradient-btn-primary-hover'), 3.25]
+      ]) {
+        assertRatio(ring, paint, ratio);
+        assert.ok(contrast(ring, paint) >= 3);
+      }
+      assertRatio(gap, red, 5.31);
+      const glassOverWhite = composite(white, 0.08, white);
+      assertRatio(ring, glassOverWhite, 1);
+      assert.ok(contrast(ring, glassOverWhite) < 3, 'a black separator does not fix a white outer backdrop');
+    }
   });
 }

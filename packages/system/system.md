@@ -341,6 +341,7 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--color-ambient-bg` | `var(--color-bg-canvas)` | `#060103` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-bg-canvas` | `var(--color-primitive-black)` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-fg-brand-raised` | `var(--color-primitive-red-200)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-focus-ring` | `var(--color-primitive-white)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-0` | `#13070A` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-1` | `#200C12` | `var(--color-primitive-graphite-900)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-2` | `#2C1119` | `var(--color-primitive-graphite-850)` | tokenScopes[] · packages/tokens/src/theme.css |
@@ -349,8 +350,29 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--color-surface-pulso-card` | `color-mix(in srgb, var(--color-surface-1) 92%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--container-footer-motto` | `18ch` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--content-max` | `1200px` | `1024px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--gutter` | `clamp(16px, 4vw, 40px)` | `clamp(12.8px, 3.2vw, 32px)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--icon-size` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--nav-height` | `68px` | `54.4px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--radius-lg` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--radius-md` | `12px` | `9.6px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--radius-sm` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--radius-xl` | `22px` | `17.6px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-focus` | `0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)` | `0 0 0 2px #141518, 0 0 0 4px #FF0036` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-pulso-glow` | `0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-1` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-10` | `40px` | `32px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-12` | `48px` | `38.4px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-14` | `56px` | `44.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-16` | `64px` | `51.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-2` | `8px` | `6.4px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-20` | `80px` | `64px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-24` | `96px` | `76.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-3` | `12px` | `9.6px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-4` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-5` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-6` | `24px` | `19.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-7` | `28px` | `22.4px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--space-8` | `32px` | `25.6px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-body-default` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-body-large` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-body-muted` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
@@ -358,14 +380,17 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--text-countdown-md` | `clamp(52px, 6vw, 96px)` | `clamp(41.6px, 4.8vw, 76.8px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-countdown-sm` | `clamp(36px, 4vw, 56px)` | `clamp(28.8px, 3.2vw, 44.8px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-cta-label` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-cta-label--line-height` | `1` | `1.2` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-display-hero` | `56px` | `44.8px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-display-pro` | `64px` | `51.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-display-show` | `96px` | `76.8px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-display-stat` | `36px` | `28.8px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-display-stat-sm` | `28px` | `22.4px` | tokenScopes[] · packages/tokens/src/theme.css |
-| `--text-heading-section` | `40px` | `32px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-heading-section` | `clamp(36px, 3.6vw, 56px)` | `32px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-heading-small` | `24px` | `19.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-label-default` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-label-eyebrow` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-label-eyebrow--line-height` | `1.55` | `1.2` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-meta` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-quote-display` | `clamp(48px, 6.2vw, 100px)` | `clamp(38.4px, 4.96vw, 80px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-quote-pull` | `clamp(19px, 1.7vw, 23px)` | `clamp(15.2px, 1.36vw, 18.4px)` | tokenScopes[] · packages/tokens/src/theme.css |

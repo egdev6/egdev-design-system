@@ -13,20 +13,23 @@ import { composite, contrast } from './fixtures/contrast.mjs';
 const theme = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8');
 const native = readFileSync(new URL('../dist/tokens.css', import.meta.url), 'utf8');
 const branches = [[], [COLOR_MIX_SUPPORT], [COLOR_MIX_SUPPORT.replace('@supports ', '@supports not ')]];
+const heroDesktop = '@media (min-width: 961px)';
+const heroDesktopSize = 'clamp(52px, min(8.5vw, 10.5svh), 140px)';
 
-// Approved #612 steps; the left column preserves the #218 defaults.
+// Approved #612 steps, including the 2 December amendment. The app column preserves #218.
 const sizes = [
   ['display-hero', '44.8px', '56px'],
   ['display-show', '76.8px', '96px'],
   ['display-pro', '51.2px', '64px'],
   ['display-stat', '28.8px', '36px'],
   ['display-stat-sm', '22.4px', '28px'],
-  ['heading-section', '32px', '40px'],
+  ['heading-section', '32px', 'clamp(36px, 3.6vw, 56px)'],
   ['heading-small', '19.2px', '24px'],
   ['body-large', '16px', '20px'],
   ['body-default', '12.8px', '16px'],
   ['body-muted', '16px', '20px'],
   ['label-default', '11.2px', '14px'],
+  ['label-eyebrow', '11.2px', '14px'],
   ['meta', '11.2px', '14px'],
   ['cta-label', '12.8px', '16px'],
   ['code', '11.2px', '14px'],
@@ -39,39 +42,56 @@ const sizes = [
   ['quote-pull', 'clamp(15.2px, 1.36vw, 18.4px)', 'clamp(19px, 1.7vw, 23px)'],
   ['quote-display', 'clamp(38.4px, 4.96vw, 80px)', 'clamp(48px, 6.2vw, 100px)']
 ];
+const leading = [
+  ['--text-label-eyebrow--line-height', '1.2', '1.55'],
+  ['--text-cta-label--line-height', '1.2', '1']
+];
 
 test('WTS-01/05: Grafito and unknown registers retain every app step', () => {
   for (const css of [theme, native]) {
     for (const selector of [null, ':root[data-eg-register=""]', ':root[data-eg-register="future"]']) {
-      const app = toDeclarationMap(css, { selector });
-      assert.equal(app.size, 320);
-      for (const [recipe, appSize] of sizes) {
-        assert.equal(app.get(`--text-${recipe}`), appSize, recipe);
+      for (const conditions of [[], [heroDesktop]]) {
+        const app = toDeclarationMap(css, { selector, conditions });
+        assert.equal(app.size, 320);
+        for (const [recipe, appSize] of sizes) {
+          assert.equal(app.get(`--text-${recipe}`), appSize, recipe);
+        }
+        for (const [name, value] of leading) {
+          assert.equal(app.get(name), value, name);
+        }
+        assert.equal(app.get('--content-max'), '1024px');
+        assert.equal(app.get('--text-label-eyebrow'), '11.2px');
       }
-      assert.equal(app.get('--content-max'), '1024px');
-      assert.equal(app.get('--text-label-eyebrow'), '11.2px');
     }
   }
 });
 
-test('WTS-02/03: both CSS exports declare exactly the approved Pulso steps outside capability guards', () => {
+test('WTS-02/03: both CSS exports declare exactly the amended Pulso typography and desktop Hero rule', () => {
+  const base = [
+    ...sizes.map(([recipe, , size]) => [`--text-${recipe}`, size]),
+    ...leading.map(([name, , value]) => [name, value])
+  ];
   for (const css of [theme, native]) {
     const scoped = extractTokenDeclarations(css).filter(
       ({ selector, name }) => selector !== null && name.startsWith('--text-')
     );
+    const always = scoped.filter(({ conditions }) => conditions.length === 0);
+    assert.deepEqual(always.map(({ name, value }) => [name, value]).sort(), base.toSorted());
     assert.deepEqual(
-      Object.fromEntries(scoped.map(({ name, value }) => [name, value])),
-      Object.fromEntries(sizes.map(([recipe, , size]) => [`--text-${recipe}`, size]))
+      scoped
+        .filter(({ conditions }) => conditions.length !== 0)
+        .map(({ name, value, conditions }) => [name, value, conditions]),
+      [['--text-title-hero', heroDesktopSize, [heroDesktop]]]
     );
-    assert.equal(scoped.length, sizes.length);
-    for (const { selector, conditions } of scoped) {
+    for (const { selector } of scoped) {
       assert.equal(selector, PULSO_SELECTOR);
-      assert.deepEqual(conditions, []);
     }
     for (const conditions of branches) {
-      const pulso = toDeclarationMap(css, { selector: PULSO_SELECTOR, conditions });
-      for (const [recipe, , size] of sizes) {
-        assert.equal(pulso.get(`--text-${recipe}`), size, recipe);
+      const narrow = toDeclarationMap(css, { selector: PULSO_SELECTOR, conditions });
+      const desktop = toDeclarationMap(css, { selector: PULSO_SELECTOR, conditions: [...conditions, heroDesktop] });
+      for (const [name, value] of base) {
+        assert.equal(narrow.get(name), value, name);
+        assert.equal(desktop.get(name), name === '--text-title-hero' ? heroDesktopSize : value, name);
       }
     }
   }
