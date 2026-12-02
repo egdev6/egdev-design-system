@@ -30,10 +30,12 @@ export const LiveBandVod: FC<LiveBandVodProps> = (props) => {
         <div className={media.containerClassName}>
           <div className={media.className}>
             <div className={media.frameClassName}>
-              <PhotoFrame {...media.thumbnail} ratio={16 / 9} variant='default' />
-              <span className={media.playClassName}>
-                <Icon name='play' filled={true} />
-              </span>
+              <div className={media.surfaceClassName}>
+                <PhotoFrame {...media.thumbnail} ratio={16 / 9} variant='default' />
+                <span className={media.playClassName}>
+                  <Icon name='play' filled={true} />
+                </span>
+              </div>
             </div>
             {length}
           </div>

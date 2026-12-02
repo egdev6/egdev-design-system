@@ -20,7 +20,10 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - T3b — S2 follow-ups: Foundations prose (docs/storybook/layout.mdx:16, typography.mdx:33, docs/tokens-reference.md:25); artifact drops @media rules so desktop Hero override is absent from system/MCP (scripts/build-artifact.mjs:519); packed fixture/loaded-font checks not run — pending
 - T4 — S3 Wave 2 Material glass spec (owner approval gate) — pending
 - T5 — S3 Wave 2 implementation + verify — pending
-- T6 — S4 Wave 3 defect fixes (offset, padding; Hero show recipe 96px vs approved 94.5px; Button forced-colors focus is #553) — pending
+- T6 — S4 Wave 3 defect fixes — done (suite 5098, artifact 87, system 50, props, typecheck, lint green); browser geometry not yet measured
+  - T6a — WebTemplate v0.4: under pulso the top-bar host reserves no clearance (sections own it) — worker — done (RED 2 fail → GREEN 6/6) — b984f6f2
+  - T6b — LiveBand v0.3: under pulso the painted frame is the media only; body (title, date) sits below outside the frame — worker — done pending commit (RED 6 fail → GREEN 34/34; option A inert scoped utilities) — committed with system artifacts
+  - T6c — Hero 96px vs 94.5px: website-side, use titleVariant='hero' (no DS change) — reply on #665 in T8/S5 — routed
 - T7 — S4 Wave 3 per-component amendments — pending
 - T8 — release + close #665/#666/#667 — pending (needs grants)
 
@@ -34,3 +37,6 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - L6: Owner approved T2b on 2026-12-02 ("Sí, arreglalo"): make @theme --shadow-focus var-based.
 - L7: test-worker-budget fails only when the suite runs under `pnpm -s` (silent loglevel suppresses the `> vitest run` echo it asserts); passes under plain `pnpm test`. Not a regression.
 - L8: T3 advisory: with var-based --shadow-focus, a runtime accent that sets --color-focus-ring now repaints IconButton (and all 34 shadow-focus users) too; on main only var(--shadow-focus) readers such as Button followed it. Consistent, arguably a fix; visible change for Grafito accent consumers only. Draft banners updated to approved.
+- L9: Explorer root causes (2026-12-02): (1) TopBar fixed + WebTemplate in-flow host min-h-[var(--nav-height)] (templates/web-template/types.ts:32) + SectionShell viewport pt nav-height+space-8 (templates/section-shell/types.ts:48) = clearance twice; Pulso .hero padding 88px only. (2) useLiveBandVod paints whole anchor as Surface padding none (organisms/live-band/useLiveBand.ts:91), body consumer-owned; Pulso .thumb is the only framed part (pulso.html:369), .vod .meta margin-top 14px outside (pulso.html:378). (3) Hero show caps at --text-display-show 96px by v0.3 design; Pulso title = hero variant (94.5px + glow).
+- L10: Owner decisions 2026-12-02: (1) "Sí, enmienda pulso-only"; (2) "Paridad literal en DS"; (3) "Sí, lado website".
+- L11: T6b worker paused on ambiguity ('byte-for-byte'); parent clarified it means Grafito resolved rendering, inert pulso-scoped utilities OK (pattern hero/types.ts:86). Parent refreshed prop-naming source hashes for web-template and live-band types.ts (public props unchanged; useLiveBand internal). LiveBand adds a media wrapper div in all registers (unpainted outside pulso).

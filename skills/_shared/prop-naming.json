@@ -9974,7 +9974,7 @@
         "source": {
           "path": "packages/ui/src/organisms/live-band/types.ts",
           "symbol": "LiveBandVodProps",
-          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
+          "revision": "sha256:5ab7abc78bdf04b81a94279c841e9ca70f66a6e414270960dfead5fc3169f1a3"
         }
       }
     ]
@@ -10001,7 +10001,7 @@
         "source": {
           "path": "packages/ui/src/organisms/live-band/types.ts",
           "symbol": "LiveBandVodProps",
-          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
+          "revision": "sha256:5ab7abc78bdf04b81a94279c841e9ca70f66a6e414270960dfead5fc3169f1a3"
         }
       }
     ]
