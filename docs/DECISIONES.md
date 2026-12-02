@@ -108,6 +108,13 @@ Recorded in this repository by the owner while triaging the egdev-website reques
 - **Website type scale:** the large display and section steps and the wider content row of the reference (#612, #616) apply to the website only; apps keep ×0.8.
 - **Still to decide in each spec:** how a product selects its register, the token values (new tokens need owner confirmation in `packages/tokens/src/theme.css`), the Material v2 recipe for a red-tinted tonal surface (none exists today), and which approved non-goals reopen (SectionNav v0.3, Hero v0.2, NowCard v0.4, Carousel v0.4). Grain stays discarded unless a request reopens it (#610).
 
+#### 2 December 2026 amendment
+
+- **Pulso now targets literal parity with `pulso.html`:** reference geometry and type at their measured values, Material glass on the black canvas, and a white keyboard focus ring with a contrast check. This follows the owner decision of 1 December on [#665](https://github.com/egdev6/egdev-design-system/issues/665), [#666](https://github.com/egdev6/egdev-design-system/issues/666) and [#667](https://github.com/egdev6/egdev-design-system/issues/667).
+- **Superseded for Pulso only:** the 30 November record above is historical wherever its restored type scale, still-scaled geometry, or tonal surface direction differs from the reference. The #608 tonal treatment and neon focus recipe remain the shipped baseline until their scoped amendments land. Grafito apps keep their palette, geometry, ×0.8 scale and existing focus recipes.
+- **Owner choices (verbatim):** "Sí, paridad"; "Sí, valores reales"; "Sí, con prueba de contraste"; "Sí, blanco".
+- **Approval boundary:** the direction is decided. The exact [#612 type amendment](proposals/website-v/612-web-type-scale.md#7-pulso-parity-amendment) and [Wave 1 geometry/focus addendum](proposals/website-vi/pulso-parity-wave-1.md) require owner approval before changing tokens. Material glass and component adoption require their own later approvals.
+
 ## Descartado
 
 - El degradado del CTA (#FF1A4B → #CC0030): da 3.82:1 con texto blanco. (Material v2 sí usa un degradado, #FF2D57 → #FF0036 → #EE0031, porque el texto es negro: ≥4,7:1 en todo el botón.)
