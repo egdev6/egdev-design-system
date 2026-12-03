@@ -25,7 +25,12 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
   - T6b — LiveBand v0.3: under pulso the painted frame is the media only; body (title, date) sits below outside the frame — worker — done pending commit (RED 6 fail → GREEN 34/34; option A inert scoped utilities) — committed with system artifacts
   - T6c — Hero 96px vs 94.5px: website-side, use titleVariant='hero' (no DS change) — reply on #665 in T8/S5 — routed
 - T7 — S4 Wave 3 per-component amendments — pending
-- T8 — release + close #665/#666/#667 — pending (needs grants)
+- T8 — release + close #665/#666/#667 — slice 1 released (#679 → b21e4897, clean pack dirty:false; tokens 0.10.0, ui 0.16.0, effects 0.4.0, system 0.18.0, mcp 0.4.21); issues stay open until Waves 2–3
+
+- T9 — #670 + #645/#610 glow: HomeTemplate v0.6 (startup retry next frame + window load, single console.warn, ambient and isotipo palette reads; isotipo glow = soft radial light sized to the isotipo slot replacing the full-viewport drop-shadow filter, independent of Wave 2 glass) + #645 budget re-check — worker A — in progress
+- T10 — warm ambient (--color-ambient-bg under pulso → #060103 base, no grain) + T3b — worker B — in progress
+- T11 — Wave 2 glass spec (T4) + T7 per-component amendments, drafted from pulso.html now, one approval batch — worker C (docs only) — in progress
+- T12 — release + close #670 #645 #610, update #491 — pending
 
 ## Log
 
@@ -42,3 +47,6 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - L11: T6b worker paused on ambiguity ('byte-for-byte'); parent clarified it means Grafito resolved rendering, inert pulso-scoped utilities OK (pattern hero/types.ts:86). Parent refreshed prop-naming source hashes for web-template and live-band types.ts (public props unchanged; useLiveBand internal). LiveBand adds a media wrapper div in all registers (unpainted outside pulso).
 - L12: Slice 1 (T0–T3, T6) pushed; PR #678 opened 2026-12-03 (Refs #665 #666 #667, issues stay open).
 - L13: PR #678 CI Verify failed at test:mcp (stale MCP README digest; fixed with `pnpm mcp:readme`). Local full Verify list then exposed 15 package-exports/consumption failures, all class (a) pins of approved changes (var-based focus, pulso ×1.25 geometry/type); worker re-pinned at equal strictness (scripts/lib/focus-shadow.mjs shared matcher); both suites also pass on main.
+- L14: PR #678 merged (8d99694b, admin squash); release PR #679 merged by owner (b21e4897); clean pack verified; availability comments posted on #665/#666/#667 2026-12-03 (Hero → titleVariant='hero'; re-measure after site grafito cleanup).
+- L15: Owner 2026-12-03: "terminemos con todo lo de website". Decisions: #670 "Reintentar y avisar"; glow "Luz radial tras el isotipo" (independent of glass); ambient "#060103 sin grano"; Wave 2 + T7 "Specs ya, con los valores de pulso.html" (accepts reversing approved promises such as Carousel v0.5 undimmed neighbours; batch approval).
+- L16: Explorer map: #670 single color read useHomeTemplate.ts:203-211 (strict hex particleStreaks.ts:30, catch swallow :209, isotipo palette :808-822, useAmbientBackground.ts:60); #645 cause = home-template/types.ts:73 pulso filter drop-shadow(--shadow-pulso-glow) on fixed full-viewport canvas (types.ts:67), site trace: removing filter p95 83→33ms; budget docs/components/home-template/v0.5/decision-memo.md; ambient theme.css:614.
