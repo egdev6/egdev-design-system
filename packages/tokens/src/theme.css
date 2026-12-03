@@ -666,6 +666,70 @@
   --nav-height: 68px;
   --content-max: 1200px;
   --container-footer-motto: 18ch;
+
+  /* --color-surface-pulso-topbar — Fill for the scrolled TopBar glass state. */
+  --color-surface-pulso-topbar: rgba(10, 10, 10, .55);
+  /* --saturation-pulso-topbar — Backdrop saturation for TopBar glass. */
+  --saturation-pulso-topbar: 140%;
+  /* --color-surface-pulso-dock — Glass fill for the SectionNav dock pill. */
+  --color-surface-pulso-dock: rgba(10, 10, 10, .86);
+  /* --color-surface-pulso-dock-list — Glass fill for the dock's portalled list. */
+  --color-surface-pulso-dock-list: rgba(10, 10, 10, .92);
+  /* --shadow-pulso-dock-elevation — Black elevation layer under the dock pill's glow. */
+  --shadow-pulso-dock-elevation: 0 12px 40px 0 rgba(0, 0, 0, .55);
+  /* --shadow-pulso-dock-list — Elevation for the open dock list, without glow. */
+  --shadow-pulso-dock-list: 0 20px 50px 0 rgba(0, 0, 0, .7);
+  /* --color-surface-pulso-row — Resting glass fill for editorial blog rows. */
+  --color-surface-pulso-row: rgba(10, 10, 10, .6);
+  /* --color-surface-pulso-row-hover — Hover glass fill for editorial blog rows. */
+  --color-surface-pulso-row-hover: rgba(26, 26, 26, .7);
+  /* --color-bg-pulso-chip — Fill for static card chips. */
+  --color-bg-pulso-chip: rgba(255, 255, 255, .04);
+  /* --color-bg-pulso-topic — Fill for static topics in the Think section. */
+  --color-bg-pulso-topic: rgba(255, 255, 255, .03);
+  /* --color-bg-pulso-search — Fill for the TopBar search launcher. */
+  --color-bg-pulso-search: rgba(255, 255, 255, .05);
+
+  /* --size-pulso-rail-poster — Base poster width for the Carousel rail. */
+  --size-pulso-rail-poster: clamp(180px, calc((100svh - 400px) / 1.5), 280px);
+  /* --size-pulso-rail-poster-compact — Poster width for rail viewports up to 700px. */
+  --size-pulso-rail-poster-compact: min(240px, 70vw);
+  /* --size-pulso-rail-poster-desktop — Poster width for rail viewports from 961px. */
+  --size-pulso-rail-poster-desktop: clamp(150px, calc((100svh - 560px) / 1.5), 280px);
+  /* --mask-pulso-rail-edge — Decorative edge fade for the Carousel rail. */
+  --mask-pulso-rail-edge: linear-gradient(90deg, transparent, var(--color-primitive-black) 12%, var(--color-primitive-black) 88%, transparent);
+  /* --number-pulso-rail-dim-strength — Poster image brightness reduction per unit of center distance. */
+  --number-pulso-rail-dim-strength: .35;
+
+  /* --text-pulso-dock-number — Regular dock number size. */
+  --text-pulso-dock-number: 18px;
+  /* --text-pulso-dock-number--letter-spacing — Dock number tracking. */
+  --text-pulso-dock-number--letter-spacing: .06em;
+  /* --text-pulso-dock-name — Regular dock section name size. */
+  --text-pulso-dock-name: 19px;
+  /* --text-pulso-dock-name--line-height — Regular dock section name line height. */
+  --text-pulso-dock-name--line-height: 22px;
+  /* --radius-pulso-dock-list — Corner radius of the opened dock list. */
+  --radius-pulso-dock-list: 20px;
+  /* --size-pulso-dock-list-min — Reference minimum width of the dock list before safe-area constraints. */
+  --size-pulso-dock-list-min: 230px;
+
+  /* --color-bg-pulso-photo-caption — Local contrast matte under the PhotoFrame overlay caption. */
+  --color-bg-pulso-photo-caption: rgba(0, 0, 0, .62);
+  /* --scale-pulso-photo-hover — Framed photo scale on fine-pointer hover. */
+  --scale-pulso-photo-hover: 1.01;
+
+  /* --leading-pulso-community-title — Line height of the CommunityCard title. */
+  --leading-pulso-community-title: .9;
+  /* --leading-pulso-community-copy — Line height of the CommunityCard prose. */
+  --leading-pulso-community-copy: 1.55;
+  /* --measure-pulso-community-copy — Maximum measure of the CommunityCard prose. */
+  --measure-pulso-community-copy: 44ch;
+
+  /* --gap-pulso-closing-grid — Gap between the copy and media in Closing's split grid. */
+  --gap-pulso-closing-grid: clamp(24px, 4vw, 64px);
+  /* --container-pulso-terminal — Default maximum inline size of the TerminalCard frame. */
+  --container-pulso-terminal: 420px;
 }
 
 @media (min-width: 961px) {

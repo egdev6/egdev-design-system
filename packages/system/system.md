@@ -339,6 +339,10 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | Scope token | Scoped declaration | Default counterpart | Source |
 | --- | --- | --- | --- |
 | `--color-bg-canvas` | `var(--color-primitive-black)` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-chip` | `rgba(255, 255, 255, .04)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-photo-caption` | `rgba(0, 0, 0, .62)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-search` | `rgba(255, 255, 255, .05)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-topic` | `rgba(255, 255, 255, .03)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-fg-brand-raised` | `var(--color-primitive-red-200)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-focus-ring` | `var(--color-primitive-white)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-0` | `#13070A` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |
@@ -347,17 +351,38 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--color-surface-3` | `#381822` | `var(--color-primitive-graphite-750)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-overlay` | `color-mix(in srgb, var(--color-surface-2) 90%, transparent)` | `rgba(35, 36, 40, 0.84)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-card` | `color-mix(in srgb, var(--color-surface-1) 92%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-dock` | `rgba(10, 10, 10, .86)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-dock-list` | `rgba(10, 10, 10, .92)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-row` | `rgba(10, 10, 10, .6)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-row-hover` | `rgba(26, 26, 26, .7)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-topbar` | `rgba(10, 10, 10, .55)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--container-footer-motto` | `18ch` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--container-pulso-terminal` | `420px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--content-max` | `1200px` | `1024px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--gap-pulso-closing-grid` | `clamp(24px, 4vw, 64px)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--gutter` | `clamp(16px, 4vw, 40px)` | `clamp(12.8px, 3.2vw, 32px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--icon-size` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--leading-pulso-community-copy` | `1.55` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--leading-pulso-community-title` | `.9` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--mask-pulso-rail-edge` | `linear-gradient(90deg, transparent, var(--color-primitive-black) 12%, var(--color-primitive-black) 88%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--measure-pulso-community-copy` | `44ch` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--nav-height` | `68px` | `54.4px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--number-pulso-rail-dim-strength` | `.35` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-lg` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-md` | `12px` | `9.6px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--radius-pulso-dock-list` | `20px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-sm` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-xl` | `22px` | `17.6px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--saturation-pulso-topbar` | `140%` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--scale-pulso-photo-hover` | `1.01` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-focus` | `0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)` | `0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--shadow-pulso-dock-elevation` | `0 12px 40px 0 rgba(0, 0, 0, .55)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--shadow-pulso-dock-list` | `0 20px 50px 0 rgba(0, 0, 0, .7)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-pulso-glow` | `0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-dock-list-min` | `230px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-rail-poster` | `clamp(180px, calc((100svh - 400px) / 1.5), 280px)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-rail-poster-compact` | `min(240px, 70vw)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-rail-poster-desktop` | `clamp(150px, calc((100svh - 560px) / 1.5), 280px)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-1` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-10` | `40px` | `32px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-12` | `48px` | `38.4px` | tokenScopes[] · packages/tokens/src/theme.css |
@@ -391,6 +416,10 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--text-label-eyebrow` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-label-eyebrow--line-height` | `1.55` | `1.2` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-meta` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-name` | `19px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-name--line-height` | `22px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-number` | `18px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-number--letter-spacing` | `.06em` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-quote-display` | `clamp(48px, 6.2vw, 100px)` | `clamp(38.4px, 4.96vw, 80px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-quote-pull` | `clamp(19px, 1.7vw, 23px)` | `clamp(15.2px, 1.36vw, 18.4px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-title-display` | `clamp(64px, 9.6vw, 164px)` | `clamp(51.2px, 7.68vw, 131.2px)` | tokenScopes[] · packages/tokens/src/theme.css |

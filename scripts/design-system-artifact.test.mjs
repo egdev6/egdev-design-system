@@ -3184,7 +3184,7 @@ test('the website scale, width and motto measure are scope facts, never new or r
   const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
   const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
   assert.ok(scope);
-  assert.equal(scope.overrides.length, 59);
+  assert.equal(scope.overrides.length, 88);
   assert.equal(
     scope.overrides.some(({ name }) => name === '--color-ambient-bg'),
     false
@@ -3192,7 +3192,7 @@ test('the website scale, width and motto measure are scope facts, never new or r
   assert.equal(artifact.tokens.find(({ name }) => name === '--color-ambient-bg')?.value, '#060103');
   assert.equal(scope.overrides.find(({ name }) => name === '--container-footer-motto')?.value, '18ch');
   assert.ok(!artifact.tokens.some(({ name }) => name === '--container-footer-motto'));
-  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 25);
+  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 29);
   for (const { name, value } of scope.overrides) {
     assert.equal(source.find((entry) => entry.selector === PULSO_SELECTOR && entry.name === name)?.value, value, name);
   }

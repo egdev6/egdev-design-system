@@ -27,9 +27,10 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - T7 — S4 Wave 3 per-component amendments — pending
 - T8 — release + close #665/#666/#667 — slice 1 released (#679 → b21e4897, clean pack dirty:false; tokens 0.10.0, ui 0.16.0, effects 0.4.0, system 0.18.0, mcp 0.4.21); issues stay open until Waves 2–3
 
-- T9 — #670 + #645/#610 glow: HomeTemplate v0.6 (startup retry next frame + window load, single console.warn, ambient and isotipo palette reads; isotipo glow = soft radial light sized to the isotipo slot replacing the full-viewport drop-shadow filter, independent of Wave 2 glass) + #645 budget re-check — worker A — done pending commit (RED 18 → GREEN 492; #645 needs site re-trace)
-- T10 — warm ambient (--color-ambient-bg under pulso → #060103 base, no grain) + T3b — worker B — done pending integration (pulso ambient override removed so base #060103 applies; tokens RED 2 → GREEN 96; T3b a,c done; T3b b deferred as mediaOverrides schema proposal)
+- T9 — #670 + #645/#610 glow: HomeTemplate v0.6 (startup retry next frame + window load, single console.warn, ambient and isotipo palette reads; isotipo glow = soft radial light sized to the isotipo slot replacing the full-viewport drop-shadow filter, independent of Wave 2 glass) + #645 budget re-check — worker A — done (RED 18 → GREEN 492; #645 needs site re-trace) — 738fb2d1
+- T10 — warm ambient (--color-ambient-bg under pulso → #060103 base, no grain) + T3b — worker B — done pending integration (pulso ambient override removed so base #060103 applies; tokens RED 2 → GREEN 96; T3b a,c done; T3b b deferred as mediaOverrides schema proposal) — 95cc22c9
 - T11 — Wave 2 glass spec (T4) + T7 per-component amendments, drafted from pulso.html now, one approval batch — worker C (docs only) — done; approved L18
+- T13a — add all ~30 approved pulso-scoped tokens (wave 2 + t7) in one pass — worker — done (29 tokens; RED 2 → GREEN 97)
 - T13 — Wave 2 glass implementation (Surface → Button → TopBar → SectionNav dock → cards/chips/search/rows) per docs/proposals/website-vi/pulso-parity-wave-2.md — pending (after A+B commit)
 - T14 — T7 implementation: Carousel, SectionNav dock, PhotoFrame, CommunityCard, Closing, TerminalCard per docs/proposals/website-vi/t7-*.md; Think = site-owned — pending
 - T12 — release + close #670 #645 #610, update #491 — pending

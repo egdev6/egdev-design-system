@@ -14,6 +14,7 @@ import {
   toDeclarationMap
 } from '../scripts/token-css.mjs';
 import { geometry } from './fixtures/pulso-geometry.mjs';
+import { pulsoParityTokens } from './fixtures/pulso-parity.mjs';
 
 // The single source of truth is src/theme.css. The baseline fixture is an immutable
 // snapshot of the pre-CSS-only tokens.css and is used only to prove compilation parity.
@@ -334,6 +335,41 @@ test('native aliases and the real Tailwind compiler use the scoped integer and f
   }
 });
 
+test('Wave 2 and T7 tokens resolve to the approved values only in Pulso', () => {
+  const names = Object.keys(pulsoParityTokens);
+  for (const [file, css] of [
+    ['theme.css', themeSource],
+    ['tokens.css', readFileSync(at('../dist/tokens.css'), 'utf8')]
+  ]) {
+    const defaults = toDeclarationMap(css);
+    assert.deepEqual(
+      names.filter((name) => defaults.has(name)),
+      [],
+      `${file}: no new Grafito defaults`
+    );
+
+    const scoped = toDeclarationMap(css, { selector: pulso });
+    assert.deepEqual(
+      Object.fromEntries(names.map((name) => [name, scoped.get(name)])),
+      pulsoParityTokens,
+      `${file}: approved Pulso values`
+    );
+    for (const { name, selector, conditions } of tokenCss.extractTokenDeclarations(css)) {
+      if (Object.hasOwn(pulsoParityTokens, name)) {
+        assert.equal(selector, pulso, name);
+        assert.deepEqual(conditions, [], name);
+      }
+    }
+    assert.equal(
+      scoped
+        .get('--mask-pulso-rail-edge')
+        .replaceAll('var(--color-primitive-black)', scoped.get('--color-primitive-black')),
+      'linear-gradient(90deg, transparent, #000000 12%, #000000 88%, transparent)',
+      `${file}: rail mask resolves to opaque black at both stops`
+    );
+  }
+});
+
 test('WR-01/06: the scoped paint, focus and solid fallback survive compilation without leaking into Grafito', () => {
   const native = readFileSync(at('../dist/tokens.css'), 'utf8');
   const authored = {
@@ -354,7 +390,9 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     const entries = tokenCss.extractTokenDeclarations(css);
     const scoped = entries.filter(({ selector }) => selector === pulso);
     const layout = ['--content-max', '--container-footer-motto', ...geometry.map(([name]) => name)];
-    const paint = scoped.filter(({ name }) => !name.startsWith('--text-') && !layout.includes(name));
+    const paint = scoped.filter(
+      ({ name }) => !name.startsWith('--text-') && !layout.includes(name) && !Object.hasOwn(pulsoParityTokens, name)
+    );
     const modern = tokenCss.COLOR_MIX_SUPPORT;
     assert.equal(paint.length, 12, 'Pulso inherits the ambient base and retains the other scoped paints');
     assert.deepEqual(
@@ -391,7 +429,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     assert.equal(defaults.has('--color-surface-pulso-card'), false);
     assert.equal(defaults.has('--shadow-pulso-glow'), false);
     assert.deepEqual(toDeclarationMap(css, { selector: ':root[data-eg-register="unknown"]' }), defaults);
-    assert.equal(scoped.length, 61, '59 scoped roles, one desktop revaluation and one runtime fallback');
+    assert.equal(scoped.length, 90, '88 scoped roles, one desktop revaluation and one runtime fallback');
   }
 });
 

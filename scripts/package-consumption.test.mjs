@@ -10,6 +10,7 @@ import test from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
+import { pulsoParityTokens } from '../packages/tokens/tests/fixtures/pulso-parity.mjs';
 import { focusShadowDeclaration } from './lib/focus-shadow.mjs';
 import { checkHomeAtmosphere, stageHomeAtmosphere } from './lib/home-atmosphere-probe.mjs';
 import { packReleaseSet } from './lib/pack-packages.mjs';
@@ -13635,7 +13636,7 @@ const typeOverrides = (css) => extractTokenDeclarations(css)
   .map(({ name, value, conditions }) => [name, value.replace(/\\s+/g, ''), conditions])
   .sort(([first], [second]) => first.localeCompare(second));
 const scopedType = typeOverrides(shipped);
-assert.equal(scopedType.length, 27);
+assert.equal(scopedType.length, 31);
 assert.deepEqual(scopedType.filter(([, , conditions]) => conditions.length !== 0), [
   ['--text-title-hero', 'clamp(52px,min(8.5vw,10.5svh),140px)', ['@media (min-width: 961px)']]
 ]);
@@ -13875,8 +13876,15 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
 }
 writeFileSync('footer-native.css', emitted);
 writeFileSync('footer-tailwind.css', twCss);
-assert.equal(scoped.length, 59, 'Packed native artifact must expose 59 Pulso roles');
-assert.deepEqual(scoped.filter((name) => !names.includes(name)), ['--color-surface-pulso-card', '--container-footer-motto', '--shadow-pulso-glow']);
+assert.equal(scoped.length, 88, 'Packed native artifact must expose 88 Pulso roles');
+assert.deepEqual(scoped.filter((name) => !names.includes(name)), ${JSON.stringify(
+  [
+    '--color-surface-pulso-card',
+    '--container-footer-motto',
+    '--shadow-pulso-glow',
+    ...Object.keys(pulsoParityTokens)
+  ].sort()
+)});
 for (const sheet of [shipped, emitted, twCss]) {
   const measure = extractTokenDeclarations(sheet).filter(({ name }) => name === '--container-footer-motto');
   assert.deepEqual(measure.map(({ selector, value, conditions }) => [selector, value, conditions]), [[PULSO_SELECTOR, '18ch', []]]);
