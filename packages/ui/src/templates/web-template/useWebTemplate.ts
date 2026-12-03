@@ -2,7 +2,12 @@ import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 import { useId, useRef } from 'react';
 import { cn } from '../../lib/cn';
 import { appShellVariants } from '../app-shell';
-import { type WebTemplateProps, webTemplateTopBarVariants, webTemplateVariants } from './types';
+import {
+  type WebTemplateProps,
+  webTemplateSkipVariants,
+  webTemplateTopBarVariants,
+  webTemplateVariants
+} from './types';
 
 /** Derive the skip target, nullish slot presence and protected root props. */
 export function useWebTemplate(props: WebTemplateProps) {
@@ -34,7 +39,7 @@ export function useWebTemplate(props: WebTemplateProps) {
     onSkipClick,
     skipLabel: messages?.skipToContent ?? 'Skip to content',
     rootProps: { ...native, className: cn(webTemplateVariants(), className) },
-    skipClass: cn(appShellVariants.skip()),
+    skipClass: cn(appShellVariants.skip(), webTemplateSkipVariants()),
     skipLinkClass: cn(appShellVariants.skipLink()),
     topBarClass: cn(webTemplateTopBarVariants())
   };
