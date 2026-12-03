@@ -1,6 +1,0 @@
-@import "./sources.css";
-@reference "@egdev/tokens/theme.css";
-
-@layer utilities {
-  @tailwind utilities source(none);
-}

@@ -44,7 +44,7 @@ test('AC2 parseArgs reads every documented command and flag', () => {
       'init',
       'app',
       '--packages',
-      'tokens,ui,effects',
+      'tokens,ui,system',
       '--css',
       'tailwind',
       '--css-entry',
@@ -68,7 +68,7 @@ test('AC2 parseArgs reads every documented command and flag', () => {
         json: false,
         noInstall: true,
         offline: true,
-        packages: ['tokens', 'ui', 'effects'],
+        packages: ['tokens', 'ui', 'system'],
         css: 'tailwind',
         cssEntry: 'src/app.css'
       }
@@ -109,8 +109,8 @@ test('AC2 parseArgs rejects misuse with one stable message each', () => {
     [['doctor', '.', '--from', ''], 'Missing value: --from'],
     [['doctor', '.', '--json', '--json'], 'Duplicate argument: --json'],
     [['doctor', '.', '--from=release'], 'Unknown argument: --from=release'],
-    [['init', '.', '--packages', 'ui,cli'], 'Invalid packages: choose from tokens,ui,effects,system,mcp.'],
-    [['init', '.', '--packages', 'ui,ui'], 'Invalid packages: choose from tokens,ui,effects,system,mcp.'],
+    [['init', '.', '--packages', 'ui,cli'], 'Invalid packages: choose from tokens,ui,system,mcp.'],
+    [['init', '.', '--packages', 'ui,ui'], 'Invalid packages: choose from tokens,ui,system,mcp.'],
     [['init', '.', '--css', 'sass'], 'Invalid --css: choose tailwind or native.'],
     [['init', '.', '--css-entry', 'src/app.scss'], 'Invalid --css-entry: expected a .css file.']
   ];

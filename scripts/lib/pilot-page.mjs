@@ -2,7 +2,6 @@
 export const page = `import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { AmbientBackground } from '@egdev/effects';
 import { createAccentTheme } from '@egdev/tokens/accent';
 import { AppShell, Button, ChipGroup, CommunityCard, Countdown, Field, Footer, FooterBrand, Heading, Input, Link, ListItem, ListItemBody, ListItemContent, Notice, NowCard, NowCardBody, NowCardFooter, Popover, PopoverContent, PopoverTrigger, ProjectCard, ProjectCardFooter, PullQuote, SectionNav, SectionShell, Surface, Tabs, TerminalCard, TerminalCardBar, TerminalCardList, Text, TopBar, TopBarBrand, WebSection, WebTemplate } from '@egdev/ui';
 import './mode.css';
@@ -78,7 +77,6 @@ function RegisterSpecimen() {
   const glow = options.get('glow');
   const short = options.has('short');
   return <>
-    {options.has('ambient') && <AmbientBackground profile="read" />}
     <WebTemplate
       topBar={<TopBar label="Pilot navigation" items={[{ id: 'reading', href: '#reading', label: 'Reading', 'aria-current': 'page' }]}>
         <TopBarBrand><a href="/">EGDEV Foundation</a></TopBarBrand>
@@ -126,23 +124,6 @@ function RegisterSpecimen() {
 
 if (typeof document !== 'undefined') {
   const options = new URLSearchParams(location.search);
-  if (options.has('ambient')) {
-    const readStyle = window.getComputedStyle.bind(window);
-    window.getComputedStyle = (node, ...args) => {
-      const style = readStyle(node, ...args);
-      if (node.matches('.eg-ambient-background')) {
-        window.__pilotAmbient ??= style.getPropertyValue('--color-ambient-bg').trim();
-      }
-      return style;
-    };
-    const { fillRect } = CanvasRenderingContext2D.prototype;
-    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
-      if (this.canvas.closest('.eg-ambient-background') && typeof this.fillStyle === 'string') {
-        window.__pilotAmbientFill ??= this.fillStyle;
-      }
-      return fillRect.apply(this, args);
-    };
-  }
   const specimen = location.pathname !== '/' || options.has('register');
   if (!document.documentElement.hasAttribute('data-eg-register') && new URLSearchParams(location.search).has('accent')) {
     for (const [name, value] of Object.entries(createAccentTheme('#00AAFF').variables)) {

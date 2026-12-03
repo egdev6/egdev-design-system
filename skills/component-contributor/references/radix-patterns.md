@@ -1,7 +1,7 @@
 # Referencia: patrones de Radix UI
 
 > Adapted from Stack & Flow: individual-package namespaces and token-backed Tailwind/CVA under the [contract](../../_shared/component-contract.md#radix); no implied completed migration. Historical BEM Menu/Dialog snippets below illustrate Radix structure only, not target appearance permission. Use approved types.ts variants and hook-derived per-part cn() composition, attribute data/aria variants and minimal justified CSS; preserve legacy until parity and migration approval.
-> Current implementation references: `packages/ui/src/atoms/gauge/`, `packages/ui/src/atoms/icon-button/`, `packages/ui/src/molecules/tabs/`, `packages/ui/src/molecules/menu/` and `packages/ui/src/molecules/dialog/`. Gauge is passive and uses no Radix primitive; its [effective v0.10 contract](../../_shared/component-contract.md#current-gauge-contract) remains specific to it. Public availability is authoritative in `packages/ui/src/index.ts` and `packages/effects/src/index.ts`; `docs/CATALOGO.md` lists components by level. Exported status does not establish catalog-wide M3 compliance or approve contract changes.
+> Current implementation references: `packages/ui/src/atoms/gauge/`, `packages/ui/src/atoms/icon-button/`, `packages/ui/src/molecules/tabs/`, `packages/ui/src/molecules/menu/` and `packages/ui/src/molecules/dialog/`. Gauge is passive and uses no Radix primitive; its [effective v0.10 contract](../../_shared/component-contract.md#current-gauge-contract) remains specific to it. Public availability is authoritative in `packages/ui/src/index.ts`; `docs/CATALOGO.md` lists components by level. Exported status does not establish catalog-wide M3 compliance or approve contract changes.
 
 ## Por qué Radix
 

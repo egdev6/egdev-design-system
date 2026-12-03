@@ -15,7 +15,9 @@ import { isRecord } from './release.mjs';
  */
 
 /** Every package of the release set, including the CLI itself (Q7). */
-export const PACKAGES = ['tokens', 'ui', 'effects', 'system', 'mcp', 'cli'];
+export const PACKAGES = /** @type {const} */ (['tokens', 'ui', 'system', 'mcp', 'cli']);
+/** Retired package whose existing consumer files are no longer managed. */
+export const LEGACY_EFFECTS = '@egdev/effects';
 export const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 /** A repository name, as `localRepo` in egdev-ds.json and `--local-repo` accept it (#485). */
 export const REPO_NAME = /^[A-Za-z0-9._-]+$/;

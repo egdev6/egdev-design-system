@@ -24,7 +24,7 @@ Read these authorities in order; preserve their safety and English-output requir
 4. CSS propio y `packages/ui/src/styles/legacy/bundle.css`.
 5. [Radix](references/radix-patterns.md): ignora imports unificados heredados.
 6. [Stories](references/stories.md) y [tests](references/testing.md): no impongas rutas/mocks/dependencias ajenos.
-7. Current reviewed implementation example: Gauge under its [effective v0.10 base-plus-amendments contract and separate plan approval](../_shared/component-contract.md#current-gauge-contract). Public React availability is authoritative in `packages/ui/src/index.ts` and `packages/effects/src/index.ts`, with components listed by level in `docs/CATALOGO.md`. Surface, IconButton and Tabs are exported; `cn` is a utility. Exported status does not establish catalog-wide M3 adaptation or approve contract changes.
+7. Current reviewed implementation example: Gauge under its [effective v0.10 base-plus-amendments contract and separate plan approval](../_shared/component-contract.md#current-gauge-contract). Public React availability is authoritative in `packages/ui/src/index.ts`, with components listed by level in `docs/CATALOGO.md`. Surface, IconButton and Tabs are exported; `cn` is a utility. Exported status does not establish catalog-wide M3 adaptation or approve contract changes.
 
 ## Decision Gates
 

@@ -19,6 +19,7 @@ import {
   runInProcess,
   sha256,
   sri,
+  tarball,
   treeContents,
   treeHash
 } from './helpers.mjs';
@@ -83,7 +84,6 @@ const CHANGELOG = {
     '    - Adds Tabs orientation.',
     '    - Needs @egdev/tokens 0.6.0.'
   ],
-  effects: ['  @egdev/effects 0.2.1 → 0.2.2', '    ## 0.2.2', '', '    - Follows @egdev/ui 0.4.0.'],
   system: ['  @egdev/system 0.4.1 unchanged version'],
   mcp: ['  @egdev/mcp 0.4.1 → 0.4.2', '    ## 0.4.2', '', '    - Adds the doctor tool.']
 };
@@ -100,7 +100,7 @@ function changed(before, after) {
     .sort();
 }
 
-// npm + Vite (Nexo-like): bare vendor/, file:vendor/ specifiers, the $ override, no effects.
+// npm + Vite (Nexo-like): bare vendor/, file:vendor/ specifiers and the $ override.
 const NPM = ['tokens', 'ui', 'mcp', 'system'];
 const npmPlan = (from, { install = true } = {}) => [
   `egdev-ds upgrade apps/hub (npm, vite, native) from ${from} at ${B7}`,
@@ -132,7 +132,7 @@ test('AC3 AC8 upgrade --dry-run prints the plan with the changelog diff and writ
   assert.deepEqual(calls, [], 'dry run spawns nothing');
 });
 
-test('AC8 AC10 AC16 npm+Vite upgrade A → B replaces the set as one unit, never adds effects or cli; doctor passes', async () => {
+test('AC8 AC10 AC16 npm+Vite upgrade A → B replaces the set as one unit, never adds cli; doctor passes', async () => {
   const fixture = track(npmViteFixture());
   const from = releaseB();
   const { project } = fixture;
@@ -172,15 +172,54 @@ test('AC8 AC10 AC16 npm+Vite upgrade A → B replaces the set as one unit, never
     ].sort()
   );
   const manifest = readJson(join(project, 'package.json'));
-  for (const absent of ['@egdev/effects', '@egdev/cli']) {
-    assert.ok(!(absent in manifest.dependencies) && !(absent in manifest.devDependencies), `${absent} not added`);
-  }
+  assert.ok(!('@egdev/cli' in manifest.dependencies) && !('@egdev/cli' in manifest.devDependencies), 'cli not added');
   assert.deepEqual(await runInProcess(run, ['doctor', 'apps/hub', '--from', from], fixture.root), {
     status: 0,
     stdout:
       'egdev-ds doctor apps/hub (npm, vite, native)\nDS051 skipped Skipped: no design/system.md in the project or up to its repository root.\n0 errors, 0 warnings, 1 skipped.\n',
     stderr: ''
   });
+});
+
+test('S2 upgrade preserves a legacy effects declaration and reports it once on stderr', async () => {
+  const fixture = track(npmViteFixture());
+  const from = releaseB(['tokens', 'ui', 'system', 'mcp', 'cli']);
+  const { project } = fixture;
+  const manifest = join(project, 'package.json');
+  const legacyFile = 'vendor/egdev-effects-0.2.1-e712915.tgz';
+  const legacySpec = `file:${legacyFile}`;
+  const legacyBytes = tarball({ name: '@egdev/effects', version: '0.2.1' });
+  const note =
+    '@egdev/effects is no longer shipped by the design system; the site owns this code. Dependency left unchanged.\n';
+  const { calls, runner } = fakeInstaller();
+  const dryRun = ['--from', from, '--dry-run', '--json'];
+  const standard = await upgrade(fixture, dryRun, runner);
+  assert.equal(standard.status, 0, standard.stderr);
+  assert.equal(standard.stderr, '');
+  writeFileSync(join(project, legacyFile), legacyBytes);
+  editJson(manifest, (value) => ({
+    ...value,
+    dependencies: { ...value.dependencies, '@egdev/effects': legacySpec }
+  }));
+  const before = [treeHash(fixture.root), treeHash(from)];
+  assert.deepEqual(await upgrade(fixture, dryRun, runner), { ...standard, stderr: note });
+  assert.deepEqual([treeHash(fixture.root), treeHash(from)], before);
+  assert.deepEqual(calls, []);
+
+  assert.deepEqual(await upgrade(fixture, ['--from', from], runner), {
+    status: 0,
+    stdout: [
+      ...npmPlan(from),
+      `Upgraded to ${B7}; 4 vendored integrities verified.`,
+      ...nextSteps('npm run ds:doctor'),
+      ''
+    ].join('\n'),
+    stderr: `${note}added 5 packages\n`
+  });
+  assert.deepEqual(calls, [['npm', ['install'], project]]);
+  assert.equal(readJson(manifest).dependencies['@egdev/effects'], legacySpec);
+  assert.deepEqual(readFileSync(join(project, legacyFile)), legacyBytes);
+  assert.equal(treeHash(from), before[1]);
 });
 
 test('AC9 a second upgrade (or one at the same commit) verifies only: Already at, exit 0, no writes, no spawn', async () => {
@@ -225,7 +264,7 @@ test('AC8 AC10 pnpm+Next.js upgrade A → B rewrites package.json and pnpm-works
   const workspace = read(join(project, 'pnpm-workspace.yaml'));
   const before = treeContents(project);
   const { calls, runner } = fakeInstaller();
-  const order = ['effects', 'tokens', 'ui', 'mcp', 'system'];
+  const order = ['tokens', 'ui', 'mcp', 'system'];
   const spec = (pkg) => `file:./vendor/egdev/${newName(pkg)}`;
   const result = await upgrade(fixture, ['--from', from], runner);
   assert.deepEqual(result, {
@@ -233,23 +272,22 @@ test('AC8 AC10 pnpm+Next.js upgrade A → B rewrites package.json and pnpm-works
     stdout: [
       `egdev-ds upgrade . (pnpm, next, tailwind) from ${from} at ${B7}`,
       ...order.map((pkg) => copy(from, 'vendor/egdev', pkg)),
-      line('edit', 'package.json', `dependencies.@egdev/effects = ${spec('effects')}`),
       line('edit', 'package.json', `dependencies.@egdev/tokens = ${spec('tokens')}`),
       line('edit', 'package.json', `dependencies.@egdev/ui = ${spec('ui')}`),
       line('edit', 'package.json', `devDependencies.@egdev/mcp = ${spec('mcp')}`),
       line('edit', 'package.json', `devDependencies.@egdev/system = ${spec('system')}`),
-      ...['effects', 'tokens', 'ui', 'system', 'mcp'].map((pkg) =>
+      ...['tokens', 'ui', 'system', 'mcp'].map((pkg) =>
         line('edit', 'pnpm-workspace.yaml', `overrides.@egdev/${pkg} = ${spec(pkg)}`)
       ),
       line('remove', 'node_modules/@egdev'),
       line('run', 'pnpm install --no-frozen-lockfile'),
       ...order.map((pkg) => line('remove', `vendor/egdev/${oldName(pkg)}`)),
-      ...changelog(['tokens', 'ui', 'effects', 'system', 'mcp']),
-      `Upgraded to ${B7}; 5 vendored integrities verified.`,
+      ...changelog(['tokens', 'ui', 'system', 'mcp']),
+      `Upgraded to ${B7}; 4 vendored integrities verified.`,
       ...nextSteps('pnpm ds:doctor'),
       ''
     ].join('\n'),
-    stderr: 'added 5 packages\n'
+    stderr: 'added 4 packages\n'
   });
   assert.deepEqual(calls, [['pnpm', ['install', '--no-frozen-lockfile'], project]]);
   assert.equal(
@@ -258,7 +296,6 @@ test('AC8 AC10 pnpm+Next.js upgrade A → B rewrites package.json and pnpm-works
       ...original,
       dependencies: {
         ...original.dependencies,
-        '@egdev/effects': spec('effects'),
         '@egdev/tokens': spec('tokens'),
         '@egdev/ui': spec('ui')
       },
@@ -413,7 +450,7 @@ test('Q2 a dirty release is refused unless --allow-dirty', async () => {
 
 test('§7.4 a release that lacks a package the app depends on exits 1 naming release.json; nothing written', async () => {
   const fixture = track(npmViteFixture());
-  const from = releaseB(['tokens', 'effects', 'system', 'mcp', 'cli']);
+  const from = releaseB(['tokens', 'system', 'mcp', 'cli']);
   const before = treeHash(fixture.root);
   assert.deepEqual(await upgrade(fixture, ['--from', from], fakeInstaller().runner), {
     status: 1,
@@ -444,10 +481,10 @@ test('AC14 workspace: specifiers, mismatched internal peers and unsatisfied exte
       () => '@egdev/ui 0.4.0 needs react ^20.0.0; apps/hub has 19.3.0 installed: update it, then upgrade.\n'
     ],
     [
-      { ...MANIFESTS_B, mcp: { ...MANIFESTS_B.mcp, dependencies: { '@egdev/effects': '0.2.2' } } },
+      { ...MANIFESTS_B, mcp: { ...MANIFESTS_B.mcp, dependencies: { '@egdev/cli': '0.1.1' } } },
       2,
       () =>
-        '@egdev/mcp 0.4.2 needs @egdev/effects, which apps/hub does not declare; upgrade adds no packages: pass --add effects.\n'
+        '@egdev/mcp 0.4.2 needs @egdev/cli, which apps/hub does not declare; upgrade adds no packages: pass --add cli.\n'
     ]
   ];
   for (const [manifests, status, stderr] of cases) {

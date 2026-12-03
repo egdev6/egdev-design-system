@@ -2,7 +2,7 @@
 
 Cómo decidir reutilización, variantes, composición, extracción o creación, y justificar el nivel por responsabilidad. Adaptado del rigor de catalogación de Stack & Flow, sin importar sus gates de GitHub ni restricciones de carpetas.
 
-**Current availability:** Public exports in `packages/ui/src/index.ts` and `packages/effects/src/index.ts` are authoritative; [CATALOGO.md](CATALOGO.md) lists them. Surface, IconButton, Tabs and Gauge are reuse candidates; `cn` is a utility, and exports do not establish catalog-wide M3 compliance or approve contract changes. Gauge's accepted pilot follows the [effective v0.10 base-plus-amendments contract](../skills/_shared/component-contract.md#current-gauge-contract); it does not establish catalog-wide M3 adaptation or completed retirement gates.
+**Current availability:** Public exports in `packages/ui/src/index.ts` are authoritative; [CATALOGO.md](CATALOGO.md) lists them. Surface, IconButton, Tabs and Gauge are reuse candidates; `cn` is a utility, and exports do not establish catalog-wide M3 compliance or approve contract changes. Gauge's accepted pilot follows the [effective v0.10 base-plus-amendments contract](../skills/_shared/component-contract.md#current-gauge-contract); it does not establish catalog-wide M3 adaptation or completed retirement gates.
 
 ## Antes de crear nada
 
@@ -36,8 +36,7 @@ Owner-approved on 2026-11-02 from [web catalog v0.1](components/web-catalog/v0.1
 
 1. **Web building blocks enter the system.** A web piece enters `@egdev/ui` when a new web view could reuse it. This applies even when only the web uses it, as long as it carries no domain data: content arrives through props or slots and never as built-in Pulso copy.
 2. **Storytelling scenes enter as slot-based organisms.** Hero, ChapterBreak, LabStage and Closing are reusable scene shapes: copy, CTAs and the 3D/media slot are inputs. They do not run choreography; they only expose the anchors a template drives.
-3. **Choreography lives in `@egdev/effects`.** Anything that drives Isotipo3D, AmbientBackground or the 3D/particle exclusion rule belongs to effects. `@egdev/ui` still never imports effects.
-4. **Effects contracts are reinterpreted, not rewritten.** The Isotipo3D and AmbientBackground v0.4 contracts exclude the director "because it belongs to HomeTemplate (web)". That exclusion stays valid: the components themselves still do not choreograph. The HomeTemplate contract owns it instead, and each component gets an appended note instead of an edit to its approved text.
+3. **Website choreography stays in the website.** The site owns its decorative layers, motion and brand scenes. Reusable UI stays in `@egdev/ui`. See the [extraction decision](DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026).
 5. **Domain data never enters.** Pulso copy, links, social networks, the zone table values and the experiment/stream data stay in the web app.
 
 ## Señales para decidir
@@ -82,7 +81,7 @@ La skill [component-cataloging](../skills/component-cataloging/SKILL.md) present
 
 - Componente:
 - Nivel: primitive | atom | molecule | organism | template
-- Destino: @egdev/ui | @egdev/effects | patrón de <app>
+- Destination: @egdev/ui | app-owned pattern
 - Ruta actual / propuesta: packages/ui/src/<nivel>/<kebab-name>/
 - Base Radix: <primitiva> | ninguna (motivo)
 - Decisión: reutilizar | variante | componer | extraer | nuevo

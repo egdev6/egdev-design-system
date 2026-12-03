@@ -175,29 +175,20 @@ test('pnpm release:pack writes the versioned release set', async (t) => {
     }
   });
 
-  await t.test('packed effects keeps the exact three peer', () => {
-    const effects = readPackedManifest(join(releaseDir, tarballName('@egdev/effects', manifestVersion('effects'))));
-    assert.equal(effects.peerDependencies.three, '0.160.0', 'three must stay an exact peer in the tarball');
-  });
-
-  await t.test('effects packs the combined export exactly once without removing its split export', () => {
-    const effects = packedEntry('@egdev/effects');
-    const manifest = readPackedManifest(effects.path);
+  await t.test('UI packs its stylesheet with the TopBar container query', () => {
+    const ui = packedEntry('@egdev/ui');
+    const manifest = readPackedManifest(ui.path);
     assert.equal(manifest.exports['./styles.css'], './dist/styles.css');
-    assert.equal(manifest.exports['./combined.css'], './dist/combined.css');
-    const combined = [...packedFiles(effects.path)].filter(({ name }) => name === 'package/dist/combined.css');
-    assert.equal(combined.length, 1);
-    assert.equal(combined[0].content, readFileSync(join(effects.directory, 'dist/combined.css'), 'utf8'));
-    assert.match(combined[0].content, /@layer theme, base, components, utilities;/);
-    assert.ok(/@container\s*\(width\s*=\s*900px\)/.test(combined[0].content), 'The inclusive TopBar query is packed');
-    assert.doesNotMatch(combined[0].content, /@layer base\s*\{|--color-primitive-red-neon\s*:/);
-    for (const name of ['ui', 'effects']) {
-      assert.ok(readPackedFile(packedEntry(`@egdev/${name}`).path, 'package/dist/styles.css'));
-    }
+    const styles = [...packedFiles(ui.path)].filter(({ name }) => name === 'package/dist/styles.css');
+    assert.equal(styles.length, 1);
+    assert.equal(styles[0].content, readFileSync(join(ui.directory, 'dist/styles.css'), 'utf8'));
+    assert.match(styles[0].content, /@layer theme, base, components, utilities;/);
+    assert.ok(/@container\s*\(width\s*=\s*900px\)/.test(styles[0].content), 'The inclusive TopBar query is packed');
+    assert.doesNotMatch(styles[0].content, /@layer base\s*\{|--color-primitive-red-neon\s*:/);
   });
 
   await t.test('packed React peers match the tested matrix', () => {
-    for (const name of ['@egdev/ui', '@egdev/effects']) {
+    for (const name of ['@egdev/ui']) {
       const manifest = readPackedManifest(packedEntry(name).path);
       for (const peer of ['react', 'react-dom']) {
         assert.equal(
@@ -241,14 +232,7 @@ test('release:pack includes the system artifact in its versioned tarball', () =>
 });
 
 test('AC20 release:pack includes @egdev/cli with its egdev-ds bin, listed in release.json', () => {
-  assert.deepEqual(RELEASE_SET, [
-    '@egdev/tokens',
-    '@egdev/ui',
-    '@egdev/effects',
-    '@egdev/system',
-    '@egdev/mcp',
-    '@egdev/cli'
-  ]);
+  assert.deepEqual(RELEASE_SET, ['@egdev/tokens', '@egdev/ui', '@egdev/system', '@egdev/mcp', '@egdev/cli']);
   packedRelease();
   const entry = packedEntry('@egdev/cli');
   assert.ok(existsSync(entry.path), `Missing ${entry.file}`);
@@ -886,7 +870,7 @@ function canvasLandmarks(container) {
         page.classList.contains('mt-4')
       ],
       forbidden: page.hasAttribute('role') || page.hasAttribute('style') || /Wrong (child|HTML)/.test(page.textContent),
-      effects: page.querySelectorAll('canvas, .eg-home-template').length
+      decorativeCanvases: page.querySelectorAll('canvas').length
     };
   });
 }
@@ -1026,7 +1010,7 @@ async function checkCanvasLayout(send, { url, layout, label, mode, viewport, ssr
         tabIndex: -1,
         native: ['page', 'host', 'Studio page', true, false],
         forbidden: false,
-        effects: 0
+        decorativeCanvases: 0
       }
     ],
     `${label}: public composition`
@@ -1141,21 +1125,16 @@ async function verifyWebTemplateCanvas(t, clean, hostRule, consumer) {
     `import tailwind from '@tailwindcss/vite';
     import { defineConfig } from 'vite';
     export default defineConfig(({ mode }) => ({ plugins: mode === 'tailwind' ? [tailwind()] : [],
-      build: { emptyOutDir: true, rolldownOptions: { input: ['index.html', 'ui.html'] } } }));`
+      build: { emptyOutDir: true, rolldownOptions: { input: ['index.html'] } } }));`
   );
-  for (const [file, css] of [
-    ['index', 'canvas-combined'],
-    ['ui', 'canvas-ui']
-  ]) {
-    write(
-      `${file}.html`,
-      `<!doctype html><html lang="en"><head><meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio</title>
-      <link rel="stylesheet" href="/src/${css}.css"><link rel="stylesheet" href="/src/canvas-layout.css"></head>
-      <body><div class="fixture-decor" aria-hidden="true"></div><div id="app" class="fixture-content"></div>
-      <script type="module" src="/src/canvas-main.mjs"></script></body></html>`
-    );
-  }
+  write(
+    'index.html',
+    `<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio</title>
+    <link rel="stylesheet" href="/src/canvas-ui.css"><link rel="stylesheet" href="/src/canvas-layout.css"></head>
+    <body><div class="fixture-decor" aria-hidden="true"></div><div id="app" class="fixture-content"></div>
+    <script type="module" src="/src/canvas-main.mjs"></script></body></html>`
+  );
 
   await withCanvasBrowser(clean, async (send, browser) => {
     for (const react of [consumer.dependencies.react, '18.3.1']) {
@@ -1178,22 +1157,18 @@ async function verifyWebTemplateCanvas(t, clean, hostRule, consumer) {
           `import { createElement as h, version } from 'react';
           import { renderToString } from 'react-dom/server';
           import { Page } from './src/canvas-page.mjs';
-          import { HomeTemplate, HomeTemplateAnchor } from '@egdev/effects';
           const pages = Object.fromEntries(${JSON.stringify([...layouts, 'app'])}.map((layout) => [layout, renderToString(h(Page, { layout }))]));
-          const effects = renderToString(h(HomeTemplate, { zoneTable: [{ id: 'intro', isotipo: true, scene: 'hero' }] }, h(HomeTemplateAnchor, { zone: 'intro' }, 'Fallback')));
-          console.log(JSON.stringify({ version, pages, effects }));`
+          console.log(JSON.stringify({ version, pages }));`
         ])
       );
       assert.equal(ssr.version, react);
       assert.match(ssr.pages.app, /eg-app-shell[^"]*bg-bg-canvas/);
-      assert.match(ssr.effects, /eg-home-template-anchor/);
       for (const [mode, entry] of [
         ['native', 'without-tailwind'],
         ['tailwind', 'with-tailwind']
       ]) {
         const css = readFileSync(join(clean, 'src', `${entry}.css`), 'utf8');
-        write('src/canvas-combined.css', css);
-        write('src/canvas-ui.css', css.replace('@egdev/effects/combined.css', '@egdev/ui/styles.css'));
+        write('src/canvas-ui.css', css);
         // Do not let Tailwind scan utility strings in the other mode's previously built JS.
         const outDir = join(scratch, `canvas-${mode}`);
         canvasCommand(clean, 'pnpm', [
@@ -1213,40 +1188,38 @@ async function verifyWebTemplateCanvas(t, clean, hostRule, consumer) {
             [1280, 900]
           ]) {
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-            for (const setup of ['index', 'ui']) {
-              const url = `${origin}/${setup}.html`;
-              const setupLabel = `${react} ${mode} ${setup === 'ui' ? 'UI-only' : 'combined'} ${width}x${height}`;
-              for (const layout of layouts) {
-                const result = await checkCanvasLayout(send, {
-                  url,
-                  layout,
-                  mode,
-                  label: `${setupLabel} ${layout}`,
-                  viewport: [width, height, 1],
-                  ssr: ssr.pages[layout],
-                  hostRule
-                });
-                if (result.paintFailure) {
-                  paintFailures.push(result.paintFailure);
-                }
-                if (result.clearanceFailure) {
-                  clearanceFailures.push(result.clearanceFailure);
-                }
-                if (result.contrast) {
-                  contrastResults.push(result.contrast);
-                  paint ??= result.paint;
-                }
+            const url = `${origin}/index.html`;
+            const setupLabel = `${react} ${mode} ${width}x${height}`;
+            for (const layout of layouts) {
+              const result = await checkCanvasLayout(send, {
+                url,
+                layout,
+                mode,
+                label: `${setupLabel} ${layout}`,
+                viewport: [width, height, 1],
+                ssr: ssr.pages[layout],
+                hostRule
+              });
+              if (result.paintFailure) {
+                paintFailures.push(result.paintFailure);
               }
-              await openCanvasPage(send, url, 'app');
-              const app = await canvasEval(send, measureCanvas);
-              assert.equal(app.body.backgroundColor, transparentCanvas);
-              assert.deepEqual(app.root, app.tokens, 'AppShell still owns its canvas and foreground');
-              preferences ??= await canvasEval(
-                send,
-                `({ fontFaces: document.fonts.size, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-                   reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches })`
-              );
+              if (result.clearanceFailure) {
+                clearanceFailures.push(result.clearanceFailure);
+              }
+              if (result.contrast) {
+                contrastResults.push(result.contrast);
+                paint ??= result.paint;
+              }
             }
+            await openCanvasPage(send, url, 'app');
+            const app = await canvasEval(send, measureCanvas);
+            assert.equal(app.body.backgroundColor, transparentCanvas);
+            assert.deepEqual(app.root, app.tokens, 'AppShell still owns its canvas and foreground');
+            preferences ??= await canvasEval(
+              send,
+              `({ fontFaces: document.fonts.size, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+                 reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches })`
+            );
           }
         });
       }
@@ -1309,8 +1282,8 @@ test('the install guide runs verbatim in a clean directory', { timeout: 900_000 
     }
 
     for (const [entry, imports] of [
-      ['with-tailwind', ['tailwindcss', '@egdev/tokens/theme.css', '@egdev/effects/combined.css']],
-      ['without-tailwind', ['@egdev/tokens/tokens.css', '@egdev/effects/combined.css']]
+      ['with-tailwind', ['tailwindcss', '@egdev/tokens/theme.css', '@egdev/ui/styles.css']],
+      ['without-tailwind', ['@egdev/tokens/tokens.css', '@egdev/ui/styles.css']]
     ]) {
       const source = readFileSync(join(clean, 'src', `${entry}.css`), 'utf8');
       assert.deepEqual(
@@ -1323,14 +1296,12 @@ test('the install guide runs verbatim in a clean directory', { timeout: 900_000 
     const record = JSON.parse(readFileSync(join(releaseDir, 'release.json'), 'utf8'));
     const consumer = JSON.parse(readFileSync(join(clean, 'package.json'), 'utf8'));
     const overrides = readFileSync(join(clean, 'pnpm-workspace.yaml'), 'utf8');
-    for (const name of ['tokens', 'ui', 'effects']) {
+    for (const name of ['tokens', 'ui']) {
       const entry = record.packages.find((item) => item.name === `@egdev/${name}`);
       const file = `vendor/egdev/egdev-${name}-${entry.version}-${record.commit.slice(0, 7)}.tgz`;
       assert.equal(consumer.dependencies[entry.name], `file:./${file}`);
       assert.equal(sha256Of(join(clean, file)), entry.sha256);
-      if (name !== 'effects') {
-        assert.ok(overrides.includes(`'${entry.name}': 'file:./${file}'`));
-      }
+      assert.ok(overrides.includes(`'${entry.name}': 'file:./${file}'`));
       const installed = join(clean, 'node_modules', '@egdev', name);
       assert.ok(existsSync(installed), `The guide must install @egdev/${name} from its tarball`);
       const target = realpathSync(installed);

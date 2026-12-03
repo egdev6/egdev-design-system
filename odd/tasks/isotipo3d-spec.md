@@ -6,7 +6,7 @@ Retain three original source captures and register `scene`, `progress` and `poin
 
 - Canonical component issue: [#47](https://github.com/egdev6/egdev-design-system/issues/47). Its initial body and published v0.2 comment remain unchanged.
 - Parent reports the owner's **“ok”** to: “¿Autorizás conservar las tres capturas como referencias —Lab con recorte y fallback solo geometría/paleta— y registrar las convenciones scene, progress y pointerTilt? Sin instalar three, implementar ni publicar todavía.”
-- This explicitly permits local tracked capture/naming consolidation only. The exact question, reply, provenance and limits are recoverable in [capture adoption](../../docs/components/isotipo3d/v0.3/capture.json) and the [new naming receipt](../../docs/decisions/prop-naming-isotipo3d-approval.json).
+- This explicitly permits local tracked capture/naming consolidation only. The exact question, reply, provenance and limits are recoverable in [capture adoption](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026) and the [new naming receipt](../../docs/decisions/prop-naming-isotipo3d-approval.json).
 - Source execution/capture was separately authorized by an earlier parent-observed **“si”** to read-only hosting, Playwright and original Google Fonts/jsDelivr resources. The parent executed the unchanged original preview and viewed all three real PNGs. This unit executes no source, browser, server or network work.
 - Conversation provenance is parent-observed, not provider-native, signed, independently reviewed or per-payload serialized human approval. No public conversation URL or timestamp is invented.
 
@@ -25,9 +25,9 @@ Retain three original source captures and register `scene`, `progress` and `poin
 
 | Reference | Local archived source | Adopted use / exclusion |
 | --- | --- | --- |
-| VIS-01 | [Hero](../../docs/components/isotipo3d/v0.3/hero--progress-1--1280--dark.png) | Assembled source geometry/palette/pose; stage framing is not target Material |
-| VIS-02 | [Lab](../../docs/components/isotipo3d/v0.3/lab--progress-0.50--1280--dark.png) | Full-explosion plateau at .50 with visibly clipped large pieces; 90% fitting refers to assembled bounds only, not full-explosion containment |
-| VIS-03 | [SVG](../../docs/components/isotipo3d/v0.3/assembled--source-fallback--1280--dark.png) | Geometry/palette only; no legacy glow/float adoption or forced-failure/React evidence |
+| VIS-01 | [Hero](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026) | Assembled source geometry/palette/pose; stage framing is not target Material |
+| VIS-02 | [Lab](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026) | Full-explosion plateau at .50 with visibly clipped large pieces; 90% fitting refers to assembled bounds only, not full-explosion containment |
+| VIS-03 | [SVG](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026) | Geometry/palette only; no legacy glow/float adoption or forced-failure/React evidence |
 
 Viewport 1280×900, DPR 1, actual sampled Chrome/148.0.0.0. Metadata sample times are not exact screenshot times; normal animation was not frozen. Bundle CSS inspection was read-after-capture, not a pin of exact loaded stylesheet bytes. All public image URLs remain null.
 
@@ -59,7 +59,7 @@ For the next authorized finalization:
 New tracked receipt whole-file SHA-256: `7b2518dfd984374f3eb2b632040ff4faab8015c42be4617c26ed03803e338b60`. New tracked capture metadata whole-file SHA-256: `aec9a733c55c27f73bc17a08d755a110585cba369424b7a353244a9c19a73a4b`. These identify this consolidation, not approval of a future revised Draft.
 
 1. Reconcile the Draft's pending naming language/proposals with the new naming receipt, retaining the original proposed payloads as history. Use links from that Draft directory to `../../../docs/decisions/prop-naming-isotipo3d-approval.json` and `../../../docs/prop-naming.md`.
-2. Link its visual section to `../../../docs/components/isotipo3d/v0.3/capture.json` and the three archived filenames above. Distinguish newly scoped source-reference adoption from unchanged historical Proposed/Observed records; retain Lab clipping, SVG geometry/palette-only and no-stage-chrome limits.
+2. Link its visual section to the site-owned capture and the archived files recorded above; see the [extraction decision](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026). Distinguish newly scoped source-reference adoption from unchanged historical Proposed/Observed records; retain Lab clipping, SVG geometry/palette-only and no-stage-chrome limits.
 3. Preserve PNG hashes `48a0c0c425d6b7b33c0c53711c062767472ea090be3f1614e9445d11c9bb8ff1`, `ce33c7d90e8fbe42a3cb3d207bee6715a443e7136bf3bfc4792b2772529642e4` and `cb2412989d99da261e3a869061397bb283bbc31b1c5fce669743a809bcbd0aaf`; never present them as approved React pixels.
 4. Any canonical payload change needs a fresh anchored digest and separately authorized validator/plan reconciliation, followed by final full-Draft approval. The proposed required exact `three` 0.160.0, implementation plan, installation/build changes, asset publication and exact add-comment approval remain independent pending gates.
 

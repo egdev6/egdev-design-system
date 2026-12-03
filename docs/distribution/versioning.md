@@ -15,7 +15,6 @@ The release set is:
 | --- | --- |
 | `@egdev/tokens` | Token CSS source and compiled native artifact |
 | `@egdev/ui` | Component library |
-| `@egdev/effects` | Effect layers (`AmbientBackground`, `Isotipo3D`, `ScrollReveal`, `HomeTemplate`) |
 | `@egdev/system` | Design system data artifact (`design-system.json`, generated `system.md`) |
 | `@egdev/mcp` | Offline, read-only MCP server over the `@egdev/system` artifact |
 | `@egdev/cli` | The `egdev-ds` command: `init`, `upgrade` (with `--add`), `doctor` and `status` for consumer apps ([egdev-ds-cli.md](./egdev-ds-cli.md)) |
@@ -78,7 +77,7 @@ Bump procedure for one package:
    version; `release:pack` ignores that section and checks the first versioned one.
 4. Refresh the `packages/mcp/README.md` usage examples, then run `pnpm test:mcp`. The README
    documents the installed `@egdev/mcp` and `@egdev/system` versions, the `designSystem` identity in
-   every example response (the `@egdev/ui`, `@egdev/tokens` and `@egdev/effects` versions) and a
+   every example response (the `@egdev/ui` and `@egdev/tokens` versions) and a
    sha256 digest of each complete response, so a bump, or any change to the artifact or `system.md`,
    fails the test until the examples are refreshed. Regenerate the artifact first (`pnpm artifact`,
    `pnpm system:docs`), then run `pnpm mcp:readme`: it builds `@egdev/mcp` and rewrites the versions,
@@ -149,13 +148,10 @@ One `CHANGELOG.md` per package, in English, newest section first:
 
 ## Coupling between packages
 
-- `@egdev/tokens` is a peer of `@egdev/ui` and `@egdev/effects`. When pnpm packs, that peer is
-  written as the exact version present in the workspace, so a ui tarball points at one exact tokens
-  version.
-- `@egdev/effects` depends on `@egdev/ui` and declares the exact `three` peer `0.160.0`.
-- Because of both, **tarballs are consumed as one set from one `release:pack` run**. Bumping
-  `@egdev/tokens` without re-packing `@egdev/ui` and `@egdev/effects` leaves a consumer with an
-  install that cannot satisfy the peer range; bump and re-pack the dependents in the same change.
+- `@egdev/tokens` is a peer of `@egdev/ui`. Packing pins it to the exact workspace version.
+- `@egdev/mcp` depends on the packed `@egdev/system` version.
+- **Consume tarballs as one set from one `release:pack` run.** When a dependency changes, bump and
+  re-pack its dependents according to the policy above to keep the packed set coherent.
 
 ## What this policy does not do
 

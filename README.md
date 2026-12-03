@@ -24,7 +24,7 @@ EGDEV Foundation in code: the design system shared by egdev.es and every egdev t
 
 ## What is it
 
-A pnpm monorepo with six packages: design tokens, React components built on [Radix UI](https://www.radix-ui.com/), web effect layers, a generated design-system description, an offline MCP server over that description, and `egdev-ds`, the CLI that installs, upgrades and checks the design system in a consumer app. Products receive it as versioned local tarballs, without a registry.
+A pnpm monorepo with five packages: design tokens, React components built on [Radix UI](https://www.radix-ui.com/), a generated design-system description, an offline MCP server over that description, and `egdev-ds`, the CLI that installs, upgrades and checks the design system in a consumer app. Products receive it as versioned local tarballs, without a registry.
 
 - **Foundation:** React + Radix UI for behavior, token-backed CSS for appearance.
 - **Design:** decided in Claude Design (the *EGDEV Foundation* artifact) and handed over here.
@@ -35,8 +35,7 @@ A pnpm monorepo with six packages: design tokens, React components built on [Rad
 |---|---|---|
 | [`@egdev/tokens`](packages/tokens) | 0.5.1 | Tokens: a single CSS source, native CSS output and a Tailwind v4 theme. |
 | [`@egdev/ui`](packages/ui) | 0.3.2 | Components on Radix UI: primitives, atoms, molecules, organisms and templates. |
-| [`@egdev/effects`](packages/effects) | 0.2.2 | Web effect layers (particles, 3D isotype) on canvas and three.js. |
-| [`@egdev/system`](packages/system) | 0.4.2 | Data-only `design-system.json` describing an exact tokens/ui/effects set, plus the `system.md` and artboard check CLIs. |
+| [`@egdev/system`](packages/system) | 0.4.2 | Data-only `design-system.json` describing an exact tokens and UI set, plus the `system.md` and artboard check CLIs. |
 | [`@egdev/mcp`](packages/mcp) | 0.4.2 | Offline, read-only MCP server over the `@egdev/system` artifact. |
 | [`@egdev/cli`](packages/cli) | 0.1.1 | `egdev-ds`: installs, upgrades and checks the design system in a consumer app. |
 
@@ -73,7 +72,7 @@ Browse every component, its variants and its documentation in the published Stor
 
 ### Use it in an app
 
-Apps install the six packages as tarballs from one `pnpm release:pack` run, using `egdev-ds` (`@egdev/cli`). The full guide, prerequisites (Node.js 24, pnpm or npm, Vite or Next.js) and a manual fallback are in [docs/distribution/install.md](docs/distribution/install.md).
+Apps install the five packages as tarballs from one `pnpm release:pack` run, using `egdev-ds` (`@egdev/cli`). The full guide, prerequisites (Node.js 24, pnpm or npm, Vite or Next.js) and a manual fallback are in [docs/distribution/install.md](docs/distribution/install.md).
 
 ```bash
 # In this repository: build the release set into release/ (tarballs + release.json)

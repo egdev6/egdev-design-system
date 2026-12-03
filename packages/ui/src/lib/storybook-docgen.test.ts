@@ -1578,41 +1578,6 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(html).toContain('eg-topbar');
     expect(html).not.toContain('data-state="glass"');
   });
-  it('extracts Isotipo3D effects metadata and bounded native rows', () => {
-    const isotipoDoc = effectsDocs.find((item) => item.displayName === 'Isotipo3D');
-    for (const [name, control, value] of [
-      ['scene', 'select', 'hero'],
-      ['progress', 'number', '0'],
-      ['opacity', 'number', '1'],
-      ['pointerTilt', 'boolean', 'true']
-    ] as const) {
-      expect(isotipoDoc?.props[name]).toMatchObject({ required: false, tags: { control }, defaultValue: { value } });
-    }
-    for (const name of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className']) {
-      expect(isotipoDoc?.props[name], name).toBeDefined();
-    }
-    for (const name of ['children', 'style', 'role', 'tabIndex', 'aria-hidden']) {
-      expect(isotipoDoc?.props[name], name).toBeUndefined();
-    }
-  });
-  it('extracts AmbientBackground own metadata and supported native rows from the effects project', () => {
-    const doc = effectsDocs.find((item) => item.displayName === 'AmbientBackground');
-    expect(doc).toBeDefined();
-    expect(doc?.props.profile).toMatchObject({
-      required: false,
-      tags: { control: 'select' },
-      defaultValue: { value: 'base' }
-    });
-    expect(doc?.props.opacity).toMatchObject({
-      required: false,
-      tags: { control: 'number' },
-      defaultValue: { value: '1' }
-    });
-    for (const name of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className', 'style']) {
-      expect(doc?.props[name], name).toBeDefined();
-    }
-    expect(doc?.props.children).toBeUndefined();
-  });
   it('extracts SectionShell own metadata and native section rows (SS2-04)', () => {
     const doc = parser
       .parse(source('templates/section-shell/SectionShell.tsx'))
@@ -7186,69 +7151,4 @@ it('extracts PhotoFrame placement and finish as optional enums without changing 
   expect(props?.alt?.required).toBe(true);
   expect(props?.onError).toBeDefined();
   expect(props?.ref).toBeUndefined();
-});
-
-let effectsDocs: ReturnType<typeof parser.parse>;
-beforeAll(() => {
-  const root = new URL('../../../effects/', import.meta.url);
-  const effectsParser = withCustomConfig(fileURLToPath(new URL('tsconfig.json', root)), {
-    ...config.typescript?.reactDocgenTypescriptOptions
-  });
-  effectsDocs = effectsParser.parse(
-    [
-      'src/atoms/isotipo3d/Isotipo3D.tsx',
-      'src/ambient-background/AmbientBackground.tsx',
-      'src/home-template/HomeTemplate.tsx',
-      'src/home-template/HomeTemplateAnchor.tsx',
-      'src/scroll-reveal/ScrollReveal.tsx'
-    ].map((path) => fileURLToPath(new URL(path, root)))
-  );
-}, 30_000);
-
-it('extracts HomeTemplate own props and concrete story guidance', { timeout: heavyDocgenTimeoutMs }, () => {
-  const doc = effectsDocs.find((item) => item.displayName === 'HomeTemplate');
-  expect(doc).toBeDefined();
-  for (const name of ['zoneTable', 'children', 'onZoneChange']) {
-    expect(doc?.props[name]?.tags, name).toMatchObject({
-      control: 'false',
-      controlReason: expect.stringMatching(/story/i)
-    });
-    expect(doc?.props[name]?.description, name).toMatch(/Default|ActiveZoneCallback/);
-    expect(doc?.props[name]?.defaultValue, name).toBeNull();
-  }
-  expect(doc?.props.zoneTable?.required).toBe(true);
-  expect(doc?.props.children?.required).toBe(true);
-  const placement = doc?.props.isotipoPlacement;
-  expect(placement).toMatchObject({ required: false, tags: { control: 'select' }, defaultValue: { value: 'travel' } });
-  expect(placement?.type.value.map(({ value }: { value: string }) => normalize(value)).sort()).toEqual([
-    'fixed',
-    'travel'
-  ]);
-  const stories = fileURLToPath(
-    new URL('../../../effects/src/home-template/HomeTemplate.stories.tsx', import.meta.url)
-  );
-  expect(exportedStoryNames(ast(stories))).toEqual(expect.arrayContaining(['TwoAnchorTravel', 'FixedAnchors']));
-  const anchor = effectsDocs.find((item) => item.displayName === 'HomeTemplateAnchor');
-  expect(anchor?.props.zone).toMatchObject({ required: true, tags: { control: 'text' } });
-});
-
-it('extracts ScrollReveal effects controls and documented native composition rows', {
-  timeout: heavyDocgenTimeoutMs
-}, () => {
-  const doc = effectsDocs.find((item) => item.displayName === 'ScrollReveal');
-  expect(doc).toBeDefined();
-  expect(doc?.props.variant).toMatchObject({
-    required: false,
-    tags: { control: 'select' },
-    defaultValue: { value: 'reveal' }
-  });
-  expect(doc?.props.asChild).toMatchObject({
-    required: false,
-    tags: { control: 'boolean' },
-    defaultValue: { value: 'false' }
-  });
-  expect(doc?.props.delay).toMatchObject({ required: false, tags: { control: 'number' } });
-  for (const name of ['children', 'id', 'title', 'dir', 'lang', 'className', 'style', 'onFocus']) {
-    expect(doc?.props[name], name).toBeDefined();
-  }
 });

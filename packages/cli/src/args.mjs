@@ -1,9 +1,9 @@
 // Flag parsing and usage text (docs/distribution/egdev-ds-cli.md §4). Misuse is a UsageError,
 // which the CLI reports on stderr with the usage line and exit code 2.
-import { REPO_NAME } from './detect.mjs';
+import { PACKAGES, REPO_NAME } from './detect.mjs';
 
 /** @typedef {'init' | 'upgrade' | 'doctor' | 'status'} Command */
-/** @typedef {'tokens' | 'ui' | 'effects' | 'system' | 'mcp'} PackageName */
+/** @typedef {typeof PACKAGE_NAMES[number]} PackageName */
 /** @typedef {PackageName | 'cli'} ReleasePackageName */
 
 /**
@@ -31,6 +31,11 @@ import { REPO_NAME } from './detect.mjs';
  *   | { kind: 'command', command: Command, project: string, options: Options }} ParsedArgs
  */
 
+export const PACKAGE_NAMES = PACKAGES.filter((name) => name !== 'cli');
+
+/** Names `upgrade --add` accepts: the whole release set, the CLI included (owner decision L11). */
+export const ADD_NAMES = PACKAGES;
+
 export const USAGE = `Usage:
   egdev-ds init    <project> [--from <dir>] [--packages <list>] [--css tailwind|native] [--css-entry <path>]
                              [--local-repo <name>] [--accent] [--no-install] [--offline] [--allow-dirty] [--force]
@@ -40,6 +45,9 @@ export const USAGE = `Usage:
   egdev-ds doctor  <project> [--from <dir>] [--fail-on-pending] [--json]
   egdev-ds status  <project> [--from <dir>] [--json]
   egdev-ds --help | --version
+
+  --packages accepts ${PACKAGE_NAMES.join(', ')}; --add also accepts cli.
+  upgrade leaves a legacy @egdev/effects dependency unchanged.
 `;
 
 export const USAGE_LINE =
@@ -62,13 +70,6 @@ export class RefusedError extends Error {
     this.status = 2;
   }
 }
-
-/** @type {readonly PackageName[]} */
-export const PACKAGE_NAMES = ['tokens', 'ui', 'effects', 'system', 'mcp'];
-
-/** Names `upgrade --add` accepts: the whole release set, the CLI included (owner decision L11). */
-/** @type {readonly ReleasePackageName[]} */
-export const ADD_NAMES = [...PACKAGE_NAMES, 'cli'];
 
 /** @type {Record<Command, readonly string[]>} */
 const VALUE_FLAGS = {

@@ -40,11 +40,6 @@ const release = (selected = FULL_SET, commit = COMMIT, manifests = MANIFESTS) =>
   scratch.push(directory);
   return directory;
 };
-const combinedRelease = () =>
-  release(FULL_SET, COMMIT, {
-    ...MANIFESTS,
-    effects: { ...MANIFESTS.effects, exports: { './combined.css': './dist/combined.css' } }
-  });
 const read = (path) => readFileSync(path, 'utf8');
 const readJson = (path) => JSON.parse(read(path));
 const editJson = (path, edit) => writeFileSync(path, json(edit(readJson(path))));
@@ -624,17 +619,13 @@ test('AC7 a second init at the same commit is a no-op: Already at, exit 0, files
   assert.deepEqual(calls, []);
 });
 
-test('AC6 legacy dual init retains both split imports and doctor passes', () => dualTailwindInit(false));
-
-test('#392 fresh Tailwind dual init uses only combined and passes doctor', () => dualTailwindInit(true));
-
-async function dualTailwindInit(combined) {
+test('AC6 pnpm+Next.js+Tailwind init wires UI and tokens and doctor passes', async () => {
   const fixture = track(freshPnpmNext());
-  const from = combined ? combinedRelease() : release();
-  const styles = combined ? ['@egdev/effects/combined.css'] : ['@egdev/ui/styles.css', '@egdev/effects/styles.css'];
+  const from = release();
+  const styles = ['@egdev/ui/styles.css'];
   const { calls, runner } = fakeInstaller();
-  const selected = ['tokens', 'ui', 'effects', 'system', 'mcp', 'cli'];
-  const result = await init(fixture, ['--from', from, '--packages', 'tokens,ui,effects,system,mcp'], runner);
+  const selected = ['tokens', 'ui', 'system', 'mcp', 'cli'];
+  const result = await init(fixture, ['--from', from, '--packages', 'tokens,ui,system,mcp'], runner);
   assert.deepEqual(result, {
     status: 0,
     stdout: [
@@ -645,13 +636,11 @@ async function dualTailwindInit(combined) {
       }),
       line('edit', 'package.json', `dependencies.@egdev/tokens = ${spec('tokens')}`),
       line('edit', 'package.json', `dependencies.@egdev/ui = ${spec('ui')}`),
-      line('edit', 'package.json', `dependencies.@egdev/effects = ${spec('effects')}`),
       line('edit', 'package.json', `devDependencies.@egdev/system = ${spec('system')}`),
       line('edit', 'package.json', `devDependencies.@egdev/mcp = ${spec('mcp')}`),
       line('edit', 'package.json', `devDependencies.@egdev/cli = ${spec('cli')}`),
       line('keep', 'package.json', 'dependencies.react = 19.3.0'),
       line('keep', 'package.json', 'dependencies.react-dom = 19.3.0'),
-      line('edit', 'package.json', 'dependencies.three = 0.160.0'),
       line('edit', 'package.json', 'scripts.ds:doctor = egdev-ds doctor .'),
       line('edit', 'package.json', 'packageManager = pnpm@10.34.6'),
       ...selected.map((pkg) => line('edit', 'pnpm-workspace.yaml', `overrides.@egdev/${pkg} = ${spec(pkg)}`)),
@@ -662,11 +651,11 @@ async function dualTailwindInit(combined) {
       line('create', 'CONTRIBUTING.md', 'consumer requests summary'),
       line('create', 'AGENTS.md', 'design system agent rules'),
       line('run', 'pnpm install --no-frozen-lockfile'),
-      `Initialized at ${C7}; 6 vendored integrities verified.`,
+      `Initialized at ${C7}; 5 vendored integrities verified.`,
       ...nextSteps('pnpm ds:doctor'),
       ''
     ].join('\n'),
-    stderr: 'added 6 packages\n'
+    stderr: 'added 5 packages\n'
   });
   assert.deepEqual(calls, [['pnpm', ['install', '--no-frozen-lockfile'], fixture.project]]);
   const { project } = fixture;
@@ -682,9 +671,7 @@ async function dualTailwindInit(combined) {
         react: '19.3.0',
         'react-dom': '19.3.0',
         '@egdev/tokens': spec('tokens'),
-        '@egdev/ui': spec('ui'),
-        '@egdev/effects': spec('effects'),
-        three: '0.160.0'
+        '@egdev/ui': spec('ui')
       },
       devDependencies: {
         '@tailwindcss/postcss': '4.3.4',
@@ -736,31 +723,30 @@ async function dualTailwindInit(combined) {
       'egdev-ds doctor . (pnpm, next, tailwind)\nDS051 skipped Skipped: no design/system.md in the project or up to its repository root.\n0 errors, 0 warnings, 1 skipped.\n',
     stderr: ''
   });
-  const again = await init(fixture, ['--from', from, '--packages', 'tokens,ui,effects,system,mcp'], runner);
-  assert.equal(again.stdout.split('\n')[1], `Already at ${C7}; 6 vendored integrities verified; no changes.`);
-}
+  const again = await init(fixture, ['--from', from, '--packages', 'tokens,ui,system,mcp'], runner);
+  assert.equal(again.stdout.split('\n')[1], `Already at ${C7}; 5 vendored integrities verified; no changes.`);
+});
 
-test('#392 capable native init preserves prewired split CSS and module imports', () => {
-  const from = combinedRelease();
+test('AC6 native init preserves prewired CSS and module imports', () => {
+  const from = release();
   const tokens = '@egdev/tokens/tokens.css';
   const ui = '@egdev/ui/styles.css';
-  const effects = '@egdev/effects/styles.css';
-  for (const entry of ['fresh CSS', 'split CSS', 'split module', 'explicit CSS entry']) {
+  for (const entry of ['fresh CSS', 'wired CSS', 'wired module', 'explicit CSS entry']) {
     const fixture = track(freshNpmVite());
     const css = join(fixture.project, 'src/index.css');
     const explicit = entry === 'explicit CSS entry';
     const target = explicit ? join(fixture.project, 'src/extra.css') : css;
     const main = join(fixture.project, 'src/main.tsx');
     const originalCss = read(css);
-    const split = [tokens, effects, ui];
-    if (entry === 'split CSS' || explicit) {
-      write(css, split.map((specifier) => `@import '${specifier}';\n`).join('') + originalCss);
-    } else if (entry === 'split module') {
-      write(main, split.map((specifier) => `import '${specifier}';\n`).join('') + read(main));
+    const imports = [tokens, ui];
+    if (entry === 'wired CSS' || explicit) {
+      write(css, imports.map((specifier) => `@import '${specifier}';\n`).join('') + originalCss);
+    } else if (entry === 'wired module') {
+      write(main, imports.map((specifier) => `import '${specifier}';\n`).join('') + read(main));
     }
     if (explicit) {
       write(main, `${read(main)}import './extra.css';\n`);
-      write(target, originalCss);
+      write(target, imports.map((specifier) => `@import '${specifier}';\n`).join('') + originalCss);
     }
     const beforeMain = read(main);
     const beforeCss = read(target);
@@ -770,7 +756,7 @@ test('#392 capable native init preserves prewired split CSS and module imports',
       '--from',
       from,
       '--packages',
-      'tokens,ui,effects',
+      'tokens,ui',
       '--no-install',
       ...(explicit ? ['--css-entry', 'src/extra.css'] : [])
     ];
@@ -778,9 +764,9 @@ test('#392 capable native init preserves prewired split CSS and module imports',
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, '');
     const cssActions = {
-      'fresh CSS': [`+${tokens}`, '+@egdev/effects/combined.css'],
-      'split CSS': [tokens, ui, effects],
-      'split module': [],
+      'fresh CSS': [`+${tokens}`, `+${ui}`],
+      'wired CSS': [tokens, ui],
+      'wired module': [],
       'explicit CSS entry': []
     }[entry];
     assert.deepEqual(
@@ -793,11 +779,11 @@ test('#392 capable native init preserves prewired split CSS and module imports',
     assert.equal(read(main), beforeMain);
     assert.equal(
       read(target),
-      entry === 'fresh CSS' ? `@import "${tokens}";\n@import "@egdev/effects/combined.css";\n${beforeCss}` : beforeCss
+      entry === 'fresh CSS' ? `@import "${tokens}";\n@import "${ui}";\n${beforeCss}` : beforeCss
     );
     assert.equal(
-      sha256(readFileSync(join(fixture.project, file('effects')))),
-      sha256(readFileSync(join(from, `egdev-effects-${MANIFESTS.effects.version}.tgz`)))
+      sha256(readFileSync(join(fixture.project, file('ui')))),
+      sha256(readFileSync(join(from, `egdev-ui-${MANIFESTS.ui.version}.tgz`)))
     );
     const after = treeHash(fixture.root);
     assert.deepEqual(runBin(args, fixture.root), {
@@ -999,7 +985,7 @@ test('AC15 Q8 conflicts exit 2 listing every one; --force replaces only those va
   editJson(path, (m) => ({
     ...m,
     scripts: { ...m.scripts, 'ds:doctor': 'vitest run' },
-    dependencies: { ...m.dependencies, '@egdev/ui': '^0.3.0', three: '0.161.0' }
+    dependencies: { ...m.dependencies, '@egdev/ui': '^0.3.0' }
   }));
   write(
     join(fixture.project, '.mcp.json'),
@@ -1011,16 +997,15 @@ test('AC15 Q8 conflicts exit 2 listing every one; --force replaces only those va
     })
   );
   const before = treeHash(fixture.root);
-  const args = ['--from', from, '--packages', 'tokens,ui,effects,system,mcp'];
+  const args = ['--from', from, '--packages', 'tokens,ui,system,mcp'];
   assert.deepEqual(await init(fixture, args, fakeInstaller().runner), {
     status: 2,
     stdout: '',
     stderr: [
       `Conflict: package.json dependencies.@egdev/ui is "^0.3.0"; egdev-ds sets "${spec('ui')}".`,
-      'Conflict: package.json dependencies.three is "0.161.0"; egdev-ds sets "0.160.0".',
       'Conflict: package.json scripts.ds:doctor is "vitest run"; egdev-ds sets "egdev-ds doctor .".',
       `Conflict: .mcp.json mcpServers.egdev-design-system is ${JSON.stringify({ command: 'npx', args: ['egdev-mcp'] })}; egdev-ds sets ${JSON.stringify(MCP)}.`,
-      '4 conflicts: nothing written; pass --force to replace only these values.',
+      '3 conflicts: nothing written; pass --force to replace only these values.',
       ''
     ].join('\n')
   });
@@ -1036,7 +1021,6 @@ test('AC15 Q8 conflicts exit 2 listing every one; --force replaces only those va
   assert.equal(manifest.scripts['ds:doctor'], 'egdev-ds doctor .');
   assert.equal(manifest.scripts.dev, 'next dev', 'other keys stay');
   assert.equal(manifest.dependencies['@egdev/ui'], spec('ui'));
-  assert.equal(manifest.dependencies.three, '0.160.0');
   assert.deepEqual(readJson(join(fixture.project, '.mcp.json')), {
     mcpServers: { other: { command: 'x' }, 'egdev-design-system': { ...MCP, env: { debug: '1' } } }
   });
@@ -1104,7 +1088,7 @@ test('Q2 a dirty release is refused unless --allow-dirty', async () => {
 
 test('Q7 a release without @egdev/cli is refused with exit 1 naming release.json', async () => {
   const fixture = track(freshNpmVite());
-  const from = release(['tokens', 'ui', 'effects', 'system', 'mcp']);
+  const from = release(['tokens', 'ui', 'system', 'mcp']);
   const before = treeHash(fixture.root);
   assert.deepEqual(await init(fixture, ['--from', from, '--dry-run'], fakeInstaller().runner), {
     status: 1,
@@ -1117,10 +1101,10 @@ test('Q7 a release without @egdev/cli is refused with exit 1 naming release.json
 test('Q13 package selection: default set plus cli; internal requirements are refused with exit 2', async () => {
   const fixture = track(freshNpmVite());
   const from = release();
-  assert.deepEqual(await init(fixture, ['--from', from, '--packages', 'tokens,effects'], fakeInstaller().runner), {
+  assert.deepEqual(await init(fixture, ['--from', from, '--packages', 'tokens,mcp'], fakeInstaller().runner), {
     status: 2,
     stdout: '',
-    stderr: '@egdev/effects needs @egdev/ui; add ui to --packages.\n'
+    stderr: '@egdev/mcp needs @egdev/system; add system to --packages.\n'
   });
   const minimal = await init(fixture, ['--from', from, '--packages', 'tokens,ui', '--dry-run'], fakeInstaller().runner);
   assert.equal(minimal.status, 0, minimal.stderr);

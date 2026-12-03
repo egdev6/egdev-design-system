@@ -4,7 +4,7 @@ import { Logo } from './Logo';
 /**
  * ## Description
  * The egdev brand logo: the isometric isotype (`mark`) or the isotype with the white name
- * (`wordmark`), 28.8, 32 or 35.2px high. Use an image for other apps' artwork and Isotipo3D for large artwork.
+ * (`wordmark`), 28.8, 32 or 35.2px high. Use an image for other apps' artwork or larger brand compositions.
  *
  * ## Dependencies
  * No Radix primitive applies: the root is a named image (`span` with `role="img"`) or a native

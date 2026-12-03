@@ -81,7 +81,7 @@ const problemsOf = (overrides) => reconcile(baseInput(overrides));
 
 test('component ids are lowercased, dash-normalised story title slugs', () => {
   assert.equal(slugifyTitle('Foundations/Scene recipes'), 'foundations-scene-recipes');
-  assert.equal(slugifyTitle('Atoms/Isotipo3D'), 'atoms-isotipo3d');
+  assert.equal(slugifyTitle('Atoms/AppIcon'), 'atoms-appicon');
   assert.equal(slugifyTitle('Molecules/AlertDialog'), 'molecules-alertdialog');
   assert.equal(slugifyTitle('  Web  Section  '), 'web-section');
   assert.equal(slugifyTitle('Welcome'), 'welcome');

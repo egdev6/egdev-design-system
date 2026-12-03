@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { allowanceKey, GUARDED_PACKAGES } from './appearance-guard.mjs';
-import { componentCssLayout, designSystemImports, findCssEntry, STYLESHEETS } from './css.mjs';
+import { designSystemImports, findCssEntry, STYLESHEETS } from './css.mjs';
 import {
   collectSpecifiers,
   commitOf,
@@ -53,7 +53,7 @@ import { flattenMessage } from './text.mjs';
 export const CONFIG_FILE = 'egdev-ds.json';
 export const ALLOWLIST_FILE = 'design-system-allowlist.ts';
 const RELEASE_SKIPPED = 'Release check skipped: pass --from <dir>.';
-const CSS_PACKAGES = ['tokens', 'ui', 'effects'];
+const CSS_PACKAGES = ['tokens', 'ui'];
 const CONFIG_KEYS = new Set(['schemaVersion', 'sourceDirectory', 'themeDirectory', 'localRepo', 'exclude']);
 export const SYSTEM_MD = 'design/system.md';
 // The header the apps' design/system.md sync scripts write on the first line (#486):
@@ -777,17 +777,8 @@ export async function runDoctor({ project, release, failOnPending = false }) {
         const fromModule = entry.moduleImports.some((specifier) => /^@egdev\/.+\.css$/.test(specifier));
         const location = (fromModule ? entry.module : (entry.file ?? entry.module)) ?? undefined;
         const imports = [...entry.moduleImports, ...entry.cssImports];
-        const { theme, native: tokens, combined } = STYLESHEETS;
-        const layout = componentCssLayout(imports);
-        if (layout.combined && layout.split) {
-          add(
-            'DS030',
-            'error',
-            `Do not mix ${combined} with the split UI or effects stylesheets; choose one setup.`,
-            location
-          );
-        }
-        for (const target of designSystemImports(cssMode, cssPackages, { imports })) {
+        const { theme, native: tokens } = STYLESHEETS;
+        for (const target of designSystemImports(cssMode, cssPackages)) {
           if (!imports.includes(target)) {
             add('DS030', 'error', `Missing import: ${target}.`, location);
           }

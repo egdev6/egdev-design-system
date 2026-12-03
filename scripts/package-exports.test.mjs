@@ -21,7 +21,6 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
 const tokens = manifest('tokens');
-const effects = manifest('effects');
 function artifact(name, target) {
   assert.equal(typeof target, 'string', `${name} export must have a file target`);
   assert.ok(target.startsWith('./'), `${name} export must be package-relative`);
@@ -1221,66 +1220,9 @@ void [centered, sheet, clamp, actions, combined, small, medium, large, invalidTi
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-dialog__foot\s*\{/);
 });
 
-test('ambient package exposes the decorative component and its stylesheet without private engines', async () => {
-  assert.equal(effects.exports['.'].import, './dist/index.js');
-  assert.equal(effects.exports['.'].types, './dist/index.d.ts');
-  assert.equal(effects.exports['./styles.css'], './dist/styles.css');
-  const exported = await import(artifact('effects', effects.exports['.'].import));
-  assert.ok(exported.AmbientBackground);
-  for (const name of ['useAmbientBackground', 'ambientRootVariants', 'createParticleStreaks']) {
-    assert.equal(Object.hasOwn(exported, name), false, name);
-  }
-  const css = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
-  for (const value of ['--eg-ambient-opacity', '--color-ambient-bg', 'forced-colors']) {
-    assert.ok(css.includes(value), `Missing AmbientBackground CSS ${value}`);
-  }
-  const { createElement } = await import('react');
-  const { renderToString } = await import('react-dom/server');
-  const html = renderToString(createElement(exported.AmbientBackground));
-  assert.match(html, /eg-ambient-background/);
-  assert.match(html, /aria-hidden="true"/);
-  assert.match(html, /data-state="stopped"/);
-  assert.match(html, /<canvas/);
-});
-
-test('Isotipo3D exports its component and CSS without eager three or private helpers', async () => {
-  const isotipoEntry = artifact('effects', effects.exports['.'].import);
-  const isotipoSource = readFileSync(isotipoEntry, 'utf8');
-  const isotipoParsed = ts.createSourceFile('index.js', isotipoSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-  for (const isotipoStatement of isotipoParsed.statements) {
-    if (
-      (ts.isImportDeclaration(isotipoStatement) || ts.isExportDeclaration(isotipoStatement)) &&
-      isotipoStatement.moduleSpecifier &&
-      ts.isStringLiteral(isotipoStatement.moduleSpecifier)
-    ) {
-      assert.doesNotMatch(isotipoStatement.moduleSpecifier.text, /^three(?:\/|$)/);
-    }
-  }
-  const isotipoExports = await import(isotipoEntry);
-  assert.ok(isotipoExports.Isotipo3D);
-  for (const isotipoName of ['useIsotipo3D', 'isotipoCreateScene', 'isotipoPose', 'isotipoRootVariants']) {
-    assert.equal(Object.hasOwn(isotipoExports, isotipoName), false, isotipoName);
-  }
-  const isotipoCss = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
-  for (const isotipoValue of [
-    '--eg-iso3d-opacity',
-    '--logo-red',
-    '--logo-red-shade',
-    '.pointer-events-none',
-    '.overflow-hidden'
-  ]) {
-    assert.ok(isotipoCss.includes(isotipoValue), `Missing Isotipo3D CSS ${isotipoValue}`);
-  }
-});
-
-test('combined CSS ships one utility stream with TopBar variants after the shared hidden rule', () => {
-  assert.equal(effects.exports['./combined.css'], './dist/combined.css');
-  const css = readFileSync(artifact('effects', effects.exports['./combined.css']), 'utf8');
-  const splitUI = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+test('UI CSS ships one utility stream with TopBar variants after the shared hidden rule', () => {
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   assert.equal([...css.matchAll(/@layer theme, base, components, utilities;/g)].length, 1);
-  const components = /@layer components\s*\{/g;
-  assert.equal([...css.matchAll(components)].length, [...splitUI.matchAll(components)].length);
-  assert.equal(cssBlock(css, /@layer components\s*\{/), cssBlock(splitUI, /@layer components\s*\{/));
   assert.equal([...css.matchAll(/@keyframes eg-status-dot-pulse\s*\{/g)].length, 1);
   assert.doesNotMatch(
     css,
@@ -1305,7 +1247,6 @@ test('combined CSS ships one utility stream with TopBar variants after the share
       assert.ok(block.slice(block.indexOf(selector)).split('}')[0].includes(declaration), selector);
     }
   }
-  assert.ok(utilities.includes(String.raw`.forced-colors\:hidden`), 'Effects-only forced-colors utility');
   assert.ok(!utilities.includes(String.raw`.w-\[900px\]`), 'Story-only width is not compiled');
 });
 
@@ -13158,160 +13099,5 @@ test('Indicator package preserves a passive wrapper and suppresses only invalid-
     } finally {
       dom.window.close();
     }
-  }
-});
-
-test('HomeTemplate ships its own layer classes and private boundaries', async () => {
-  const effectsModule = await import(artifact('effects', effects.exports['.'].import));
-  const { createElement: h } = await import('react');
-  const { renderToString } = await import('react-dom/server');
-  const { JSDOM } = await import('jsdom');
-  const props = {
-    zoneTable: [{ id: 'intro', isotipo: true, scene: 'hero' }],
-    children: h(effectsModule.HomeTemplateAnchor, { zone: 'intro', children: 'Fallback' })
-  };
-  const html = renderToString(h(effectsModule.HomeTemplate, props));
-  for (const isotipoPlacement of ['fixed', 'travel']) {
-    assert.equal(renderToString(h(effectsModule.HomeTemplate, { ...props, isotipoPlacement })), html);
-  }
-  const dom = new JSDOM(html);
-  try {
-    const root = dom.window.document.querySelector('.eg-home-template');
-    assert.ok(root);
-    const [ambient, vignette, isotipo, content] = root.children;
-    const anchor = content.querySelector('.eg-home-template-anchor');
-    for (const [element, names] of [
-      [root, ['relative', 'isolate', 'block', 'w-full']],
-      [
-        ambient,
-        [
-          'fixed',
-          'inset-0',
-          'w-full',
-          'h-full',
-          'pointer-events-none',
-          'bg-transparent',
-          'z-0',
-          'opacity-[var(--eg-home-ambient-opacity)]'
-        ]
-      ],
-      [vignette, ['fixed', 'inset-0', 'z-0', 'pointer-events-none', 'bg-[image:var(--gradient-vignette)]']],
-      [
-        isotipo,
-        [
-          'fixed',
-          'inset-0',
-          'w-full',
-          'h-full',
-          'pointer-events-none',
-          'bg-transparent',
-          'z-[1]',
-          'opacity-[var(--eg-home-isotipo-opacity)]'
-        ]
-      ],
-      [content, ['relative', 'z-[2]', 'block', 'overflow-x-clip']],
-      [anchor, ['relative', 'block']],
-      [anchor.firstElementChild, ['block', 'data-[state=painted]:opacity-0']]
-    ]) {
-      for (const name of names) {
-        assert.ok(element.classList.contains(name), 'Missing own-element class ' + name);
-      }
-    }
-    assert.equal(anchor.textContent, 'Fallback');
-    assert.equal(anchor.firstElementChild.hasAttribute('data-state'), false);
-    assert.equal(root.hasAttribute('isotipoplacement'), false);
-    for (const layer of [ambient, vignette, isotipo]) {
-      assert.equal(layer.getAttribute('aria-hidden'), 'true');
-    }
-  } finally {
-    dom.window.close();
-  }
-  for (const name of [
-    'useHomeTemplate',
-    'useHomeTemplateAnchor',
-    'rootVariants',
-    'canvasVariants',
-    'homeDirector',
-    'homeTravel',
-    'computeFixed'
-  ]) {
-    assert.equal(Object.hasOwn(effectsModule, name), false, name);
-  }
-  const css = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
-  for (const name of [
-    'bg-[image:var(--gradient-vignette)]',
-    'opacity-[var(--eg-home-ambient-opacity)]',
-    'opacity-[var(--eg-home-isotipo-opacity)]',
-    'data-[state=painted]:opacity-0'
-  ]) {
-    assert.ok(css.includes('.' + name.replace(/[^\w-]/g, '\\$&')), 'Missing emitted class ' + name);
-  }
-});
-
-test('ISO7-01/02 HomeTemplate ships the Pulso slot light, never a canvas filter, with both scoped preference overrides (v0.6)', () => {
-  const css = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
-  assert.ok(
-    !/drop-shadow\(var\(--shadow-pulso-glow\)\)/.test(css),
-    'The full-viewport Pulso drop-shadow must not ship (#645)'
-  );
-  const scope = '[:root[data-eg-register=pulso]_&]:';
-  for (const recipe of ['block', 'forced-colors:hidden', '[@media(prefers-reduced-transparency:reduce)]:hidden']) {
-    const selector = '.' + (scope + recipe).replace(/[^\w-]/g, '\\$&');
-    assert.ok(css.includes(selector), 'Missing emitted scoped rule ' + recipe);
-  }
-  for (const name of ['bg-radial-[closest-side]', 'from-[color:var(--color-alpha-red-22,transparent)]']) {
-    assert.ok(css.includes('.' + name.replace(/[^\w-]/g, '\\$&')), 'Missing emitted slot-light class ' + name);
-  }
-});
-
-test('ScrollReveal ships public SSR composition, own recipe classes and private implementation boundaries', async () => {
-  const effectsModule = await import(artifact('effects', effects.exports['.'].import));
-  assert.ok(effectsModule.ScrollReveal, 'Missing public ScrollReveal');
-  const { createElement } = await import('react');
-  const { renderToString } = await import('react-dom/server');
-  const { JSDOM } = await import('jsdom');
-  for (const variant of ['reveal', 'wipe']) {
-    const html = renderToString(
-      createElement(effectsModule.ScrollReveal, {
-        variant,
-        delay: 150,
-        children: createElement('a', { href: '#content', children: 'Visible content' })
-      })
-    );
-    const document = new JSDOM(html).window.document;
-    const root = document.querySelector('.eg-scroll-reveal');
-    assert.ok(root);
-    assert.equal(root.getAttribute('data-state'), 'revealed');
-    assert.equal(root.style.getPropertyValue('--eg-scroll-reveal-delay'), '150ms');
-    assert.equal(root.querySelector('a')?.textContent, 'Visible content');
-    for (const recipe of ['motion-reduce:transition-none', 'focus-within:transition-none']) {
-      assert.ok(root.classList.contains(recipe), 'Missing own-element ' + recipe);
-    }
-    if (variant === 'wipe') {
-      assert.ok(root.hasAttribute('data-done'), 'No-JS wipe must be fully unclipped');
-      for (const recipe of [
-        'duration-[var(--duration-wipe)]',
-        '[&[data-done]]:[clip-path:none]',
-        'data-[state=hidden]:[clip-path:inset(-10%_100%_-10%_0)]'
-      ]) {
-        assert.ok(root.classList.contains(recipe), 'Missing own wipe class ' + recipe);
-      }
-    } else {
-      assert.ok(root.classList.contains('data-[state=hidden]:translate-y-7'));
-      assert.ok(root.classList.contains('data-[state=hidden]:opacity-0'));
-    }
-  }
-  for (const name of ['useScrollReveal', 'scrollRevealRootVariants', 'reservedStateMarkers']) {
-    assert.equal(Object.hasOwn(effectsModule, name), false, name + ' must stay private');
-  }
-  const css = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
-  for (const declaration of [
-    '--duration-wipe',
-    'clip-path',
-    'transition-property',
-    ':focus-within',
-    'prefers-reduced-motion'
-  ]) {
-    assert.ok(css.includes(declaration), 'Missing shipped ScrollReveal CSS ' + declaration);
   }
 });

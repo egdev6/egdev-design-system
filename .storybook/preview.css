@@ -1,7 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "../packages/tokens/dist/tokens.css";
 @import "../packages/ui/src/styles/compiled.css";
-@import "../packages/effects/src/styles/compiled.css";
 @import "./palette.css";
 
 /* Example layout utilities belong to Storybook, not the production UI stylesheet. */
@@ -15,8 +14,6 @@
 @source "../packages/ui/src/organisms/preview-frame/PreviewFrame.stories.tsx";
 @source "../packages/ui/src/templates/app-shell/AppShell.stories.tsx";
 @source "../packages/ui/src/templates/section-shell/SectionShell.stories.tsx";
-@source "../packages/effects/src/ambient-background/AmbientBackground.stories.tsx";
-@source "../packages/effects/src/atoms/isotipo3d/Isotipo3D.stories.tsx";
 @source "../packages/ui/src/molecules/**/*.stories.tsx";
 @source "../packages/ui/src/atoms/app-icon/AppIcon.stories.tsx";
 @source "../packages/ui/src/atoms/avatar/Avatar.stories.tsx";
@@ -87,6 +84,3 @@ body {
   color: var(--color-fg-default);
   font-family: var(--font-sans);
 }
-
-@source "../packages/effects/src/scroll-reveal/ScrollReveal.stories.tsx";
-@source "../packages/effects/src/home-template/HomeTemplate.stories.tsx";

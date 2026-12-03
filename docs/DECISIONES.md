@@ -123,6 +123,7 @@ Recorded by the owner, approved from the egdev-website session after the #645/#6
 - **Why:** the effects are home-page composition. Each measure → issue → release → upgrade loop (#645, #670) becomes one site commit, and the DS drops its `three` dependency. `@egdev/ui` never imports effects, and effects imports only the public `@egdev/ui` barrel, so the move needs no API change.
 - **Path:** (1) 0.5.x is the last `@egdev/effects` release and is deprecated; no new features. (2) The site vendors `packages/effects/src` from DS `f82137d7` with provenance, tests, specs and probes, and keeps it under `egdev-ds doctor`. (3) After the site confirms it no longer depends on `@egdev/effects`, one DS PR removes `packages/effects` and adapts the CLI (six → five packages), the system artifact and MCP, the catalog, release scripts and docs. #645 and #670 transfer to egdev-website when the site asks.
 - **Owner choices:** Isotipo3D moves too; the site does not run `egdev-ds upgrade` until the CLI drops effects.
+- **After extraction:** egdev-website maintains the component specs, examples and probes. Earlier hash-bound plans and receipts remain historical; their original local paths are archival citations, not current links. The naming registry uses the byte-identical [initial choreography receipt](decisions/prop-naming-approval.json), [placement receipt](decisions/home-template-prop-naming-approval.json) and [entrance receipt](decisions/scroll-reveal-prop-naming-approval.json).
 
 ## Descartado
 

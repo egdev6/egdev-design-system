@@ -31,7 +31,7 @@ const track = (fixture) => {
   return fixture;
 };
 const release = (commit = COMMIT) => {
-  const directory = releaseFixture(['tokens', 'ui', 'effects', 'system', 'mcp'], commit);
+  const directory = releaseFixture(['tokens', 'ui', 'system', 'mcp'], commit);
   scratch.push(directory);
   return directory;
 };
@@ -97,11 +97,10 @@ test('S3 status pnpm+Next.js (website-like): exact text and JSON, every package 
     stdout: [
       'egdev-ds status . (pnpm, next, tailwind)',
       'Vendored at e712915:',
-      '  @egdev/tokens   0.5.0  file:./vendor/egdev/egdev-tokens-0.5.0-e712915.tgz',
-      '  @egdev/ui       0.3.1  file:./vendor/egdev/egdev-ui-0.3.1-e712915.tgz',
-      '  @egdev/effects  0.2.1  file:./vendor/egdev/egdev-effects-0.2.1-e712915.tgz',
-      '  @egdev/system   0.4.1  file:./vendor/egdev/egdev-system-0.4.1-e712915.tgz',
-      '  @egdev/mcp      0.4.1  file:./vendor/egdev/egdev-mcp-0.4.1-e712915.tgz',
+      '  @egdev/tokens  0.5.0  file:./vendor/egdev/egdev-tokens-0.5.0-e712915.tgz',
+      '  @egdev/ui      0.3.1  file:./vendor/egdev/egdev-ui-0.3.1-e712915.tgz',
+      '  @egdev/system  0.4.1  file:./vendor/egdev/egdev-system-0.4.1-e712915.tgz',
+      '  @egdev/mcp     0.4.1  file:./vendor/egdev/egdev-mcp-0.4.1-e712915.tgz',
       'Release check skipped: pass --from <dir>.',
       ''
     ].join('\n'),
@@ -118,8 +117,8 @@ test('S3 status pnpm+Next.js (website-like): exact text and JSON, every package 
     cssMode: 'tailwind',
     release: null,
     commit: 'e712915',
-    packages: ['tokens', 'ui', 'effects', 'system', 'mcp'].map((pkg) => {
-      const version = { tokens: '0.5.0', ui: '0.3.1', effects: '0.2.1', system: '0.4.1', mcp: '0.4.1' }[pkg];
+    packages: ['tokens', 'ui', 'system', 'mcp'].map((pkg) => {
+      const version = { tokens: '0.5.0', ui: '0.3.1', system: '0.4.1', mcp: '0.4.1' }[pkg];
       return {
         name: `@egdev/${pkg}`,
         version,

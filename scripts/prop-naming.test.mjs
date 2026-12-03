@@ -94,18 +94,6 @@ const postReceiptUsages = [
     conventionId,
     source: `packages/ui/src/molecules/color-swatch-group/types.ts#${symbol}`
   })),
-  {
-    conventionId: 'choreography-zone-table',
-    source: 'packages/effects/src/home-template/types.ts#HomeTemplateProps.zoneTable'
-  },
-  {
-    conventionId: 'anchor-zone-binding',
-    source: 'packages/effects/src/home-template/types.ts#HomeTemplateAnchorProps.zone'
-  },
-  { conventionId: 'zone-change', source: 'packages/effects/src/home-template/types.ts#HomeTemplateProps.onZoneChange' },
-  { conventionId: 'entrance-delay', source: 'packages/effects/src/scroll-reveal/types.ts#ScrollRevealProps' },
-  { conventionId: 'visual-treatment', source: 'packages/effects/src/scroll-reveal/types.ts#ScrollRevealProps' },
-  { conventionId: 'slot-composition', source: 'packages/effects/src/scroll-reveal/types.ts#ScrollRevealProps' },
   ...[
     'accessible-name',
     'collection-items',
@@ -224,18 +212,6 @@ const postReceiptUsages = [
   ...['DialogTriggerProps', 'DialogCloseProps'].map((symbol) => ({
     conventionId: 'slot-composition',
     source: `packages/ui/src/molecules/dialog/types.ts#${symbol}`
-  })),
-  ...['effect-scene', 'effect-progress', 'layer-opacity', 'pointer-tilt'].map((conventionId) => ({
-    conventionId,
-    source: 'packages/effects/src/atoms/isotipo3d/types.ts#Isotipo3DProps'
-  })),
-  ...['accessible-name', 'animation-paused'].map((conventionId) => ({
-    conventionId,
-    source: 'packages/effects/src/atoms/isotipo3d/types.ts#Isotipo3DProps'
-  })),
-  ...['effect-profile', 'layer-opacity'].map((conventionId) => ({
-    conventionId,
-    source: 'packages/effects/src/ambient-background/types.ts#AmbientBackgroundProps'
   })),
   ...[
     'accessible-name',
@@ -1070,30 +1046,18 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
     });
 }
 
-test('HomeTemplate v0.3 binds the approved placement convention to the reviewed public prop', () => {
+test('Retired placement convention keeps its original approval without live usage', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const entry = registry.find(({ id }) => id === 'isotipo-placement');
   assert.ok(entry);
   const { approval, usages, ...convention } = entry;
-  const reference = 'docs/components/home-template/v0.3/prop-naming-approval.json';
+  const reference = 'docs/decisions/home-template-prop-naming-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
   const scope = 'convention:isotipo-placement';
   const contentHash = props.conventionHash(entry);
   assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
   assert.deepEqual(approval, { reference, scope, contentHash });
-  const path = 'packages/effects/src/home-template/types.ts';
-  assert.deepEqual(usages, [
-    {
-      component: 'HomeTemplate',
-      type: "'travel' | 'fixed'",
-      status: 'existing',
-      source: {
-        path,
-        symbol: 'HomeTemplateProps.isotipoPlacement',
-        revision: digest(fs.readFileSync(resolve(root, path)))
-      }
-    }
-  ]);
+  assert.deepEqual(usages, []);
   assert.deepEqual(historicalRegistry([entry]), []);
 });
 
@@ -1190,7 +1154,7 @@ test('Dialog placement and body padding bind the delegated naming approval and r
   };
   assert.equal(receipt.nativeReviewApproval, false);
   for (const prior of receipt.priorReceipts) {
-    assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
+    assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, relocatedReceiptPath(prior.path)))));
   }
   for (const id of ['portal-container', 'dialog-overlay-scope', 'inner-padding']) {
     const entry = registry.find((item) => item.id === id);
@@ -3465,7 +3429,7 @@ test('Text binds its body foreground exception and reviewed Text and Heading sou
     assert.ok(['TextProps', 'HeadingProps', 'TextProps.truncate'].includes(usage.source.symbol));
   }
   for (const prior of receipt.priorReceipts) {
-    assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
+    assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, relocatedReceiptPath(prior.path)))));
   }
   const [amendment] = receipt.semanticAmendments;
   const previous = JSON.parse(fs.readFileSync(resolve(root, amendment.previousReference), 'utf8')).entries.find(
@@ -4111,6 +4075,20 @@ function approve(entry, status = 'approved') {
   entry.approval = approval(`convention:${entry.id}`, props.conventionHash(entry));
 }
 // Delegated receipts in order; each later receipt is accepted only when it pins its predecessor's exact bytes.
+// Relocation changes where frozen receipt bytes are read, never the path recorded in a hash pin.
+const relocatedReceipts = new Map([
+  ['docs/components/home-template/v0.1/prop-naming-approval.json', 'docs/decisions/prop-naming-approval.json'],
+  [
+    'docs/components/home-template/v0.3/prop-naming-approval.json',
+    'docs/decisions/home-template-prop-naming-approval.json'
+  ],
+  [
+    'docs/components/scroll-reveal/v0.1/prop-naming-approval.json',
+    'docs/decisions/scroll-reveal-prop-naming-approval.json'
+  ]
+]);
+const relocatedReceiptPath = (path) => relocatedReceipts.get(path) ?? path;
+
 const receiptChain = [
   'docs/decisions/prop-naming-molecule-specs-approval.json',
   'docs/decisions/prop-naming-organism-specs-approval.json',
@@ -4135,8 +4113,8 @@ const receiptChain = [
   'docs/components/section-nav/v0.1/accessible-name-exceptions-approval.json',
   'docs/components/hero/v0.1/prop-naming-approval-scene-media.json',
   'docs/components/hero/v0.1/prop-naming-approval-scene-social.json',
-  'docs/components/scroll-reveal/v0.1/prop-naming-approval.json',
-  'docs/components/home-template/v0.1/prop-naming-approval.json',
+  'docs/decisions/scroll-reveal-prop-naming-approval.json',
+  'docs/decisions/prop-naming-approval.json',
   'docs/components/text/v0.2/foreground-exception-approval.json',
   'docs/components/dialog/v0.2/prop-naming-approval.json',
   'docs/components/panel/v0.3/heading-foreground-exception-approval.json',
@@ -4150,7 +4128,7 @@ function laterReceipts(reference) {
     const previous = receiptChain[index - 1];
     const current = JSON.parse(fs.readFileSync(resolve(root, receiptChain[index]), 'utf8'));
     assert.equal(
-      current.priorReceipts.find(({ path }) => path === previous)?.wholeFileSHA256,
+      current.priorReceipts.find(({ path }) => relocatedReceiptPath(path) === previous)?.wholeFileSHA256,
       digest(fs.readFileSync(resolve(root, previous))),
       receiptChain[index]
     );
@@ -4182,7 +4160,7 @@ function registryBeforeSemanticAmendments(registry, afterReference) {
   for (const laterReceipt of laterReceipts(afterReference).values()) {
     const history = new Map();
     for (const prior of laterReceipt.priorReceipts) {
-      history.set(prior.path, JSON.parse(fs.readFileSync(resolve(root, prior.path), 'utf8')));
+      history.set(prior.path, JSON.parse(fs.readFileSync(resolve(root, relocatedReceiptPath(prior.path)), 'utf8')));
     }
     for (const amendment of laterReceipt.semanticAmendments) {
       const previous = history
@@ -6028,9 +6006,7 @@ test('Isotipo3D naming receipt preserves 125 entries and binds three scoped appr
     assert.equal(record.contentHash, props.conventionHash(entry));
     assert.equal(record.scope, `convention:${id}`);
     assert.deepEqual(approval, { reference: isotipoReference, scope: record.scope, contentHash: record.contentHash });
-    assert.equal(usages.length, 1);
-    assert.equal(usages[0].component, 'Isotipo3D');
-    assert.equal(usages[0].source.path, 'packages/effects/src/atoms/isotipo3d/types.ts');
+    assert.deepEqual(usages, []);
     assert.deepEqual(entry.aliases, []);
     assert.deepEqual(entry.exceptions, []);
   }
@@ -6592,9 +6568,7 @@ test('Isotipo3D interaction and animation pause decisions bind exact scoped appr
       assert.equal(record.proposedContentHash, props.conventionHash({ ...entry, status: 'proposed' }));
     }
     assert.deepEqual(approval, { reference, scope: `convention:${entry.id}`, contentHash: record.contentHash });
-    assert.equal(usages.length, 1);
-    assert.equal(usages[0].component, 'Isotipo3D');
-    assert.equal(usages[0].source.revision, digest(fs.readFileSync(resolve(root, usages[0].source.path))));
+    assert.deepEqual(usages, []);
   }
   const paused = actual.find(({ id }) => id === 'animation-paused');
   assert.equal(paused.name, 'animationPaused');
@@ -6667,44 +6641,21 @@ test('FieldMessage registers reviewed usage without promoting proposed content/g
   }
 });
 
-test('HomeTemplate binds the three owner-approved conventions and reviewed props', () => {
+test('Retired choreography conventions keep their three owner approvals and no live usages', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
-  const reference = 'docs/components/home-template/v0.1/prop-naming-approval.json';
+  const reference = 'docs/decisions/prop-naming-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-  const path = 'packages/effects/src/home-template/types.ts';
-  const revision = digest(fs.readFileSync(resolve(root, path)));
   assert.equal(receipt.evidence.ownerChoice, 'Aprobar las tres convenciones propuestas');
   assert.ok(
     receipt.evidence.interpretation.includes('622eacf3cccb774690b6c247dcaf6e31a8feb4aa858376b00fd274438dc8eb84')
   );
   const expected = [
-    [
-      'choreography-zone-table',
-      'zoneTable',
-      'Ordered scroll-choreography zone table.',
-      'HomeTemplate',
-      'readonly HomeTemplateZone[]',
-      'HomeTemplateProps.zoneTable'
-    ],
-    [
-      'anchor-zone-binding',
-      'zone',
-      'Bind a rendered HomeTemplateAnchor to its configured zone key.',
-      'HomeTemplateAnchor',
-      'string',
-      'HomeTemplateAnchorProps.zone'
-    ],
-    [
-      'zone-change',
-      'onZoneChange',
-      'Notify initial/current active-zone identity changes, not per-frame progress.',
-      'HomeTemplate',
-      '(change: { zone: string; previous: string | null }) => void',
-      'HomeTemplateProps.onZoneChange'
-    ]
+    ['choreography-zone-table', 'zoneTable', 'Ordered scroll-choreography zone table.'],
+    ['anchor-zone-binding', 'zone', 'Bind a rendered HomeTemplateAnchor to its configured zone key.'],
+    ['zone-change', 'onZoneChange', 'Notify initial/current active-zone identity changes, not per-frame progress.']
   ];
   assert.equal(receipt.entries.length, expected.length);
-  for (const [id, name, meaning, component, type, symbol] of expected) {
+  for (const [id, name, meaning] of expected) {
     const entry = registry.find((candidate) => candidate.id === id);
     assert.ok(entry, id);
     const { approval, usages, ...convention } = entry;
@@ -6719,22 +6670,20 @@ test('HomeTemplate binds the three owner-approved conventions and reviewed props
       }
     );
     assert.deepEqual(approval, { reference, scope: `convention:${id}`, contentHash: props.conventionHash(entry) });
-    assert.deepEqual(usages, [{ component, type, status: 'existing', source: { path, symbol, revision } }]);
+    assert.deepEqual(usages, []);
   }
   for (const prior of receipt.priorReceipts) {
-    assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
+    assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, relocatedReceiptPath(prior.path)))));
   }
   validate(registry);
 });
 
-test('ScrollReveal binds independently approved entrance conventions and actual reviewed source', () => {
+test('Retired entrance evidence leaves the delay convention approved and shared conventions intact', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
-  const path = 'packages/effects/src/scroll-reveal/types.ts';
-  const revision = digest(fs.readFileSync(resolve(root, path)));
   for (const id of ['entrance-delay']) {
     const entry = registry.find((candidate) => candidate.id === id);
     assert.ok(entry, id);
-    const reference = 'docs/components/scroll-reveal/v0.1/prop-naming-approval.json';
+    const reference = 'docs/decisions/scroll-reveal-prop-naming-approval.json';
     const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
     assert.equal(receipt.evidence.ownerChoice, 'Approve both conventions');
     const { approval, usages, ...convention } = entry;
@@ -6744,25 +6693,18 @@ test('ScrollReveal binds independently approved entrance conventions and actual 
       )
     );
     assert.equal(approval.reference, reference);
-    assert.deepEqual(usages, [
-      {
-        component: 'ScrollReveal',
-        type: 'number (finite, >= 0, milliseconds)',
-        status: 'existing',
-        source: { path, symbol: 'ScrollRevealProps', revision }
-      }
-    ]);
+    assert.deepEqual(usages, []);
     assert.deepEqual(receipt.entries.find((record) => record.scope === 'convention:' + id).convention, convention);
   }
-  const usage = registry
-    .find((entry) => entry.id === 'slot-composition')
-    .usages.filter((entry) => entry.component === 'ScrollReveal');
-  assert.equal(usage.length, 1);
-  assert.deepEqual(usage[0].source, { path, symbol: 'ScrollRevealProps', revision });
+  for (const id of ['slot-composition', 'visual-treatment']) {
+    const { usages } = registry.find((entry) => entry.id === id);
+    assert.ok(usages.length > 0);
+    assert.ok(!usages.some((usage) => usage.component === 'ScrollReveal'));
+  }
   validate(registry);
 });
 
-test('AmbientBackground direction conventions bind the delegated approval and reviewed usages', () => {
+test('Retired particle direction conventions preserve their delegated approvals', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const reference = 'docs/decisions/prop-naming-ambient-direction-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
@@ -6776,8 +6718,6 @@ test('AmbientBackground direction conventions bind the delegated approval and re
     assert.equal(entry.approval.reference, reference);
     const approved = receipt.entries.find((item) => item.scope === `convention:${id}`);
     assert.equal(approved?.contentHash, props.conventionHash(entry));
-    const usage = entry.usages.find((item) => item.component === 'AmbientBackground');
-    assert.ok(usage, id);
-    assert.equal(usage.source.revision, digest(fs.readFileSync(resolve(root, usage.source.path))));
+    assert.deepEqual(entry.usages, []);
   }
 });

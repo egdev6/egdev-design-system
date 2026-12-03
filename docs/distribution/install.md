@@ -1,17 +1,16 @@
 # Installing the design system in an app
 
 The design system ships to products as **versioned local tarballs**, without a registry. npm or
-GitHub Packages publication is a separate decision. Until it is taken, the six release-set
+GitHub Packages publication is a separate decision. Until it is taken, the five release-set
 packages reach a product as `.tgz` files produced by one command: `@egdev/tokens`, `@egdev/ui`,
-`@egdev/effects`, `@egdev/system`, `@egdev/mcp` and `@egdev/cli`.
+`@egdev/system`, `@egdev/mcp` and `@egdev/cli`.
 
 There are two ways to install them:
 
 - **`egdev-ds`**, the `@egdev/cli` command, is the supported way. It vendors the set, edits
   `package.json`, the overrides and the CSS entry, installs, verifies every integrity and checks the
   result. Start with [the CLI guide](#install-with-egdev-ds).
-- **The [manual fallback](#manual-fallback)** is one shell block that installs `tokens`, `ui` and
-  `effects` by hand. Use it when the CLI does not fit, or to see each step.
+- **The [manual fallback](#manual-fallback)** is one shell block that installs `tokens` and `ui` by hand. Use it when the CLI does not fit, or to see each step.
 
 Versions and bump rules live in [versioning.md](./versioning.md). The CLI reference (every flag,
 plan format, JSON output and doctor code) is [packages/cli/README.md](../../packages/cli/README.md);
@@ -43,16 +42,12 @@ Both installation paths consume exactly the tarballs of one `release:pack` run.
   resolution behaves identically. yarn and bun are not supported.
 - **Vite or Next.js.** `egdev-ds` finds the CSS entry through `index.html` (Vite) or
   `src/app/globals.css` / `app/globals.css` (Next.js).
-- **React and `react-dom`** are peers of `@egdev/ui` and `@egdev/effects`. The versions tested by
+- **React and `react-dom`** are peers of `@egdev/ui`. The versions tested by
   this repository are 18.3.1 and 19.3.0; the range the packed manifest accepts is the
   `peerDependencies` entry inside the tarball.
-- **`three`** is an exact `0.160.0` peer of `@egdev/effects`. Install that exact version, not a
-  caret range.
 - **`typescript` and `postcss`** resolvable from the app, for `egdev-ds doctor`'s guard.
-- The packages reference each other (`@egdev/effects` depends on `@egdev/ui`, `@egdev/mcp` on
-  `@egdev/system`, and `ui` and `effects` declare `@egdev/tokens` as a peer at the version packed in
-  the same run). An app must resolve all of them from the same tarball set; partially upgrading one
-  tarball fails the install.
+- `@egdev/ui` declares `@egdev/tokens` as a peer, and `@egdev/mcp` depends on `@egdev/system`.
+  Resolve them from the same tarball set so their exact versions stay compatible.
 
 ## Install with `egdev-ds`
 
@@ -80,7 +75,7 @@ npm exec --yes --package=<release>/egdev-cli-<version>.tgz -- egdev-ds init <pro
 ```text
 egdev-ds init apps/hub --dry-run          # print the plan, write nothing
 egdev-ds init apps/hub                    # apply it
-egdev-ds init . --packages tokens,ui,effects,system,mcp --accent
+egdev-ds init . --packages tokens,ui,system,mcp --accent
 ```
 
 `init` detects the package manager, the framework, the CSS mode (Tailwind or native) and the CSS
@@ -89,7 +84,7 @@ entry, prints the plan, then applies it as one transaction:
 | File | Effect |
 | --- | --- |
 | `vendor/egdev/egdev-<pkg>-<version>-<commit7>.tgz` | Copied from the release, sha256 checked against `release.json`. |
-| `package.json` | `tokens`, `ui` and `effects` in `dependencies`, `system`, `mcp` and `cli` in `devDependencies`, as `file:./vendor/egdev/…`; `react` and `react-dom` only when absent; exact `three` with effects; `scripts.ds:doctor`. npm: `$` overrides for internal dependencies. pnpm: `packageManager` when absent. |
+| `package.json` | `tokens` and `ui` in `dependencies`, `system`, `mcp` and `cli` in `devDependencies`, as `file:./vendor/egdev/…`; `react` and `react-dom` only when absent; `scripts.ds:doctor`. npm: `$` overrides for internal dependencies. pnpm: `packageManager` when absent. |
 | `pnpm-workspace.yaml` | pnpm only: an override pinning every vendored package, and `strictPeerDependencies: true` when the file is new. Edited as text: comments survive. |
 | CSS entry | The token file of the mode and the [component stylesheet for the selected packages](#component-stylesheets). Existing lines are never reordered or duplicated. |
 | `egdev-ds.json` | The doctor options, created with defaults. |
@@ -97,9 +92,7 @@ entry, prints the plan, then applies it as one transaction:
 | `src/theme/accent-host.ts` | Only with `--accent`. |
 | lockfile | `npm install` or `pnpm install --no-frozen-lockfile`, then every vendored integrity is verified. |
 
-- The default packages are `tokens,ui,system,mcp`; `cli` is always added. `effects` is opt-in.
-- Fresh dual-package installs use combined CSS if the verified release provides it. Old releases
-  keep split imports; existing split and Vite module imports are not migrated.
+- The default packages are `tokens,ui,system,mcp`; `cli` is always added. Prewired imports are not migrated.
 - A key `init` owns that already holds another value is a **conflict**: every conflict is listed,
   nothing is written, and the command exits 2. `--force` replaces only those values.
 - A failed install or integrity check restores every file byte for byte (exit 1).
@@ -134,13 +127,11 @@ egdev-ds upgrade apps/hub --add cli       # also vendor @egdev/cli, which the ap
 - The whole set moves as one unit: every vendored tarball is replaced by the one from the new
   release, in the folder and `file:` style the app already uses. Legacy names without a commit are
   renamed to `<version>-<commit7>`.
-- Only the `@egdev` packages the app declares are upgraded. An app without `effects` stays without
-  it.
-- **`--add <list>`** explicitly adds packages from the release, for example `cli` or `effects`.
-  With a release that ships combined CSS, `egdev-ds upgrade . --add effects` leaves a UI-only
-  app's CSS and JS/TS entry unchanged. On success it prints the [manual switch](#component-stylesheets)
-  in the text next steps. Older releases retain the split behavior: append the effects stylesheet in
-  a CSS entry, or print the import to add if a Vite module imports the styles directly.
+- Only declared or pinned packages in the current release set are upgraded. A legacy `@egdev/effects`
+  dependency is left alone, with a one-line stderr notice. Its code and styles now belong to the site
+  (see the [extraction decision](../DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026)).
+- **`--add <list>`** explicitly adds supported release packages, for example `cli` or `ui`.
+  For a Vite module that imports styles directly, the CLI prints the import to add.
 - Ordinary `upgrade` never migrates CSS imports.
 - `upgrade` checks the sha256 of every tarball, internal versions and the installed external peers
   before writing; it rewrites every specifier, pre-rewrites the npm lock, installs and verifies. A
@@ -164,23 +155,15 @@ runs `git`: review the diff before committing.
 
 ## Component stylesheets
 
-Pick one stylesheet setup after the tokens. In Tailwind mode, start with `@import "tailwindcss"`
-then `@egdev/tokens/theme.css`. In native mode, use `@egdev/tokens/tokens.css` instead, without a
-Tailwind compiler.
+Load `@egdev/ui/styles.css` after the tokens when using UI:
 
-| Packages used | Component CSS |
+| CSS mode | Imports in order |
 | --- | --- |
-| UI only | `@egdev/ui/styles.css` |
-| UI and effects (recommended on a capable release) | **Only** `@egdev/effects/combined.css` |
-| An existing split entry or a release without combined CSS | `@egdev/ui/styles.css` and `@egdev/effects/styles.css` |
+| Tailwind | `tailwindcss`, `@egdev/tokens/theme.css`, `@egdev/ui/styles.css` |
+| Native | `@egdev/tokens/tokens.css`, `@egdev/ui/styles.css` |
 
-The combined file carries UI and effects utilities in one cascade, including the container queries
-that keep TopBar's compact controls visible at or below 900 CSS px. Tokens stay separate. To switch
-an existing app, **replace** the UI stylesheet import with `@egdev/effects/combined.css` after the
-tokens and remove any separate effects stylesheet import. Do not mix the combined and split paths:
-`egdev-ds doctor` reports DS030 for a mix or a missing required import, and accepts either order
-of a complete legacy split pair. That compatibility check does not guarantee split cascade parity.
-DS031 still enforces the Tailwind token import rule.
+`doctor` reports DS030 for missing required imports and DS031 for mixing token modes or omitting
+the Tailwind import before the theme. The UI stylesheet carries the TopBar container queries.
 
 ## WebTemplate canvas
 
@@ -188,9 +171,7 @@ DS031 still enforces the Tailwind token import rule.
 fonts, and any decorative layers. A `pro` section and the transparent areas of a `show` section
 reveal that backdrop. Installing the packages or running `egdev-ds init` does not paint the canvas.
 
-For UI only, load `@egdev/tokens/tokens.css` in native mode, or `tailwindcss` followed by
-`@egdev/tokens/theme.css` in Tailwind mode, then `@egdev/ui/styles.css`. If you also install effects,
-use the [supported dual-package setup](#component-stylesheets) for your release instead.
+Load the [token and UI stylesheets](#component-stylesheets) for your mode.
 
 Add this rule to your app's global CSS after the imports:
 
@@ -251,9 +232,9 @@ set -euo pipefail
 : "${EGDEV_RELEASE_DIR:?set EGDEV_RELEASE_DIR to the folder written by pnpm release:pack}"
 
 # 1. Verify each tarball against release.json and copy it as
-#    vendor/egdev/egdev-<pkg>-<version>-<commit7>.tgz. Prints the three file names.
+#    vendor/egdev/egdev-<pkg>-<version>-<commit7>.tgz. Prints the two file names.
 mkdir -p vendor/egdev src
-files=$(node - "$EGDEV_RELEASE_DIR" tokens ui effects <<'JS'
+files=$(node - "$EGDEV_RELEASE_DIR" tokens ui <<'JS'
 const { createHash } = require('node:crypto');
 const { copyFileSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -278,9 +259,9 @@ const files = names.map((name) => {
 console.log(files.join(' '));
 JS
 )
-read -r tokens ui effects <<<"$files"
+read -r tokens ui <<<"$files"
 
-# 2. package.json: `file:` dependencies, the exact three peer and the pinned package manager.
+# 2. package.json: `file:` dependencies, React peers and the pinned package manager.
 cat > package.json <<JSON
 {
   "name": "egdev-consumer",
@@ -290,10 +271,8 @@ cat > package.json <<JSON
   "dependencies": {
     "@egdev/tokens": "file:./vendor/egdev/${tokens}",
     "@egdev/ui": "file:./vendor/egdev/${ui}",
-    "@egdev/effects": "file:./vendor/egdev/${effects}",
     "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "three": "0.160.0"
+    "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",
@@ -335,17 +314,17 @@ TS
 cat > src/with-tailwind.css <<'CSS'
 @import "tailwindcss";
 @import "@egdev/tokens/theme.css";
-@import "@egdev/effects/combined.css";
+@import "@egdev/ui/styles.css";
 CSS
 
 # 6. Mode B: no Tailwind in the consumer, the compiled token artifact instead.
 cat > src/without-tailwind.css <<'CSS'
 @import "@egdev/tokens/tokens.css";
-@import "@egdev/effects/combined.css";
+@import "@egdev/ui/styles.css";
 CSS
 
 # 7. Install exactly the packed tarballs. --strict-peer-dependencies turns a missing or
-#    conflicting peer (React, three, @egdev/tokens) into a failed install instead of a warning.
+#    conflicting peer (React, @egdev/tokens) into a failed install instead of a warning.
 pnpm install --ignore-scripts --no-frozen-lockfile --strict-peer-dependencies
 
 # 8. Both CSS modes must build from the installed tarballs.
@@ -365,26 +344,25 @@ guide; apply the [canvas rule](#webtemplate-canvas) separately in your app's CSS
    consumer coupled to a checkout path; copying into `vendor/egdev/` makes it reproducible from its
    own tree. The `<version>-<commit7>` name changes with every release, so npm never keeps a stale
    integrity, and the commit shows in `package.json` diffs.
-2. **`file:` dependencies.** The three `@egdev` packages are installed from the `.tgz` files
+2. **`file:` dependencies.** Both `@egdev` packages are installed from the `.tgz` files
    themselves, so the consumer gets exactly the compiled `dist/` and stylesheets that
    `release:pack` verified, with no registry lookup and no workspace link.
-3. **Overrides.** `@egdev/effects` depends on `@egdev/ui`, and both declare `@egdev/tokens` as a
-   peer. pnpm resolves those internal requests through the overrides, so the vendored tarballs are
-   used instead of a registry version or a `link:` into a workspace.
+3. **Overrides.** `@egdev/ui` declares `@egdev/tokens` as a peer. pnpm uses the exact vendored
+   tarball rather than a registry version or a `link:` into a workspace.
 4. **CSS modes.** The packages never inject global CSS from JavaScript; the consumer imports what
    it uses. Both modes ship from the same tarballs:
    - **Mode A — Tailwind in the consumer.** `@import "tailwindcss"` first, then
-     `@egdev/tokens/theme.css` (the `@theme` source) and `@egdev/effects/combined.css`.
+     `@egdev/tokens/theme.css` (the `@theme` source) and `@egdev/ui/styles.css`.
      Utilities written in consumer templates are generated by the consumer.
    - **Mode B — no Tailwind in the consumer.** `@egdev/tokens/tokens.css` is the compiled native
-     artifact. `@egdev/effects/combined.css` carries the component styles and utilities, so no
+     artifact. `@egdev/ui/styles.css` carries the component styles and utilities, so no
      Tailwind pipeline is needed.
 
    In both modes the tokens declare `color-scheme: dark` on `:root`, because the system ships a
    single dark theme: native scrollbars, form controls and other browser UI render dark. An app
    rule for `color-scheme` on `:root` has the same specificity, so whichever stylesheet loads last
    wins.
-5. **`--strict-peer-dependencies`.** The React, `three` and `@egdev/tokens` peers are checked at
+5. **`--strict-peer-dependencies`.** The React and `@egdev/tokens` peers are checked at
    install time. A consumer that silently installs an untested React version is the failure mode
    this flag removes.
 
@@ -396,7 +374,6 @@ links, and no installed manifest mentions `workspace:`:
 ```text
 node_modules/@egdev/tokens   -> vendor/egdev/egdev-tokens-<version>-<commit7>.tgz contents
 node_modules/@egdev/ui       -> vendor/egdev/egdev-ui-<version>-<commit7>.tgz contents
-node_modules/@egdev/effects  -> vendor/egdev/egdev-effects-<version>-<commit7>.tgz contents
 dist/tailwind/styles.css     -> mode A output
 dist/native/styles.css       -> mode B output
 ```

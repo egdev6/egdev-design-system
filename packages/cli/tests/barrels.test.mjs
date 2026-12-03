@@ -53,31 +53,22 @@ const entry = (pattern, issue = 'egdev6/egdev-design-system#582') => ({
 const clean = { violations: [], appearanceViolations: [], errors: [], pendingIssueCount: 0 };
 const unreached = (file = BARREL) => ({ file, reexports: [], unreached: true });
 
-test('S2 a barrel maps each re-exported name to the export and the package it re-exports', () => {
+test('S2 a barrel maps each re-exported name to its public UI export', () => {
   const files = [
-    barrel(
-      "'use client';",
-      '',
-      "export { Button, Card as Panel } from '@egdev/ui';",
-      "export { HomeTemplate as Home } from '@egdev/effects';"
-    ),
+    barrel("'use client';", '', "export { Button, Card as Panel } from '@egdev/ui';"),
     view([
-      "import { Button, Panel, Home } from './components/egdev-ui';",
+      "import { Button, Panel } from './components/egdev-ui';",
       "import * as UI from './components/egdev-ui';",
       'const a = <Button className="b" />;',
       'const c = <Panel className="p" />;',
-      'const h = <Home className="h" />;',
       'const n = <UI.Panel className="n" />;'
     ]),
-    css('.b { color: red; }', '.p { color: red; }', '.h { color: red; }', '.n { color: red; }')
+    css('.b { color: red; }', '.p { color: red; }', '.n { color: red; }')
   ];
-  // Allowances are keyed by the real export and package: Card (not the alias Panel) and HomeTemplate of effects (not
-  // the same name of ui) are the ones that permit `color`.
+  // Allowances are keyed by the real export and package: Card, not the alias Panel.
   const classNameAllows = new Map([
     ['@egdev/ui:Card', new Set(['color'])],
-    ['@egdev/ui:Panel', new Set(['padding'])],
-    ['@egdev/effects:HomeTemplate', new Set(['color'])],
-    ['@egdev/ui:HomeTemplate', new Set(['padding'])]
+    ['@egdev/ui:Panel', new Set(['padding'])]
   ]);
   const result = checkDesignSystem(files, [], { classNameAllows });
   assert.deepEqual(result, { ...clean, appearanceViolations: [finding(1, '.b', 'Button', ['color'])] });
@@ -87,8 +78,7 @@ test('S2 type-only declarations and specifiers are ignored', () => {
   const files = [
     barrel(
       "export { Button, type Card, type Field as F } from '@egdev/ui';",
-      "export type { DialogContent } from '@egdev/ui';",
-      "export type * from '@egdev/effects';"
+      "export type { DialogContent } from '@egdev/ui';"
     ),
     view([
       "import { Button, Card, F, DialogContent } from './components/egdev-ui';",
@@ -414,26 +404,6 @@ test('S4 named, aliased and namespace imports of a barrel name give the DS046 an
   );
 });
 
-test('S4 an effects barrel export uses the effects allowances and never reaches DS047', () => {
-  const styles = css('.w { width: 1px; color: red; }', '.w > footer { margin: 0; }');
-  const classNameAllows = new Map([
-    ['@egdev/effects:Widget', new Set(['width'])],
-    ['@egdev/ui:Widget', new Set(['color'])]
-  ]);
-  const run = (files) => checkDesignSystem(files, [], { classNameAllows });
-  const via = run([
-    barrel("export { Widget } from '@egdev/effects';"),
-    view(["import { Widget } from './components/egdev-ui';", 'const x = <Widget className="w" />;']),
-    styles
-  ]);
-  const direct = run([
-    view(["import { Widget } from '@egdev/effects';", 'const x = <Widget className="w" />;']),
-    styles
-  ]);
-  const expected = { ...clean, appearanceViolations: [finding(1, '.w', 'Widget', ['color'])] };
-  assert.deepEqual({ via, direct }, { via: expected, direct: expected });
-});
-
 test('S4 only the names a barrel re-exports from @egdev/* are owners: wrappers and other modules are not', () => {
   const files = [
     barrel(
@@ -587,7 +557,7 @@ test('PRESERVE a barrel changes nothing for direct imports, DS040 Prose, DS041 a
 test('S5 a barrel mixing a named re-export with export * keeps the named owner and warns once', () => {
   const result = checkDesignSystem(
     [
-      source(BARREL, "export { Button } from '@egdev/ui';\nexport * from '@egdev/effects';\n"),
+      source(BARREL, "export { Button } from '@egdev/ui';\nexport * from '@egdev/ui';\n"),
       source('src/view.tsx', 'import { Button } from \'./components/egdev-ui\';\nconst x = <Button className="x" />;'),
       source('src/styles.css', '.x { color: red; }\n.x > footer { margin: 0; }\n')
     ],
@@ -597,7 +567,7 @@ test('S5 a barrel mixing a named re-export with export * keeps the named owner a
     ...clean,
     appearanceViolations: [finding(1, '.x', 'Button', ['color'])],
     structuralViolations: [structure(2, '.x > footer', 'Button')],
-    barrelWarnings: [{ file: BARREL, line: 2, reexports: ["export * from '@egdev/effects'"], unreached: false }]
+    barrelWarnings: [{ file: BARREL, line: 2, reexports: ["export * from '@egdev/ui'"], unreached: false }]
   });
 });
 

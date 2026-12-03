@@ -58,16 +58,13 @@ async function main() {
   if (process.env.EGDEV_PILOT_TEST_REPO_ENTRY) {
     assertOutsideRepository(process.env.EGDEV_PILOT_TEST_REPO_ENTRY);
   }
-  const members = releaseMembers(root).filter((item) =>
-    ['@egdev/tokens', '@egdev/ui', '@egdev/effects'].includes(item.name)
-  );
-  if (members.length !== 3) {
-    throw new Error('Expected tokens, ui and effects in the release set');
+  const members = releaseMembers(root).filter((item) => ['@egdev/tokens', '@egdev/ui'].includes(item.name));
+  if (members.length !== 2) {
+    throw new Error('Expected tokens and ui in the release set');
   }
   const packed = packReleaseSet({ root, destination: join(temporary, 'tarballs'), members });
   const tarballs = Object.fromEntries(packed.map((entry) => [entry.name, `file:${entry.path}`]));
   const deps = manifest.devDependencies;
-  const effects = members.find((member) => member.name === '@egdev/effects');
   const write = (name, contents) => {
     const path = join(app, name);
     mkdirSync(dirname(path), { recursive: true });
@@ -84,7 +81,6 @@ async function main() {
           ...tarballs,
           react: deps.react,
           'react-dom': deps['react-dom'],
-          three: effects.manifest.peerDependencies.three,
           vite: deps.vite,
           tailwindcss: deps.tailwindcss,
           '@tailwindcss/vite': deps['@tailwindcss/vite']
@@ -147,8 +143,8 @@ async function main() {
   for (const mode of ['tailwind', 'native']) {
     const imports =
       mode === 'tailwind'
-        ? '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n@import "@egdev/effects/styles.css";\n'
-        : '@import "@egdev/tokens/tokens.css";\n@import "@egdev/ui/styles.css";\n@import "@egdev/effects/styles.css";\n';
+        ? '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n'
+        : '@import "@egdev/tokens/tokens.css";\n@import "@egdev/ui/styles.css";\n';
     write('src/mode.css', `${imports}@import "./pilot.css";\n`);
     command('pnpm', ['exec', 'vite', 'build'], { env: { ...process.env, ['EGDEV_CSS_MODE']: mode } });
     const output = files(join(app, 'dist', mode));

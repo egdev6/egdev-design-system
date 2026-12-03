@@ -9,7 +9,7 @@ Referencia normativa para implementar, auditar o revisar un componente. Adaptada
 3. Presenta el plan por responsabilidades y espera aprobación. Si falta un token o paquete individual de Radix, propón el cambio y espera confirmación antes de modificar tokens o dependencias.
 4. Implementa la unidad aprobada, comprueba comportamiento y documentación, y entrega evidencia y pendientes; no declares adaptado lo que solo está previsto.
 
-**Current scope:** Public React availability is authoritative in `packages/ui/src/index.ts` and `packages/effects/src/index.ts`; `docs/CATALOGO.md` lists components by level. Surface, IconButton, Tabs and Gauge are exported; `cn` is a utility, not a component. Exported status does not establish catalog-wide M3 adaptation or approve contract changes. Publishing this contract authorizes no additional implementation or migration.
+**Current scope:** Public React availability is authoritative in `packages/ui/src/index.ts`; `docs/CATALOGO.md` lists components by level. Surface, IconButton, Tabs and Gauge are exported; `cn` is a utility, not a component. Exported status does not establish catalog-wide M3 adaptation or approve contract changes. Publishing this contract authorizes no additional implementation or migration.
 
 ### Current Gauge contract
 

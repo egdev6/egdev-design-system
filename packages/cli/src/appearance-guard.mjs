@@ -1,8 +1,8 @@
 // DS046/DS047: relate static JSX classes to app CSS rules. This module uses the guard's injected
 // parsers and source-path patterns; it never resolves packages or walks the disk. The same symbol
 // resolution also records which files render `Prose` (S1, #580), for the DS040 anchor exemption. A component
-// imported through a local barrel of `@egdev/ui` or `@egdev/effects` is an owner like a direct import, and a barrel
-// the guard cannot follow is collected for DS049 (S2 to S5, #582); barrels.mjs reads and resolves them in memory.
+// imported through a local barrel of `@egdev/ui` is an owner like a direct import; barrels the guard
+// cannot follow are collected for DS049 (S2 to S5, #582).
 import { readBarrel, resolveImport } from './barrels.mjs';
 
 /** @typedef {import('./barrels.mjs').BarrelExport} BarrelExport */
@@ -24,9 +24,9 @@ export const ruleOffsets = new WeakMap();
  * doctor's artifact reader and the guard both use this list and `allowanceKey`, so they agree.
  * @type {readonly string[]}
  */
-export const GUARDED_PACKAGES = ['@egdev/ui', '@egdev/effects'];
+export const GUARDED_PACKAGES = ['@egdev/ui'];
 
-// DS047 keeps scanning `@egdev/ui` components only: effects owners never enter its class map.
+// DS047 is scoped to the structure of UI components.
 const STRUCTURAL_PACKAGE = '@egdev/ui';
 
 /**

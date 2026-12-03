@@ -1,5 +1,5 @@
 // `upgrade --add <pkg>[,<pkg>]` (owner decision L11, spec §7.2): an explicit opt-in that adds release
-// packages to an already-vendored app with the file effects `init` uses for them. Without `--add`,
+// packages to an already-vendored app with the same file changes as `init`. Without `--add`,
 // upgrade still adds nothing (upgrade.test.mjs).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -70,16 +70,16 @@ function changed(before, after) {
     .sort();
 }
 
-// Nexo-like npm + Vite app (bare vendor/, file:vendor/ style, no cli, no effects).
+// Nexo-like npm + Vite app (bare vendor/, file:vendor/ style, no cli).
 const NPM = ['tokens', 'ui', 'mcp', 'system'];
 
 test('L11 AC2 --add is an upgrade flag: names come from the release set, duplicates and other commands are misuse', async () => {
   const cwd = track(npmViteFixture()).root;
   for (const [args, message] of [
-    [['upgrade', 'apps/hub', '--add', 'cli,nope'], 'Invalid --add: choose from tokens,ui,effects,system,mcp,cli.'],
-    [['upgrade', 'apps/hub', '--add', 'cli,cli'], 'Invalid --add: choose from tokens,ui,effects,system,mcp,cli.'],
+    [['upgrade', 'apps/hub', '--add', 'cli,nope'], 'Invalid --add: choose from tokens,ui,system,mcp,cli.'],
+    [['upgrade', 'apps/hub', '--add', 'cli,cli'], 'Invalid --add: choose from tokens,ui,system,mcp,cli.'],
     [['upgrade', 'apps/hub', '--add'], 'Missing value: --add'],
-    [['upgrade', 'apps/hub', '--add', 'cli', '--add', 'effects'], 'Duplicate argument: --add'],
+    [['upgrade', 'apps/hub', '--add', 'cli', '--add', 'ui'], 'Duplicate argument: --add'],
     [['init', 'apps/hub', '--add', 'cli'], 'Unknown argument for init: --add'],
     [['doctor', 'apps/hub', '--add', 'cli'], 'Unknown argument for doctor: --add']
   ]) {
@@ -181,7 +181,7 @@ test('L11 AC16 npm upgrade --add cli vendors the CLI as a devDependency, doctor 
       `./vendor/${newName('cli')}`,
       ...NPM.flatMap((pkg) => [`./vendor/${newName(pkg)}`, `./vendor/${oldName(pkg)}`])
     ].sort(),
-    'no effects, no CSS and no MCP edit for cli alone'
+    'no CSS or MCP edit for cli alone'
   );
   assert.deepEqual(await runInProcess(run, ['doctor', 'apps/hub', '--from', from], fixture.root), {
     status: 0,
@@ -207,49 +207,32 @@ test('L11 AC16 npm upgrade --add cli vendors the CLI as a devDependency, doctor 
   assert.deepEqual(again.calls, []);
 });
 
-test('L11 npm upgrade --add effects adds the dependency, the exact three peer, the $ui override and the CSS import', async () => {
+test('PRESERVE npm upgrade --add ui wires the runtime dependency and local CSS entry', async () => {
   const fixture = track(freshNpmVite());
   const { project } = fixture;
-  const init = await runInProcess(run, ['init', 'apps/hub', '--from', releaseA()], fixture.root, {
-    runner: fakeInstaller().runner
-  });
+  const init = await runInProcess(
+    run,
+    ['init', fixture.argument, '--from', releaseA(), '--packages', 'tokens,system,mcp'],
+    fixture.root,
+    {
+      runner: fakeInstaller().runner
+    }
+  );
   assert.equal(init.status, 0, init.stderr);
-  const original = readJson(join(project, 'package.json'));
-  const css = read(join(project, 'src/index.css'));
   const from = releaseB();
-  const result = await upgrade(fixture, ['--from', from, '--add', 'effects'], fakeInstaller().runner);
+  const result = await upgrade(fixture, ['--from', from, '--add', 'ui'], fakeInstaller().runner);
   assert.equal(result.status, 0, result.stderr);
-  const spec = (pkg) => `file:./vendor/egdev/${newName(pkg)}`;
-  const lines = result.stdout.split('\n');
-  for (const expected of [
-    copy(from, 'vendor/egdev', 'effects'),
-    line('edit', 'package.json', `dependencies.@egdev/effects = ${spec('effects')}`),
-    line('edit', 'package.json', 'dependencies.three = 0.160.0'),
-    line('edit', 'package.json', 'overrides.@egdev/ui = $@egdev/ui'),
-    line('edit', 'src/index.css', '+@import "@egdev/effects/styles.css"')
-  ]) {
-    assert.ok(lines.includes(expected), `missing plan line: ${expected}`);
-  }
-  assert.ok(!result.stdout.includes('@egdev/effects 0.2.2'), 'an added package has no changelog diff');
-  const manifest = readJson(join(project, 'package.json'));
-  assert.deepEqual(Object.keys(manifest.dependencies), [
-    ...Object.keys(original.dependencies),
-    '@egdev/effects',
-    'three'
-  ]);
-  assert.equal(manifest.dependencies['@egdev/effects'], spec('effects'));
-  assert.equal(manifest.dependencies.three, '0.160.0');
-  assert.deepEqual(manifest.overrides, { '@egdev/system': '$@egdev/system', '@egdev/ui': '$@egdev/ui' });
-  assert.equal(
-    read(join(project, 'src/index.css')),
-    css.replace(
-      '@import "@egdev/ui/styles.css";\n',
-      '@import "@egdev/ui/styles.css";\n@import "@egdev/effects/styles.css";\n'
+  assert.ok(result.stdout.includes(line('edit', 'src/index.css', '+@import "@egdev/ui/styles.css"')));
+  assert.ok(!result.stdout.includes('@egdev/ui 0.4.0'), 'an added package has no changelog diff');
+  const spec = `file:./vendor/egdev/${newName('ui')}`;
+  assert.equal(readJson(join(project, 'package.json')).dependencies['@egdev/ui'], spec);
+  assert.equal(sha256(readFileSync(join(project, spec.slice('file:./'.length)))), releaseSha(from, 'ui'));
+  assert.ok(
+    read(join(project, 'src/index.css')).startsWith(
+      '@import "@egdev/tokens/tokens.css";\n@import "@egdev/ui/styles.css";\n'
     )
   );
-  // The fake installer installs only @egdev packages; the real install also brings three.
-  write(join(project, 'node_modules/three/package.json'), json({ name: 'three', version: '0.160.0' }));
-  assert.deepEqual(await runInProcess(run, ['doctor', 'apps/hub', '--from', from], fixture.root), {
+  assert.deepEqual(await runInProcess(run, ['doctor', fixture.argument, '--from', from], fixture.root), {
     status: 0,
     stdout:
       'egdev-ds doctor apps/hub (npm, vite, native)\nDS051 skipped Skipped: no design/system.md in the project or up to its repository root.\n0 errors, 0 warnings, 1 skipped.\n',
@@ -257,11 +240,17 @@ test('L11 npm upgrade --add effects adds the dependency, the exact three peer, t
   });
 });
 
-test('L11 when the entry module imports the DS CSS, --add effects leaves code alone and names the import to add', async () => {
+test('PRESERVE when the entry module imports the DS CSS, --add ui leaves code alone and names the import to add', async () => {
   const fixture = track(npmViteFixture());
   const from = releaseB();
-  const main = read(join(fixture.project, 'src/main.tsx'));
-  const result = await upgrade(fixture, ['--from', from, '--add', 'effects', '--no-install'], fakeInstaller().runner);
+  const path = join(fixture.project, 'src/main.tsx');
+  const main = read(path).replace("import '@egdev/ui/styles.css';\n", '');
+  write(path, main);
+  editJson(join(fixture.project, 'package.json'), (value) => {
+    const { '@egdev/ui': _ui, ...dependencies } = value.dependencies;
+    return { ...value, dependencies };
+  });
+  const result = await upgrade(fixture, ['--from', from, '--add', 'ui', '--no-install'], fakeInstaller().runner);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.split('\n').slice(-9), [
     `Upgraded to ${B7}; integrities unverified (--no-install).`,
@@ -270,108 +259,12 @@ test('L11 when the entry module imports the DS CSS, --add effects leaves code al
     '  Restart the dev server with --force.',
     '  Regenerate design/system.md with egdev-system-md --write.',
     '  Add npm run ds:doctor to CI.',
-    '  Import @egdev/effects/styles.css in src/main.tsx.',
+    '  Import @egdev/ui/styles.css in src/main.tsx.',
     'Review the diff before committing.',
     ''
   ]);
   assert.equal(read(join(fixture.project, 'src/main.tsx')), main);
   assert.equal(read(join(fixture.project, 'src/theme/family.css')), '.eg-button { font-family: inherit; }\n');
-});
-
-test('#392 adding effects with combined support keeps CSS and modules hand-managed', async (t) => {
-  const from = releaseB(FULL_SET, {
-    ...MANIFESTS_B,
-    effects: { ...MANIFESTS_B.effects, exports: { './combined.css': './dist/combined.css' } }
-  });
-  const releaseHash = treeHash(from);
-  const splitUI = '@egdev/ui/styles.css';
-  const splitEffects = '@egdev/effects/styles.css';
-  const combined = '@egdev/effects/combined.css';
-  const args = ['--from', from, '--add', 'effects'];
-
-  for (const moduleEntry of [false, true]) {
-    await t.test(moduleEntry ? 'module entry' : 'CSS file', async () => {
-      const fixture = track(moduleEntry ? npmViteFixture() : freshNpmVite());
-      if (!moduleEntry) {
-        const init = await runInProcess(run, ['init', fixture.argument, '--from', releaseA()], fixture.root, {
-          runner: fakeInstaller().runner
-        });
-        assert.equal(init.status, 0, init.stderr);
-      }
-      const { project } = fixture;
-      const css = join(project, moduleEntry ? 'src/theme/family.css' : 'src/index.css');
-      const main = join(project, 'src/main.tsx');
-      if (moduleEntry) {
-        write(css, `@import "${splitEffects}";\n${read(css)}`);
-      }
-      const bytes = [read(css), read(main)];
-      const before = treeHash(fixture.root);
-      const { calls, runner } = fakeInstaller();
-      const dryRun = await upgrade(fixture, [...args, '--dry-run', '--json'], runner);
-      assert.equal(treeHash(fixture.root), before);
-      assert.deepEqual(calls, []);
-      const result = await upgrade(fixture, args, runner);
-      assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual([read(css), read(main)], bytes, 'Only the operator can change existing imports');
-      const count = moduleEntry ? 5 : 6;
-      assert.deepEqual(result.stdout.split('\n').slice(-8), [
-        `Upgraded to ${B7}; ${count} vendored integrities verified.`,
-        'Next steps:',
-        '  Restart the dev server with --force.',
-        '  Regenerate design/system.md with egdev-system-md --write.',
-        '  Add npm run ds:doctor to CI.',
-        `  Replace ${splitUI} with ${combined} after the token stylesheet; remove ${splitEffects} if present.`,
-        'Review the diff before committing.',
-        ''
-      ]);
-      assert.equal(result.stderr, `added ${count} packages\n`);
-      assert.deepEqual(calls, [['npm', ['install'], project]]);
-      assert.equal(dryRun.status, 0, dryRun.stderr);
-      assert.equal(dryRun.stderr, '');
-      const plan = JSON.parse(dryRun.stdout);
-      assert.equal(plan.result, 'planned');
-      assert.ok(!plan.actions.some(({ path }) => /\.(css|tsx)$/.test(path)));
-      assert.ok(!dryRun.stdout.includes(combined));
-      assert.notEqual(treeHash(fixture.root), before);
-      assert.equal(treeHash(from), releaseHash);
-
-      const spec = readJson(join(project, 'package.json')).dependencies['@egdev/effects'];
-      assert.equal(
-        spec,
-        moduleEntry ? `file:vendor/${newName('effects')}` : `file:./vendor/egdev/${newName('effects')}`
-      );
-      const effectsFile = join(project, spec.replace(/^file:/, ''));
-      assert.equal(sha256(readFileSync(effectsFile)), releaseSha(from, 'effects'));
-      write(join(project, 'node_modules/three/package.json'), json({ name: 'three', version: '0.160.0' }));
-      const doctorArgs = ['doctor', fixture.argument, '--from', from];
-      const pending = await runInProcess(run, doctorArgs, fixture.root);
-      assert.equal(pending.status, moduleEntry ? 0 : 1);
-      assert.equal(pending.stderr, '');
-      if (!moduleEntry) {
-        assert.match(pending.stdout, /DS030 error src\/index\.css: Missing import: @egdev\/effects\/styles\.css\./);
-      }
-
-      write(moduleEntry ? main : css, bytes[moduleEntry ? 1 : 0].replace(splitUI, combined));
-      if (moduleEntry) {
-        write(css, bytes[0].replace(`@import "${splitEffects}";\n`, ''));
-      }
-      const after = treeHash(fixture.root);
-      const clean = await runInProcess(run, doctorArgs, fixture.root);
-      assert.equal(clean.status, 0, clean.stdout);
-      assert.equal(clean.stderr, '');
-      for (const retryArgs of [args, ['--from', from]]) {
-        const again = await upgrade(fixture, retryArgs, runner);
-        assert.equal(again.status, 0, again.stderr);
-        assert.equal(again.stderr, '');
-        assert.match(
-          again.stdout,
-          new RegExp(`Already at ${B7}; ${count} vendored integrities verified; no changes\\.`)
-        );
-      }
-      assert.equal(treeHash(fixture.root), after);
-      assert.deepEqual(calls, [['npm', ['install'], project]]);
-    });
-  }
 });
 
 test('L11 pnpm upgrade --add cli pins the CLI in pnpm-workspace.yaml as text and doctor passes', async () => {
@@ -384,7 +277,7 @@ test('L11 pnpm upgrade --add cli pins the CLI in pnpm-workspace.yaml as text and
   const spec = (pkg) => `file:./vendor/egdev/${newName(pkg)}`;
   assert.equal(readJson(join(project, 'package.json')).devDependencies['@egdev/cli'], spec('cli'));
   let expected = workspace;
-  for (const pkg of ['effects', 'tokens', 'ui', 'system', 'mcp']) {
+  for (const pkg of ['tokens', 'ui', 'system', 'mcp']) {
     expected = expected.replace(`vendor/egdev/${oldName(pkg)}`, `vendor/egdev/${newName(pkg)}`);
   }
   expected = expected.replace(
@@ -402,7 +295,7 @@ test('L11 pnpm upgrade --add cli pins the CLI in pnpm-workspace.yaml as text and
 
 test('L11 --add refusals: a release without the package, owned-key conflicts, a missing internal dependency', async () => {
   const lacking = track(npmViteFixture());
-  const withoutCli = releaseB(['tokens', 'ui', 'effects', 'system', 'mcp']);
+  const withoutCli = releaseB(['tokens', 'ui', 'system', 'mcp']);
   let before = treeHash(lacking.root);
   assert.deepEqual(await upgrade(lacking, ['--from', withoutCli, '--add', 'cli'], fakeInstaller().runner), {
     status: 1,
@@ -414,19 +307,17 @@ test('L11 --add refusals: a release without the package, owned-key conflicts, a 
   const conflicting = track(npmViteFixture());
   editJson(join(conflicting.project, 'package.json'), (m) => ({
     ...m,
-    scripts: { 'ds:doctor': 'vitest run ds' },
-    dependencies: { ...m.dependencies, three: '0.161.0' }
+    scripts: { 'ds:doctor': 'vitest run ds' }
   }));
   before = treeHash(conflicting.root);
   assert.deepEqual(
-    await upgrade(conflicting, ['--from', releaseB(), '--add', 'cli,effects', '--dry-run'], fakeInstaller().runner),
+    await upgrade(conflicting, ['--from', releaseB(), '--add', 'cli', '--dry-run'], fakeInstaller().runner),
     {
       status: 2,
       stdout: '',
       stderr: [
-        'Conflict: package.json dependencies.three is "0.161.0"; egdev-ds sets "0.160.0".',
         'Conflict: package.json scripts.ds:doctor is "vitest run ds"; egdev-ds sets "egdev-ds doctor .".',
-        '2 conflicts: nothing written; upgrade has no --force: edit these values by hand, then upgrade again.',
+        '1 conflict: nothing written; upgrade has no --force: edit these values by hand, then upgrade again.',
         ''
       ].join('\n')
     }
@@ -435,15 +326,15 @@ test('L11 --add refusals: a release without the package, owned-key conflicts, a 
 
   const partial = track(npmViteFixture());
   editJson(join(partial.project, 'package.json'), (m) => {
-    const { '@egdev/ui': _ui, ...dependencies } = m.dependencies;
-    return { ...m, dependencies };
+    const { '@egdev/system': _system, '@egdev/mcp': _mcp, ...devDependencies } = m.devDependencies;
+    return { ...m, devDependencies, overrides: {} };
   });
   before = treeHash(partial.root);
-  assert.deepEqual(await upgrade(partial, ['--from', releaseB(), '--add', 'effects'], fakeInstaller().runner), {
+  assert.deepEqual(await upgrade(partial, ['--from', releaseB(), '--add', 'mcp'], fakeInstaller().runner), {
     status: 2,
     stdout: '',
     stderr:
-      '@egdev/effects 0.2.2 needs @egdev/ui, which apps/hub does not declare; upgrade adds no packages: pass --add ui.\n'
+      '@egdev/mcp 0.4.2 needs @egdev/system, which apps/hub does not declare; upgrade adds no packages: pass --add system.\n'
   });
   assert.equal(treeHash(partial.root), before);
 });

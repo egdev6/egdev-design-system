@@ -24,7 +24,7 @@ EGDEV Foundation en código: el sistema de diseño que comparten egdev.es y toda
 
 ## Qué es
 
-Un monorepo pnpm con seis paquetes: tokens de diseño, componentes React construidos sobre [Radix UI](https://www.radix-ui.com/), capas de efecto de la web, una descripción generada del sistema de diseño, un servidor MCP sin conexión sobre esa descripción y `egdev-ds`, la CLI que instala, actualiza y comprueba el sistema de diseño en una aplicación consumidora. Los productos lo reciben como tarballs locales versionados, sin registro.
+Un monorepo pnpm con cinco paquetes: tokens de diseño, componentes React construidos sobre [Radix UI](https://www.radix-ui.com/), una descripción generada del sistema de diseño, un servidor MCP sin conexión sobre esa descripción y `egdev-ds`, la CLI que instala, actualiza y comprueba el sistema de diseño en una aplicación consumidora. Los productos lo reciben como tarballs locales versionados, sin registro.
 
 - **Base:** React + Radix UI para el comportamiento, CSS con tokens para el aspecto.
 - **Diseño:** se decide en Claude Design (artefacto *EGDEV Foundation*) y se traspasa aquí.
@@ -35,8 +35,7 @@ Un monorepo pnpm con seis paquetes: tokens de diseño, componentes React constru
 |---|---|---|
 | [`@egdev/tokens`](packages/tokens) | 0.5.1 | Tokens: fuente CSS única, salida CSS nativa y tema de Tailwind v4. |
 | [`@egdev/ui`](packages/ui) | 0.3.2 | Componentes sobre Radix UI: primitivas, átomos, moléculas, organismos y plantillas. |
-| [`@egdev/effects`](packages/effects) | 0.2.2 | Capas de efecto de la web (partículas, isotipo 3D) sobre canvas y three.js. |
-| [`@egdev/system`](packages/system) | 0.4.2 | `design-system.json`, solo datos, que describe un conjunto exacto de tokens/ui/effects, más las CLI de `system.md` y de comprobación de artboards. |
+| [`@egdev/system`](packages/system) | 0.4.2 | `design-system.json`, solo datos, que describe un conjunto exacto de tokens/ui, más las CLI de `system.md` y de comprobación de artboards. |
 | [`@egdev/mcp`](packages/mcp) | 0.4.2 | Servidor MCP sin conexión y de solo lectura sobre el artefacto de `@egdev/system`. |
 | [`@egdev/cli`](packages/cli) | 0.1.1 | `egdev-ds`: instala, actualiza y comprueba el sistema de diseño en una aplicación consumidora. |
 
@@ -73,7 +72,7 @@ Consulta todos los componentes, sus variantes y su documentación en el Storyboo
 
 ### Usarlo en una aplicación
 
-Las aplicaciones instalan los seis paquetes como tarballs de una misma ejecución de `pnpm release:pack`, con `egdev-ds` (`@egdev/cli`). La guía completa, los requisitos (Node.js 24, pnpm o npm, Vite o Next.js) y una alternativa manual están en [docs/distribution/install.md](docs/distribution/install.md).
+Las aplicaciones instalan los cinco paquetes como tarballs de una misma ejecución de `pnpm release:pack`, con `egdev-ds` (`@egdev/cli`). La guía completa, los requisitos (Node.js 24, pnpm o npm, Vite o Next.js) y una alternativa manual están en [docs/distribution/install.md](docs/distribution/install.md).
 
 ```bash
 # In this repository: build the release set into release/ (tarballs + release.json)
