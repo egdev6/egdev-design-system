@@ -27,9 +27,11 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - T7 — S4 Wave 3 per-component amendments — pending
 - T8 — release + close #665/#666/#667 — slice 1 released (#679 → b21e4897, clean pack dirty:false; tokens 0.10.0, ui 0.16.0, effects 0.4.0, system 0.18.0, mcp 0.4.21); issues stay open until Waves 2–3
 
-- T9 — #670 + #645/#610 glow: HomeTemplate v0.6 (startup retry next frame + window load, single console.warn, ambient and isotipo palette reads; isotipo glow = soft radial light sized to the isotipo slot replacing the full-viewport drop-shadow filter, independent of Wave 2 glass) + #645 budget re-check — worker A — in progress
-- T10 — warm ambient (--color-ambient-bg under pulso → #060103 base, no grain) + T3b — worker B — in progress
-- T11 — Wave 2 glass spec (T4) + T7 per-component amendments, drafted from pulso.html now, one approval batch — worker C (docs only) — in progress
+- T9 — #670 + #645/#610 glow: HomeTemplate v0.6 (startup retry next frame + window load, single console.warn, ambient and isotipo palette reads; isotipo glow = soft radial light sized to the isotipo slot replacing the full-viewport drop-shadow filter, independent of Wave 2 glass) + #645 budget re-check — worker A — done pending commit (RED 18 → GREEN 492; #645 needs site re-trace)
+- T10 — warm ambient (--color-ambient-bg under pulso → #060103 base, no grain) + T3b — worker B — done pending integration (pulso ambient override removed so base #060103 applies; tokens RED 2 → GREEN 96; T3b a,c done; T3b b deferred as mediaOverrides schema proposal)
+- T11 — Wave 2 glass spec (T4) + T7 per-component amendments, drafted from pulso.html now, one approval batch — worker C (docs only) — done; approved L18
+- T13 — Wave 2 glass implementation (Surface → Button → TopBar → SectionNav dock → cards/chips/search/rows) per docs/proposals/website-vi/pulso-parity-wave-2.md — pending (after A+B commit)
+- T14 — T7 implementation: Carousel, SectionNav dock, PhotoFrame, CommunityCard, Closing, TerminalCard per docs/proposals/website-vi/t7-*.md; Think = site-owned — pending
 - T12 — release + close #670 #645 #610, update #491 — pending
 
 ## Log
@@ -50,3 +52,5 @@ Consumer requests #665/#666/#667 (egdev-website, evidence in /tmp/ws-merge/pulso
 - L14: PR #678 merged (8d99694b, admin squash); release PR #679 merged by owner (b21e4897); clean pack verified; availability comments posted on #665/#666/#667 2026-12-03 (Hero → titleVariant='hero'; re-measure after site grafito cleanup).
 - L15: Owner 2026-12-03: "terminemos con todo lo de website". Decisions: #670 "Reintentar y avisar"; glow "Luz radial tras el isotipo" (independent of glass); ambient "#060103 sin grano"; Wave 2 + T7 "Specs ya, con los valores de pulso.html" (accepts reversing approved promises such as Carousel v0.5 undimmed neighbours; batch approval).
 - L16: Explorer map: #670 single color read useHomeTemplate.ts:203-211 (strict hex particleStreaks.ts:30, catch swallow :209, isotipo palette :808-822, useAmbientBackground.ts:60); #645 cause = home-template/types.ts:73 pulso filter drop-shadow(--shadow-pulso-glow) on fixed full-viewport canvas (types.ts:67), site trace: removing filter p95 83→33ms; budget docs/components/home-template/v0.5/decision-memo.md; ambient theme.css:614.
+- L17: T10 note: #060103 is the base --color-ambient-bg; pulso override (var(--color-bg-canvas)=black) removed. test:package-pilot needs a fresh `pnpm storybook-build` (stale storybook-static eyebrow at scripts/pilot-consumer.test.mjs:183).
+- L18: Owner 2026-12-03 approved the whole batch: Glass "Aprobado"; T7 Carousel, SectionNav dock, Think del lado website, PhotoFrame, CommunityCard, Closing, TerminalCard; tokens "Confirmo todos" (~30 pulso-scoped tokens listed in pulso-parity-wave-2.md and t7-*.md).
