@@ -7,6 +7,7 @@ export const pulsoParityTokens = {
   '--color-surface-pulso-dock-list': 'rgba(10, 10, 10, .92)',
   '--shadow-pulso-dock-elevation': '0 12px 40px 0 rgba(0, 0, 0, .55)',
   '--shadow-pulso-dock-list': '0 20px 50px 0 rgba(0, 0, 0, .7)',
+  '--shadow-pulso-tip-poster': '0 20px 50px 0 rgba(0, 0, 0, .6)',
   '--color-surface-pulso-row': 'rgba(10, 10, 10, .6)',
   '--color-surface-pulso-row-hover': 'rgba(26, 26, 26, .7)',
   '--color-bg-pulso-chip': 'rgba(255, 255, 255, .04)',
