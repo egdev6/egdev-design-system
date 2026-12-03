@@ -13742,7 +13742,7 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
 }
 writeFileSync('footer-native.css', emitted);
 writeFileSync('footer-tailwind.css', twCss);
-assert.equal(scoped.length, 88, 'Packed native artifact must expose 88 Pulso roles');
+assert.equal(scoped.length, 89, 'Packed native artifact must expose 89 Pulso roles');
 assert.deepEqual(scoped.filter((name) => !names.includes(name)), ${JSON.stringify(
   [
     '--color-surface-pulso-card',

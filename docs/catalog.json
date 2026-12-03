@@ -580,7 +580,7 @@
     "radix": "None (native anchors; Cluster uses Slot)",
     "compone": "Surface, Cluster, Chip, decorative Icon check",
     "accion": "componer",
-    "notas": "Implemented under the [approved v0.1 contract](components/language-switcher/v0.1/spec.md): named pair of native locale links with `lang`, explicit or derived `hreflang`, optional decorative artwork and one host-owned current check. Use TopBarEnd inline or in the opt-in #390 compact sheet. No routing, stylesheet, ref or asChild."
+    "notas": "Implemented under the [approved v0.1 contract](components/language-switcher/v0.1/spec.md): named pair of native locale links with `lang`, explicit or derived `hreflang`, optional decorative artwork and one host-owned current check. Use TopBarEnd inline or in the opt-in #390 compact sheet. No routing, stylesheet, ref or asChild. [v0.2](components/language-switcher/v0.2/spec.md) — Uses the neutral Pulso chip recipe on bounded backdrops and retains opaque and system-color fallbacks."
   },
   {
     "actual": "UserMenu",
@@ -646,7 +646,7 @@
     "radix": "Slot",
     "compone": "Surface recipe; consumer Badge, Button, IconButton, Icon, Link",
     "accion": "renombrar",
-    "notas": "Implemented compound React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/88): generic card/compact/row with Body, Content, Media, Footer, Meta and Actions. Host-selected status snapshots include new, failed, done, empty, dragging and off; visible status words and domain transitions belong to the consumer. Surface recipes supply the elevated frame and passive thumbnail well. Empty is one slotted native action; no drag engine, ref API or stylesheet. Legacy PostCard CSS remains unchanged. v0.2 ([#88](https://github.com/egdev6/egdev-design-system/issues/88)): `editorial` and `editorial-divided` variants with `size` md/sm and the ListItemLeading, ListItemTitle and ListItemTrailing parts; it replaces the web's ArticleItem, NoteItem and StreamItem."
+    "notas": "Implemented compound React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/88): generic card/compact/row with Body, Content, Media, Footer, Meta and Actions. Host-selected status snapshots include new, failed, done, empty, dragging and off; visible status words and domain transitions belong to the consumer. Surface recipes supply the elevated frame and passive thumbnail well. Empty is one slotted native action; no drag engine, ref API or stylesheet. Legacy PostCard CSS remains unchanged. v0.2 ([#88](https://github.com/egdev6/egdev-design-system/issues/88)): `editorial` and `editorial-divided` variants with `size` md/sm and the ListItemLeading, ListItemTitle and ListItemTrailing parts; it replaces the web's ArticleItem, NoteItem and StreamItem. [v0.5](components/list-item/v0.5/spec.md) — Editorial rows use bounded Pulso glass and a `.22` hover rim on native links, with opaque and system-color fallbacks."
   },
   {
     "actual": "PostCard (Cadencia)",
@@ -943,7 +943,7 @@
     "radix": "—",
     "compone": "PhotoFrame, Badge; Surface recipe",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented passive 2:3 poster with an optional scoped badge and a wrapping caption below its cover by default. [v0.2](components/tip-card/v0.2/spec.md) adds an opt-in opaque over-poster caption that can extend below the cover without changing its ratio."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented passive 2:3 poster with an optional scoped badge and a wrapping caption below its cover by default. [v0.2](components/tip-card/v0.2/spec.md) adds an opt-in opaque over-poster caption that can extend below the cover without changing its ratio. [v0.3](components/tip-card/v0.3/spec.md) — Pulso overlays use a near-black frame and local caption scrim with an opaque fallback; Grafito retains the opaque Material caption."
   },
   {
     "actual": "ArticleFeature",
@@ -954,7 +954,7 @@
     "radix": "—",
     "compone": "PhotoFrame, Badge, Icon; Surface recipe",
     "accion": "mover",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/280): whole-card anchor (native `a` or `asChild` Slot) with a reserved 16:8 cover (generative well or `PhotoFrame ratio=\"auto\"`), optional brand badge, context row, generated heading and paint-only action label; `ListItem` anchor hover treatment. An optional `coverMark` sits beside a nonblank decorative word in the generative well, never in the media cover. No halo, default isotype, stylesheet, ref or nested action."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/280): whole-card anchor (native `a` or `asChild` Slot) with a reserved 16:8 cover (generative well or `PhotoFrame ratio=\"auto\"`), optional brand badge, context row, generated heading and paint-only action label; `ListItem` anchor hover treatment. An optional `coverMark` sits beside a nonblank decorative word in the generative well, never in the media cover. No halo, default isotype, stylesheet, ref or nested action. [v0.4](components/article-feature/v0.4/spec.md) — Adds a bounded Pulso glass shell, a layered generative plate and a scoped featured tag, preserving the Grafito treatment and marked cover layout."
   },
   {
     "actual": "ArticleItem",

@@ -4344,7 +4344,7 @@ test('NowStrip ships every scanned utility within its approved layers', () => {
   assert.match(cssBlock(css, /@layer components\s*\{/), /\.eg-now-strip/);
 });
 
-test('BlogGrid package SSR composes independent article, editorial row and archive links', async () => {
+test('BlogGrid package SSR composes independent article, editorial row and archive links', async (context) => {
   const uiExports = await import(artifact('ui', ui.exports['.'].import));
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
@@ -4391,6 +4391,67 @@ test('BlogGrid package SSR composes independent article, editorial row and archi
       assert.equal(root.querySelector('ul a[href="#archive"]'), null);
     } finally {
       dom.window.close();
+    }
+    if (!empty) {
+      await context.test('the bounded Pulso link paints one .22 hover rim', { skip: chromeMissing }, async (t) => {
+        const scratch = mkdtempSync(join(tmpdir(), 'egdev-blog-grid-rim-'));
+        t.after(() => rmSync(scratch, { recursive: true, force: true }));
+        const tokenCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+        const styles = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+        await withPilotBrowser(scratch, async ({ page, evaluate, product }) => {
+          await page('Emulation.setDeviceMetricsOverride', {
+            width: 1280,
+            height: 900,
+            deviceScaleFactor: 1,
+            mobile: false
+          });
+          await page('Emulation.setEmulatedMedia', {
+            features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+          });
+          const { frameTree } = await page('Page.getFrameTree');
+          await page('Page.setDocumentContent', {
+            frameId: frameTree.frame.id,
+            html: `<!doctype html><html data-eg-register="pulso"><meta charset="utf-8">
+              <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+              <style>${tokenCss}</style><style>${styles}</style>
+              <main data-eg-pulso-glass="bounded">${html}</main>`
+          });
+          const [x, y] = await evaluate(`(() => {
+            const { x, y, width, height } = document.querySelector('ul > li > a[href="#row"]').getBoundingClientRect();
+            return [x + width / 2, y + height / 2];
+          })()`);
+          await page('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+          const sample = await evaluate(`(() => {
+            const link = document.querySelector('ul > li > a[href="#row"]');
+            const rim = (node) => {
+              const s = getComputedStyle(node);
+              return [s.borderWidth, s.borderStyle, s.borderColor, s.outlineStyle, s.boxShadow,
+                getComputedStyle(node, '::before').content, getComputedStyle(node, '::after').content];
+            };
+            const layer = [...document.styleSheets[1].cssRules].find((rule) => rule.name === 'utilities');
+            const matchedHoverBorders = [...layer.cssRules]
+              .filter((rule) => rule.selectorText?.startsWith(':root[data-eg-register') &&
+                rule.selectorText.endsWith(':hover') && rule.style.borderColor && link.matches(rule.selectorText))
+              .map((rule) => rule.style.borderColor);
+            return { hovered: link.matches(':hover'), wrapper: rim(link.parentElement), anchor: rim(link),
+              blur: getComputedStyle(link).backdropFilter, matchedHoverBorders };
+          })()`);
+          t.diagnostic(JSON.stringify({ product, ...sample }));
+          assert.equal(sample.hovered, true);
+          assert.deepEqual(sample.anchor.slice(0, 4), ['1px', 'solid', 'rgba(255, 0, 54, 0.22)', 'none']);
+          assert.deepEqual(sample.anchor.slice(5), ['none', 'none']);
+          const emptyShadow = 'rgba(0, 0, 0, 0) 0px 0px 0px 0px';
+          assert.ok(
+            sample.anchor[4] === 'none' ||
+              sample.anchor[4]
+                .split(', rgba')
+                .every((shadow, index) => (index === 0 ? shadow : 'rgba' + shadow) === emptyShadow)
+          );
+          assert.deepEqual(sample.wrapper.slice(0, 2), ['0px', 'none']);
+          assert.deepEqual(sample.wrapper.slice(3), ['none', 'none', 'none', 'none']);
+          assert.equal(sample.blur, 'blur(16px)');
+        });
+      });
     }
   }
 });
@@ -9403,7 +9464,12 @@ test('pilot Chrome retries only a startup timeout with a fresh profile and keeps
   assert.equal(new Set(profiles).size, 2);
   assert.deepEqual(timeouts.splice(0), [60_000, 60_000, 60_000, 60_000, 15_000, 15_000]);
 
-  await assert.rejects(withPilotBrowser(scratch, run), /Target\.createTarget timed out/);
+  const executable = 'fixture-chromium';
+  await assert.rejects(withPilotBrowser(scratch, run, executable), /Target\.createTarget timed out/);
+  assert.deepEqual(
+    spawn.mock.calls.map((call) => call.arguments[0]),
+    [chromePath, chromePath, executable, executable]
+  );
   assert.equal(run.mock.callCount(), 1);
   assert.equal(closed, 4);
   assert.equal(new Set(profiles).size, 4);
@@ -9804,6 +9870,26 @@ test('TipCard ships passive 2:3 poster SSR and keeps its composition recipes pri
   }
 });
 
+const pulsoPaint = '[:root[data-eg-register=pulso]_&]:';
+const mixSupport = '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:';
+const mixGuard = '@supports(color:color-mix(insrgb,currentcolor,transparent))';
+const glassPreferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:';
+const glassPreferenceGuard = '@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))';
+
+function assertPulsoPaint(css, utility, declaration, { suffix = '', guards = [] } = {}) {
+  const selector = `${pulsoSelector(utility)}${suffix}`;
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const header = new RegExp(String.raw`(?<=^|[{}])\s*${escaped}\s*\{`);
+  assert.match(cssBlock(css, header), declaration, utility);
+  assert.deepEqual(
+    enclosingBlocks(css, css.search(header))
+      .filter((name) => name.startsWith('@media') || name.startsWith('@supports'))
+      .map((name) => name.replace(/\s/g, '').toLowerCase()),
+    guards,
+    utility
+  );
+}
+
 test('ArticleFeature ships scanned token utilities without a new stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -9848,6 +9934,36 @@ test('ArticleFeature ships scanned token utilities without a new stylesheet', ()
   assert.match(hover, /border-color:\s*var\(--color-border-brand/);
   const ring = cssBlock(utilities, /\.focus-visible\\:shadow-focus[^{]*\{/);
   assert.match(ring, /--tw-shadow/);
+  const bounded = '[data-eg-pulso-glass=bounded]';
+  const blurSupport = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:';
+  const glass = `${glassPreferences}${blurSupport}[:root[data-eg-register=pulso]_&:is(${bounded},${bounded}_*)]:`;
+  for (const [utility, declaration] of [
+    ['bg-bg-glass', /background-color:\s*var\(--color-bg-glass[,)]/],
+    ['backdrop-blur-[var(--blur-glass)]', /--tw-backdrop-blur:\s*blur\(var\(--blur-glass\)\)/],
+    ['shadow-[var(--shadow-card)]', /--tw-shadow:\s*var\(--shadow-card\)/],
+    ['bg-alpha-red-12', /background-color:\s*var\(--color-alpha-red-12[,)]/]
+  ]) {
+    assertPulsoPaint(utilities, glass + utility, declaration, {
+      suffix: `:is(${bounded}, ${bounded} *)`,
+      guards: [glassPreferenceGuard, '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))']
+    });
+  }
+  for (const [utility, declaration] of [
+    ['border-alpha-red-22', /border-color:\s*var\(--color-alpha-red-22[,)]/],
+    ['border-b-(length:--border-width)', /border-bottom-width:\s*var\(--border-width\)/],
+    ['border-b-alpha-red-22', /border-bottom-color:\s*var\(--color-alpha-red-22[,)]/],
+    ['text-primitive-red-200', /color:\s*var\(--color-primitive-red-200[,)]/]
+  ]) {
+    assertPulsoPaint(utilities, pulsoPaint + utility, declaration);
+  }
+  const cover =
+    'bg-[image:radial-gradient(80%_120%_at_85%_0%,color-mix(in_srgb,var(--color-primitive-red-neon)_35%,transparent),transparent_60%),linear-gradient(160deg,var(--color-primitive-neutral-900),var(--color-primitive-neutral-950)_55%,var(--color-bg-deep)_140%)]';
+  assertPulsoPaint(
+    utilities,
+    `[@media_(not_(forced-colors:active))]:${mixSupport}${pulsoPaint}${cover}`,
+    /background-image:\s*radial-gradient\(80% 120% at 85% 0%,\s*color-mix\(in srgb,\s*var\(--color-primitive-red-neon\) 35%,\s*transparent\),\s*transparent 60%\),\s*linear-gradient\(160deg,\s*var\(--color-primitive-neutral-900\),\s*var\(--color-primitive-neutral-950\) 55%,\s*var\(--color-bg-deep\) 140%\)/,
+    { guards: ['@media(not(forced-colors:active))', mixGuard] }
+  );
   assert.doesNotMatch(utilities, /\.eg-article-feature[^{}]*\{/);
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/article-feature/article-feature.css')));
 });
@@ -9895,6 +10011,54 @@ test('TipCard emits its raised frame, in-flow caption and legacy resets without 
     /grid-template-rows:\s*auto var\(--space-16\) auto/
   );
   assert.match(rule('.bg-surface-0'), /background-color:\s*var\(--color-surface-0[,)]/);
+  for (const [utility, declaration] of [
+    ['bg-primitive-neutral-950', /background-color:\s*var\(--color-primitive-neutral-950[,)]/],
+    ['border-alpha-red-22', /border-color:\s*var\(--color-alpha-red-22[,)]/],
+    ['shadow-[var(--shadow-pulso-tip-poster)]', /--tw-shadow:\s*var\(--shadow-pulso-tip-poster\)/],
+    ['border-transparent', /border-color:\s*transparent/],
+    ['shadow-none', /--tw-shadow:\s*0 0 #0000/],
+    [
+      'bg-[color:var(--eg-tip-caption-scrim,var(--color-primitive-neutral-950))]',
+      /background-color:\s*var\(--eg-tip-caption-scrim,\s*var\(--color-primitive-neutral-950\)\)/
+    ]
+  ]) {
+    assertPulsoPaint(utilities, pulsoPaint + utility, declaration);
+  }
+  for (const [utility, declaration] of [
+    ['absolute', /position:\s*absolute/],
+    ['bottom-full', /bottom:\s*100%/],
+    ['inset-x-0', /inset-inline:\s*var\(--space-0\)/],
+    ['h-10', /height:\s*var\(--space-10\)/],
+    ['pointer-events-none', /pointer-events:\s*none/]
+  ]) {
+    assertPulsoPaint(utilities, `${pulsoPaint}before:${utility}`, declaration, {
+      suffix: '::before'
+    });
+  }
+  const scrim = `${glassPreferences}${mixSupport}${pulsoPaint}`;
+  const guards = [glassPreferenceGuard, mixGuard];
+  assertPulsoPaint(
+    utilities,
+    `${scrim}[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]`,
+    /--eg-tip-caption-scrim:\s*color-mix\(in srgb,\s*var\(--color-primitive-black\) 85%,\s*transparent\)/,
+    { guards }
+  );
+  assertPulsoPaint(
+    utilities,
+    `${scrim}before:bg-[image:linear-gradient(transparent,var(--eg-tip-caption-scrim)_55%)]`,
+    /background-image:\s*linear-gradient\(transparent,\s*var\(--eg-tip-caption-scrim\) 55%\)/,
+    { suffix: '::before', guards }
+  );
+  for (const [utility, declaration] of [
+    ['bg-[color:Canvas]', /background-color:\s*Canvas/],
+    ['text-[color:CanvasText]', /color:\s*CanvasText/],
+    ['border-[color:CanvasText]', /border-color:\s*CanvasText/],
+    ['shadow-none', /--tw-shadow:\s*0 0 #0000/]
+  ]) {
+    assertPulsoPaint(utilities, `forced-colors:${pulsoPaint}${utility}`, declaration, {
+      guards: ['@media(forced-colors:active)']
+    });
+  }
   for (const target of ['./theme.css', './tokens.css']) {
     assert.doesNotMatch(
       readFileSync(artifact('tokens', tokens.exports[target]), 'utf8'),
@@ -9910,13 +10074,11 @@ test('TipCard emits its raised frame, in-flow caption and legacy resets without 
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/tip-card/tip-card.css')));
 });
 
-// Optional browser proof against shipped CSS, without a consumer Tailwind compiler.
-test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#618)', {
-  skip: !process.env.EGDEV_CAROUSEL_CHROME
+// Browser proof against shipped CSS, without a consumer Tailwind compiler.
+const tipCardChrome = process.env.EGDEV_CAROUSEL_CHROME || undefined;
+test('TipCard measures scoped scrim, opaque overlap, reflow and rail focus in shipped CSS (#618, #688)', {
+  skip: !tipCardChrome && chromeMissing
 }, async (context) => {
-  const { spawnSync } = await import('node:child_process');
-  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
   const { Carousel, TipCard } = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
@@ -9983,6 +10145,17 @@ test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#61
       const pair = [luminance(channels(fg)), luminance(channels(bg))].sort((a, b) => b - a);
       return (pair[0] + 0.05) / (pair[1] + 0.05);
     };
+    const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const sampleColor = (paint, overWhite = false) => {
+      pixel.clearRect(0, 0, 1, 1);
+      if (overWhite) {
+        pixel.fillStyle = 'white';
+        pixel.fillRect(0, 0, 1, 1);
+      }
+      pixel.fillStyle = paint;
+      pixel.fillRect(0, 0, 1, 1);
+      return [...pixel.getImageData(0, 0, 1, 1).data];
+    };
     const observations = {};
     for (const host of document.querySelectorAll('main > div')) {
       const selected = host.querySelector('[aria-roledescription="slide"][aria-current="true"]');
@@ -10000,6 +10173,8 @@ test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#61
       const well = stage.getBoundingClientRect();
       const title = getComputedStyle(heading);
       const backing = getComputedStyle(caption);
+      const fade = getComputedStyle(caption, '::before');
+      const stageStyle = getComputedStyle(stage);
       const badge = caption.querySelector('.eg-badge');
       const pill = badge && getComputedStyle(badge);
       const text = document.createRange();
@@ -10021,9 +10196,15 @@ test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#61
         well: [getComputedStyle(stage).isolation, getComputedStyle(stage).overflow],
         cap: [backing.position, backing.backgroundImage, backing.getPropertyValue('backdrop-filter')],
         background: backing.backgroundColor,
-        stageBackground: getComputedStyle(stage).backgroundColor,
+        stageBackground: stageStyle.backgroundColor,
         opaque: (channels(backing.backgroundColor)[3] ?? 1) === 1,
         text: contrast(title.color, backing.backgroundColor),
+        textOnWhite: contrast(title.color, `rgb(${sampleColor(backing.backgroundColor, true).slice(0, 3).join(', ')})`),
+        backingPixel: sampleColor(backing.backgroundColor),
+        fade: [fade.backgroundImage, fade.position, fade.pointerEvents],
+        frame: [rootStyle.backgroundColor, rootStyle.borderWidth, rootStyle.borderStyle, rootStyle.borderColor],
+        frameShadow: rootStyle.getPropertyValue('--tw-shadow').trim(),
+        stagePaint: [stageStyle.borderColor, stageStyle.getPropertyValue('--tw-shadow').trim()],
         badge: pill && contrast(pill.color, pill.backgroundColor),
         fontSize: title.fontSize,
         sameRow: badge && heading.getBoundingClientRect().top < badge.getBoundingClientRect().bottom,
@@ -10048,7 +10229,7 @@ test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#61
       };
     }
     const legacy = document.querySelector('#legacy .eg-tip-card__cap');
-    document.querySelector('#evidence').textContent = JSON.stringify({
+    return {
       observations,
       pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       legacy: [
@@ -10056,92 +10237,138 @@ test('TipCard measures opaque overlap, reflow and rail focus in shipped CSS (#61
         getComputedStyle(legacy).backgroundImage.startsWith('linear-gradient')
       ],
       forced: matchMedia('(forced-colors: active)').matches,
-      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches
-    });
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches
+    };
   };
 
-  const scratch = mkdtempSync(resolve(tmpdir(), 'egdev-tip-card-browser-'));
-  try {
-    for (const register of webTokens ? ['grafito', 'pulso'] : ['grafito']) {
-      const fixture = resolve(scratch, register + '.html');
-      writeFileSync(
-        fixture,
-        `<!doctype html><html data-eg-register="${register}"><meta charset="utf-8">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
-        <style>${styles}</style><body>${markup}
-        <article id="legacy" class="eg-tip-card"><div class="eg-tip-card__cap">Legacy caption</div></article>
-        <pre id="evidence"></pre><script>void (${measure.toString()})();</script>`
+  // Disable just the authored support condition to exercise the opaque path in the same browser.
+  const withoutMix = styles.replaceAll(
+    /@supports\s+(\(color:\s*color-mix\(in srgb,\s*currentcolor,\s*transparent\)\))(?=\s*\{)/gi,
+    '@supports not $1'
+  );
+  assert.notEqual(withoutMix, styles, 'the shipped sheet must contain the color-mix gate');
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-tip-card-browser-'));
+  context.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const measureInBrowser = async ({ page, evaluate, product }) => {
+    await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
+    const { frameTree } = await page('Page.getFrameTree');
+    for (const [register, mode] of [
+      ['grafito', 'normal'],
+      ['grafito', 'forced colors'],
+      ['pulso', 'normal'],
+      ['pulso', 'forced colors'],
+      ['pulso', 'reduced transparency'],
+      ['pulso', 'unsupported color-mix']
+    ]) {
+      const forced = mode === 'forced colors';
+      const reducedTransparency = mode === 'reduced transparency';
+      await page('Emulation.setEmulatedMedia', {
+        features: [
+          { name: 'forced-colors', value: forced ? 'active' : 'none' },
+          { name: 'prefers-reduced-motion', value: forced ? 'reduce' : 'no-preference' },
+          { name: 'prefers-reduced-transparency', value: reducedTransparency ? 'reduce' : 'no-preference' }
+        ]
+      });
+      await page('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: `<!doctype html><html data-eg-register="${register}"><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+        <style>${mode === 'unsupported color-mix' ? withoutMix : styles}</style><body>${markup}
+        <article id="legacy" class="eg-tip-card"><div class="eg-tip-card__cap">Legacy caption</div></article>`
+      });
+      const layout = await evaluate(`(${measure.toString()})()`);
+      const { observations, pageOverflow, legacy, forced: highContrast, reduced } = layout;
+      const { white: light, failed, rail } = observations;
+      context.diagnostic(
+        JSON.stringify({
+          product,
+          register,
+          mode,
+          caption: light.background,
+          fade: light.fade[0],
+          frame: light.frame,
+          posterShadow: light.frameShadow,
+          stagePaint: light.stagePaint,
+          brightCoverContrast: light.textOnWhite,
+          failedCover: { width: failed.image[2], spill: failed.spill, lines: failed.lines },
+          railFocus: rail.rail.focus
+        })
       );
-      for (const forced of [false, true]) {
-        const result = spawnSync(
-          process.env.EGDEV_CAROUSEL_CHROME,
-          [
-            '--headless',
-            '--disable-background-networking',
-            '--no-first-run',
-            '--no-default-browser-check',
-            '--window-size=390,900',
-            '--virtual-time-budget=5000',
-            `--user-data-dir=${resolve(scratch, 'profile')}`,
-            ...(forced ? ['--force-high-contrast', '--force-prefers-reduced-motion'] : []),
-            '--dump-dom',
-            fixture
-          ],
-          { encoding: 'utf8', timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }
-        );
-        assert.equal(result.status, 0, String(result.error ?? result.stderr));
-        const encoded = /<pre id="evidence">([^<]+)<\/pre>/.exec(result.stdout)?.[1];
-        assert.ok(encoded, 'Chromium did not return TipCard geometry');
-        const { observations, pageOverflow, legacy, forced: highContrast, reduced } = JSON.parse(encoded);
-        const { white: light, failed, rail } = observations;
-        context.diagnostic(JSON.stringify({ register, forced, light, failed, rail }));
-        assert.equal(highContrast, forced);
-        assert.equal(reduced, forced);
-        assert.equal(pageOverflow, false);
-        assert.equal(legacy[0], 'absolute');
-        if (!forced) {
-          assert.equal(legacy[1], true);
+      assert.equal(highContrast, forced);
+      assert.equal(reduced, forced);
+      assert.equal(layout.reducedTransparency, reducedTransparency);
+      assert.equal(pageOverflow, false);
+      assert.equal(legacy[0], 'absolute');
+      if (!forced) {
+        assert.equal(legacy[1], true);
+      }
+      for (const [id, sample] of Object.entries(observations)) {
+        const label = `${register} / ${id} / ${mode}`;
+        assert.ok(Math.abs(sample.ratio - 2 / 3) < 0.001, label + ': keeps 2:3');
+        assert.deepEqual(sample.image.slice(0, 2), ['none', 'cover'], label + ': unfiltered cover');
+        assert.deepEqual(sample.passive, ['none', '1', 'none'], label + ': no legacy motion or dimming');
+        assert.equal(sample.fontSize, register === 'pulso' ? '14px' : '11.2px', label);
+        if (id === 'default') {
+          assert.ok(sample.overlap <= 0 && !sample.opaque, label + ': unpainted below-cover caption');
+          assert.equal(sample.fade[0], 'none', label + ': no scrim for the default treatment');
+          continue;
         }
-        for (const [id, sample] of Object.entries(observations)) {
-          const label = register + ' / ' + id + (forced ? ' / forced colors' : '');
-          assert.ok(Math.abs(sample.ratio - 2 / 3) < 0.001, label + ': keeps 2:3');
-          assert.deepEqual(sample.image.slice(0, 2), ['none', 'cover'], label + ': unfiltered cover');
-          assert.deepEqual(sample.passive, ['none', '1', 'none'], label + ': no legacy motion or dimming');
-          assert.equal(sample.fontSize, register === 'pulso' ? '14px' : '11.2px', label);
-          if (id === 'default') {
-            assert.ok(sample.overlap <= 0 && !sample.opaque, label + ': unpainted below-cover caption');
-            continue;
-          }
-          assert.ok(
-            sample.overlap > 0 && sample.overlap < sample.dimensions[1] && sample.stacked,
-            `${label}: caption paints over the lower edge ${JSON.stringify(sample)}`
+        assert.ok(
+          sample.overlap > 0 && sample.overlap < sample.dimensions[1] && sample.stacked,
+          `${label}: caption paints over the lower edge ${JSON.stringify(sample)}`
+        );
+        assert.deepEqual(sample.well, ['isolate', 'hidden'], label);
+        assert.deepEqual(
+          sample.cap,
+          ['relative', 'none', 'none'],
+          label + ': no gradient or filter on the caption itself'
+        );
+        assert.ok(sample.textInside, label + ': text remains within the backing and well');
+        if (register === 'pulso' && mode === 'normal') {
+          assert.equal(sample.opaque, false, label);
+          assert.deepEqual(sample.backingPixel, [0, 0, 0, 217], label + ': 85% black backing');
+          assert.deepEqual(
+            sample.fade,
+            [`linear-gradient(rgba(0, 0, 0, 0), ${sample.background} 55%)`, 'absolute', 'none'],
+            label + ': local fade above the text'
           );
-          assert.deepEqual(sample.well, ['isolate', 'hidden'], label);
-          assert.deepEqual(sample.cap, ['relative', 'none', 'none'], label + ': no gradient or filter');
-          assert.ok(sample.opaque && sample.textInside, label + ': text remains within the backing and well');
+          assert.ok(sample.textOnWhite >= 4.5, label + ': contrast over the brightest possible cover pixel');
+        } else {
+          assert.equal(sample.fade[0], 'none', label + ': no fade in Grafito or fallback');
+          assert.ok(sample.opaque, label + ': opaque caption');
           assert.equal(sample.background, sample.stageBackground, label + ': well-toned backing');
-          assert.ok(sample.text >= 4.5 && (sample.badge === null || sample.badge >= 4.5), label + ': contrast');
-          assert.equal(sample.image[2], id === 'failed' ? 0 : 100, label + ': loaded or deliberately broken');
-          if (id === 'failed' || id === 'rail') {
-            assert.ok(sample.spill > 0 && sample.lines > 2, label + ': long title grows past the image');
+          assert.ok(sample.text >= 4.5, label + ': contrast');
+        }
+        assert.ok(sample.badge === null || sample.badge >= 4.5, label + ': category contrast');
+        if (register === 'pulso' && !forced) {
+          assert.deepEqual(sample.frame, ['rgb(10, 10, 10)', '1px', 'solid', 'rgba(255, 0, 54, 0.22)'], label);
+          assert.equal(sample.frameShadow, '0 20px 50px 0 rgba(0, 0, 0, .6)', label);
+          assert.deepEqual(sample.stagePaint, ['rgba(0, 0, 0, 0)', '0 0 #0000'], label + ': no second rim or shadow');
+          assert.equal(sample.stageBackground, 'rgb(10, 10, 10)', label);
+        } else if (register === 'pulso') {
+          assert.equal(sample.frame[0], sample.background, label + ': Canvas frame and backing');
+          assert.equal(sample.frameShadow, '0 0 #0000', label + ': no poster shadow in forced colors');
+        }
+        assert.equal(sample.image[2], id === 'failed' ? 0 : 100, label + ': loaded or deliberately broken');
+        if (id === 'failed' || id === 'rail') {
+          assert.ok(sample.spill > 0 && sample.lines > 2, label + ': long title grows past the image');
+        } else {
+          assert.ok(Math.abs(sample.spill) < 1 && sample.lines === 1, label + ': short caption meets the lower edge');
+          assert.equal(sample.sameRow, id === 'black' ? null : true, label + ': badge and title share the row');
+        }
+        if (id === 'rail') {
+          assert.ok(sample.rail.focus && sample.rail.centered && sample.rail.room > 4, label);
+          if (forced) {
+            assert.equal(sample.rail.outline, 'solid', label);
           } else {
-            assert.ok(Math.abs(sample.spill) < 1 && sample.lines === 1, label + ': short caption meets the lower edge');
-            assert.equal(sample.sameRow, id === 'black' ? null : true, label + ': badge and title share the row');
-          }
-          if (id === 'rail') {
-            assert.ok(sample.rail.focus && sample.rail.centered && sample.rail.room > 4, label);
-            if (forced) {
-              assert.equal(sample.rail.outline, 'solid', label);
-            } else {
-              assert.equal(sample.rail.shadow, sample.rail.expected, label);
-            }
+            assert.equal(sample.rail.shadow, sample.rail.expected, label);
           }
         }
       }
     }
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
+  };
+  await withPilotBrowser(scratch, measureInBrowser, tipCardChrome);
 });
 
 test('TipCard shows the actual variant select in built Storybook Docs (#618)', {

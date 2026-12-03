@@ -13,12 +13,14 @@ egdev-website consumer request #688: under `data-eg-register="pulso"`, five piec
 
 ## Tasks
 
-- T1 — S1 + S5 (ListItem, LanguageSwitcher) — worker A — in progress
-- T2 — S2 + S3 + S4 (ArticleFeature, TipCard, Badge featured tag) — worker B — in progress
-- T3 — integration (registry, shared tests, catalog, artifacts) + full Verify — parent — pending
+- T1 — S1 + S5 (ListItem, LanguageSwitcher) — worker A — done (RED 4 → GREEN 70)
+- T2 — S2 + S3 + S4 (ArticleFeature, TipCard, Badge featured tag) — worker B — done (ArticleFeature + tag 117; TipCard RED 3 → GREEN 123; Badge untouched)
+- T3 — integration (registry, shared tests, catalog, artifacts) + full Verify — parent + worker — done (16/16; registry 24 hashes; BlogGrid single .22 rim confirmed)
 - T4 — PR, CI, merge, release, pack, comment/close #688, notify website — parent — pending
 
 ## Log
 
 - L1: egdev-website session (correlation 071f455fb4cb99b77cc82443a0541ed5): "New consumer request, approved by Enrique: https://github.com/egdev6/egdev-design-system/issues/688 ... the owner asks to capture it with Playwright whenever what to apply is unclear."
 - L2: Owner in this session, 2026-12-03: "si" (start #688). Plan-gate waiver precedent: pulso-parity L19 (plans in commit, review in PR).
+- L3: Owner approved new token 2026-12-03 ("Sí, agregalo"): --shadow-pulso-tip-poster: 0 20px 50px color-mix(in srgb, var(--color-primitive-black) 60%, transparent) (pulso scope) for S3.
+- L4: Token added as `--shadow-pulso-tip-poster: 0 20px 50px 0 rgba(0, 0, 0, .6)` (same 60% black as approved; color-mix form compiled to #000000 in native CSS, rgba matches the sibling dock shadow pattern); tokens RED 1 → GREEN 97.

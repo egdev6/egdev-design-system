@@ -998,7 +998,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:7436a478a4ba4f1b59ed5e9082eb0ab2f2ac4e5a884c1aacc9d083d40e6c0a90"
+          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
         }
       },
       {
@@ -1125,7 +1125,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:7436a478a4ba4f1b59ed5e9082eb0ab2f2ac4e5a884c1aacc9d083d40e6c0a90"
+          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
         }
       },
       {
@@ -1375,7 +1375,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
+          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
         }
       },
       {
@@ -1848,7 +1848,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherProps.label",
-          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
+          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
         }
       },
       {
@@ -1858,7 +1858,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherItem.label",
-          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
+          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
         }
       },
       {
@@ -2758,7 +2758,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherItem.icon",
-          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
+          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
         }
       },
       {
@@ -3039,7 +3039,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:7436a478a4ba4f1b59ed5e9082eb0ab2f2ac4e5a884c1aacc9d083d40e6c0a90"
+          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
         }
       },
       {
@@ -3149,7 +3149,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       },
       {
@@ -4140,7 +4140,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherProps.items",
-          "revision": "sha256:45fb4b0711d5426cfd685bd4f82716fe1c8fc4a9a470b138d9108fc969aad32d"
+          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
         }
       },
       {
@@ -5200,7 +5200,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:7436a478a4ba4f1b59ed5e9082eb0ab2f2ac4e5a884c1aacc9d083d40e6c0a90"
+          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
         }
       },
       {
@@ -5572,7 +5572,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
+          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
         }
       },
       {
@@ -5602,7 +5602,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       },
       {
@@ -5749,7 +5749,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemTitleProps",
-          "revision": "sha256:7436a478a4ba4f1b59ed5e9082eb0ab2f2ac4e5a884c1aacc9d083d40e6c0a90"
+          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
         }
       },
       {
@@ -5769,7 +5769,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
+          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
         }
       },
       {
@@ -5799,7 +5799,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       },
       {
@@ -6188,7 +6188,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       },
       {
@@ -6302,7 +6302,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
+          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
         }
       }
     ]
@@ -7500,7 +7500,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       },
       {
@@ -8556,7 +8556,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:6b3950938c78e5f0f5aff35c8b2955931eb4e99f4e7d58ff3153d1eb2489212d"
+          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
         }
       },
       {
@@ -8566,7 +8566,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       }
     ]
@@ -8593,7 +8593,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       }
     ]
@@ -8620,7 +8620,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       }
     ]
@@ -8647,7 +8647,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       }
     ]
@@ -8674,7 +8674,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:6c5cef864a104a74bc42032c928ef8d5e5773c0ad7d402d9f6dbdd1dcbeaea3d"
+          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
         }
       }
     ]
