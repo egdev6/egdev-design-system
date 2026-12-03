@@ -534,7 +534,7 @@ describe('Storybook preview CSS', () => {
     expect(rule('.bg-none', production)).toMatch(/background-image:\s*none/);
   });
 
-  it('emits the TipCard overlap track and solid system-color caption backing (TC-02/03)', () => {
+  it('emits the TipCard overlap track, opaque fallback and scoped Pulso scrim (TC-02/03, TC3-01/02)', () => {
     expect(rule(classSelector('grid-rows-[auto_var(--space-16)_auto]'))).toMatch(
       /grid-template-rows:\s*auto var\(--space-16\) auto/
     );
@@ -543,6 +543,46 @@ describe('Storybook preview CSS', () => {
     const forced = mediaBlocks('(forced-colors: active)').join('\n');
     expect(rule(classSelector('forced-colors:bg-[color:Canvas]'), forced)).toMatch(/background-color:\s*canvas/i);
     expect(rule(classSelector('forced-colors:text-[color:CanvasText]'), forced)).toMatch(/color:\s*canvastext/i);
+
+    const root = ':root[data-eg-register=pulso]';
+    const scope = `[${root}_&]:`;
+    const normalize = (source: string) => source.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+    const pulsoRule = (utility: string, prefix = '', source = css, suffix = '') =>
+      emitted(`${root} ${classSelector(prefix + scope + utility)}${suffix}`, normalize(source));
+    expect(pulsoRule('bg-primitive-neutral-950')).toMatch(/background-color:\s*var\(--color-primitive-neutral-950[,)]/);
+    expect(pulsoRule('border-alpha-red-22')).toMatch(/border-color:\s*var\(--color-alpha-red-22[,)]/);
+    expect(pulsoRule('shadow-[var(--shadow-pulso-tip-poster)]')).toMatch(
+      /--tw-shadow:\s*var\(--shadow-pulso-tip-poster\)/
+    );
+    expect(pulsoRule('bg-[color:var(--eg-tip-caption-scrim,var(--color-primitive-neutral-950))]')).toMatch(
+      /background-color:\s*var\(--eg-tip-caption-scrim,\s*var\(--color-primitive-neutral-950\)\)/
+    );
+    expect(pulsoRule('bg-[color:Canvas]', 'forced-colors:', forced)).toMatch(/background-color:\s*Canvas/i);
+    const supportsMix = '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]';
+    const scrimGate = `${pulsoGlassPreferences}:${supportsMix}:`;
+    const normal = conditionBlocks(
+      /@media \(not \(prefers-reduced-transparency:\s*reduce\)\) and \(not \(forced-colors:\s*active\)\)\s*\{/g
+    ).join('\n');
+    const scrim = conditionBlocks(
+      /@supports\s*\(color:\s*color-mix\(in srgb,\s*currentcolor,\s*transparent\)\)\s*\{/gi,
+      normal
+    ).join('\n');
+    expect(
+      pulsoRule(
+        '[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]',
+        scrimGate,
+        scrim
+      )
+    ).toMatch(/--eg-tip-caption-scrim:\s*color-mix\(in srgb,\s*var\(--color-primitive-black\) 85%,\s*transparent\)/);
+    // The preview optimizer serializes the pseudo-element as :before.
+    expect(
+      pulsoRule(
+        'before:bg-[image:linear-gradient(transparent,var(--eg-tip-caption-scrim)_55%)]',
+        scrimGate,
+        scrim,
+        ':before'
+      )
+    ).toMatch(/background-image:\s*linear-gradient\(transparent,\s*var\(--eg-tip-caption-scrim\) 55%\)/);
   });
 
   it('compiles compact Heading metrics and display family from existing tokens', () => {

@@ -679,6 +679,8 @@
   --shadow-pulso-dock-elevation: 0 12px 40px 0 rgba(0, 0, 0, .55);
   /* --shadow-pulso-dock-list — Elevation for the open dock list, without glow. */
   --shadow-pulso-dock-list: 0 20px 50px 0 rgba(0, 0, 0, .7);
+  /* --shadow-pulso-tip-poster — Overlay tip poster elevation (pulso.html poster shadow, #688), without glow. */
+  --shadow-pulso-tip-poster: 0 20px 50px 0 rgba(0, 0, 0, .6);
   /* --color-surface-pulso-row — Resting glass fill for editorial blog rows. */
   --color-surface-pulso-row: rgba(10, 10, 10, .6);
   /* --color-surface-pulso-row-hover — Hover glass fill for editorial blog rows. */

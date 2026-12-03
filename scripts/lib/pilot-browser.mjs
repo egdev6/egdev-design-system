@@ -36,10 +36,10 @@ const startupTimeout = 60_000;
 
 class CommandTimeoutError extends Error {}
 
-function launchPilotBrowser(directory) {
+function launchPilotBrowser(directory, executable) {
   const profile = mkdtempSync(join(directory, 'chrome-'));
   const chrome = spawn(
-    chromePath,
+    executable,
     [
       '--headless',
       '--no-first-run',
@@ -127,8 +127,8 @@ function launchPilotBrowser(directory) {
   return { send, close };
 }
 
-async function startPilotBrowser(directory) {
-  const browser = launchPilotBrowser(directory);
+async function startPilotBrowser(directory, executable) {
+  const browser = launchPilotBrowser(directory, executable);
   try {
     const { product } = await browser.send('Browser.getVersion', {}, undefined, startupTimeout);
     const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' }, undefined, startupTimeout);
@@ -139,10 +139,10 @@ async function startPilotBrowser(directory) {
   }
 }
 
-export async function withPilotBrowser(directory, run) {
-  const { send, close, product, targetId } = await startPilotBrowser(directory).catch((error) => {
+export async function withPilotBrowser(directory, run, executable = chromePath) {
+  const { send, close, product, targetId } = await startPilotBrowser(directory, executable).catch((error) => {
     if (error instanceof CommandTimeoutError) {
-      return startPilotBrowser(directory);
+      return startPilotBrowser(directory, executable);
     }
     throw error;
   });

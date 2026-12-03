@@ -5,7 +5,7 @@ import type { TipCardProps } from './types';
 import { useTipCard } from './useTipCard';
 
 /** Passive 2:3 tip poster: fixed PhotoFrame cover, optional solid brand badge and a mono
- * technical label below the cover by default or on an opaque overlay. No hover, zoom, glow, link
+ * technical label below the cover by default or on a local overlay. No hover, zoom, glow, link
  * or slider behavior of its own. */
 export const TipCard: FC<TipCardProps> = (props) => {
   const {

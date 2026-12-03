@@ -72,7 +72,7 @@ export function useListItem(props: ListItemProps): UseListItemResult {
       'data-size': normalizedSize,
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }),
-        listItemVariants(),
+        listItemVariants({ editorialRow: normalizedVariant === 'editorial' }),
         className
       )
     }

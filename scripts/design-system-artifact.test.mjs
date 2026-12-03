@@ -259,7 +259,7 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   }
 });
 
-test('TipCard publishes the optional opaque overlay and preserves the default treatment (#618)', () => {
+test('TipCard publishes the scoped overlay scrim and retains the opaque and default treatments (#618, #688)', () => {
   const artifact = read('packages/system/design-system.json');
   const tip = artifact.components.find(({ name }) => name === 'TipCard');
   assert.ok(tip);
@@ -269,10 +269,61 @@ test('TipCard publishes the optional opaque overlay and preserves the default tr
   assert.equal(variant.required, false);
   assert.equal(variant.default, 'default');
   assert.match(variant.description, /opaque/);
+  assert.match(variant.description, /Pulso uses a local gradient\s+scrim with an opaque fallback/);
   const classes = (name) => tip.variants.find((recipe) => recipe.name === name).classes.join(' ');
   assert.ok(classes('tipCardStageVariants').includes('grid-rows-[auto_var(--space-16)_auto]'));
   assert.ok(classes('tipCardCapVariants').includes('bg-surface-0'));
   assert.ok(classes('tipCardCapVariants').includes('bg-none'));
+  const scope = '[:root[data-eg-register=pulso]_&]:';
+  const scrim =
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:';
+  const system = `forced-colors:${scope}`;
+  for (const [name, expected] of [
+    [
+      'tipCardVariants',
+      [
+        `${scope}bg-primitive-neutral-950`,
+        `${scope}bg-none`,
+        `${scope}border-alpha-red-22`,
+        `${scope}shadow-[var(--shadow-pulso-tip-poster)]`,
+        `${system}bg-[color:Canvas]`,
+        `${system}text-[color:CanvasText]`,
+        `${system}border-[color:CanvasText]`,
+        `${system}shadow-none`
+      ]
+    ],
+    [
+      'tipCardStageVariants',
+      [
+        `${scope}bg-primitive-neutral-950`,
+        `${scope}border-transparent`,
+        `${scope}shadow-none`,
+        `${system}bg-[color:Canvas]`
+      ]
+    ],
+    [
+      'tipCardCapVariants',
+      [
+        `${scope}bg-[color:var(--eg-tip-caption-scrim,var(--color-primitive-neutral-950))]`,
+        `${scope}before:absolute`,
+        `${scope}before:bottom-full`,
+        `${scope}before:inset-x-0`,
+        `${scope}before:h-10`,
+        `${scope}before:pointer-events-none`,
+        `${scrim}${scope}[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]`,
+        `${scrim}${scope}before:bg-[image:linear-gradient(transparent,var(--eg-tip-caption-scrim)_55%)]`,
+        `${system}bg-[color:Canvas]`
+      ]
+    ]
+  ]) {
+    assert.deepEqual(
+      classes(name)
+        .split(/\s+/)
+        .filter((utility) => utility.includes(scope)),
+      expected,
+      name
+    );
+  }
   assert.ok(artifact.propNaming.find(({ id }) => id === 'visual-treatment')?.components.includes('TipCard'));
   assert.ok(!artifact.tokens.some(({ name }) => name === '--color-bg-media-caption-scrim'));
 });
@@ -1025,7 +1076,22 @@ test('ArticleFeature publishes the optional decorative slot, marked layout and n
   assert.match(prop.description, /nonblank generative cover word/);
   assert.match(prop.description, /ignored when a media child is supplied/);
   for (const [name, classes] of [
-    ['articleFeaturePlateVariants', ['flex h-full items-end min-w-0 overflow-hidden', 'gap-2 px-4']],
+    [
+      'articleFeaturePlateVariants',
+      [
+        'flex h-full items-end min-w-0 overflow-hidden',
+        '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+        '[:root[data-eg-register=pulso]_&]:shadow-none',
+        '[:root[data-eg-register=pulso]_&]:border-x-0',
+        '[:root[data-eg-register=pulso]_&]:border-t-0',
+        '[:root[data-eg-register=pulso]_&]:border-b-(length:--border-width)',
+        '[:root[data-eg-register=pulso]_&]:border-b-alpha-red-22',
+        '[@media_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:bg-[image:radial-gradient(80%_120%_at_85%_0%,color-mix(in_srgb,var(--color-primitive-red-neon)_35%,transparent),transparent_60%),linear-gradient(160deg,var(--color-primitive-neutral-900),var(--color-primitive-neutral-950)_55%,var(--color-bg-deep)_140%)]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:border-b-[color:CanvasText]',
+        'gap-2 px-4'
+      ]
+    ],
     [
       'articleFeatureWordVariants',
       [
@@ -3159,7 +3225,10 @@ test('the website scale, width and motto measure are scope facts, never new or r
   const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
   const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
   assert.ok(scope);
-  assert.equal(scope.overrides.length, 88);
+  assert.equal(scope.overrides.length, 89);
+  const posterShadow = '--shadow-pulso-tip-poster';
+  assert.equal(scope.overrides.find(({ name }) => name === posterShadow)?.value, '0 20px 50px 0 rgba(0, 0, 0, .6)');
+  assert.ok(!artifact.tokens.some(({ name }) => name === posterShadow));
   assert.equal(
     scope.overrides.some(({ name }) => name === '--color-ambient-bg'),
     false

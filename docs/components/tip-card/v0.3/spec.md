@@ -1,0 +1,48 @@
+# TipCard v0.3 — Pulso poster amendment
+
+## Authority and scope
+
+- Base: [v0.2](../v0.2/spec.md), including the approved opaque caption and reflow documented in its [evidence](../v0.2/implementation-evidence.md).
+- Approved paint-only delta: [#688](https://github.com/egdev6/egdev-design-system/issues/688), [T2 / S3, S4, S6](../../../../odd/tasks/pulso-glass-688.md#specs). [#688 log L2–L4](../../../../odd/tasks/pulso-glass-688.md#log) records implementation authority, approval of the poster shadow and its equivalent RGBA token. The [plan](implementation-plan.md) ships beside this spec under the L19 precedent.
+- **Snapshot identity:** `version: v0.3`; `contentSHA256: 50f95964f09b14870fc23126a308c5eeaed09034ef9253a7fdc1da95f2cd1297`; `visualHashes: Pending`; `approvalReference: #688 log L2–L4 (scoped delta and token)`; `canonicalIssue: https://github.com/egdev6/egdev-design-system/issues/279`; `latestPublishedComment: Pending`.
+- **Hash definition:** SHA-256 of UTF-8 bytes from the exact `## 1. Purpose and scope` heading through EOF, including its final LF.
+
+## 1. Purpose and scope
+
+Reuse the existing overlay poster in `@egdev/ui`. Match the near-black frame and single local caption scrim in Pulso. Do not change the default poster, legacy styles, generic Surface, PhotoFrame, Badge, Carousel, or any other register.
+
+## 2. Anatomy and composition
+
+The named article, its local clipped media stage, fixed 2:3 PhotoFrame and one caption remain. The article owns the rim and shadow. The stage keeps its geometry without a second rim or well shadow in Pulso. Keep the badge then title order and the in-flow overflow row for long copy. Apply the scrim only to the lower caption area; do not filter the artwork or dim the whole card. Its decorative fade is not a new DOM part or a pointer target. No direct Radix primitive is needed for this passive composition.
+
+## 3. Public API
+
+Preserve the [v0.2 API](../v0.2/spec.md#3-public-api), including `variant="overlay"`, the constant default, required title and media, crop and heading rank. No new prop, state, event, ref, export or public class. The [registry](../../../../skills/_shared/prop-naming.json) retains `visual-treatment`, `heading-title`, `heading-level`, `image-focal-point` and the TipCard `cover-badge` exception.
+
+## 4. Behavior
+
+Only overlay posters under the Pulso document root receive this finish; a descendant-only register does not select it. Omitted, explicit default and unrecognised values, as well as other registers, keep the current layout and paint. Failed media and long text retain the cover reservation. Reduced transparency or lack of color-mix support uses an opaque caption; forced colors use system paint and no shadow. The scrim covers only the lower poster area and does not sample the site backdrop. No blur or host certification is needed.
+
+## 5. Accessibility
+
+Preserve the article's heading-based name, image alternative, reading order and passivity. The rail owns keyboard focus. The visible badge remains solid neon with black text. Keep all caption text, including wrapped lines, on the full-strength part of the scrim. Target at least 4.5:1 ordinary-text contrast against white and failed media and during reflow.
+
+## 6. Appearance
+
+Use `--color-primitive-neutral-950` for the `#0A0A0A` frame and stage, `--color-alpha-red-22` for the frame's 1px rim, and the approved `--shadow-pulso-tip-poster` (`0 20px 50px 0 rgba(0, 0, 0, .6)`) for its sole decorative elevation. Omit the shadow in forced colors. The separate dock-list shadow is not used.
+
+One local scrim combines a `linear-gradient(transparent, color-mix(in srgb, var(--color-primitive-black) 85%, transparent) 55%)` fade directly above the caption with the same full-strength paint underneath its contents. The fade is a `--space-10`-high pseudo-element that ends at the caption's top edge, with no overlapping alpha layers. This keeps every line on the dark paint without changing the existing overlap track, text padding or cover ratio. Unsupported mixing and reduced transparency use opaque near-black without a fade. Forced colors use Canvas and CanvasText.
+
+Use static scoped CVA, `cn()` and the existing six source-file roles. **No stylesheet.** The colocated CSS test exercises public renders against the production CSS entry.
+
+### Expected-design visual reference
+
+VIS-01: [#688's poster comparison](https://github.com/egdev6/egdev-design-system/issues/688) and supplied `pulso.html` lines 259–262. The issue reports Chromium 1440 × 900 @2× crops. No new approved comparable capture; visual conformity: **Not evaluated**.
+
+## 7. Acceptance criteria
+
+| ID | Promise | Planned check |
+| --- | --- | --- |
+| TC3-01 (S3/S6) | Overlay alone uses the exact Pulso frame and decorative shadow; no other Surface usage changes. | Public render and production CSS checks, default and Grafito controls. |
+| TC3-02 (S3/S6) | One caption-only fade with opaque/system fallback; 2:3 layout, wrap, passivity and readability survive. | Production CSS and browser geometry/contrast checks; English overlay story. |
+| TC3-03 (S4/S6) | The category stays solid neon with black text; the register does not restyle other Badges. | Public render and packed CSS preservation. |

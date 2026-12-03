@@ -2,16 +2,92 @@ import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ArticleFeature, ArticleFeatureCover, Logo, PhotoFrame } from '../../index';
+import { ArticleFeature, ArticleFeatureCover, Badge, Logo, PhotoFrame, TipCard } from '../../index';
 import * as publicAPI from '.';
 import { useArticleFeature, useArticleFeatureCover } from './useArticleFeature';
 
 const mediaChild = <PhotoFrame ratio='auto' src='data:image/svg+xml;base64,ZGlhZ25vc3RpYw==' alt='' />;
 const mark = { coverMark: <Logo variant='mark' size='lg' label='Editorial mark' /> };
+const pulso = '[:root[data-eg-register=pulso]_&]';
+const glass =
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('ArticleFeature Pulso paint', () => {
+  it.each([false, true])('adds bounded shell paint to the existing single anchor (AF4-01, asChild=%s)', (asChild) => {
+    render(
+      asChild ? (
+        <ArticleFeature title='Featured article' asChild={true}>
+          <a href='#article' />
+        </ArticleFeature>
+      ) : (
+        <ArticleFeature title='Featured article' href='#article' />
+      )
+    );
+    const link = screen.getByRole('link', { name: 'Featured article' });
+    expect(screen.getAllByRole('link')).toEqual([link]);
+    expect(link).toHaveAttribute('href', '#article');
+    expect(link).not.toHaveAttribute('data-eg-pulso-glass');
+    expect(link).toHaveClass('bg-surface-1', 'focus-visible:shadow-focus');
+    expect(link).toHaveClass(
+      `${pulso}:bg-primitive-neutral-950`,
+      `${pulso}:shadow-none`,
+      `${pulso}:backdrop-filter-none`,
+      `${glass}:bg-bg-glass`,
+      `${glass}:shadow-[var(--shadow-card)]`,
+      `${glass}:backdrop-blur-[var(--blur-glass)]`
+    );
+    expect(link).toHaveClass(`${pulso}:focus-visible:outline-focus-ring`);
+  });
+
+  it('paints the generated plate and only its featured tag (AF4-02/03)', () => {
+    render(
+      <>
+        <ArticleFeature title='Editorial card' href='#article'>
+          <ArticleFeatureCover coverWord='/src' badge='Featured' />
+        </ArticleFeature>
+        <Badge tone='brand' variant='solid'>
+          Separate badge
+        </Badge>
+        <TipCard title='Poster' variant='overlay' src='data:,' alt='Poster artwork' badge='Tip' />
+      </>
+    );
+    const link = screen.getByRole('link', { name: 'Featured Editorial card' });
+    const plate = screen.getByText('/src').parentElement;
+    expect(link).toContainElement(plate);
+    expect(plate).toHaveClass('bg-surface-0', `${pulso}:border-b-(length:--border-width)`);
+    expect(plate?.className).toContain('radial-gradient(80%_120%_at_85%_0%');
+    const featured = screen.getByText('Featured');
+    expect(featured).toHaveClass(
+      'eg-badge',
+      'bg-action-primary-solid-bg',
+      'text-action-primary-solid-fg',
+      `${pulso}:bg-primitive-neutral-950`,
+      `${glass}:bg-alpha-red-12`,
+      `${pulso}:border-alpha-red-22`,
+      `${pulso}:text-primitive-red-200`
+    );
+    expect(link).toContainElement(featured);
+    for (const badge of [screen.getByText('Separate badge'), screen.getByText('Tip')]) {
+      expect(badge).toHaveClass('bg-action-primary-solid-bg', 'text-action-primary-solid-fg');
+      expect(badge.className).not.toContain('data-eg-register=pulso');
+    }
+  });
+
+  it('leaves the media cover unpainted and keeps its featured tag backed (AF4-02/03)', () => {
+    const { container } = render(<ArticleFeatureCover badge='Featured'>{mediaChild}</ArticleFeatureCover>);
+    const figure = screen.getByRole('figure');
+    expect(figure).toHaveAttribute('data-ratio', 'auto');
+    expect(container.querySelector('[data-radix-aspect-ratio-wrapper]')).toHaveStyle({ paddingBottom: '50%' });
+    expect(container.innerHTML).not.toContain('radial-gradient(');
+    const featured = screen.getByText('Featured');
+    expect(featured).toHaveClass(`${pulso}:bg-primitive-neutral-950`, `${pulso}:text-primitive-red-200`);
+    expect(featured).not.toHaveClass(`${glass}:bg-alpha-red-12`);
+  });
 });
 
 describe('ArticleFeature public contract', () => {

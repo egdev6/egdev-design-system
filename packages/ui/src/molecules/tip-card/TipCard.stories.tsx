@@ -20,9 +20,10 @@ import { TipCard } from './TipCard';
  * moving through a collection belongs to the host (a Carousel or the documented TipsSlider
  * recipe). The 2:3 proportion is fixed by the component — consumers set the width through
  * `className`, which supports outer layout only. Labels wrap without truncation.
- * Opt into `variant="overlay"` to share the lower edge with the caption on an opaque Material
- * backing. A short badge and heading share a row when they fit; a longer caption can grow below
- * the cover without changing its 2:3 ratio.
+ * Opt into `variant="overlay"` to place the caption over the lower edge. The Pulso document
+ * register uses a near-black frame and local caption scrim; other registers and reduced
+ * transparency keep an opaque caption. A short badge and heading share a row when they fit;
+ * a longer caption can grow below the cover without changing its 2:3 ratio.
  */
 const meta: Meta<typeof TipCard> = {
   title: 'Molecules/TipCard',
@@ -118,12 +119,48 @@ export const Widths: Story = {
   )
 };
 
-/** A short category and heading share the lower edge of the poster on an opaque backing. */
+/** A short category and heading share the lower edge of the poster in the default register. */
 export const Overlay: Story = {
   args: { ...args, variant: 'overlay', title: 'Ship faster' },
   render: (props) => (
     <div className='w-72 max-w-full'>
       <TipCard {...props} />
+    </div>
+  )
+};
+
+/** The Pulso overlay keeps short and wrapped captions legible without filtering the poster image. */
+export const PulsoOverlay: Story = {
+  args: { ...args, variant: 'overlay', title: 'Ship faster' },
+  parameters: { docs: { story: { inline: false } } },
+  beforeEach: ({ viewMode }) => {
+    if (
+      typeof document === 'undefined' ||
+      viewMode !== 'story' ||
+      !document.location.pathname.endsWith('/iframe.html')
+    ) {
+      return;
+    }
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  },
+  render: (props) => (
+    <div className='flex flex-wrap items-start gap-6'>
+      <TipCard {...props} className='w-72 max-w-full' />
+      <TipCard
+        {...props}
+        title='Keep the whole caption readable as the poster gets narrower'
+        className='w-40 max-w-full'
+      />
     </div>
   )
 };

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { RegisterPreview } from '../../../../../.storybook/register-preview';
 import { Icon } from '../../atoms/icon';
 import { TopBar, TopBarBrand, TopBarEnd } from '../../organisms/top-bar';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -25,6 +26,8 @@ const illustratedLinks = [
  * Supply two real localized URLs and full language names. Use lang for the visible label and
  * hrefLang only when the linked resource differs. Decorative artwork is optional.
  * Mark at most one current locale. The component does not change the page language or own routing.
+ * In Pulso, the group and current link use scoped chip paint with an opaque fallback outside a
+ * certified backdrop, with reduced transparency, or without filter support. The chip adds no blur.
  * className supports outer placement only. In a compact TopBar sheet, use the End slot, not Account.
  */
 const meta: Meta<typeof LanguageSwitcher> = {
@@ -71,5 +74,27 @@ export const InTopBar: Story = {
         <LanguageSwitcher {...args} />
       </TopBarEnd>
     </TopBar>
+  )
+};
+
+/** Select Pulso for the chip paint, and Tab through both links to distinguish focus from current. */
+export const PulsoChipPaint: Story = {
+  args: DistinctLabelAndTargetLanguage.args,
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <RegisterPreview>
+      {() => (
+        <div className='grid gap-4 bg-primitive-neutral-950 p-4'>
+          <section aria-label='Certified backdrop' className='grid gap-2' data-eg-pulso-glass='bounded'>
+            <p className='m-0 text-fg-default'>Certified backdrop</p>
+            <LanguageSwitcher {...args} />
+          </section>
+          <section aria-label='Opaque fallback' className='grid gap-2'>
+            <p className='m-0 text-fg-default'>Uncertified backdrop</p>
+            <LanguageSwitcher {...args} />
+          </section>
+        </div>
+      )}
+    </RegisterPreview>
   )
 };

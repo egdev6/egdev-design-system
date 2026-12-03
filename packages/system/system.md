@@ -378,6 +378,7 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--shadow-pulso-dock-elevation` | `0 12px 40px 0 rgba(0, 0, 0, .55)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-pulso-dock-list` | `0 20px 50px 0 rgba(0, 0, 0, .7)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-pulso-glow` | `0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--shadow-pulso-tip-poster` | `0 20px 50px 0 rgba(0, 0, 0, .6)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--size-pulso-dock-list-min` | `230px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--size-pulso-rail-poster` | `clamp(180px, calc((100svh - 400px) / 1.5), 280px)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--size-pulso-rail-poster-compact` | `min(240px, 70vw)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
@@ -1427,7 +1428,12 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · None (native anchors;
 - LanguageSwitcher (components[] · packages/ui/src/molecules/language-switcher/types.ts)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - languageSwitcherLabelVariants base: gap-1 → --spacing-1
+    - languageSwitcherLinkVariants base: [:root[data-eg-register=pulso]_.eg-language-switcher_&]:shadow-none → unresolved
+    - languageSwitcherLinkVariants base: [@media_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&:focus-visible]:shadow-[var(--shadow-focus)] → --shadow-focus
+    - languageSwitcherLinkVariants base: forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:text-[color:LinkText] → unresolved
     - languageSwitcherListVariants base: p-1 → --spacing-1
+    - languageSwitcherVariants base: [:root[data-eg-register=pulso]_&]:shadow-none → unresolved
+    - languageSwitcherVariants base: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText] → unresolved
   - items: readonly [LanguageSwitcherItem, LanguageSwitcherItem]; Ordered pair of distinct destinations. Invalid or ambiguous destination data renders no group. (components[] · packages/ui/src/molecules/language-switcher/types.ts)
   - label: string; Localized, nonblank accessible name of the group. (components[] · packages/ui/src/molecules/language-switcher/types.ts)
 ### ListItem
@@ -1464,6 +1470,11 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Slot
     - listItemVariants base: data-[state=empty]:shadow-none → unresolved
     - listItemVariants base: data-[state=empty]:text-label-default → --text-label-default
     - listItemVariants base: data-[state=empty]:focus-visible:shadow-focus → --shadow-focus
+    - listItemVariants editorialRow=true: [:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:shadow-none → unresolved
+    - listItemVariants editorialRow=true: [@media_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:shadow-[var(--shadow-focus)] → --shadow-focus
+    - listItemVariants editorialRow=true: forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:text-[color:CanvasText] → unresolved
+    - listItemVariants editorialRow=true: forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a)]:text-[color:LinkText] → unresolved
+    - listItemVariants editorialRow=true: forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:shadow-none → unresolved
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }) · packages/ui/src/molecules/list-item/useListItem.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }) · packages/ui/src/molecules/list-item/useListItem.ts; see Surface anatomy
   - asChild: boolean; Merge onto one child through Radix Slot. Populated children remain non-focusable containers; editorial values additionally accept one anchor child for a whole-row link. Merge onto one child through Radix Slot. Editorial values accept one anchor child so the whole row is a single link; keep ListItemActions out of that anchor. Merge onto one native button or anchor; its child owns type, disabled, href and activation. (components[] · packages/ui/src/molecules/list-item/types.ts)
@@ -2035,9 +2046,13 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
     - tipCardCapVariants variant=overlay: px-2 → --spacing-2
     - tipCardCapVariants variant=overlay: py-1 → --spacing-1
     - tipCardCapVariants variant=overlay: forced-colors:text-[color:CanvasText] → unresolved
+    - tipCardStageVariants base: [:root[data-eg-register=pulso]_&]:shadow-none → unresolved
     - tipCardTitleVariants base: font-mono → --font-mono
     - tipCardTitleVariants base: text-label-default → --text-label-default
     - tipCardVariants base: gap-3 → --spacing-3
+    - tipCardVariants variant=overlay: [:root[data-eg-register=pulso]_&]:shadow-[var(--shadow-pulso-tip-poster)] → unresolved
+    - tipCardVariants variant=overlay: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText] → unresolved
+    - tipCardVariants variant=overlay: forced-colors:[:root[data-eg-register=pulso]_&]:shadow-none → unresolved
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/tip-card/useTipCard.ts; see Surface anatomy
   - alt: string; Cover alternative text carrying the real post text. Required and non-empty in practice: the poster never depends on the category badge for meaning. (components[] · packages/ui/src/molecules/tip-card/types.ts)
@@ -2047,7 +2062,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
   - level: enum; Native heading rank only; the mono label typography never follows the rank. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - src: string; Cover image resource handed to PhotoFrame. Required: the poster is content, never decorative. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - title: string; Visible technical label in the caption row and the complete article name. Blank titles warn in development and render nothing. (components[] · packages/ui/src/molecules/tip-card/types.ts)
-  - variant: enum; Caption treatment. Default places the caption below the cover. Overlay backs it with an opaque Material tone at the lower edge and lets long captions extend below the cover. Unrecognised values use the default treatment. (components[] · packages/ui/src/molecules/tip-card/types.ts)
+  - variant: enum; Caption treatment. Default places the caption below the cover. Overlay places it at the lower edge and lets long captions extend below the cover. Pulso uses a local gradient scrim with an opaque fallback; other registers use the opaque Material tone. Unrecognised values use the default treatment. (components[] · packages/ui/src/molecules/tip-card/types.ts)
 ### AppIcon
 catalog[] · docs/catalog.json · @egdev/ui · atom · Avatar
 - AppIcon (components[] · packages/ui/src/atoms/app-icon/types.ts)
@@ -3000,6 +3015,8 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
 ### ArticleFeatureCover
 - ArticleFeatureCover (components[] · packages/ui/src/molecules/article-feature/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - articleFeatureBadgeVariants base: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText] → unresolved
+    - articleFeaturePlateVariants base: [:root[data-eg-register=pulso]_&]:shadow-none → unresolved
     - articleFeaturePlateVariants marked=true: gap-2 → --spacing-2
     - articleFeaturePlateVariants marked=true: px-4 → --spacing-4
     - articleFeatureWordVariants base: px-4 → --spacing-4

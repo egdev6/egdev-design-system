@@ -66,10 +66,39 @@ export type LanguageSwitcherProps = Omit<
   items: readonly [LanguageSwitcherItem, LanguageSwitcherItem];
 };
 
-export const languageSwitcherVariants = cva('eg-language-switcher w-fit min-w-0 max-w-full');
+// Keep the Surface well outside Pulso. Use the same qualified fill gate as the static Pulso chip.
+export const languageSwitcherVariants = cva([
+  'eg-language-switcher w-fit min-w-0 max-w-full',
+  '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+  '[:root[data-eg-register=pulso]_&]:bg-none',
+  '[:root[data-eg-register=pulso]_&]:border-border-subtle',
+  '[:root[data-eg-register=pulso]_&]:shadow-none',
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-chip)]',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText]',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:CanvasText]'
+]);
 export const languageSwitcherListVariants = cva('m-0 list-none p-1');
 export const languageSwitcherItemVariants = cva('min-w-0 max-w-full');
-export const languageSwitcherLinkVariants = cva('group/language-link max-w-full');
+
+// Reset both links' warm paint, tint only the native current option and keep the independent focus cue.
+export const languageSwitcherLinkVariants = cva([
+  'group/language-link max-w-full',
+  '[:root[data-eg-register=pulso]_.eg-language-switcher_&]:bg-transparent',
+  '[:root[data-eg-register=pulso]_.eg-language-switcher_&]:bg-none',
+  '[:root[data-eg-register=pulso]_.eg-language-switcher_&]:border-border-subtle',
+  '[:root[data-eg-register=pulso]_.eg-language-switcher_&]:shadow-none',
+  '[:root[data-eg-register=pulso]_.eg-language-switcher_&:not([aria-current=true])]:hover:border-border-hairline-strong',
+  '[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]]:bg-primitive-neutral-950',
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-chip)]',
+  '[@media_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&:focus-visible]:shadow-[var(--shadow-focus)]',
+  'motion-reduce:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:transition-none',
+  'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:bg-[color:Canvas]',
+  'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]]:bg-[color:Canvas]',
+  'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:text-[color:LinkText]',
+  'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:border-[color:CanvasText]',
+  'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&:not([aria-current=true])]:hover:border-[color:CanvasText]'
+]);
 export const languageSwitcherLabelVariants = cva('inline-flex min-w-14 items-center justify-center gap-1');
 export const languageSwitcherTextVariants = cva(
   'min-w-0 whitespace-normal wrap-anywhere forced-colors:group-focus-visible/language-link:underline'

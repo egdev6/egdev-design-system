@@ -1500,7 +1500,8 @@ describe('Storybook TypeScript docgen contract', () => {
       'Bilingual',
       'DistinctLabelAndTargetLanguage',
       'TextOnly',
-      'InTopBar'
+      'InTopBar',
+      'PulsoChipPaint'
     ]);
   });
 
@@ -2159,6 +2160,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'LongLabel',
       'Widths',
       'Overlay',
+      'PulsoOverlay',
       'OverlayLongLabel',
       'OverlayRail'
     ]);
@@ -7112,6 +7114,7 @@ describe('ArticleFeature metadata contract', () => {
   it('exports exactly the contract stories', () => {
     expect(exportedStoryNames(ast(source('molecules/article-feature/ArticleFeature.stories.tsx')))).toEqual([
       'Default',
+      'PulsoGlass',
       'AsChildLink',
       'GenerativeCover',
       'GenerativeCoverWithMark',
