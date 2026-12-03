@@ -26,6 +26,7 @@ import {
   topBarLinkVariants,
   topBarListVariants,
   topBarNavVariants,
+  topBarPulsoBackingVariants,
   topBarRowVariants,
   topBarSheetEndVariants,
   topBarSheetLinkVariants,
@@ -308,6 +309,8 @@ export function useTopBar(
         initialBackground === 'solid' &&
           surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }),
         topBarVariants({ initialBackground }),
+        (items.length > 0 || slots.full || slots.compact || slots.mobile) &&
+          topBarPulsoBackingVariants({ initialBackground }),
         className
       )
     },

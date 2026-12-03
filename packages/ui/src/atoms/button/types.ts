@@ -101,6 +101,54 @@ export const buttonVariants = cva(
   }
 );
 
+// This exception paints Button itself, not other components that use buttonVariants for structure.
+export const pulsoCtaVariants = cva('', {
+  variants: {
+    variant: {
+      primary: [
+        '[:root[data-eg-register=pulso]_&]:bg-action-primary-solid-bg',
+        '[:root[data-eg-register=pulso]_&]:border-transparent',
+        '[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-action-primary-solid-bg-hover',
+        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-cta-hover)]'
+      ],
+      secondary: [
+        '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+        '[:root[data-eg-register=pulso]_&]:border-border-brand',
+        '[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):active]:bg-primitive-neutral-950',
+        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:border-primitive-red-neon',
+        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-alpha-red-12',
+        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):active]:bg-alpha-red-15',
+        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-alpha-red-22',
+        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-glow-base)]'
+      ],
+      neutral: '',
+      dark: ''
+    }
+  },
+  compoundVariants: [
+    {
+      variant: ['primary', 'secondary'],
+      class: [
+        '[:root[data-eg-register=pulso]_&]:bg-none',
+        '[:root[data-eg-register=pulso]_&]:[box-shadow:none]',
+        '[:root[data-eg-register=pulso]_&]:[&:is(:hover,:active):not([aria-disabled=true])]:bg-none',
+        '[:root[data-eg-register=pulso]_&]:[&:is(:hover,:active):not([aria-disabled=true]):not(:focus-visible)]:[box-shadow:none]',
+        '[:root[data-eg-register=pulso]_&]:focus-visible:[box-shadow:var(--shadow-focus)]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:ButtonFace]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:ButtonText]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:ButtonText]',
+        'forced-colors:[:root[data-eg-register=pulso]_&:is(:hover,:active):not([aria-disabled=true])]:border-[color:ButtonText]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):active]:bg-[color:ButtonFace]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:[box-shadow:none]',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:outline-solid',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:outline-(length:--focus-width)',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:outline-offset-(--focus-offset)',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:outline-[color:Highlight]'
+      ]
+    }
+  ]
+});
+
 export const buttonIconVariants = cva(
   'eg-btn__icon inline-flex flex-none items-center justify-center fill-none stroke-current stroke-(length:--icon-stroke) [stroke-linecap:round] [stroke-linejoin:round] transform-none translate-none motion-reduce:transition-none motion-reduce:transform-none motion-reduce:translate-none [&>svg]:block [&>svg]:size-full',
   {

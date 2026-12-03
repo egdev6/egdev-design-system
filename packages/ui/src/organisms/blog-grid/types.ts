@@ -60,9 +60,31 @@ export const blogGridFeatureVariants = cva(
 export const blogGridRowsVariants = cva(
   'min-w-0 col-start-2 row-start-1 flex flex-col h-full gap-3 list-none m-0 p-0 [@media(width<=1080px)]:col-auto [@media(width<=1080px)]:row-auto [@media(width<=1080px)]:h-auto'
 );
-export const blogGridRowVariants = cva(
-  'min-w-0 flex-1 [&>a]:h-full [@media(width<=1080px)]:flex-none [@media(width<=1080px)]:[&>a]:h-auto'
-);
+export const blogGridRowVariants = cva([
+  'min-w-0 flex-1 [&>a]:h-full [@media(width<=1080px)]:flex-none [@media(width<=1080px)]:[&>a]:h-auto',
+  // Paint belongs to the direct editorial link, not the li or shared ListItem.
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:bg-primitive-neutral-950',
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:bg-none',
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:border-border-subtle',
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:shadow-none',
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:backdrop-filter-none',
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:[-webkit-backdrop-filter:none]',
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:hover]:border-border-brand',
+  '[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:shadow-focus',
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-surface-pulso-row)]',
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*):hover]:bg-[color:var(--color-surface-pulso-row-hover)]',
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[backdrop-filter:blur(var(--blur-glass))]',
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[-webkit-backdrop-filter:blur(var(--blur-glass))]',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:bg-[color:Canvas]',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:text-[color:LinkText]',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:border-[color:CanvasText]',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:hover]:border-[color:CanvasText]',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:shadow-none',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:outline-solid',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:outline-(length:--focus-width)',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:outline-offset-(--focus-offset)',
+  'forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:outline-[color:Highlight]'
+]);
 export const blogGridArchiveVariants = cva(
   'min-w-0 col-start-2 row-start-2 self-start mt-2 [@media(width<=1080px)]:col-auto [@media(width<=1080px)]:row-auto'
 );

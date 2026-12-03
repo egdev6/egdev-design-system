@@ -1,7 +1,9 @@
 import { createAccentTheme } from '@egdev/tokens/accent';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useState } from 'react';
 import { action } from 'storybook/actions';
+import { ProjectCardTags } from '../../molecules/project-card';
+import { NotesBoard, NotesBoardList, NotesBoardSide } from '../../organisms/notes-board';
 import { Icon } from '../icon';
 import { Chip } from './Chip';
 import type { ChipProps } from './types';
@@ -31,8 +33,8 @@ function ControlledChip(props: Extract<ChipProps, { mode?: 'toggle' }>) {
  * the public Icon API as consumer content; Chip itself has no Icon dependency.
  *
  * ## Usage guidelines
- * Keep labels short; they never truncate. Use one mode per visual group, because a static chip and
- * an off toggle look identical. Status labels stay Badge and one-shot actions stay Button. The
+ * Keep labels short; they never truncate. Use one mode per visual group. Pulso card tags and
+ * editorial topics have dedicated static paint. Status labels stay Badge and actions stay Button. The
  * consumer owns list semantics, which chip is current (`aria-current` `page` or `true`, painted on
  * link chips only), router interception (via `onClick`) and the link destination. className
  * supports outer layout only, not appearance overrides. No ref, asChild or stylesheet.
@@ -96,6 +98,56 @@ export const Static: Story = {
       <Chip mode='static' icon={<Icon name='bookmark' className='size-3.5' />}>
         Saved
       </Chip>
+    </div>
+  )
+};
+
+function PulsoDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return children;
+}
+
+/** Card tags and editorial topics use different fills over the same certified dark backing. */
+export const PulsoStaticCompositions: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [
+    (Story, { viewMode }) =>
+      viewMode === 'story' ? (
+        <PulsoDocument>
+          <Story />
+        </PulsoDocument>
+      ) : (
+        <Story />
+      )
+  ],
+  render: () => (
+    <div className='grid gap-6 bg-primitive-neutral-950 p-8' data-eg-pulso-glass='bounded'>
+      <ProjectCardTags items={['React', 'TypeScript']} />
+      <NotesBoard>
+        <NotesBoardSide>
+          <ul aria-label='Topics' className='flex list-none flex-wrap gap-2 p-0'>
+            <li>
+              <Chip mode='static'>Accessibility</Chip>
+            </li>
+            <li>
+              <Chip mode='static'>Design systems</Chip>
+            </li>
+          </ul>
+        </NotesBoardSide>
+        <NotesBoardList>{null}</NotesBoardList>
+      </NotesBoard>
     </div>
   )
 };

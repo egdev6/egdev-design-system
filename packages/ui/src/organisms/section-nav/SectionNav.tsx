@@ -44,7 +44,13 @@ export const SectionNav: FC<SectionNavProps> = (props) => {
               <ProgressBar value={nav.value} size='sm' edge={true} />
             </div>
           </Surface>
-          <PopoverContent label={nav.label} side='top' align='end' onCloseAutoFocus={nav.onCloseAutoFocus}>
+          <PopoverContent
+            label={nav.label}
+            side='top'
+            align='end'
+            className={nav.panelClass}
+            onCloseAutoFocus={nav.onCloseAutoFocus}
+          >
             <ol className={nav.listClass}>
               {nav.rows.map((row) => (
                 <li key={row.item.id}>

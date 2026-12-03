@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
-import { type ButtonProps, type ButtonSize, buttonIconVariants, buttonVariants } from './types';
+import { type ButtonProps, type ButtonSize, buttonIconVariants, buttonVariants, pulsoCtaVariants } from './types';
 
 type ButtonModel = {
   asChild: boolean;
@@ -55,7 +55,7 @@ export function useButton({
     iconClassName: cn(buttonIconVariants({ size })),
     rootProps: {
       ...rest,
-      className: cn(buttonVariants({ variant, size, labelWrap }), className),
+      className: cn(buttonVariants({ variant, size, labelWrap }), pulsoCtaVariants({ variant }), className),
       type: asChild ? undefined : type,
       disabled: asChild ? undefined : disabled,
       tabIndex: asChild && disabled ? -1 : tabIndex,

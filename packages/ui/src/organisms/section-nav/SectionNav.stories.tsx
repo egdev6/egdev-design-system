@@ -22,7 +22,8 @@ const manySections = Array.from({ length: 12 }, (_, index) => ({
  * ## Usage guidelines
  * Set `data-eg-register="pulso"` on the website's `html` element, not on a subtree. Include the visible padded
  * number and current name in the disclosure label and name the actual next destination. Reserve page clearance
- * for the dock. Without the document opt-in, the app presentation is unchanged.
+ * for the dock. Fixed and portalled glass both require a certified document root; an uncertified backdrop
+ * stays opaque. Without the Pulso register, the app presentation is unchanged.
  */
 const meta = {
   title: 'Organisms/SectionNav',
@@ -109,9 +110,10 @@ export const Responsive: Story = {
 export function mountSectionNavPreview(args: SectionNavProps) {
   const host = document.getElementById('sample');
   if (host) {
+    const certified = document.documentElement.getAttribute('data-eg-pulso-glass') === 'bounded';
     createRoot(host).render(
       <>
-        <main>
+        <main className={certified ? 'sr-only' : undefined}>
           {args.items.map((item) => (
             <h2 key={item.id} id={item.href.slice(1)}>
               {item.label}
@@ -134,8 +136,9 @@ function pulsoPreview({ compact = false, bright = false } = {}) {
       .join('');
     const backdrop = bright
       ? '<style>body{background:var(--color-primitive-white);color:var(--color-primitive-black)}</style>'
-      : '';
-    const html = `<!doctype html><html lang="en" data-eg-register="pulso"${compact ? ' dir="rtl"' : ''}>
+      : '<style>body{background:var(--color-primitive-neutral-950)}</style>';
+    const certified = bright ? '' : ' data-eg-pulso-glass="bounded"';
+    const html = `<!doctype html><html lang="en" data-eg-register="pulso"${certified}${compact ? ' dir="rtl"' : ''}>
       <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${styles}${backdrop}</head>
       <body><div id="sample"></div><script type="module">
         import { mountSectionNavPreview } from ${scriptValue(import.meta.url)};
@@ -159,7 +162,7 @@ export const PulsoWrap: Story = {
   args: { activeId: 'contact', disclosureLabel: '03 Contact — show section index', nextLabel: 'Go to Overview' }
 };
 
-/** Open plain links keep their ordered names and the current-location underline in the iframe's body portal. */
+/** The certified dark fixture paints the open list separately; current location retains its underline. */
 export const PulsoOpen: Story = {
   render: pulsoPreview(),
   args: { defaultOpen: true, disclosureLabel: '01 Overview — show section index', nextLabel: 'Go to Work' }
@@ -184,7 +187,7 @@ export const PulsoUnmatched: Story = {
   args: { activeId: 'unmatched', disclosureLabel: 'Explore all sections in this guide' }
 };
 
-/** Emulate reduced motion, reduced transparency or forced colors against a bright backdrop. */
+/** Use these opaque fallbacks over a bright backdrop, with or without a transparency preference. */
 export const PulsoPreferences: Story = {
   ...PulsoWrap,
   render: pulsoPreview({ bright: true })

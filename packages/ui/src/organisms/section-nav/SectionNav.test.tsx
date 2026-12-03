@@ -499,6 +499,139 @@ describe('SectionNav numbers and labels (v0.3, #563)', () => {
 });
 
 describe('SectionNav Pulso host content', () => {
+  const pulso = '[:root[data-eg-register=pulso]_&]';
+  const pillScope = '[:root[data-eg-register=pulso]_.eg-section-nav_&]';
+  const panelScope = '[:root[data-eg-register=pulso]_&.eg-popover]';
+  const preferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+  const qualified = (part: string) =>
+    `${preferences}:${support}:${part.replace('=pulso]', '=pulso][data-eg-pulso-glass=bounded]')}`;
+  const pillGlass = qualified(pillScope);
+  const panelGlass = qualified(panelScope);
+  const compact = `[@media(width<=520px)]:${pulso}`;
+
+  it('SN5-01 paints the pill from the document capability while using Radix open state', async () => {
+    const user = userEvent.setup();
+    render(<SectionNav {...props} />);
+    const trigger = screen.getByRole('button', { name: props.disclosureLabel });
+    const pill = trigger.closest('.eg-surface');
+    const hoveredOrOpen = '[&:is(:hover,:has(>_[data-state=open]))]';
+    expect(pill).toHaveClass(
+      `${pillScope}:bg-primitive-neutral-950`,
+      `${pillScope}:backdrop-filter-none`,
+      `${pillScope}:shadow-[var(--shadow-pulso-dock-elevation)]`,
+      `${pillGlass}:bg-[color:var(--color-surface-pulso-dock)]`,
+      `${pillGlass}:[backdrop-filter:blur(var(--blur-glass))]`,
+      `${pillGlass}:[-webkit-backdrop-filter:blur(var(--blur-glass))]`,
+      `${pillGlass}:shadow-[var(--shadow-pulso-dock-elevation),var(--shadow-glow-base)]`,
+      `${pillGlass}:${hoveredOrOpen}:shadow-[var(--shadow-pulso-dock-elevation),var(--shadow-glow-active)]`,
+      `${pillScope}:${hoveredOrOpen}:border-border-brand`,
+      `forced-colors:${pillScope}:shadow-none`
+    );
+    await user.hover(trigger);
+    expect(trigger).toHaveAttribute('data-state', 'closed');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('data-state', 'open');
+    expect(screen.getByRole('dialog', { name: props.label })).toBeVisible();
+  });
+
+  it('SN5-01 paints the actual portal and never the ordered list, with separate bounds and shadow', async () => {
+    const { dialog, container } = await openIndex(
+      <div data-eg-pulso-glass='bounded'>
+        <SectionNav {...props} />
+      </div>
+    );
+    const list = within(dialog).getByRole('list');
+    expect(container).not.toContainElement(dialog);
+    expect(dialog).toHaveClass(
+      `${panelScope}:bg-primitive-neutral-950`,
+      `${panelScope}:backdrop-filter-none`,
+      `${panelScope}:shadow-[var(--shadow-pulso-dock-list)]`,
+      `${panelGlass}:bg-[color:var(--color-surface-pulso-dock-list)]`,
+      `${panelGlass}:[backdrop-filter:blur(var(--blur-glass))]`,
+      `${panelGlass}:[-webkit-backdrop-filter:blur(var(--blur-glass))]`,
+      `${panelScope}:rounded-[var(--radius-pulso-dock-list)]`,
+      `${panelScope}:p-2`,
+      `forced-colors:${panelScope}:bg-[color:Canvas]`
+    );
+    expect(dialog.className).toContain('--size-pulso-dock-list-min');
+    expect(dialog.className).toContain('--radix-popover-content-available-width');
+    expect(dialog.className).toContain('safe-area-inset-left');
+    expect(dialog.className).not.toContain('--shadow-glow');
+    expect(list.className).not.toContain('--color-surface-pulso-dock-list');
+  });
+
+  it('SN5-02 uses the token minimums and keeps the clipped 2px progress separate from the targets', () => {
+    const { container } = render(<SectionNav {...props} value={50} />);
+    const trigger = screen.getByRole('button', { name: props.disclosureLabel });
+    const next = screen.getByRole('link', { name: props.nextLabel });
+    const pill = trigger.closest('.eg-surface');
+    expect(pill).toHaveClass(
+      `${pulso}:min-h-[calc(var(--space-12)+var(--space-1))]`,
+      `${compact}:min-h-[calc(var(--space-12)-var(--space-1)/2)]`,
+      `${pulso}:overflow-visible`
+    );
+    for (const control of [trigger, next]) {
+      expect(control).toHaveClass(
+        `${pulso}:min-h-[calc(var(--space-12)+var(--space-1)-2*var(--border-width))]`,
+        `${compact}:min-h-[calc(var(--space-12)-var(--space-1)/2-2*var(--border-width))]`,
+        `${pulso}:min-w-[calc(var(--space-12)-var(--space-1))]`
+      );
+    }
+    const bar = container.querySelector('.eg-progress');
+    const clip = bar?.parentElement;
+    expect(clip).toHaveClass(`${pulso}:overflow-hidden`, 'pointer-events-none');
+    expect(clip).not.toContainElement(trigger);
+    expect(clip).not.toContainElement(next);
+    expect(bar).toHaveClass('h-0.5', 'inset-x-0', 'bottom-0', 'rounded-none', 'bg-bg-glass');
+    expect(bar?.firstElementChild).toHaveClass('bg-fg-brand-default', 'origin-left', 'motion-reduce:transition-none');
+    expect(bar?.firstElementChild).toHaveStyle({ '--eg-progress-value': '0.5' });
+    expect(bar).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('SN5-02 gives padded neon numbers, a separator and wrapped names their own recipes', async () => {
+    const { dialog } = await openIndex(<SectionNav {...props} />);
+    const trigger = screen.getByRole('button', { name: props.disclosureLabel });
+    const number = within(trigger).getByText('02');
+    const label = within(trigger).getByText('Beta');
+    expect(number).toHaveClass(
+      'tabular-nums',
+      `${pulso}:text-[length:var(--text-pulso-dock-number)]`,
+      `${pulso}:tracking-(--text-pulso-dock-number--letter-spacing)`,
+      `${pulso}:text-fg-brand-default`,
+      `${pulso}:[font-weight:var(--text-heading-section--font-weight)]`,
+      `${compact}:text-[length:var(--text-body-default)]`
+    );
+    expect(label).toHaveClass(
+      'uppercase',
+      `${pulso}:text-[length:var(--text-pulso-dock-name)]`,
+      `${pulso}:leading-(--text-pulso-dock-name--line-height)`,
+      `${pulso}:tracking-(--text-meta--letter-spacing)`,
+      `${pulso}:text-primitive-white`,
+      `${compact}:text-[length:var(--text-body-default)]`,
+      `${pulso}:wrap-anywhere`
+    );
+    expect(number.nextElementSibling).toHaveAttribute('aria-hidden', 'true');
+    expect(number.nextElementSibling).toHaveClass(
+      `${pulso}:h-[var(--text-pulso-dock-number)]`,
+      `${pulso}:border-border-brand`,
+      'border-s-(length:--border-width)'
+    );
+    const selected = within(dialog).getByRole('link', { name: '02 Beta' });
+    expect(selected).toHaveAttribute('aria-current', 'location');
+    expect(selected).toHaveClass(
+      `${pulso}:aria-[current=location]:bg-alpha-red-12`,
+      'aria-[current=location]:underline'
+    );
+    expect(within(selected).getByText('Beta')).toHaveClass(
+      `${pulso}:font-sans`,
+      `${pulso}:normal-case`,
+      `${pulso}:text-[length:var(--text-row-label)]`,
+      `${pulso}:[font-weight:var(--text-label-default--font-weight)]`
+    );
+  });
+
   it('renders the localized fallback with no next link or current row (SN4-02)', async () => {
     const user = userEvent.setup();
     const disclosureLabel = 'Explore all destinations';

@@ -67,5 +67,17 @@ export const badgeVariants = cva(
   }
 );
 
+// NowCard's existing status slot owns this tag presentation; other brand Badges remain unchanged.
+export const pulsoNowTagVariants = cva([
+  String.raw`[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]:bg-primitive-neutral-950`,
+  String.raw`[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]:bg-none`,
+  String.raw`[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]:border-alpha-red-22`,
+  String.raw`[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]:shadow-none`,
+  String.raw`[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-alpha-red-12`,
+  String.raw`forced-colors:[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]:bg-[color:Canvas]`,
+  String.raw`forced-colors:[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]:text-[color:CanvasText]`,
+  String.raw`forced-colors:[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]:border-[color:CanvasText]`
+]);
+
 /** Internal decorative part; not a public class override surface. */
 export const badgeIconVariants = cva('size-3.5 shrink-0');

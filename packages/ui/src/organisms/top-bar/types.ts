@@ -96,13 +96,18 @@ export const topBarVariants = cva(
     'data-[state=glass]:bg-none data-[state=glass]:bg-surface-overlay data-[state=glass]:border-border-hairline-strong data-[state=glass]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)]',
     'data-[state=glass]:[backdrop-filter:blur(var(--blur-overlay))_saturate(150%)] data-[state=glass]:[-webkit-backdrop-filter:blur(var(--blur-overlay))_saturate(150%)]',
     '[@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:bg-surface-2 [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[backdrop-filter:none] [@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:[-webkit-backdrop-filter:none] motion-reduce:transition-none',
-    '[:root[data-eg-register=pulso]_&]:data-[state=glass]:border-b-border-brand',
-    // Test the opacity utility's color space. :where lets the fallback outrank alpha, which outranks shared glass.
-    '[@supports_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:where(:root)[data-eg-register=pulso]_&]:data-[state=glass]:bg-bg-canvas/90',
-    '[@media(prefers-reduced-transparency:reduce)]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-surface-2',
-    '[@media(prefers-reduced-transparency:reduce)]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:backdrop-filter-none',
-    '[@supports_not_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-surface-2',
-    '[@supports_not_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:data-[state=glass]:backdrop-filter-none'
+    '[:root[data-eg-register=pulso]_&]:data-[state=glass]:border-b-alpha-red-22',
+    '[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-primitive-neutral-950',
+    '[:root[data-eg-register=pulso]_&]:data-[state=glass]:shadow-none',
+    '[:root[data-eg-register=pulso]_&]:data-[state=glass]:[backdrop-filter:none]',
+    '[:root[data-eg-register=pulso]_&]:data-[state=glass]:[-webkit-backdrop-filter:none]',
+    // A fixed surface may only take the bounded path when the document root attests to it.
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:bg-[color:var(--color-surface-pulso-topbar)]',
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]',
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[-webkit-backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-[color:Canvas]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=glass]:text-[color:CanvasText]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=glass]:border-b-[color:CanvasText]'
   ],
   {
     variants: {
@@ -114,6 +119,23 @@ export const topBarVariants = cva(
     defaultVariants: { initialBackground: 'transparent' }
   }
 );
+// Do not change the resolved state or solid initial backing. Only protect an otherwise
+// transparent search/navigation host that has no document-root backdrop guarantee.
+export const topBarPulsoBackingVariants = cva('', {
+  variants: {
+    initialBackground: {
+      transparent: [
+        '[@media_not_(forced-colors:active)]:[:root[data-eg-register=pulso]:not([data-eg-pulso-glass=bounded])_&:not([data-state=glass])]:bg-primitive-neutral-950',
+        'forced-colors:[:root[data-eg-register=pulso]_&:not([data-state=glass])]:bg-[color:Canvas]'
+      ],
+      solid: [
+        '[@media_not_(forced-colors:active)]:[:root[data-eg-register=pulso]:not([data-eg-pulso-glass=bounded])_&]:data-[state=transparent]:bg-primitive-neutral-950',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=transparent]:bg-[color:Canvas]'
+      ]
+    }
+  }
+});
+
 export const topBarContainerVariants = cva('@container w-full');
 export const topBarRowVariants = cva(
   'box-border mx-auto flex h-[var(--nav-height)] w-full items-center gap-4 px-[var(--gutter)]',
@@ -131,9 +153,12 @@ export const topBarRowVariants = cva(
 export const topBarNavVariants = cva('h-full min-w-0 flex-1 @max-[900px]:hidden [@container_(width=900px)]:hidden');
 export const topBarListVariants = cva('m-0 flex h-full list-none items-stretch gap-8 p-0');
 export const topBarItemVariants = cva('h-full');
-export const topBarLinkVariants = cva(
-  'relative inline-flex h-full min-h-14 items-center font-sans text-body-large text-fg-secondary no-underline hover:text-fg-default aria-[current=page]:text-fg-default aria-[current=page]:font-[var(--text-label-default--font-weight)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring after:absolute after:-bottom-px after:h-[calc(var(--space-1)*0.625)] after:w-full after:bg-transparent after:transition-colors motion-reduce:after:transition-none aria-[current=page]:after:bg-bg-flood'
-);
+export const topBarLinkVariants = cva([
+  'relative inline-flex h-full min-h-14 items-center font-sans text-body-large text-fg-secondary no-underline hover:text-fg-default aria-[current=page]:text-fg-default aria-[current=page]:font-[var(--text-label-default--font-weight)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring after:absolute after:-bottom-px after:h-[calc(var(--space-1)*0.625)] after:w-full after:bg-transparent after:transition-colors motion-reduce:after:transition-none aria-[current=page]:after:bg-bg-flood',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:LinkText]',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:aria-[current=page]:underline',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:outline-[color:Highlight]'
+]);
 export const topBarBrandVariants = cva('shrink-0');
 export const topBarEndVariants = cva('ms-auto shrink-0');
 export const topBarFullVariants = cva('@max-[900px]:hidden [@container_(width=900px)]:hidden');

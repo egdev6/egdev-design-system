@@ -6,8 +6,9 @@ import {
   type SectionNavItem,
   type SectionNavProps,
   sectionNavArrowVariants,
+  sectionNavDockLabelVariants,
   sectionNavDockNameVariants,
-  sectionNavDockTextVariants,
+  sectionNavDockNumberVariants,
   sectionNavFallbackVariants,
   sectionNavGrafitoDetailVariants,
   sectionNavLabelVariants,
@@ -15,6 +16,7 @@ import {
   sectionNavListVariants,
   sectionNavNextVariants,
   sectionNavNumberVariants,
+  sectionNavPanelVariants,
   sectionNavPillVariants,
   sectionNavProgressClipVariants,
   sectionNavRootVariants,
@@ -58,7 +60,7 @@ export function useSectionNav(props: SectionNavProps) {
   const current = items[currentIndex];
   const nextIndex = currentIndex < 0 ? undefined : (currentIndex + 1) % items.length;
   const next = nextIndex === undefined ? undefined : items[nextIndex];
-  const dockText = sectionNavDockTextVariants();
+  const dockLabel = sectionNavDockLabelVariants();
   const navigation = useRef<{ target: string; previousFocus: Element | null } | null>(null);
   const requestOpen = (nextOpen: boolean) => {
     navigation.current = null;
@@ -144,13 +146,14 @@ export function useSectionNav(props: SectionNavProps) {
     pillClass: cn(sectionNavPillVariants()),
     triggerClass: cn(sectionNavTriggerVariants()),
     nextClass: cn(sectionNavNextVariants()),
+    panelClass: cn(sectionNavPanelVariants()),
     listClass: cn(sectionNavListVariants()),
     linkClass: cn(sectionNavLinkVariants()),
     arrowClass: cn(sectionNavArrowVariants({ wrapsToFirst: nextIndex === 0 })),
-    numberClass: cn(sectionNavNumberVariants(), dockText),
-    labelClass: cn(sectionNavLabelVariants(), dockText, sectionNavDockNameVariants()),
+    numberClass: cn(sectionNavNumberVariants(), sectionNavDockNumberVariants()),
+    labelClass: cn(sectionNavLabelVariants(), dockLabel, sectionNavDockNameVariants()),
     separatorClass: cn(sectionNavSeparatorVariants()),
-    fallbackClass: cn(dockText, sectionNavFallbackVariants()),
+    fallbackClass: cn(dockLabel, sectionNavFallbackVariants()),
     grafitoDetailClass: cn(sectionNavGrafitoDetailVariants()),
     rowNumberClass: cn(sectionNavNumberVariants(), sectionNavRowNumberVariants()),
     rowNameClass: cn(sectionNavLabelVariants(), sectionNavRowNameVariants()),
