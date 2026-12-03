@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0
+
+### Changed
+
+- `egdev-ds upgrade` now installs from a five-package release set: Tokens, UI, System, MCP and
+  CLI. `@egdev/effects` moved to egdev-website, its only consumer, so homepage effects can ship
+  with site changes instead of waiting for a design-system release. See the
+  [extraction decision](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026).
+  Refs #683, #684.
+
+### Upgrade notes
+
+- `upgrade` leaves an existing `@egdev/effects` dependency and its tarball untouched and prints
+  a one-line notice to stderr. Vendor the effects code you use or remove it from your app, then
+  drop the dependency. `egdev-ds doctor` still applies its ordinary source checks to vendored code.
+
 ## 0.8.0
 
 - Fresh dual-package `init` uses combined CSS when the selected effects tarball exports it.
