@@ -134,43 +134,76 @@ export type ListItemPartProps = Omit<
 >;
 
 /** ListItem-specific state recipes augment, never copy, the exported Surface recipe. */
-export const listItemVariants = cva([
-  'eg-list-item group/list-item flex flex-col min-w-0 gap-3 p-4 rounded-lg font-sans',
-  'data-[variant=compact]:p-3 data-[variant=compact]:gap-2 data-[variant=compact]:rounded-md',
-  'data-[variant=row]:flex-row data-[variant=row]:flex-wrap data-[variant=row]:items-center data-[variant=row]:p-3 data-[variant=row]:rounded-md',
-  'data-[variant=editorial]:flex-row data-[variant=editorial]:items-start data-[variant=editorial]:min-h-11',
-  'data-[variant=editorial-divided]:flex-row data-[variant=editorial-divided]:items-start data-[variant=editorial-divided]:min-h-11',
-  'data-[variant=editorial-divided]:data-[state=default]:bg-transparent data-[variant=editorial-divided]:data-[state=default]:bg-none',
-  'data-[variant=editorial-divided]:data-[state=default]:shadow-none data-[variant=editorial-divided]:data-[state=default]:rounded-none',
-  'data-[variant=editorial-divided]:data-[state=default]:border-x-0 data-[variant=editorial-divided]:data-[state=default]:border-t-0',
-  'data-[variant=editorial-divided]:data-[state=default]:border-b data-[variant=editorial-divided]:data-[state=default]:border-border-hairline',
-  'data-[state=default]:not-data-[variant=editorial]:not-data-[variant=editorial-divided]:hover:border-border-hairline-strong',
-  'data-[state=default]:data-[variant=editorial]:[&:is(a)]:hover:border-border-brand',
-  'data-[state=default]:data-[variant=editorial]:[&:is(a)]:hover:[background:var(--gradient-sheen),var(--color-surface-2)]',
-  'data-[state=default]:data-[variant=editorial-divided]:[&:is(a)]:hover:bg-surface-2',
-  'data-[state=default]:data-[variant=editorial-divided]:[&:is(a)]:hover:ps-[calc(var(--space-4)+var(--space-2))]',
-  'data-[state=default]:data-[variant=editorial-divided]:[&:is(a)]:hover:pe-[calc(var(--space-4)-var(--space-2))]',
-  'data-[variant=editorial]:[&:is(a)]:cursor-pointer data-[variant=editorial]:[&:is(a)]:no-underline',
-  'data-[variant=editorial-divided]:[&:is(a)]:cursor-pointer data-[variant=editorial-divided]:[&:is(a)]:no-underline',
-  'data-[variant=editorial]:[&:is(a)]:focus-visible:outline-none data-[variant=editorial]:[&:is(a)]:focus-visible:shadow-focus',
-  'data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-none data-[variant=editorial-divided]:[&:is(a)]:focus-visible:shadow-focus',
-  'data-[variant=editorial]:[&:is(a)]:hover:[&>.eg-list-item__trailing]:text-fg-brand-raised',
-  'data-[variant=editorial-divided]:[&:is(a)]:hover:[&>.eg-list-item__trailing]:text-fg-brand-raised',
-  'data-[variant=editorial]:transition-[background-color,border-color,padding] data-[variant=editorial]:duration-(--duration-fast) data-[variant=editorial]:ease-(--ease-out) data-[variant=editorial]:motion-reduce:transition-none',
-  'data-[variant=editorial-divided]:transition-[background-color,border-color,padding] data-[variant=editorial-divided]:duration-(--duration-fast) data-[variant=editorial-divided]:ease-(--ease-out) data-[variant=editorial-divided]:motion-reduce:transition-none',
-  'data-[state=new]:bg-[image:var(--gradient-post-new)] data-[state=new]:border-border-brand data-[state=new]:text-fg-brand-raised',
-  'data-[state=new]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-2)]',
-  'data-[state=failed]:border-status-danger/40',
-  'data-[state=done]:bg-transparent data-[state=done]:bg-none data-[state=done]:shadow-none',
-  'data-[state=off]:bg-transparent data-[state=off]:bg-none data-[state=off]:shadow-none data-[state=off]:border-dashed',
-  'data-[state=dragging]:border-dashed',
-  'data-[state=empty]:bg-transparent data-[state=empty]:bg-none data-[state=empty]:shadow-none',
-  'data-[state=empty]:border-dashed data-[state=empty]:border-border-control data-[state=empty]:min-h-14',
-  'data-[state=empty]:flex-row data-[state=empty]:items-center data-[state=empty]:justify-center data-[state=empty]:text-label-default data-[state=empty]:text-fg-muted data-[state=empty]:cursor-pointer',
-  'data-[state=empty]:not-disabled:hover:bg-bg-brand-subtle data-[state=empty]:not-disabled:hover:text-fg-default',
-  'data-[state=empty]:focus-visible:outline-none data-[state=empty]:focus-visible:shadow-focus',
-  'data-[state=empty]:disabled:opacity-45 data-[state=empty]:disabled:pointer-events-none data-[state=empty]:disabled:cursor-not-allowed'
-]);
+export const listItemVariants = cva(
+  [
+    'eg-list-item group/list-item flex flex-col min-w-0 gap-3 p-4 rounded-lg font-sans',
+    'data-[variant=compact]:p-3 data-[variant=compact]:gap-2 data-[variant=compact]:rounded-md',
+    'data-[variant=row]:flex-row data-[variant=row]:flex-wrap data-[variant=row]:items-center data-[variant=row]:p-3 data-[variant=row]:rounded-md',
+    'data-[variant=editorial]:flex-row data-[variant=editorial]:items-start data-[variant=editorial]:min-h-11',
+    'data-[variant=editorial-divided]:flex-row data-[variant=editorial-divided]:items-start data-[variant=editorial-divided]:min-h-11',
+    'data-[variant=editorial-divided]:data-[state=default]:bg-transparent data-[variant=editorial-divided]:data-[state=default]:bg-none',
+    'data-[variant=editorial-divided]:data-[state=default]:shadow-none data-[variant=editorial-divided]:data-[state=default]:rounded-none',
+    'data-[variant=editorial-divided]:data-[state=default]:border-x-0 data-[variant=editorial-divided]:data-[state=default]:border-t-0',
+    'data-[variant=editorial-divided]:data-[state=default]:border-b data-[variant=editorial-divided]:data-[state=default]:border-border-hairline',
+    'data-[state=default]:not-data-[variant=editorial]:not-data-[variant=editorial-divided]:hover:border-border-hairline-strong',
+    'data-[state=default]:data-[variant=editorial]:[&:is(a)]:hover:border-border-brand',
+    'data-[state=default]:data-[variant=editorial]:[&:is(a)]:hover:[background:var(--gradient-sheen),var(--color-surface-2)]',
+    'data-[state=default]:data-[variant=editorial-divided]:[&:is(a)]:hover:bg-surface-2',
+    'data-[state=default]:data-[variant=editorial-divided]:[&:is(a)]:hover:ps-[calc(var(--space-4)+var(--space-2))]',
+    'data-[state=default]:data-[variant=editorial-divided]:[&:is(a)]:hover:pe-[calc(var(--space-4)-var(--space-2))]',
+    'data-[variant=editorial]:[&:is(a)]:cursor-pointer data-[variant=editorial]:[&:is(a)]:no-underline',
+    'data-[variant=editorial-divided]:[&:is(a)]:cursor-pointer data-[variant=editorial-divided]:[&:is(a)]:no-underline',
+    'data-[variant=editorial]:[&:is(a)]:focus-visible:outline-none data-[variant=editorial]:[&:is(a)]:focus-visible:shadow-focus',
+    'data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-none data-[variant=editorial-divided]:[&:is(a)]:focus-visible:shadow-focus',
+    'data-[variant=editorial]:[&:is(a)]:hover:[&>.eg-list-item__trailing]:text-fg-brand-raised',
+    'data-[variant=editorial-divided]:[&:is(a)]:hover:[&>.eg-list-item__trailing]:text-fg-brand-raised',
+    'data-[variant=editorial]:transition-[background-color,border-color,padding] data-[variant=editorial]:duration-(--duration-fast) data-[variant=editorial]:ease-(--ease-out) data-[variant=editorial]:motion-reduce:transition-none',
+    'data-[variant=editorial-divided]:transition-[background-color,border-color,padding] data-[variant=editorial-divided]:duration-(--duration-fast) data-[variant=editorial-divided]:ease-(--ease-out) data-[variant=editorial-divided]:motion-reduce:transition-none',
+    'data-[state=new]:bg-[image:var(--gradient-post-new)] data-[state=new]:border-border-brand data-[state=new]:text-fg-brand-raised',
+    'data-[state=new]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-2)]',
+    'data-[state=failed]:border-status-danger/40',
+    'data-[state=done]:bg-transparent data-[state=done]:bg-none data-[state=done]:shadow-none',
+    'data-[state=off]:bg-transparent data-[state=off]:bg-none data-[state=off]:shadow-none data-[state=off]:border-dashed',
+    'data-[state=dragging]:border-dashed',
+    'data-[state=empty]:bg-transparent data-[state=empty]:bg-none data-[state=empty]:shadow-none',
+    'data-[state=empty]:border-dashed data-[state=empty]:border-border-control data-[state=empty]:min-h-14',
+    'data-[state=empty]:flex-row data-[state=empty]:items-center data-[state=empty]:justify-center data-[state=empty]:text-label-default data-[state=empty]:text-fg-muted data-[state=empty]:cursor-pointer',
+    'data-[state=empty]:not-disabled:hover:bg-bg-brand-subtle data-[state=empty]:not-disabled:hover:text-fg-default',
+    'data-[state=empty]:focus-visible:outline-none data-[state=empty]:focus-visible:shadow-focus',
+    'data-[state=empty]:disabled:opacity-45 data-[state=empty]:disabled:pointer-events-none data-[state=empty]:disabled:cursor-not-allowed'
+  ],
+  {
+    variants: {
+      editorialRow: {
+        true: [
+          // The stable owner marker wins over BlogGrid v0.3's direct-child row paint.
+          '[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:bg-primitive-neutral-950',
+          '[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:bg-none',
+          '[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:border-border-subtle',
+          '[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:shadow-none',
+          '[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:backdrop-filter-none',
+          '[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:[-webkit-backdrop-filter:none]',
+          '[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):hover]:border-alpha-red-22',
+          '[@media_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:shadow-[var(--shadow-focus)]',
+          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-surface-pulso-row)]',
+          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[backdrop-filter:blur(var(--blur-glass))]',
+          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[-webkit-backdrop-filter:blur(var(--blur-glass))]',
+          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*):is(a):hover]:bg-[color:var(--color-surface-pulso-row-hover)]',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:bg-[color:Canvas]',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:text-[color:CanvasText]',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a)]:text-[color:LinkText]',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]]:border-[color:CanvasText]',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):hover]:border-[color:CanvasText]',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:shadow-none',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:outline-solid',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:outline-(length:--focus-width)',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:outline-offset-(--focus-offset)',
+          'forced-colors:[:root[data-eg-register=pulso]_&.eg-list-item[data-variant=editorial][data-state=default]:is(a):focus-visible]:outline-[color:Highlight]'
+        ]
+      }
+    }
+  }
+);
 
 /** Supported outer-layout examples; no part appearance overrides. Internal to documentation. */
 export const listItemExampleVariants = cva('', {

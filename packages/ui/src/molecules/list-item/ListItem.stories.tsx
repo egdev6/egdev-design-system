@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
+import { RegisterPreview } from '../../../../../.storybook/register-preview';
 import { Badge } from '../../atoms/badge';
 import { Button } from '../../atoms/button';
 import { Icon } from '../../atoms/icon';
@@ -164,6 +165,8 @@ function ReorderExample() {
  * ListItem sits on the <li>; the recipe and the marker would land on the list item instead.
  * Only a row whose root element is an anchor gets hover affordances; static rows stay inert.
  * editorial-divided paints no surface and separates rows with a single bottom hairline.
+ * Under a Pulso document, default editorial rows use the glass finish only within a certified backdrop.
+ * Without certification or filter support, or with reduced transparency, they stay opaque.
  * The consumer formats and owns the day, month, category, reading time and duration text.
  */
 const meta: Meta<typeof ListItem> = {
@@ -606,7 +609,36 @@ export const EditorialDivided: Story = {
   )
 };
 
-/** Hover affordances exist only on linked rows: brand border and wash on editorial, wash and indent when divided. */
+/** Select Pulso to compare a certified linked row with an opaque fallback; Tab to check focus. */
+export const EditorialPulsoGlass: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  render: () => (
+    <RegisterPreview>
+      {() => (
+        <div className='grid gap-4 bg-primitive-neutral-950 p-4'>
+          <section aria-label='Certified backdrop' className='grid gap-2' data-eg-pulso-glass='bounded'>
+            <p className='m-0 text-fg-default'>Certified backdrop</p>
+            <ListItem asChild={true} variant='editorial'>
+              <a href='#certified-note'>
+                <EditorialParts />
+              </a>
+            </ListItem>
+          </section>
+          <section aria-label='Opaque fallback' className='grid gap-2'>
+            <p className='m-0 text-fg-default'>Uncertified backdrop</p>
+            <ListItem asChild={true} variant='editorial'>
+              <a href='#opaque-note'>
+                <EditorialParts note={secondNote} />
+              </a>
+            </ListItem>
+          </section>
+        </div>
+      )}
+    </RegisterPreview>
+  )
+};
+
+/** Hover affordances exist only on linked rows: a rim and wash on editorial, wash and indent when divided. */
 export const EditorialHover: Story = {
   render: () => (
     <Stack>
