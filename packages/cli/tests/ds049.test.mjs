@@ -6,7 +6,7 @@ import { createGuard } from '../src/guard.mjs';
 import { engine, json, npmViteFixture, runBin, treeHash, write } from './helpers.mjs';
 
 // #582 (odd/tasks/doctor-barrels-582.md S5): DS049 is a warning for a barrel the guard cannot follow, so DS046 and
-// DS047 do not check what it re-exports: an unfollowable value re-export from `@egdev/ui` or `@egdev/effects`
+// DS047 do not check what it re-exports: an unfollowable value re-export from `@egdev/ui`
 // (`export *`, `export * as NS`, a local re-export of an imported binding), or a barrel no scanned import resolves
 // to. One finding per barrel file; no allowlist entry can suppress it and `--fail-on-pending` does not change it.
 const { checkDesignSystem } = createGuard(engine);
@@ -30,7 +30,6 @@ const star = "export * from '@egdev/ui';";
 
 const forms = [
   ['star', ["export * from '@egdev/ui';"], 1, ["export * from '@egdev/ui'"]],
-  ['star-effects', ["export * from '@egdev/effects';"], 1, ["export * from '@egdev/effects'"]],
   ['namespace', ["export * as UI from '@egdev/ui';"], 1, ["export * as UI from '@egdev/ui'"]],
   ['local', ["import { Button } from '@egdev/ui';", 'export { Button };'], 2, ['export { Button }']],
   [
@@ -39,13 +38,13 @@ const forms = [
     3,
     ['export { Button as UIButton }']
   ],
-  ['local-namespace', ["import * as UI from '@egdev/effects';", 'export { UI };'], 2, ['export { UI }']],
+  ['local-namespace', ["import * as UI from '@egdev/ui';", 'export { UI };'], 2, ['export { UI }']],
   ['default', ["import { Button } from '@egdev/ui';", 'export default Button;'], 2, ['export default Button']],
   [
     'mixed-with-named',
-    ["export { Card } from '@egdev/ui';", "export * from '@egdev/effects';"],
+    ["export { Card } from '@egdev/ui';", "export * from '@egdev/ui';"],
     2,
-    ["export * from '@egdev/effects'"]
+    ["export * from '@egdev/ui'"]
   ],
   [
     'list-with-local-names',
@@ -78,7 +77,7 @@ test('S5 type-only declarations and specifiers, other modules and wrappers are n
     ['type-only specifier of a value', ["import { Button } from '@egdev/ui';", 'export { type Button };']],
     ['type import', ["import type { Props } from '@egdev/ui';", 'export { Props };']],
     ['type-only star', ["export type * from '@egdev/ui';"]],
-    ['type-only namespace', ["export type * as T from '@egdev/effects';"]],
+    ['type-only namespace', ["export type * as T from '@egdev/ui';"]],
     ['another module', ["export * from './local';", "export * as Local from './local';"]],
     ['another package', ["export * from 'react';", "export { createElement } from 'react';"]],
     ['a binding of another module', ["import { Local } from './local';", 'export { Local };']],
@@ -144,7 +143,7 @@ test('S5 one finding per barrel lists every unfollowable re-export and adds the 
     "'use client';",
     star,
     "export { Card } from '@egdev/ui';",
-    "export * as Fx from '@egdev/effects';",
+    "export * as UI from '@egdev/ui';",
     "import { Button } from '@egdev/ui';",
     'export { Button };'
   );
@@ -154,7 +153,7 @@ test('S5 one finding per barrel lists every unfollowable re-export and adds the 
       {
         file: BARREL,
         line: 2,
-        reexports: ["export * from '@egdev/ui'", "export * as Fx from '@egdev/effects'", 'export { Button }'],
+        reexports: ["export * from '@egdev/ui'", "export * as UI from '@egdev/ui'", 'export { Button }'],
         unreached: true
       }
     ]

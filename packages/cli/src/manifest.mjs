@@ -22,8 +22,8 @@ export const MANIFEST_FILE = 'package.json';
 export const DOCTOR_SCRIPT = 'egdev-ds doctor .';
 export const PNPM_PIN = 'pnpm@10.34.6';
 /** Versions the install guide tests, added only when the app lacks the peer (spec §6.2). */
-export const EXTERNAL_PEERS = { react: '19.3.0', 'react-dom': '19.3.0', three: '0.160.0' };
-export const RUNTIME_PACKAGES = new Set(['tokens', 'ui', 'effects']);
+export const EXTERNAL_PEERS = { react: '19.3.0', 'react-dom': '19.3.0' };
+export const RUNTIME_PACKAGES = new Set(['tokens', 'ui']);
 
 /** @returns {Ledger} */
 export const createLedger = () => ({ actions: [], conflicts: [] });
@@ -79,8 +79,8 @@ export function manifestRecord(next, key) {
 /**
  * The owned keys a package brings when it joins an app (spec §6.2), shared by `init` and
  * `upgrade --add` (L11): its `file:` dependency (runtime packages in `dependencies`, the rest in
- * `devDependencies`), the external peers it declares (`three` exact; an existing react range is
- * kept) and, when `doctorScript`, `scripts.ds:doctor`. Edits `next` in place.
+ * `devDependencies`), any missing React peers and, when `doctorScript`, `scripts.ds:doctor`.
+ * Existing React ranges are kept. Edits `next` in place.
  * @param {{
  *   next: Record<string, unknown>,
  *   ledger: Ledger,
@@ -119,8 +119,8 @@ export function planPackageKeys({ next, ledger, selected, force, doctorScript })
   );
   for (const peer of peers) {
     const where = DEPENDENCY_FIELDS.find((key) => Object.hasOwn(field(next, key), peer));
-    if (peer === 'three' || !where) {
-      set(where ?? 'dependencies', peer, EXTERNAL_PEERS[peer]);
+    if (!where) {
+      set('dependencies', peer, EXTERNAL_PEERS[peer]);
     } else {
       // An existing react range is the app's choice; doctor checks the installed version (DS021).
       ledger.actions.push({

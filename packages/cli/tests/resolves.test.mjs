@@ -519,7 +519,7 @@ test('doctor and upgrade ignore resolutions from packages the project does not u
       'egdev-ds doctor apps/hub (npm, vite, native)\nDS051 skipped Skipped: no design/system.md in the project or up to its repository root.\n0 errors, 0 warnings, 1 skipped.\n',
     stderr: ''
   });
-  setResolves(same, [{ issue: 34, package: '@egdev/effects', version: '0.2.2' }]);
+  setResolves(same, [{ issue: 34, package: '@egdev/cli', version: '0.1.1' }]);
   assert.deepEqual(await cli(fixture, doctorArgs), baseline);
   assert.equal(treeHash(fixture.root), before);
 
@@ -532,7 +532,7 @@ test('doctor and upgrade ignore resolutions from packages the project does not u
   const previous = await cli(first, args, { runner: fakeInstaller().runner });
   assert.equal(previous.status, 0);
   assert.equal(previous.stderr, 'added 4 packages\n');
-  setResolves(newer, [{ issue: 34, package: '@egdev/effects', version: '0.2.2' }]);
+  setResolves(newer, [{ issue: 34, package: '@egdev/cli', version: '0.1.1' }]);
   const allowlist = readFileSync(join(second.project, 'src/design-system-allowlist.ts'), 'utf8');
   assert.deepEqual(await cli(second, args, { runner: fakeInstaller().runner }), previous);
   assert.equal(readFileSync(join(second.project, 'src/design-system-allowlist.ts'), 'utf8'), allowlist);
@@ -544,7 +544,7 @@ test('doctor lists multiple used resolutions once per allowlist entry in package
   const from = release();
   setResolves(from, [
     { issue: 12, package: '@egdev/ui', version: '0.7.0' },
-    { issue: 12, package: '@egdev/effects', version: '0.2.2' },
+    { issue: 12, package: '@egdev/cli', version: '0.1.1' },
     { issue: 12, package: '@egdev/tokens', version: '0.5.1' }
   ]);
   const before = [treeHash(fixture.root), treeHash(from)];
@@ -604,7 +604,7 @@ test('upgrade lists multiple used resolutions once per allowlist entry in packag
   assert.equal(previous.stderr, 'added 4 packages\n');
   setResolves(from, [
     { issue: 12, package: '@egdev/ui', version: '0.7.0' },
-    { issue: 12, package: '@egdev/effects', version: '0.2.2' },
+    { issue: 12, package: '@egdev/cli', version: '0.1.1' },
     { issue: 12, package: '@egdev/tokens', version: '0.5.1' }
   ]);
   const notice =
@@ -677,8 +677,8 @@ test('upgrade --add includes the newly selected package in resolved mitigation n
   const fixture = project();
   addMitigations(fixture);
   const from = release(OTHER_COMMIT);
-  setResolves(from, [{ issue: 12, package: '@egdev/effects', version: '0.2.2' }]);
-  const result = await cli(fixture, ['upgrade', fixture.argument, '--from', from, '--add', 'effects', '--no-install']);
+  setResolves(from, [{ issue: 12, package: '@egdev/cli', version: '0.1.1' }]);
+  const result = await cli(fixture, ['upgrade', fixture.argument, '--from', from, '--add', 'cli', '--no-install']);
   assert.equal(result.status, 0);
   assert.equal(result.stderr, '');
   assert.equal(
@@ -686,9 +686,9 @@ test('upgrade --add includes the newly selected package in resolved mitigation n
       .split('\n')
       .filter((line) => line.includes('Remove the mitigation'))
       .join('\n'),
-    '  Remove the mitigation for egdev6/egdev-design-system#12 in src/Gap.tsx:2 (resolved in @egdev/effects 0.2.2).'
+    '  Remove the mitigation for egdev6/egdev-design-system#12 in src/Gap.tsx:2 (resolved in @egdev/cli 0.1.1).'
   );
-  assert.ok(JSON.parse(readFileSync(join(fixture.project, 'package.json'), 'utf8')).dependencies['@egdev/effects']);
+  assert.ok(JSON.parse(readFileSync(join(fixture.project, 'package.json'), 'utf8')).devDependencies['@egdev/cli']);
 });
 
 test('doctor and upgrade include a package selected only by an override', async () => {

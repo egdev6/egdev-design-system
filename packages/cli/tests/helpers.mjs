@@ -34,30 +34,18 @@ const peers = { react: '^18.3.1 || ^19.3.0', 'react-dom': '^18.3.1 || ^19.3.0' }
 export const MANIFESTS = {
   tokens: { name: '@egdev/tokens', version: '0.5.0' },
   ui: { name: '@egdev/ui', version: '0.3.1', peerDependencies: { ...peers, '@egdev/tokens': '0.5.0' } },
-  effects: {
-    name: '@egdev/effects',
-    version: '0.2.1',
-    dependencies: { '@egdev/ui': '0.3.1' },
-    peerDependencies: { ...peers, three: '0.160.0', '@egdev/tokens': '0.5.0' }
-  },
   system: { name: '@egdev/system', version: '0.4.1' },
   mcp: { name: '@egdev/mcp', version: '0.4.1', dependencies: { '@egdev/system': '0.4.1' } },
   cli: { name: '@egdev/cli', version: '0.1.0', bin: { 'egdev-ds': './bin/egdev-ds.mjs' } }
 };
 
-// The release set once `@egdev/cli` joins `release:pack` (Q7).
-export const FULL_SET = ['tokens', 'ui', 'effects', 'system', 'mcp', 'cli'];
+// The current five-package release set.
+export const FULL_SET = ['tokens', 'ui', 'system', 'mcp', 'cli'];
 
 // Release B, packed at OTHER_COMMIT: new versions except system, which only changes commit.
 export const MANIFESTS_B = {
   tokens: { name: '@egdev/tokens', version: '0.6.0' },
   ui: { name: '@egdev/ui', version: '0.4.0', peerDependencies: { ...peers, '@egdev/tokens': '0.6.0' } },
-  effects: {
-    name: '@egdev/effects',
-    version: '0.2.2',
-    dependencies: { '@egdev/ui': '0.4.0' },
-    peerDependencies: { ...peers, three: '0.160.0', '@egdev/tokens': '0.6.0' }
-  },
   system: { name: '@egdev/system', version: '0.4.1' },
   mcp: { name: '@egdev/mcp', version: '0.4.2', dependencies: { '@egdev/system': '0.4.1' } },
   cli: { name: '@egdev/cli', version: '0.1.1', bin: { 'egdev-ds': './bin/egdev-ds.mjs' } }
@@ -68,7 +56,6 @@ export const CHANGELOGS_B = {
   tokens:
     '# Changelog\n\n## 0.6.0\n\n- Adds the surface-raised token.\n\n## 0.5.1\n\n- Fixes the focus ring contrast.\n\n## 0.5.0\n\n- First vendored release.\n',
   ui: '# Changelog\n\n## 0.4.0\n\n- Adds Tabs orientation.\n- Needs @egdev/tokens 0.6.0.\n\n## 0.3.1\n\n- Fixes Button focus.\n',
-  effects: '# Changelog\n\n## 0.2.2\n\n- Follows @egdev/ui 0.4.0.\n\n## 0.2.1\n\n- Old entry.\n',
   system: '# Changelog\n\n## 0.4.1\n\n- Old entry.\n',
   mcp: '# Changelog\n\n## 0.4.2\n\n- Adds the doctor tool.\n\n## 0.4.1\n\n- Old entry.\n',
   cli: '# Changelog\n\n## 0.1.1\n\n- Adds upgrade.\n\n## 0.1.0\n\n- First release.\n'
@@ -242,10 +229,10 @@ export function npmViteFixture() {
 }
 
 // pnpm + Next.js + Tailwind, modelled on egdev-website: `vendor/egdev/`, every package pinned in
-// `pnpm-workspace.yaml`, effects imported before ui (#392), a `(payload)` exclusion, symlinked installs.
+// `pnpm-workspace.yaml`, a `(payload)` exclusion and symlinked installs.
 export function pnpmNextFixture() {
   const project = mkdtempSync(join(tmpdir(), 'egdev-ds-pnpm-'));
-  const selected = ['effects', 'tokens', 'ui', 'system', 'mcp'];
+  const selected = ['tokens', 'ui', 'system', 'mcp'];
   const file = (pkg) => `vendor/egdev/${vendorName(pkg)}`;
   const spec = (pkg) => `file:./${file(pkg)}`;
   const resolutions = [];
@@ -264,7 +251,7 @@ export function pnpmNextFixture() {
   }
   const mcpStore = `node_modules/.pnpm/@egdev+mcp@file+${file('mcp').replaceAll('/', '+')}/node_modules/@egdev/mcp`;
   write(join(project, mcpStore, 'dist/index.js'), '');
-  installPeers(project, { three: '0.160.0' });
+  installPeers(project);
   linkEngines(project);
   write(
     join(project, 'package.json'),
@@ -275,13 +262,11 @@ export function pnpmNextFixture() {
       packageManager: 'pnpm@10.34.6',
       scripts: { 'ds:doctor': 'egdev-ds doctor .' },
       dependencies: {
-        '@egdev/effects': spec('effects'),
         '@egdev/tokens': spec('tokens'),
         '@egdev/ui': spec('ui'),
         next: '16.4.5',
         react: '19.3.0',
-        'react-dom': '19.3.0',
-        three: '0.160.0'
+        'react-dom': '19.3.0'
       },
       devDependencies: {
         '@egdev/mcp': spec('mcp'),
@@ -312,10 +297,9 @@ export function pnpmNextFixture() {
   write(
     join(project, 'src/app/globals.css'),
     [
-      '/* Design system CSS (install guide, Tailwind mode); effects before ui (#392). */',
+      '/* Design system CSS (install guide, Tailwind mode). */',
       "@import 'tailwindcss' source(none);",
       "@import '@egdev/tokens/theme.css';",
-      "@import '@egdev/effects/styles.css';",
       "@import '@egdev/ui/styles.css';",
       ''
     ].join('\n')
@@ -370,7 +354,7 @@ export function pnpmNextFixture() {
 // A `release:pack` folder for the fixture set: tarballs plus `release.json` (spec §3). Release B is
 // `releaseFixture(FULL_SET, OTHER_COMMIT, { manifests: MANIFESTS_B, changelogs: CHANGELOGS_B })`.
 export function releaseFixture(
-  selected = ['tokens', 'ui', 'effects', 'system', 'mcp'],
+  selected = ['tokens', 'ui', 'system', 'mcp'],
   commit = COMMIT,
   { manifests = MANIFESTS, changelogs = {} } = {}
 ) {
@@ -533,7 +517,7 @@ export function freshPnpmNext() {
     join(project, 'src/app/page.tsx'),
     "import { Hero } from '@egdev/ui';\n\nexport default function Page() {\n  return <Hero title='EGDEV' />;\n}\n"
   );
-  installPeers(project, { three: '0.160.0' });
+  installPeers(project);
   linkEngines(project);
   return { root: project, project, argument: '.' };
 }

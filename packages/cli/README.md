@@ -51,7 +51,7 @@ framework, the CSS mode and the CSS entry, prints the plan, then applies it as o
 
 | Flag | Effect |
 | --- | --- |
-| `--packages <list>` | Comma-separated from `tokens,ui,effects,system,mcp`. Default `tokens,ui,system,mcp`. `cli` is always added. A package whose `@egdev` dependency or peer is not selected is refused. |
+| `--packages <list>` | Comma-separated from `tokens,ui,system,mcp`. Default `tokens,ui,system,mcp`. `cli` is always added. A package whose `@egdev` dependency or peer is not selected is refused. |
 | `--css tailwind\|native` | Overrides CSS mode detection. |
 | `--css-entry <path>` | The CSS file for the imports, relative to `<project>`. Must exist inside it. |
 | `--local-repo <name>` | `localRepo` for a new `egdev-ds.json` (letters, digits, `.`, `_`, `-`; otherwise exit 2). An existing file keeps its value; a different flag prints a note on stderr. |
@@ -67,10 +67,10 @@ framework, the CSS mode and the CSS entry, prints the plan, then applies it as o
 | File | npm | pnpm |
 | --- | --- | --- |
 | `vendor/egdev/egdev-<pkg>-<version>-<commit7>.tgz` | Copied from the release; sha256 checked against `release.json` | Same |
-| `package.json` `dependencies` | `@egdev/tokens`, `@egdev/ui`, `@egdev/effects` as `file:./vendor/egdev/…`; `react` and `react-dom` `19.3.0` only when absent; `three` `0.160.0` with effects | Same |
+| `package.json` `dependencies` | `@egdev/tokens` and `@egdev/ui` as `file:./vendor/egdev/…`; `react` and `react-dom` `19.3.0` only when absent | Same |
 | `package.json` `devDependencies` | `@egdev/system`, `@egdev/mcp`, `@egdev/cli` | Same |
 | `package.json` `scripts.ds:doctor` | `egdev-ds doctor .` | Same |
-| `package.json` `overrides` | `"@egdev/<dep>": "$@egdev/<dep>"` for each internal dependency (mcp → system, effects → ui) | — |
+| `package.json` `overrides` | `"@egdev/<dep>": "$@egdev/<dep>"` for each internal dependency (mcp → system) | — |
 | `package.json` `packageManager` | — | `pnpm@10.34.6` when absent |
 | `pnpm-workspace.yaml` | — | `overrides:` pins every selected package; `strictPeerDependencies: true` when absent. Edited as text, so comments survive. Uses `pnpm.overrides` instead when `package.json` has it. |
 | CSS entry | Tailwind: `@egdev/tokens/theme.css` and component CSS after `@import "tailwindcss"`. Native: `@egdev/tokens/tokens.css` and component CSS at the top, after any `@charset`. Existing lines are kept, never reordered. | Same |
@@ -84,10 +84,7 @@ The CSS entry is `src/app/globals.css` or `app/globals.css` for Next.js. For Vit
 file that the `index.html` entry module imports. If that module already imports `@egdev/*.css`, the CSS counts as
 wired and `init` leaves it alone. `init` never edits JS or TS modules.
 
-UI-only installs use `@egdev/ui/styles.css`. Fresh installs that select UI and effects use only
-`@egdev/effects/combined.css` when the selected effects tarball exports it. Older tarballs still use
-the split UI and effects imports. Prewired split entries are not migrated. See the
-[component stylesheet setups](../../docs/distribution/install.md#component-stylesheets).
+UI installs load `@egdev/ui/styles.css` after tokens. See the [stylesheet guide](../../docs/distribution/install.md#component-stylesheets).
 
 ### Plan output
 
@@ -154,12 +151,22 @@ Dry run: nothing written.
 
 `upgrade` replaces the vendored set of an app that already uses the design system with the set of a newer release,
 as one unit. Without `--add`, it never adds a package: only the `@egdev` packages the app declares, or pins through an
-override, are upgraded. An app without `@egdev/effects` stays without it, and `@egdev/cli` is upgraded only when the app
-has it. `upgrade`, including `--add`, never edits `CONTRIBUTING.md` or `AGENTS.md`.
+override, are upgraded, and only if they belong to the current release set. `upgrade`, including `--add`, never
+edits `CONTRIBUTING.md` or `AGENTS.md`.
+
+A legacy `@egdev/effects` declaration and its tarball are left unchanged. Upgrade writes one notice to stderr:
+
+```text
+@egdev/effects is no longer shipped by the design system; the site owns this code. Dependency left unchanged.
+```
+
+This also applies to dry runs and JSON mode. JSON stdout remains a single plan document. The site owns the
+[extracted code](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026); `doctor` still checks the site's UI install and applies its ordinary
+source guard rules to local code.
 
 | Flag | Effect |
 | --- | --- |
-| `--add <list>` | Comma-separated from `tokens,ui,effects,system,mcp,cli`. Adds each named package the app does not declare yet, with the file effects `init` gives it (see below). A package the app already declares is just upgraded. |
+| `--add <list>` | Comma-separated from `tokens,ui,system,mcp,cli`. Adds each named package the app does not declare yet, with the same file changes as `init` (see below). A package the app already declares is just upgraded. |
 | `--local-repo <name>` | `localRepo` for the `egdev-ds.json` that `--add cli` creates. Otherwise it changes nothing and prints a note on stderr. |
 | `--no-install` | Skips the install and prints the exact command instead. Integrities stay unverified. |
 | `--offline` | Adds `--offline` to the install. |
@@ -176,21 +183,18 @@ one vendored before `@egdev/cli` joined the release set:
 
 ```text
 egdev-ds upgrade apps/hub --add cli --dry-run
-egdev-ds upgrade . --add effects
+egdev-ds upgrade . --add ui
 ```
 
 For each added package, in the same transaction as the upgrade:
 
 - The tarball is copied to the folder of the app's first vendored dependency, with its `file:` or `file:./` style.
-- `package.json` gets the entry `init` writes: `tokens`, `ui`, `effects` in `dependencies`; `system`, `mcp`, `cli` in
-  `devDependencies`. Its external peers too: exact `three` `0.160.0` for effects, `react` and `react-dom` only when
-  absent. npm: the `$` override for an internal dependency (`@egdev/ui` for effects). pnpm: the override pin.
-- On a UI-only app, `--add effects` against a release that exports combined CSS leaves the CSS and
-  module entry unchanged. The successful text output asks you to replace `@egdev/ui/styles.css` with
-  `@egdev/effects/combined.css` after tokens and remove any split effects import. Dry-run and JSON
-  show no CSS write for this switch, and ordinary `upgrade` never migrates imports.
-- Older releases keep the split behavior: add the effects stylesheet after the existing design system
-  imports, or print an import to add manually when the Vite module imports the CSS directly.
+- `package.json` gets the entry `init` writes: `tokens` and `ui` in `dependencies`; `system`, `mcp` and `cli` in
+  `devDependencies`. React peers are added only when absent. npm uses a `$` override for internal dependencies
+  such as MCP → system; pnpm pins each added tarball.
+- The CLI wires the token or UI stylesheet for an added package. With a Vite module that already imports
+  the design system styles, it prints the missing import as a next step instead of rewriting the module.
+  Ordinary `upgrade` never migrates CSS imports.
 - `cli` adds `scripts.ds:doctor` and, when it is missing, `egdev-ds.json` (plan line `create  egdev-ds.json  localRepo=<value>`).
   `mcp` adds the `.mcp.json` server.
 - An added package has no changelog diff. An internal dependency it needs that the app does not declare is refused
@@ -205,7 +209,7 @@ For each added package, in the same transaction as the upgrade:
 - The release lists every upgraded package, and each tarball's sha256 matches `release.json`; otherwise exit 1.
 - No upgraded tarball declares a `workspace:` or `link:` specifier, and every `@egdev` dependency or peer names the
   version of that package in the same release (exit 1). One the app does not declare is refused with exit 2.
-- The external peers of the new tarballs (`react`, `react-dom`, `three`) are satisfied by the installed versions;
+- The external peers of the new tarballs (`react`, `react-dom`) are satisfied by the installed versions;
   otherwise exit 2: update them first.
 - A dirty release is refused with exit 2 unless `--allow-dirty`.
 
@@ -378,8 +382,8 @@ Codes are stable: a code is never reused for another check.
 | DS016 | error | Overrides: npm `$` overrides for internal dependencies; pnpm overrides for every vendored dependency. |
 | DS017 | error | With `--from` at the same commit, each vendored tarball's sha256 matches `release.json`. |
 | DS020 | error | Each installed `@egdev` package's `@egdev/*` dependency or peer is installed at the required version. |
-| DS021 | error | External peers (`react`, `react-dom`, `three`) satisfy the packed ranges (exact, `^`, `\|\|`). |
-| DS030 | error | Missing mode-appropriate tokens or component CSS, or combined mixed with either split stylesheet. For UI and effects together, use `@egdev/effects/combined.css` alone or both split stylesheets (either order). Checks the detected CSS and Vite module imports. |
+| DS021 | error | External peers (`react`, `react-dom`) satisfy the packed ranges (exact, `^`, `\|\|`). |
+| DS030 | error | Missing mode-appropriate token or UI stylesheet. Checks the detected CSS entry and Vite module imports. |
 | DS031 | error | `theme.css` follows `@import "tailwindcss"`; `tokens.css` and `theme.css` are not both imported. |
 | DS040 | error | Guard: raw `<button`, `<input`, `<a`, `<label` in non-test `.tsx` under `sourceDirectory`, unless a sole `asChild` child, allowlisted, or an `<a` in a file that renders `Prose` (see [Guard allowlist](#guard-allowlist)). |
 | DS041 | error | Guard: `.eg-*` or `[role=tab]` selectors in CSS outside `themeDirectory`, or CSS that does not parse. |
@@ -387,10 +391,10 @@ Codes are stable: a code is never reused for another check.
 | DS043 | warning (error with `--fail-on-pending`) | Guard: `<localRepo>#TBD-*` placeholders pending. |
 | DS044 | error | `typescript` or `postcss` is not resolvable from the project; the guard needs both. |
 | DS045 | error | `egdev-ds.json` is missing or invalid. |
-| DS046 | error | Guard: an app CSS rule outside `themeDirectory` uses a class on an `@egdev/ui` or `@egdev/effects` component, imported directly or through a local barrel, to set properties outside the base placement list and that component's `classNameAllows` contract. |
+| DS046 | error | Guard: an app CSS rule outside `themeDirectory` uses a class on a UI component, imported directly or through a local barrel, to set properties outside the base placement list and that component's `classNameAllows` contract. |
 | DS047 | error | Guard: an app CSS selector reaches into the internal structure of an `@egdev/ui` component, imported directly or through a local barrel. |
 | DS048 | error | Guard: app code queries DS markup by its `.eg-*` class markers. |
-| DS049 | warning | Guard: a local barrel of `@egdev/ui` or `@egdev/effects` that DS046 and DS047 cannot follow, so they do not check what it re-exports: an `export *`, an `export * as NS`, a local re-export of an imported binding, or no scanned import resolves to it. Not allowlistable; `--fail-on-pending` does not change it. |
+| DS049 | warning | Guard: a local barrel of `@egdev/ui` that DS046 and DS047 cannot follow, so they do not check what it re-exports: an `export *`, an `export * as NS`, a local re-export of an imported binding, or no scanned import resolves to it. Not allowlistable; `--fail-on-pending` does not change it. |
 | DS050 | warning | `@egdev/mcp` is a dependency, but no `.mcp.json` in the project or an ancestor wires an existing `egdev-design-system` script. |
 | DS051 | warning | The nearest `design/system.md`, from the project up to its repository root (the nearest folder with `.git`), records a design system commit in its first line (`<!-- Generated from EGDEV design system <commit>; … -->`) other than the vendored one: regenerate it. Skipped without the file, a recorded commit or a single vendored commit. |
 | DS052 | warning | With `--from` at the same vendored commit, each guard allowlist entry whose `egdev6/egdev-design-system#N` issue occurs in `resolves` for a package the project uses names a mitigation to remove. One warning lists the relevant resolving packages and versions in package-name order, with the source line when available. Skipped without `--from`; with a release whose `resolves` is empty or absent it adds no finding; otherwise skipped when the vendored commit is mixed, absent or differs from the release, or when the allowlist cannot be loaded; `--fail-on-pending` does not change its severity. |
@@ -433,7 +437,7 @@ an anchor now accepted becomes stale (DS042): remove it. The guard does not chec
 text, and a bare anchor has none of what `Link` adds for an external link (`target`, a safe `rel`, a hidden notice), so
 set them yourself.
 
-DS046 checks static classes on JSX components imported from `@egdev/ui` or `@egdev/effects` in non-test `.tsx` files
+DS046 checks static classes on JSX components imported from `@egdev/ui` in non-test `.tsx` files
 under `sourceDirectory`, including aliased and namespace imports. It collects string literals and static template parts
 anywhere in the `className` expression, including conditional branches, logical operands, array elements and values,
 and non-computed string or identifier object keys. It never evaluates variables and ignores computed object keys
@@ -460,14 +464,7 @@ requires the component API or an issue-backed exception. If the artifact is miss
 entry for the component, DS046 silently uses the base list. DS047 and DS048 do not use these allowances. An allowlist
 entry for a now-permitted rule becomes stale unless the rule still has another offending declaration.
 
-An allowance applies only to imports from its own package: an `@egdev/effects` entry never extends an `@egdev/ui`
-component of the same name, and the reverse. `HomeTemplateAnchor` publishes its box geometry (`width`, `height`, their
-minimum and maximum constraints, the logical sizes and `aspect-ratio`), so a class on it may set those while `color`
-still requires an issue-backed exception. The other `@egdev/effects` components (`HomeTemplate`, `AmbientBackground`,
-`Isotipo3D` and `ScrollReveal`) publish none and use the base list alone. Since `@egdev/cli` 0.5.0 an app that updates
-the CLI can therefore see new DS046 errors on CSS-file rules for classes passed to `@egdev/effects` components;
-Tailwind utilities and inline `style` stay outside DS046. DS040, DS041, DS047 and DS048 ignore `@egdev/effects`
-imports as before.
+Only `@egdev/ui` imports can use these allowances. Site-owned components do not extend the UI contract.
 
 Everything else requires the component API or an issue-backed exception. DS046 does not inspect Tailwind utilities,
 inline `style` or structural selectors whose DS class occurs only in an earlier compound.
@@ -486,7 +483,7 @@ rules need separate entries. Existing DS042 stale and DS043 pending rules apply.
 
 A component imported through a local barrel is checked by DS046 and DS047 exactly as if it were imported directly
 (amendment `odd/tasks/doctor-barrels-582.md` S2 to S5). A barrel is a non-test `.ts` or `.tsx` file under
-`sourceDirectory`, honoring `exclude`, with at least one value re-export from `@egdev/ui` or `@egdev/effects`, such as
+`sourceDirectory`, honoring `exclude`, with at least one value re-export from `@egdev/ui`, such as
 egdev-website's `@/components/egdev-ui`. The guard follows its named re-exports (`export { Button } from '@egdev/ui'` and
 `export { Card as Panel } from '@egdev/ui'`; type-only ones are ignored) without TypeScript module resolution. A named,
 aliased or namespace import of one of those names in a non-test `.tsx` file becomes an owner of the component the barrel

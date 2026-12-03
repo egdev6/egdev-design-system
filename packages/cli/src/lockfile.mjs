@@ -2,7 +2,7 @@
 // tarball's sha512, and every vendored specifier must already be in the lockfile.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isVendorPath, safeVendorFile } from './detect.mjs';
+import { isVendorPath, LEGACY_EFFECTS, safeVendorFile } from './detect.mjs';
 import { isRecord, sri } from './release.mjs';
 
 /** @typedef {{ code: 'DS010' | 'DS012', message: string, file: string }} LockProblem */
@@ -74,6 +74,9 @@ export function checkLockfile({ project, packageManager, expected, exclusive = f
   const problems = [];
   const locked = new Set();
   for (const { name, resolved, integrity } of entries) {
+    if (name === LEGACY_EFFECTS) {
+      continue;
+    }
     const file = safeVendorFile(resolved);
     if (!file) {
       problems.push({ code: 'DS010', message: `Unsafe vendored path: ${name} (${resolved}).`, file: lockName });
@@ -98,6 +101,9 @@ export function checkLockfile({ project, packageManager, expected, exclusive = f
   if (exclusive) {
     const wanted = new Set(expected.map(({ file }) => file));
     for (const { name, resolved } of entries) {
+      if (name === LEGACY_EFFECTS) {
+        continue;
+      }
       const file = safeVendorFile(resolved);
       if (file && !wanted.has(file)) {
         problems.push({ code: 'DS012', message: `Stale lock entry: ${name} (${resolved}).`, file: lockName });
@@ -141,13 +147,16 @@ export function rewriteNpmLock(text, replace, respec) {
       for (const fieldName of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
         const specs = entry[fieldName];
         for (const [name, spec] of Object.entries(isRecord(specs) ? specs : {})) {
-          const next = typeof spec === 'string' ? respec(spec) : null;
+          const next = name !== LEGACY_EFFECTS && typeof spec === 'string' ? respec(spec) : null;
           if (isRecord(specs) && next !== null) {
             specs[name] = next;
             changed = true;
           }
         }
       }
+      continue;
+    }
+    if (key.replace(/^.*node_modules\//, '') === LEGACY_EFFECTS) {
       continue;
     }
     const file = typeof entry.resolved === 'string' ? safeVendorFile(entry.resolved) : null;
