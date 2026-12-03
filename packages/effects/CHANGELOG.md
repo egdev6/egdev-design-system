@@ -4,6 +4,11 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.4.0
+
+- Install this tarball with `@egdev/tokens` 0.10.0 and `@egdev/ui` 0.16.0 from the same release
+  set. The packed Tokens peer and UI dependency are exact. No Effects component API changes.
+
 ## 0.3.0
 
 - Add opt-in `HomeTemplate` `isotipoPlacement="fixed"` to keep the 3D mark in its media slot and animate its pose

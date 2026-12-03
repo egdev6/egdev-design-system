@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.18.0
+
+### Added
+
+- Look up Pulso's scoped radius, spacing, icon size, gutter, navigation height and focus-color
+  values alongside the Grafito defaults in the artifact and generated reference.
+
+### Changed
+
+- The reference reports revised Pulso typography values and the focus recipe's canvas and ring
+  tokens. The desktop Hero media-query override is not included; use `@egdev/tokens` for the
+  responsive CSS.
+- The component reference documents the Pulso `WebTemplate` clearance rule and the updated
+  `LiveBandVod` recording-card anatomy. The artifact schema is unchanged.
+
+Refs #665, #666, #667.
+
 ## 0.17.0
 
 ### Added

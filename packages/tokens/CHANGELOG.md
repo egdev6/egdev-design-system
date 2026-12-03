@@ -4,6 +4,24 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.10.0
+
+### Changed
+
+- Pulso uses the reference radii, spacing steps, icon size, gutters and navigation height instead
+  of the previous ×0.8 scale. Its typography scale also follows the reference. Recheck layouts
+  that compensated for the smaller geometry.
+- Pulso now shows a white focus ring with a black gap. Grafito's default geometry, typography and
+  focus colors are unchanged.
+
+### Fixed
+
+- A runtime accent that sets `--color-focus-ring` now repaints every `shadow-focus` user in its
+  scope, including IconButton, SearchTrigger and inputs, not just styles that read
+  `var(--shadow-focus)` directly. Review that override if you expect Pulso's white focus ring.
+
+Refs #665, #666, #667.
+
 ## 0.9.0
 
 - Added `--text-row-label` and `--text-row-description` with line-height and font-weight companions in both CSS exports. (#668)
