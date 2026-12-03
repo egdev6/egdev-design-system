@@ -4,6 +4,29 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.5.0
+
+### Changed
+
+- Pulso lights the isotipo from behind with a soft radial glow sized to its slot instead of
+  filtering the full-viewport canvas. (#610)
+
+### Fixed
+
+- `HomeTemplate` retries unreadable ambient and isotipo color tokens on the next animation
+  frame and on window `load` if the page is still loading. If tokens never resolve, it warns
+  once per failed layer and keeps the fallback. Engine construction failures also warn. (#670)
+
+### Upgrade notes
+
+- Install this tarball with `@egdev/tokens` 0.11.0 and `@egdev/ui` 0.17.0 from the same release
+  set. The packed Tokens peer and UI dependency are exact.
+
+### Not yet verified
+
+- Re-trace the frame budget on the site. Refs #645.
+- Confirm ambient startup on the site in Firefox.
+
 ## 0.4.0
 
 - Install this tarball with `@egdev/tokens` 0.10.0 and `@egdev/ui` 0.16.0 from the same release
