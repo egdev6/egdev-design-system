@@ -76,8 +76,9 @@ export type PhotoFrameProps = PhotoFrameNativeProps &
      * @controlReason The preset/numeric union is not a finite extracted enum, so no select control can render it; see the Ratios and AutoHeight stories.
      */
     ratio?: PhotoFrameRatio | number;
-    /** Material framing treatment. `framed` leans unless reduced motion is requested. `accented`
-     * stays level and adds a decorative rim and glow in the Pulso document register only; elsewhere
+    /** Material framing treatment. `framed` leans unless reduced motion is requested, and in Pulso
+     * settles on fine-pointer hover. `accented` stays level and adds a decorative rim and glow in
+     * the Pulso document register only; elsewhere
      * it uses the neutral default paint. Unrecognised values fall back to default.
      * @default default
      * @control select
@@ -100,8 +101,9 @@ export type PhotoFrameProps = PhotoFrameNativeProps &
      * @control text
      */
     imageCaption?: string;
-    /** Place a nonblank caption below the media or over its logical lower edge on a solid backing.
-     * Long overlay text wraps and can flow below the image. `auto`, reservations wider than 2:1, and
+    /** Place a nonblank caption below the media or over its logical lower edge on a readable backing.
+     * Pulso adds a decorative diamond and local matte, with an opaque fallback. Long text wraps
+     * and can flow below the image. `auto`, reservations wider than 2:1, and
      * unrecognised values keep the below layout.
      * @default below
      * @control select
@@ -130,8 +132,15 @@ export const photoFrameMediaVariants = cva('transition-none', {
         'supports-[color:color-mix(in_srgb,black,transparent)]:[:root[data-eg-register=pulso]_&]:after:content-[""]',
         'forced-colors:after:hidden [@media(prefers-reduced-transparency:reduce)]:after:hidden'
       ],
-      framed:
-        'p-1.5 rotate-[calc(var(--tilt-max)/3)] motion-reduce:rotate-none motion-reduce:transform-none motion-reduce:transition-none'
+      framed: [
+        'p-1.5 rotate-[calc(var(--tilt-max)/3)] motion-reduce:rotate-none motion-reduce:transform-none motion-reduce:transition-none',
+        '[@media(width<=860px)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:rotate-[calc(var(--tilt-max)/4)]',
+        '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:transition-[rotate,scale]',
+        '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:duration-[var(--duration-base)]',
+        '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:ease-[var(--ease-spring)]',
+        '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&:hover]:rotate-none',
+        '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&:hover]:[scale:var(--scale-pulso-photo-hover)]'
+      ]
     },
     ratio: { preset: '', auto: 'h-full' }
   },
@@ -169,7 +178,13 @@ export const photoFrameCaptionVariants = cva(
         below: '',
         // Bound the overlap by both the token and a fraction of the available inline size.
         // The minimum block size prevents short labels from shrinking the figure below the media.
-        overlay: 'z-10 flex items-start px-3 min-h-12 [margin-block-start:max(-12.5%,calc(-1*var(--space-12)))]'
+        overlay: [
+          'z-10 flex items-start px-3 min-h-12 [margin-block-start:max(-12.5%,calc(-1*var(--space-12)))]',
+          // One eyebrow line plus plate padding and the intended 16px inset; longer captions grow in flow.
+          '[:root[data-eg-register=pulso]_&]:[--eg-photo-caption-overlap:calc(var(--text-label-eyebrow)*var(--text-label-eyebrow--line-height)_+_var(--space-7))]',
+          '[:root[data-eg-register=pulso]_&]:[margin-block-start:max(-12.5%,calc(-1*var(--eg-photo-caption-overlap)))]',
+          '[:root[data-eg-register=pulso]_&]:min-h-(--eg-photo-caption-overlap) [:root[data-eg-register=pulso]_&]:px-4.5'
+        ]
       }
     },
     defaultVariants: { placement: 'below' }
@@ -179,7 +194,16 @@ export const photoFrameLabelVariants = cva('eg-photo__label block min-w-0 font-d
   variants: {
     placement: {
       below: 'text-inherit before:content-none',
-      overlay: 'before:content-none px-3 py-1.5 wrap-anywhere'
+      overlay: [
+        'before:content-none px-3 py-1.5 wrap-anywhere',
+        '[:root[data-eg-register=pulso]_&]:flex [:root[data-eg-register=pulso]_&]:items-center [:root[data-eg-register=pulso]_&]:gap-2.5',
+        '[:root[data-eg-register=pulso]_&]:before:content-[""] [:root[data-eg-register=pulso]_&]:before:size-2 [:root[data-eg-register=pulso]_&]:before:shrink-0 [:root[data-eg-register=pulso]_&]:before:rotate-45 [:root[data-eg-register=pulso]_&]:before:bg-fg-brand-default',
+        // Explicit alpha-support and preference guards leave the existing opaque Surface plate intact otherwise.
+        '[@media_not_(forced-colors:active)]:[@media_not_(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:[background:var(--color-bg-pulso-photo-caption,var(--color-surface-2))]',
+        '[@media_not_(forced-colors:active)]:[@media_not_(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:border-0',
+        '[@media_not_(forced-colors:active)]:[@media_not_(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:shadow-none',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:[background:Canvas] forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText] forced-colors:[:root[data-eg-register=pulso]_&]:before:hidden'
+      ]
     }
   },
   defaultVariants: { placement: 'below' }

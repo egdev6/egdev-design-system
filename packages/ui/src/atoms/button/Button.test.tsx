@@ -379,6 +379,85 @@ describe('Button contract', () => {
   });
 });
 
+describe('Pulso CTA paint', () => {
+  const pulso = '[:root[data-eg-register=pulso]_&]';
+  const bounded = '[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
+  const accessible = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+  const enabled = '[&:not([aria-disabled=true]):not(:disabled):not(:active)]';
+  const glow = '[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]';
+
+  it('paints the primary flat with a separate eligible-hover glow and keyboard focus', () => {
+    render(<Button>Explore</Button>);
+    const button = screen.getByRole('button', { name: 'Explore' });
+    expect(button).toHaveClass(
+      `${pulso}:bg-action-primary-solid-bg`,
+      `${pulso}:border-transparent`,
+      `${pulso}:bg-none`,
+      `${pulso}:[box-shadow:none]`,
+      `${pulso}:${enabled}:hover:bg-action-primary-solid-bg-hover`,
+      `${accessible}:${pulso}:${glow}:hover:[box-shadow:var(--shadow-cta-hover)]`,
+      `${pulso}:focus-visible:[box-shadow:var(--shadow-focus)]`
+    );
+    expect(button).toHaveClass('text-action-primary-solid-fg');
+    expect(button.className.split(/\s+/).filter((value) => value.includes('--shadow-cta-hover'))).toHaveLength(1);
+  });
+
+  it('resets the competing gradient and decorative shadows during hover and press', () => {
+    render(<Button>Continue</Button>);
+    const button = screen.getByRole('button');
+    expect(button).toHaveClass(
+      `${pulso}:[&:is(:hover,:active):not([aria-disabled=true])]:bg-none`,
+      `${pulso}:[&:is(:hover,:active):not([aria-disabled=true]):not(:focus-visible)]:[box-shadow:none]`,
+      'motion-reduce:transition-none'
+    );
+  });
+
+  it('paints the slotted secondary over a certified backdrop without filtering, otherwise opaque', () => {
+    render(
+      <Button variant='secondary' asChild={true}>
+        <a href='#details'>Details</a>
+      </Button>
+    );
+    const link = screen.getByRole('link', { name: 'Details' });
+    const glass = `${accessible}:${support}:${bounded}`;
+    expect(link).toHaveAttribute('href', '#details');
+    expect(link).toHaveClass(
+      `${pulso}:bg-primitive-neutral-950`,
+      `${pulso}:border-border-brand`,
+      'text-action-primary-fg',
+      `${glass}:bg-alpha-red-12`,
+      `${glass}:${enabled}:hover:bg-alpha-red-22`,
+      `${accessible}:${pulso}:${enabled}:hover:border-primitive-red-neon`,
+      `${glass}:${glow}:hover:[box-shadow:var(--shadow-glow-base)]`
+    );
+    expect(link.className).not.toContain(':backdrop-');
+  });
+
+  it('keeps focus and state semantics independent of Pulso paint in forced colors', () => {
+    const { rerender } = render(<Button loading={true}>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('data-state', 'loading');
+    expect(button).toHaveClass(
+      `forced-colors:${pulso}:bg-[color:ButtonFace]`,
+      `forced-colors:${pulso}:border-[color:ButtonText]`,
+      `forced-colors:${pulso}:focus-visible:outline-[color:Highlight]`,
+      `forced-colors:${pulso}:focus-visible:[box-shadow:none]`
+    );
+    rerender(<Button disabled={true}>Save</Button>);
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it.each(['neutral', 'dark'] as const)('does not attach the CTA recipe to %s', (variant) => {
+    render(<Button variant={variant}>Stay here</Button>);
+    const button = screen.getByRole('button', { name: 'Stay here' });
+    expect(button.className).not.toContain('data-eg-register');
+    expect(button).toHaveClass(variant === 'neutral' ? 'bg-surface-2' : 'bg-primitive-black');
+  });
+});
+
 describe('Button label wrapping', () => {
   it.each(
     (['primary', 'secondary', 'neutral', 'dark'] as const).flatMap((variant) =>

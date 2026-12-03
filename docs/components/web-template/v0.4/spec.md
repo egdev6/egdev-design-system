@@ -75,3 +75,7 @@ No historical visual hashes are reused. Visual conformity is **Not evaluated**. 
 | WT-AC12 | First content under a fixed Pulso TopBar owns its clearance; no extra main padding. | Document the guard and compose the first viewport section directly in main. Browser follow-up measures zero host height and the section's own top padding. | `CatalogPage` and VIS-01 | [Implementation evidence](implementation-evidence.md) |
 
 Other [v0.3 criteria](../v0.3/spec.md#7-acceptance-criteria) are unchanged. This amendment does not confer new packed, browser or visual approval. See the [bounded implementation plan](implementation-plan.md); no remote publication is authorized.
+
+## Amendment (3 December 2026)
+
+The skip row lifts above the fixed TopBar while it holds focus (`focus-within:relative focus-within:z-20`), in every register. Wave 2 made the Pulso TopBar backing opaque, and the package pilot (WR-05) caught the focused "Skip to content" link hidden under it. This keeps keyboard focus unobscured (WCAG 2.4.11) without changing the opaque fallback or the unfocused layout.

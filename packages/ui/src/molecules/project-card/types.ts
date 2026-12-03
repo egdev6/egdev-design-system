@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 
-/** Material signature axis: the raised default frame or the brand-edged featured card. */
+/** Visual treatment: distinct Grafito frames, with shared outer glass paint in Pulso. */
 export type ProjectCardVariant = 'default' | 'featured';
 /** Density preset; `sm` never hides supplied content. */
 export type ProjectCardSize = 'md' | 'sm';
@@ -78,7 +78,8 @@ export type ProjectCardProps = ProjectCardNativeProps & {
    */
   statusBadge?: ReactNode;
   /**
-   * Visual treatment: the raised default frame or the featured signature (brand edge, halo and index ink).
+   * Visual treatment: Grafito uses a raised default frame or a featured brand edge, halo and index ink.
+   * In Pulso both variants share the same outer glass paint; the featured index ink is retained.
    * @default default
    * @control select
    */

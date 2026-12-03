@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { action } from 'storybook/actions';
 import { ButtonGroup } from '../../molecules/button-group';
 import { Icon } from '../icon';
@@ -43,6 +44,49 @@ export const Variants: Story = {
       <div className='bg-bg-flood p-3'>
         <Button variant='dark'>Flood action</Button>
       </div>
+    </div>
+  )
+};
+
+function PulsoDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return children;
+}
+
+/** Hover, press and tab through the flat Pulso primary and the bounded and opaque secondary actions. */
+export const PulsoActions: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [
+    (Story, { viewMode }) =>
+      viewMode === 'story' ? (
+        <PulsoDocument>
+          <Story />
+        </PulsoDocument>
+      ) : (
+        <Story />
+      )
+  ],
+  render: () => (
+    <div className='flex flex-wrap items-center gap-4 bg-primitive-neutral-950 p-8'>
+      <div className='flex flex-wrap items-center gap-4' data-eg-pulso-glass='bounded'>
+        <Button>Explore projects</Button>
+        <Button variant='secondary'>Read the guide</Button>
+        <Button loading={true}>Preparing download</Button>
+        <Button disabled={true}>Unavailable action</Button>
+      </div>
+      <Button variant='secondary'>Opaque fallback</Button>
     </div>
   )
 };

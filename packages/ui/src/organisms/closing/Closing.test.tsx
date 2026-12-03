@@ -6,6 +6,60 @@ import { Link } from '../../atoms/link';
 import { SectionShell } from '../../templates/section-shell';
 import { Closing, type ClosingProps } from './index';
 
+describe('Closing Pulso composition (v0.3)', () => {
+  it('scopes the new gap to the wide media grid without changing slot identity or CTA ordering', async () => {
+    const user = userEvent.setup();
+    const icon = <svg viewBox='0 0 16 16' />;
+    const children = (
+      <>
+        <Button icon={icon} iconPosition='start'>
+          Read
+        </Button>
+        <Button asChild={true} icon={icon} iconPosition='start'>
+          <a href='#details'>Details</a>
+        </Button>
+        <Button icon={icon} iconPosition='start'>
+          Get involved
+        </Button>
+      </>
+    );
+    const props = { title: 'What comes next', level: 2, children } as const;
+    const view = render(<Closing {...props} media={<span>Decoration</span>} />);
+    const grid = view.container.querySelector('.eg-closing')?.firstElementChild;
+    const controls = [
+      screen.getByRole('button', { name: 'Read' }),
+      screen.getByRole('link', { name: 'Details' }),
+      screen.getByRole('button', { name: 'Get involved' })
+    ];
+    expect(grid).toHaveClass('[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:gap-(--gap-pulso-closing-grid)');
+    expect(grid).toHaveClass('gap-10', '[@media(width<=860px)]:gap-2');
+    expect(controls[0]?.parentElement).toHaveClass('mt-8', 'flex', 'flex-wrap', 'gap-3');
+    expect(Array.from(controls[0]?.parentElement?.children ?? [])).toEqual(controls);
+    expect(controls[1]).toHaveAttribute('href', '#details');
+    for (const control of controls) {
+      expect(control.firstChild).toBe(control.querySelector('[aria-hidden="true"]'));
+      expect(control.lastChild?.textContent).toBe(control.textContent);
+      await user.tab();
+      expect(control).toHaveFocus();
+    }
+    view.rerender(<Closing {...props} />);
+    expect(grid).toHaveClass('grid-cols-1');
+    expect(grid?.className).not.toContain('--gap-pulso-closing-grid');
+    expect(Array.from(controls[0]?.parentElement?.children ?? [])).toEqual(controls);
+  });
+
+  it('keeps the default trailing Button icon in consumer-supplied content', () => {
+    render(
+      <Closing title='Supplied action' level={2}>
+        <Button icon={<svg viewBox='0 0 16 16' />}>Explore</Button>
+      </Closing>
+    );
+    const control = screen.getByRole('button', { name: 'Explore' });
+    expect(control.firstChild?.textContent).toBe('Explore');
+    expect(control.lastChild).toBe(control.querySelector('[aria-hidden="true"]'));
+  });
+});
+
 describe('Closing expanded contract', () => {
   it('uses a single column without media so no empty media track remains (CL-03)', () => {
     const { container, rerender } = render(

@@ -33,6 +33,8 @@ export type WebTemplateProps = Omit<
   messages?: AppShellMessages;
 };
 export const webTemplateVariants = cva('eg-web-template');
+/** Lifts the focused skip row above the fixed TopBar (z-10) so keyboard focus is never obscured (WCAG 2.4.11). */
+export const webTemplateSkipVariants = cva('focus-within:relative focus-within:z-20');
 export const webTemplateTopBarVariants = cva([
   'min-h-[var(--nav-height)]',
   '[:root[data-eg-register=pulso]_&]:min-h-0'

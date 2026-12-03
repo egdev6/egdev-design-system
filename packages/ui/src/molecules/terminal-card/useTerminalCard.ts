@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { surfaceVariants } from '../../primitives/surface';
+import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import {
   type TerminalCardBarProps,
   type TerminalCardListProps,
@@ -94,6 +94,7 @@ export function useTerminalCard({ label, children, className, ...native }: Termi
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }),
         terminalCardVariants(),
+        pulsoGlassCardVariants(),
         className
       )
     },

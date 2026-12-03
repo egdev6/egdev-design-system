@@ -68,8 +68,9 @@ export type TerminalCardProps = TerminalCardNativeProps & {
    */
   children: ReactNode;
   /**
-   * Outer layout only (width, margin, grid placement). The card has no built-in maximum
-   * width; the consumer decides it here.
+   * Outer layout only (width, margin, grid placement). In Pulso the default width is the
+   * narrower of the host column and 420px; an explicit width or inline size can replace it.
+   * Grafito leaves the width entirely to the host.
    * @control text
    */
   className?: string;
@@ -120,15 +121,22 @@ export type TerminalCardListProps = {
   className?: string;
 };
 
-/** Root frame layout and Pulso rim over the existing Material surface recipe. */
-export const terminalCardVariants = cva(
-  'eg-terminal-card flex flex-col min-w-0 overflow-hidden [:root[data-eg-register=pulso]_&]:border-alpha-red-22'
-);
+/** Root layout. The zero-specificity Pulso width is a default, not a ceiling on host overrides. */
+export const terminalCardVariants = cva([
+  'eg-terminal-card flex flex-col min-w-0 overflow-hidden',
+  '[:where(:root[data-eg-register=pulso]_&)]:w-[min(100%,var(--container-pulso-terminal))]'
+]);
 
-/** Banded-header geometry over the bar's `surface-2` Material band. */
-export const terminalCardBarVariants = cva(
-  'eg-terminal-card__bar border-b border-border-hairline rounded-t-xl flex items-center gap-2 px-4 py-2.5 min-w-0'
-);
+/** Retain the Grafito header band; inside a Pulso card the bar only separates path and rows. */
+export const terminalCardBarVariants = cva([
+  'eg-terminal-card__bar border-b border-border-hairline rounded-t-xl flex items-center gap-2 px-4 py-2.5 min-w-0',
+  '[:root[data-eg-register=pulso]_.eg-terminal-card_&]:bg-transparent',
+  '[:root[data-eg-register=pulso]_.eg-terminal-card_&]:bg-none',
+  '[:root[data-eg-register=pulso]_.eg-terminal-card_&]:shadow-none',
+  '[:root[data-eg-register=pulso]_.eg-terminal-card_&]:border-x-0',
+  '[:root[data-eg-register=pulso]_.eg-terminal-card_&]:border-t-0',
+  '[:root[data-eg-register=pulso]_.eg-terminal-card_&]:border-b-border-subtle'
+]);
 
 /** Trailing shell name; rendered only when a non-blank shell is supplied. */
 export const terminalCardShellVariants = cva(

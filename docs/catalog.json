@@ -30,7 +30,7 @@
     "radix": "Slot",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui: static Material v2 box with tones `surface-0…3`, `well` and `overlay` (solid reduced-transparency fallback), elevation 0–3 on raised tones, padding and radius presets, and `asChild`. Token-backed CVA, no stylesheet. Gauge keeps its own transparent native frame. Contract: [#106](https://github.com/egdev6/egdev-design-system/issues/106)."
+    "notas": "Implemented in @egdev/ui: static Material v2 box with tones `surface-0…3`, `well` and `overlay` (solid reduced-transparency fallback), elevation 0–3 on raised tones, padding and radius presets, and `asChild`. Token-backed CVA, no stylesheet. Gauge keeps its own transparent native frame. Contract: [#106](https://github.com/egdev6/egdev-design-system/issues/106). [v0.2](components/surface/v0.2/spec.md) — Adds a package-internal Pulso Glass recipe for approved adopters only; public tones are unchanged."
   },
   {
     "actual": "—",
@@ -129,7 +129,7 @@
     "radix": "Slot",
     "compone": "Icon, Spinner",
     "accion": "mantener",
-    "notas": "Implemented React atom: labelled native action or Radix Slot child, four Material treatments, lg/md/sm sizes, decorative start/end icon (Button-only naming exception) and focus-retaining loading Spinner. v0.4 ([#422](https://github.com/egdev6/egdev-design-system/issues/422)) adds opt-in `labelWrap` for plain labels and compatible slotted links; avoid attached groups. Native disabled or guarded disabled child; React 18-compatible forwardRef. No stylesheet or dependencies added; legacy classes unchanged. Icon-only actions and split/join API remain out of scope. Contract: [#53](https://github.com/egdev6/egdev-design-system/issues/53)."
+    "notas": "Implemented React atom: labelled native action or Radix Slot child, four Material treatments, lg/md/sm sizes, decorative start/end icon (Button-only naming exception) and focus-retaining loading Spinner. v0.4 ([#422](https://github.com/egdev6/egdev-design-system/issues/422)) adds opt-in `labelWrap` for plain labels and compatible slotted links; avoid attached groups. Native disabled or guarded disabled child; React 18-compatible forwardRef. No stylesheet or dependencies added; legacy classes unchanged. Icon-only actions and split/join API remain out of scope. Contract: [#53](https://github.com/egdev6/egdev-design-system/issues/53). [v0.5](components/button/v0.5/spec.md) — In Pulso, primary and secondary actions use the scoped flat and red-tint treatments with enabled-only hover paint."
   },
   {
     "actual": "IconButton",
@@ -261,7 +261,7 @@
     "radix": "Toggle",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented in @egdev/ui under the approved v0.1 contract and its v0.2 and v0.3 amendments: one raised pill in three modes. `mode` toggle (default) is the pressable pill on Radix Toggle with controlled/uncontrolled pressed state and the sheen/edge raised recipe with red-tinted glow when on; static is a non-interactive span; link is a native anchor (with external new-tab semantics) painted as the current item when its native `aria-current` is `page` or `true` (v0.3, [#576](https://github.com/egdev6/egdev-design-system/issues/576)). An optional decorative leading icon in every mode. Public chipVariants (the toggle recipe by default) for ChipGroup (ToggleGroup.Item). No ref, asChild, size axis or stylesheet; the Avatar variant (D5) is deferred and legacy `.eg-chip` is unchanged. Contract: [#55](https://github.com/egdev6/egdev-design-system/issues/55)."
+    "notas": "Implemented in @egdev/ui under the approved v0.1 contract and its v0.2 and v0.3 amendments: one raised pill in three modes. `mode` toggle (default) is the pressable pill on Radix Toggle with controlled/uncontrolled pressed state and the sheen/edge raised recipe with red-tinted glow when on; static is a non-interactive span; link is a native anchor (with external new-tab semantics) painted as the current item when its native `aria-current` is `page` or `true` (v0.3, [#576](https://github.com/egdev6/egdev-design-system/issues/576)). An optional decorative leading icon in every mode. Public chipVariants (the toggle recipe by default) for ChipGroup (ToggleGroup.Item). No ref, asChild, size axis or stylesheet; the Avatar variant (D5) is deferred and legacy `.eg-chip` is unchanged. Contract: [#55](https://github.com/egdev6/egdev-design-system/issues/55). [v0.4](components/chip/v0.4/spec.md) — Scopes the passive Pulso chip and topic tints to the approved static compositions."
   },
   {
     "actual": "Tag + StatusBadge",
@@ -272,7 +272,7 @@
     "radix": "—",
     "compone": "— (consumer-supplied decorative icon)",
     "accion": "fusionar",
-    "notas": "Implemented in @egdev/ui: passive span label with six tone families, soft/solid treatments, a decorative ReactNode icon slot and the label-default pill recipe. No automatic Icon dependency, ref, asChild or stylesheet. Legacy `.eg-tag` and `.eg-status` remain unchanged. Contract: [#52](https://github.com/egdev6/egdev-design-system/issues/52), v0.1 D7. UI package integration only: see the [Next.js App Router client entry](distribution/install.md#nextjs-app-router); Badge's contract and level are unchanged."
+    "notas": "Implemented in @egdev/ui: passive span label with six tone families, soft/solid treatments, a decorative ReactNode icon slot and the label-default pill recipe. No automatic Icon dependency, ref, asChild or stylesheet. Legacy `.eg-tag` and `.eg-status` remain unchanged. Contract: [#52](https://github.com/egdev6/egdev-design-system/issues/52), v0.1 D7. UI package integration only: see the [Next.js App Router client entry](distribution/install.md#nextjs-app-router); Badge's contract and level are unchanged. [v0.2](components/badge/v0.2/spec.md) — Scopes Pulso status tint and its safe fallback to the brand-soft Badge in the NowCard status slot."
   },
   {
     "actual": "Avatar corner badge",
@@ -800,7 +800,7 @@
     "radix": "—",
     "compone": "Icon, Kbd, Surface",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/99): native type=button launcher on the Surface well recipe with a decorative 16px search Icon, visible label that is also the accessible name and an optional aria-hidden Kbd hint; compact keeps the name. Native onClick and forwarded ref let a host Dialog Trigger wrap it; the host owns the palette, shortcut binding and focus. Button is not composed (D1). Keeps eg-search; no stylesheet."
+    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/99): native type=button launcher on the Surface well recipe with a decorative 16px search Icon, visible label that is also the accessible name and an optional aria-hidden Kbd hint; compact keeps the name. Native onClick and forwarded ref let a host Dialog Trigger wrap it; the host owns the palette, shortcut binding and focus. Button is not composed (D1). Keeps eg-search; no stylesheet. [v0.3](components/search-trigger/v0.3/spec.md) — Scopes the Pulso launcher paint to the TopBar composition, with a safe opaque fallback."
   },
   {
     "actual": "SocialLinks",
@@ -822,7 +822,7 @@
     "radix": "AspectRatio",
     "compone": "Surface",
     "accion": "mantener",
-    "notas": "Implemented passive framed image with native figure and caption; approved v0.2 contract and v0.3 plan. Visual review pending. v0.4 ([#95](https://github.com/egdev6/egdev-design-system/issues/95)): `ratio='auto'` fills the host height, numeric ratios delegate to AspectRatio, and `focalPoint` has nine static positions; exact-percentage crops stay deferred. [v0.6](components/photo-frame/v0.6/spec.md) adds an optional solid-backed caption overlay with below fallback and a level, Pulso-only accented rim and halo; the existing framed lean is unchanged."
+    "notas": "Implemented passive framed image with native figure and caption; approved v0.2 contract and v0.3 plan. Visual review pending. v0.4 ([#95](https://github.com/egdev6/egdev-design-system/issues/95)): `ratio='auto'` fills the host height, numeric ratios delegate to AspectRatio, and `focalPoint` has nine static positions; exact-percentage crops stay deferred. [v0.6](components/photo-frame/v0.6/spec.md) adds an optional solid-backed caption overlay with below fallback and a level, Pulso-only accented rim and halo; the existing framed lean is unchanged. [v0.7](components/photo-frame/v0.7/spec.md) — Adds a local matte and decorative diamond to valid Pulso overlays and a compact pose and motion-safe hover settle to framed media only."
   },
   {
     "actual": "PullQuote",
@@ -855,7 +855,7 @@
     "radix": "—",
     "compone": "Surface",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 passive named terminal group with Surface header band, supplied shell label and non-truncating key/value rows; optional reduced-motion-safe decorative caret. See [approved plan](components/terminal-card/v0.1/implementation-plan.md)."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 passive named terminal group with Surface header band, supplied shell label and non-truncating key/value rows; optional reduced-motion-safe decorative caret. See [approved plan](components/terminal-card/v0.1/implementation-plan.md). [v0.3](components/terminal-card/v0.3/spec.md) — Preserves the Grafito header band; in Pulso uses a glass frame with a transparent bar and a 420px default measure that can shrink or be overridden by the host."
   },
   {
     "actual": "ToolCallChip",
@@ -910,7 +910,7 @@
     "radix": "—",
     "compone": "Surface, Text",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 current-status card with approved badge-first slot, smaller sm copy and a surface-0 footer band. See [approved amendment](components/now-card/v0.1/badge-order-amendment.md). v0.3 ([approval](components/now-card/v0.3/approval.md)) documents one optional consumer-supplied StepMeter in the footer; the card renders no meter. v0.4 ([#564](https://github.com/egdev6/egdev-design-system/issues/564)) adds the opt-in `statusPresentation='band'`: the card paints the status as a full-width, uppercase, brand-tinted band around the supplied label; the default presentation is unchanged."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 current-status card with approved badge-first slot, smaller sm copy and a surface-0 footer band. See [approved amendment](components/now-card/v0.1/badge-order-amendment.md). v0.3 ([approval](components/now-card/v0.3/approval.md)) documents one optional consumer-supplied StepMeter in the footer; the card renders no meter. v0.4 ([#564](https://github.com/egdev6/egdev-design-system/issues/564)) adds the opt-in `statusPresentation='band'`: the card paints the status as a full-width, uppercase, brand-tinted band around the supplied label; the default presentation is unchanged. [v0.6](components/now-card/v0.6/spec.md) — Both densities retain the tonal footer band in Grafito and use a transparent, hairline-separated footer on the Pulso Glass frame."
   },
   {
     "actual": "ProjectCard",
@@ -921,7 +921,7 @@
     "radix": "—",
     "compone": "Surface, Badge, Link",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 project card on the Surface recipe; static Chip tags, labelled code well and one to three supplied footer actions (v0.4, [#577](https://github.com/egdev6/egdev-design-system/issues/577)). See [approved plan](components/project-card/v0.1/implementation-plan.md)."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 project card on the Surface recipe; static Chip tags, labelled code well and one to three supplied footer actions (v0.4, [#577](https://github.com/egdev6/egdev-design-system/issues/577)). See [approved plan](components/project-card/v0.1/implementation-plan.md). [v0.5](components/project-card/v0.5/spec.md) — Shares the same Pulso Glass frame across standard and featured variants, with no change to the inset wells or media scrim."
   },
   {
     "actual": "NoteItem",
@@ -987,7 +987,7 @@
     "radix": "—",
     "compone": "Surface, Button or Link; consumer mark slot",
     "accion": "mover",
-    "notas": "Passive React molecule under the [v0.3 amendment](components/community-card/v0.3/spec.md): named article with a fixed `surface-2` band and a local two-line eyebrow. The trailing `CommunityCardMark` accepts a contained native `CommunityCardMarkImage` (consumer URL, alt and intrinsic dimensions), a raw image or a custom wordmark. The body retains its display heading, free copy and one supplied `Button` or `Link` pinned with `mt-auto`. No bundled artwork, stylesheet, ref or whole-card interaction."
+    "notas": "Passive React molecule under the [v0.3 amendment](components/community-card/v0.3/spec.md): named article with a fixed `surface-2` band and a local two-line eyebrow. The trailing `CommunityCardMark` accepts a contained native `CommunityCardMarkImage` (consumer URL, alt and intrinsic dimensions), a raw image or a custom wordmark. The body retains its display heading, free copy and one supplied `Button` or `Link` pinned with `mt-auto`. No bundled artwork, stylesheet, ref or whole-card interaction. [v0.5](components/community-card/v0.5/spec.md) — Retains the fixed band in Grafito and uses one painted plane, a structural header and scoped prose measure in Pulso."
   },
   {
     "actual": "—",
@@ -998,7 +998,7 @@
     "radix": "— (native scroll and bounded roving focus)",
     "compone": "IconButton, Icon, ProgressBar, VisuallyHidden",
     "accion": "extraer",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/80): manually navigated read-only slides with stable string identities, bounded direction-aware keyboard navigation, native scrolling and background/media mouse dragging. v0.2 ([#420](https://github.com/egdev6/egdev-design-system/issues/420)) adds an opt-in full-width track with a visually hidden scrollbar and inset focus. Controlled requests wait for acceptance; settled user changes coordinate focus and polite status. v0.4 ([#557](https://github.com/egdev6/egdev-design-system/issues/557)) adds the opt-in `variant='current-emphasis'`: on the default track the current slide (`aria-current`) gets a brand border and glow on its transparent wrapper frame; `full-width` resolves to `default`; no coverflow depth. [v0.5](components/carousel/v0.5/spec.md) adds `trackLayout='rail'` for centered multi-poster tracks with optional current emphasis, and one optional trailing `actions` element in the header across layouts. Structural layout by default; consumer Surface content owns Material. No autoplay, stylesheet, new dependencies or legacy TipsSlider migration."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/80): manually navigated read-only slides with stable string identities, bounded direction-aware keyboard navigation, native scrolling and background/media mouse dragging. v0.2 ([#420](https://github.com/egdev6/egdev-design-system/issues/420)) adds an opt-in full-width track with a visually hidden scrollbar and inset focus. Controlled requests wait for acceptance; settled user changes coordinate focus and polite status. v0.4 ([#557](https://github.com/egdev6/egdev-design-system/issues/557)) adds the opt-in `variant='current-emphasis'`: on the default track the current slide (`aria-current`) gets a brand border and glow on its transparent wrapper frame; `full-width` resolves to `default`; no coverflow depth. [v0.5](components/carousel/v0.5/spec.md) adds `trackLayout='rail'` for centered multi-poster tracks with optional current emphasis, and one optional trailing `actions` element in the header across layouts. Structural layout by default; consumer Surface content owns Material. No autoplay, stylesheet, new dependencies or legacy TipsSlider migration. [v0.6](components/carousel/v0.6/spec.md) — Gives the unwrapped Pulso rail a responsive poster basis and limits neighbor dimming to decorative backing on unfocused, noncurrent TipCards."
   },
   {
     "actual": "—",
@@ -1163,7 +1163,7 @@
     "radix": "Dialog (opt-in sheet); native navigation links",
     "compone": "Dialog, DialogContent, DialogTrigger, IconButton, Icon; consumer-supplied parts; Surface recipe",
     "accion": "mover",
-    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. [v0.5](components/top-bar/v0.5/spec.md) uses black glass with a solid fallback and caps the usable row inside the gutters on the Pulso website only. The separate MobileMenu composition remains a recipe, not a standalone export. When using UI and effects together, use the [combined stylesheet setup](distribution/install.md#component-stylesheets) to preserve the container switch. Browser and owner Storybook verification remain pending."
+    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. [v0.5](components/top-bar/v0.5/spec.md) uses black glass with a solid fallback and caps the usable row inside the gutters on the Pulso website only. The separate MobileMenu composition remains a recipe, not a standalone export. When using UI and effects together, use the [combined stylesheet setup](distribution/install.md#component-stylesheets) to preserve the container switch. Browser and owner Storybook verification remain pending. [v0.6](components/top-bar/v0.6/spec.md) — Replaces the earlier Pulso glass with the bounded 55% backing and red rim, using a solid backing when the document is not certified."
   },
   {
     "actual": "MobileMenu",
@@ -1185,7 +1185,7 @@
     "radix": "Popover",
     "compone": "Native section links, Pixel, ProgressBar, Icon; Surface overlay",
     "accion": "mover",
-    "notas": "Implemented under approved v0.1 contract (#301): host-driven section navigation with explicit disclosure and separate next link, decorative progress edge and Pixel markers; Popover owns portal and focus. v0.3 ([#563](https://github.com/egdev6/egdev-design-system/issues/563)) shows each section's number zero-padded (`01`) in the raised brand colour and its label in uppercase display type, in the disclosure and in the index, with no API change. v0.4 ([#615](https://github.com/egdev6/egdev-design-system/issues/615)) adds a red-rimmed dock, plain index and upward wrap cue only in Pulso documents. No scroll tracking or global shortcuts."
+    "notas": "Implemented under approved v0.1 contract (#301): host-driven section navigation with explicit disclosure and separate next link, decorative progress edge and Pixel markers; Popover owns portal and focus. v0.3 ([#563](https://github.com/egdev6/egdev-design-system/issues/563)) shows each section's number zero-padded (`01`) in the raised brand colour and its label in uppercase display type, in the disclosure and in the index, with no API change. v0.4 ([#615](https://github.com/egdev6/egdev-design-system/issues/615)) adds a red-rimmed dock, plain index and upward wrap cue only in Pulso documents. No scroll tracking or global shortcuts. [v0.5](components/section-nav/v0.5/spec.md) — Adds Pulso-only dock type and target geometry, separate pill and portalled list paint, and a solid fallback for uncertified backdrops."
   },
   {
     "actual": "Footer",
@@ -1240,7 +1240,7 @@
     "radix": "—",
     "compone": "Heading, Text; consumer Button, Link and SectionShell",
     "accion": "mover",
-    "notas": "Implemented React organism under the approved v0.1 contract (#319): passive concluding scene with consumer-supplied copy, CTAs and decorative media. The host owns the section and effects; no effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change."
+    "notas": "Implemented React organism under the approved v0.1 contract (#319): passive concluding scene with consumer-supplied copy, CTAs and decorative media. The host owns the section and effects; no effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change. [v0.3](components/closing/v0.3/spec.md) — Updates the wide Pulso action gap; consumers can compose explicit leading icons using the existing Button API."
   },
   {
     "actual": "NotesBoard",
@@ -1284,7 +1284,7 @@
     "radix": "— (native list)",
     "compone": "Consumer ArticleFeature, editorial ListItem and Link",
     "accion": "mover",
-    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/296): passive editorial layout with consumer-supplied feature, semantic rows and optional independent archive link. The host owns section heading, content and destinations; no stylesheet, ref or asChild. Browser visual and accessibility verification remain pending."
+    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/296): passive editorial layout with consumer-supplied feature, semantic rows and optional independent archive link. The host owns section heading, content and destinations; no stylesheet, ref or asChild. Browser visual and accessibility verification remain pending. [v0.3](components/blog-grid/v0.3/spec.md) — Scopes Pulso row paint to the direct editorial anchor, leaving the featured article and shared ListItem unchanged."
   },
   {
     "actual": "LiveBand",

@@ -173,13 +173,23 @@ for (const [label, css] of [
   ['source', themeSource],
   ['native', nativeCss]
 ]) {
+  test(`${label}: Pulso uses the warm ambient base without changing Grafito`, () => {
+    const app = toDeclarationMap(css);
+    assert.equal(resolveValue(app, '--color-ambient-bg'), '#060103', 'Grafito ambient');
+    assert.equal(resolveValue(app, '--color-bg-canvas'), '#141518', 'Grafito document canvas');
+    for (const conditions of [[], [COLOR_MIX_SUPPORT], [COLOR_MIX_SUPPORT.replace('@supports ', '@supports not ')]]) {
+      const scoped = toDeclarationMap(css, { selector: PULSO_SELECTOR, conditions });
+      assert.equal(resolveValue(scoped, '--color-ambient-bg'), '#060103', 'Pulso ambient');
+      assert.equal(resolveValue(scoped, '--color-bg-canvas'), '#000000', 'Pulso document canvas');
+    }
+  });
+
   test(`${label}: Pulso text, boundaries and focus meet the approved contrast matrix`, () => {
     const scoped = toDeclarationMap(css, { selector: PULSO_SELECTOR, conditions: [COLOR_MIX_SUPPORT] });
     const value = (name) => resolveValue(scoped, `--${name}`);
     const black = value('color-bg-canvas');
     const white = value('color-primitive-white');
     assert.equal(black, '#000000', 'WR-02: document canvas');
-    assert.equal(value('color-ambient-bg'), black, 'WR-02: mount-time ambient base is hex black');
     assert.equal(value('color-link-default'), '#FF8FA6', 'raised link ink differs from neon');
     const sheen = Number(/rgba\(255, 255, 255, ([\d.]+)\)/.exec(value('gradient-sheen'))?.[1]);
     assert.equal(sheen, 0.045);

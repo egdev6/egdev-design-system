@@ -1,7 +1,7 @@
 import type * as TogglePrimitive from '@radix-ui/react-toggle';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { type ChipMode, type ChipProps, chipIconVariants, chipVariants } from './types';
+import { type ChipMode, type ChipProps, chipIconVariants, chipVariants, pulsoStaticChipVariants } from './types';
 
 type ToggleRootProps = ComponentPropsWithoutRef<typeof TogglePrimitive.Root>;
 
@@ -81,7 +81,10 @@ export function useChip(props: ChipProps): ChipResult {
   if (mode === 'static') {
     return {
       mode,
-      rootProps: { ...(rest as ComponentPropsWithoutRef<'span'>), className: cn(chipVariants({ mode }), className) },
+      rootProps: {
+        ...(rest as ComponentPropsWithoutRef<'span'>),
+        className: cn(chipVariants({ mode }), pulsoStaticChipVariants(), className)
+      },
       ...parts
     };
   }

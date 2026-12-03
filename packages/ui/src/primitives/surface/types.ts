@@ -70,6 +70,38 @@ export const surfaceVariants = cva('eg-surface box-border border border-solid te
   defaultVariants: { tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }
 });
 
+// Component-owned composition only: never a public Surface tone. Positive support and preference
+// guards keep translucent paint out of the fallback, even when the host asserts a bound.
+export const pulsoGlassCardVariants = cva(
+  [
+    '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+    '[:root[data-eg-register=pulso]_&]:bg-none',
+    '[:root[data-eg-register=pulso]_&]:border-alpha-red-22',
+    '[:root[data-eg-register=pulso]_&]:rounded-xl',
+    '[:root[data-eg-register=pulso]_&]:shadow-none',
+    '[:root[data-eg-register=pulso]_&]:backdrop-filter-none',
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-bg-glass',
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:backdrop-blur-[var(--blur-glass)]',
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:shadow-[var(--shadow-card)]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:CanvasText]'
+  ],
+  {
+    variants: {
+      hoverPaint: {
+        false: '',
+        true: [
+          '[:root[data-eg-register=pulso]_&]:hover:border-border-brand',
+          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:hover:shadow-[var(--shadow-glow-active)]',
+          'forced-colors:[:root[data-eg-register=pulso]_&]:hover:border-[color:CanvasText]'
+        ]
+      }
+    },
+    defaultVariants: { hoverPaint: false }
+  }
+);
+
 type SurfaceRaisedToneProps = {
   /**
    * Material level. Raised tones accept an elevation; well is recessed and overlay floats.

@@ -338,8 +338,11 @@ Use the tinted Material ladder with light edges and two-layer elevation. Use sol
 Keep level 1 as the solid card fallback; use the alpha fill only on approved controlled backdrops. Glow is one decorative signature, never focus or elevation. Use raised ink for small branded text on tint. See docs/MATERIAL.md.
 | Scope token | Scoped declaration | Default counterpart | Source |
 | --- | --- | --- | --- |
-| `--color-ambient-bg` | `var(--color-bg-canvas)` | `#060103` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-bg-canvas` | `var(--color-primitive-black)` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-chip` | `rgba(255, 255, 255, .04)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-photo-caption` | `rgba(0, 0, 0, .62)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-search` | `rgba(255, 255, 255, .05)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-bg-pulso-topic` | `rgba(255, 255, 255, .03)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-fg-brand-raised` | `var(--color-primitive-red-200)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-focus-ring` | `var(--color-primitive-white)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-0` | `#13070A` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |
@@ -348,17 +351,38 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--color-surface-3` | `#381822` | `var(--color-primitive-graphite-750)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-overlay` | `color-mix(in srgb, var(--color-surface-2) 90%, transparent)` | `rgba(35, 36, 40, 0.84)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-card` | `color-mix(in srgb, var(--color-surface-1) 92%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-dock` | `rgba(10, 10, 10, .86)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-dock-list` | `rgba(10, 10, 10, .92)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-row` | `rgba(10, 10, 10, .6)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-row-hover` | `rgba(26, 26, 26, .7)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-pulso-topbar` | `rgba(10, 10, 10, .55)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--container-footer-motto` | `18ch` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--container-pulso-terminal` | `420px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--content-max` | `1200px` | `1024px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--gap-pulso-closing-grid` | `clamp(24px, 4vw, 64px)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--gutter` | `clamp(16px, 4vw, 40px)` | `clamp(12.8px, 3.2vw, 32px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--icon-size` | `20px` | `16px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--leading-pulso-community-copy` | `1.55` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--leading-pulso-community-title` | `.9` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--mask-pulso-rail-edge` | `linear-gradient(90deg, transparent, var(--color-primitive-black) 12%, var(--color-primitive-black) 88%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--measure-pulso-community-copy` | `44ch` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--nav-height` | `68px` | `54.4px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--number-pulso-rail-dim-strength` | `.35` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-lg` | `16px` | `12.8px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-md` | `12px` | `9.6px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--radius-pulso-dock-list` | `20px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-sm` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--radius-xl` | `22px` | `17.6px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--saturation-pulso-topbar` | `140%` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--scale-pulso-photo-hover` | `1.01` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-focus` | `0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)` | `0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--shadow-pulso-dock-elevation` | `0 12px 40px 0 rgba(0, 0, 0, .55)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--shadow-pulso-dock-list` | `0 20px 50px 0 rgba(0, 0, 0, .7)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--shadow-pulso-glow` | `0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-dock-list-min` | `230px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-rail-poster` | `clamp(180px, calc((100svh - 400px) / 1.5), 280px)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-rail-poster-compact` | `min(240px, 70vw)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--size-pulso-rail-poster-desktop` | `clamp(150px, calc((100svh - 560px) / 1.5), 280px)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-1` | `4px` | `3.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-10` | `40px` | `32px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--space-12` | `48px` | `38.4px` | tokenScopes[] · packages/tokens/src/theme.css |
@@ -392,6 +416,10 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--text-label-eyebrow` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-label-eyebrow--line-height` | `1.55` | `1.2` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-meta` | `14px` | `11.2px` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-name` | `19px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-name--line-height` | `22px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-number` | `18px` | No default | tokenScopes[] · packages/tokens/src/theme.css |
+| `--text-pulso-dock-number--letter-spacing` | `.06em` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-quote-display` | `clamp(48px, 6.2vw, 100px)` | `clamp(38.4px, 4.96vw, 80px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-quote-pull` | `clamp(19px, 1.7vw, 23px)` | `clamp(15.2px, 1.36vw, 18.4px)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--text-title-display` | `clamp(64px, 9.6vw, 164px)` | `clamp(51.2px, 7.68vw, 131.2px)` | tokenScopes[] · packages/tokens/src/theme.css |
@@ -533,12 +561,14 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
   - Catalog composition / slots: Consumer-supplied TopBar, content and Footer (catalog[] · docs/catalog.json)
   - Composes: Button (packages/ui/src/templates/web-template/WebTemplate.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - webTemplateSkipVariants base: focus-within:relative →
     - webTemplateTopBarVariants base: min-h-[var(--nav-height)] → --nav-height
     - Layout source: `cn(webTemplateVariants(), className)` · packages/ui/src/templates/web-template/useWebTemplate.ts
     - Layout packages/ui/src/templates/web-template/useWebTemplate.ts: webTemplateVariants() → unresolved
     - Layout packages/ui/src/templates/web-template/useWebTemplate.ts: className → unresolved
-    - Layout source: `cn(appShellVariants.skip())` · packages/ui/src/templates/web-template/useWebTemplate.ts
+    - Layout source: `cn(appShellVariants.skip(), webTemplateSkipVariants())` · packages/ui/src/templates/web-template/useWebTemplate.ts
     - Layout packages/ui/src/templates/web-template/useWebTemplate.ts: appShellVariants.skip() → unresolved
+    - Layout packages/ui/src/templates/web-template/useWebTemplate.ts: webTemplateSkipVariants() → unresolved
     - Layout source: `cn(appShellVariants.skipLink())` · packages/ui/src/templates/web-template/useWebTemplate.ts
     - Layout packages/ui/src/templates/web-template/useWebTemplate.ts: appShellVariants.skipLink() → unresolved
     - Layout source: `cn(webTemplateTopBarVariants())` · packages/ui/src/templates/web-template/useWebTemplate.ts
@@ -637,11 +667,12 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · —
     - closingActionsVariants base: gap-3 → --spacing-3
     - closingGridVariants base: gap-10 → --spacing-10
     - closingGridVariants media=true: [@media(width<=860px)]:gap-2 → --spacing-2
+    - closingGridVariants media=true: [@media(width>860px)]:[:root[data-eg-register=pulso]_&]:gap-(--gap-pulso-closing-grid) → unresolved
     - closingLedeVariants base: font-sans → --font-sans
     - closingLedeVariants base: text-body-large → --text-body-large
     - closingVariants base: font-sans → --font-sans
   - accent: string; Optional trailing highlighted heading text. (components[] · packages/ui/src/organisms/closing/types.ts)
-  - children: ReactNode; One to three independent, named CTA controls; consumers own targets and accessibility. (components[] · packages/ui/src/organisms/closing/types.ts)
+  - children: ReactNode; One to three independent, named CTA controls, wrapped in the order supplied. In Pulso, pass iconPosition='start' on supplied Buttons with decorative icons. Consumers own targets and accessibility. (components[] · packages/ui/src/organisms/closing/types.ts)
   - eyebrow: string; Optional context above the heading. (components[] · packages/ui/src/organisms/closing/types.ts)
   - id: string; Native heading ID, supplied uniquely by the host for its section label. (components[] · packages/ui/src/organisms/closing/types.ts)
   - lede: string; Optional introductory paragraph. (components[] · packages/ui/src/organisms/closing/types.ts)
@@ -790,9 +821,8 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
   - Catalog composition / slots: Native section links, Pixel, ProgressBar, Icon; Surface overlay (catalog[] · docs/catalog.json)
   - Composes: Icon (packages/ui/src/organisms/section-nav/SectionNav.tsx), Pixel (packages/ui/src/organisms/section-nav/SectionNav.tsx), Popover (packages/ui/src/organisms/section-nav/SectionNav.tsx), PopoverContent (packages/ui/src/organisms/section-nav/SectionNav.tsx), PopoverTrigger (packages/ui/src/organisms/section-nav/SectionNav.tsx), ProgressBar (packages/ui/src/organisms/section-nav/SectionNav.tsx), Surface (packages/ui/src/organisms/section-nav/SectionNav.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
-    - sectionNavDockTextVariants base: [:root[data-eg-register=pulso]_&]:font-display → --font-display
-    - sectionNavDockTextVariants base: [:root[data-eg-register=pulso]_&]:text-body-large → --text-body-large
-    - sectionNavDockTextVariants base: [@media(width<=520px)]:[:root[data-eg-register=pulso]_&]:text-body-default → --text-body-default
+    - sectionNavDockLabelVariants base: [:root[data-eg-register=pulso]_&]:text-[length:var(--text-pulso-dock-name)] → unresolved
+    - sectionNavDockNumberVariants base: [:root[data-eg-register=pulso]_&]:text-[length:var(--text-pulso-dock-number)] → unresolved
     - sectionNavFallbackVariants base: hidden →
     - sectionNavLabelVariants base: font-display → --font-display
     - sectionNavLabelVariants base: text-meta → --text-meta
@@ -801,6 +831,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - sectionNavLinkVariants base: gap-3 → --spacing-3
     - sectionNavLinkVariants base: min-h-14 →
     - sectionNavLinkVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - sectionNavLinkVariants base: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:LinkText] → unresolved
     - sectionNavListVariants base: m-0 → --spacing-0
     - sectionNavListVariants base: p-0 → --spacing-0
     - sectionNavNextVariants base: items-center →
@@ -812,6 +843,11 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - sectionNavNextVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - sectionNavNumberVariants base: font-display → --font-display
     - sectionNavNumberVariants base: text-meta → --text-meta
+    - sectionNavPanelVariants base: [:root[data-eg-register=pulso]_&.eg-popover]:rounded-[var(--radius-pulso-dock-list)] → unresolved
+    - sectionNavPanelVariants base: [:root[data-eg-register=pulso]_&.eg-popover]:p-2 → --spacing-2
+    - sectionNavPanelVariants base: [:root[data-eg-register=pulso]_&.eg-popover]:shadow-[var(--shadow-pulso-dock-list)] → unresolved
+    - sectionNavPanelVariants base: forced-colors:[:root[data-eg-register=pulso]_&.eg-popover]:text-[color:CanvasText] → unresolved
+    - sectionNavPanelVariants base: forced-colors:[:root[data-eg-register=pulso]_&.eg-popover]:shadow-none → unresolved
     - sectionNavPillVariants base: relative →
     - sectionNavPillVariants base: flex →
     - sectionNavPillVariants base: items-center →
@@ -822,6 +858,11 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - sectionNavPillVariants base: overflow-hidden →
     - sectionNavPillVariants base: [:root[data-eg-register=pulso]_&]:px-3 → --spacing-3
     - sectionNavPillVariants base: [@media(width<=520px)]:[:root[data-eg-register=pulso]_&]:px-2 → --spacing-2
+    - sectionNavPillVariants base: [:root[data-eg-register=pulso]_.eg-section-nav_&]:shadow-[var(--shadow-pulso-dock-elevation)] → unresolved
+    - sectionNavPillVariants base: [@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-section-nav_&]:shadow-[var(--shadow-pulso-dock-elevation),var(--shadow-glow-base)] → --shadow-glow-base, unresolved
+    - sectionNavPillVariants base: [@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-section-nav_&]:[&:is(:hover,:has(>_[data-state=open]))]:shadow-[var(--shadow-pulso-dock-elevation),var(--shadow-glow-active)] → --shadow-glow-active, unresolved
+    - sectionNavPillVariants base: forced-colors:[:root[data-eg-register=pulso]_.eg-section-nav_&]:text-[color:CanvasText] → unresolved
+    - sectionNavPillVariants base: forced-colors:[:root[data-eg-register=pulso]_.eg-section-nav_&]:shadow-none → unresolved
     - sectionNavProgressClipVariants base: [:root[data-eg-register=pulso]_&]:rounded-[inherit] → unresolved
     - sectionNavRootVariants base: right-[calc(var(--space-6)+env(safe-area-inset-right,0px))] → --space-6
     - sectionNavRootVariants base: bottom-[calc(var(--space-6)+env(safe-area-inset-bottom,0px))] → --space-6
@@ -830,7 +871,8 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - sectionNavRootVariants base: items-end →
     - sectionNavRootVariants base: gap-0 → --spacing-0
     - sectionNavRowNameVariants base: [:root[data-eg-register=pulso]_&]:font-sans → --font-sans
-    - sectionNavRowNameVariants base: [:root[data-eg-register=pulso]_&]:text-body-default → --text-body-default
+    - sectionNavRowNameVariants base: [:root[data-eg-register=pulso]_&]:text-[length:var(--text-row-label)] → --text-row-label
+    - sectionNavRowNameVariants base: [:root[data-eg-register=pulso]_&]:[font-weight:var(--text-label-default--font-weight)] → --text-label-default--font-weight
     - sectionNavSeparatorVariants base: hidden →
     - sectionNavSeparatorVariants base: h-6 →
     - sectionNavTriggerVariants base: flex →
@@ -856,23 +898,25 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavTriggerVariants() → unresolved
     - Layout source: `cn(sectionNavNextVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavNextVariants() → unresolved
+    - Layout source: `cn(sectionNavPanelVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavPanelVariants() → unresolved
     - Layout source: `cn(sectionNavListVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavListVariants() → unresolved
     - Layout source: `cn(sectionNavLinkVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavLinkVariants() → unresolved
     - Layout source: `cn(sectionNavArrowVariants({ wrapsToFirst: nextIndex === 0 }))` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavArrowVariants({ wrapsToFirst: nextIndex === 0 }) → unresolved
-    - Layout source: `cn(sectionNavNumberVariants(), dockText)` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout source: `cn(sectionNavNumberVariants(), sectionNavDockNumberVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavNumberVariants() → unresolved
-    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockText → unresolved
-    - Layout source: `cn(sectionNavLabelVariants(), dockText, sectionNavDockNameVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavDockNumberVariants() → unresolved
+    - Layout source: `cn(sectionNavLabelVariants(), dockLabel, sectionNavDockNameVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavLabelVariants() → unresolved
-    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockText → unresolved
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockLabel → unresolved
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavDockNameVariants() → unresolved
     - Layout source: `cn(sectionNavSeparatorVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavSeparatorVariants() → unresolved
-    - Layout source: `cn(dockText, sectionNavFallbackVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
-    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockText → unresolved
+    - Layout source: `cn(dockLabel, sectionNavFallbackVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
+    - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: dockLabel → unresolved
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavFallbackVariants() → unresolved
     - Layout source: `cn(sectionNavGrafitoDetailVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavGrafitoDetailVariants() → unresolved
@@ -884,7 +928,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavRowNameVariants() → unresolved
     - Layout source: `cn(sectionNavProgressClipVariants())` · packages/ui/src/organisms/section-nav/useSectionNav.ts
     - Layout packages/ui/src/organisms/section-nav/useSectionNav.ts: sectionNavProgressClipVariants() → unresolved
-    - Layout source: `{nav.items.length > 0 && ( <Popover open={nav.popoverOpen} onOpenChange={nav.requestOpen}> <Surface tone='overlay' padding='none' radius='full' className={nav.pillClass}> <PopoverTrigger aria-label={nav.disclosureLabel} className={nav.triggerClass}> {nav.current ? ( <> <span className={nav.numberClass}>{nav.currentNumber}</span>{' '} <span aria-hidden='true' className={nav.separatorClass} /> <span key={nav.current.id} className={nav.labelClass}> {nav.current.label} </span> </> ) : ( <span className={nav.fallbackClass}>{nav.disclosureLabel}</span> )} <Icon name='chevron-down' className={nav.grafitoDetailClass} /> </PopoverTrigger> {nav.next && ( <a href={nav.next.href} aria-label={nav.nextLabel} className={nav.nextClass} onClick={nav.onNextClick} onAuxClick={nav.onNextAuxClick} > <Icon name='arrow-down' className={nav.arrowClass} /> </a> )} <div className={nav.progressClipClass}> <ProgressBar value={nav.value} size='sm' edge={true} /> </div> </Surface> <PopoverContent label={nav.label} side='top' align='end' onCloseAutoFocus={nav.onCloseAutoFocus}> <ol className={nav.listClass}> {nav.rows.map((row) => ( <li key={row.item.id}> <a href={row.item.href} className={nav.linkClass} aria-current={row.current} onClick={row.onClick} onAuxClick={row.onAuxClick} > <Pixel state={row.state} className={nav.grafitoDetailClass} /> <span className={nav.rowNumberClass}>{row.number}</span>{' '} <span className={nav.rowNameClass}>{row.item.label}</span> </a> </li> ))} </ol> </PopoverContent> </Popover> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout source: `{nav.items.length > 0 && ( <Popover open={nav.popoverOpen} onOpenChange={nav.requestOpen}> <Surface tone='overlay' padding='none' radius='full' className={nav.pillClass}> <PopoverTrigger aria-label={nav.disclosureLabel} className={nav.triggerClass}> {nav.current ? ( <> <span className={nav.numberClass}>{nav.currentNumber}</span>{' '} <span aria-hidden='true' className={nav.separatorClass} /> <span key={nav.current.id} className={nav.labelClass}> {nav.current.label} </span> </> ) : ( <span className={nav.fallbackClass}>{nav.disclosureLabel}</span> )} <Icon name='chevron-down' className={nav.grafitoDetailClass} /> </PopoverTrigger> {nav.next && ( <a href={nav.next.href} aria-label={nav.nextLabel} className={nav.nextClass} onClick={nav.onNextClick} onAuxClick={nav.onNextAuxClick} > <Icon name='arrow-down' className={nav.arrowClass} /> </a> )} <div className={nav.progressClipClass}> <ProgressBar value={nav.value} size='sm' edge={true} /> </div> </Surface> <PopoverContent label={nav.label} side='top' align='end' className={nav.panelClass} onCloseAutoFocus={nav.onCloseAutoFocus} > <ol className={nav.listClass}> {nav.rows.map((row) => ( <li key={row.item.id}> <a href={row.item.href} className={nav.linkClass} aria-current={row.current} onClick={row.onClick} onAuxClick={row.onAuxClick} > <Pixel state={row.state} className={nav.grafitoDetailClass} /> <span className={nav.rowNumberClass}>{row.number}</span>{' '} <span className={nav.rowNameClass}>{row.item.label}</span> </a> </li> ))} </ol> </PopoverContent> </Popover> )}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout source: `className={nav.pillClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.pillClass → unresolved
     - Layout source: `className={nav.triggerClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
@@ -911,6 +955,8 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.arrowClass → unresolved
     - Layout source: `className={nav.progressClipClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.progressClipClass → unresolved
+    - Layout source: `className={nav.panelClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
+    - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.panelClass → unresolved
     - Layout source: `className={nav.listClass}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
     - Layout packages/ui/src/organisms/section-nav/SectionNav.tsx: nav.listClass → unresolved
     - Layout source: `{nav.rows.map((row) => ( <li key={row.item.id}> <a href={row.item.href} className={nav.linkClass} aria-current={row.current} onClick={row.onClick} onAuxClick={row.onAuxClick} > <Pixel state={row.state} className={nav.grafitoDetailClass} /> <span className={nav.rowNumberClass}>{row.number}</span>{' '} <span className={nav.rowNameClass}>{row.item.label}</span> </a> </li> ))}` · packages/ui/src/organisms/section-nav/SectionNav.tsx
@@ -1000,6 +1046,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Dialog (opt-in sheet)
     - topBarLinkVariants base: font-sans → --font-sans
     - topBarLinkVariants base: text-body-large → --text-body-large
     - topBarLinkVariants base: aria-[current=page]:font-[var(--text-label-default--font-weight)] → --text-label-default--font-weight
+    - topBarLinkVariants base: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:LinkText] → unresolved
     - topBarListVariants base: gap-8 → --spacing-8
     - topBarListVariants base: p-0 → --spacing-0
     - topBarRowVariants base: gap-4 → --spacing-4
@@ -1012,6 +1059,8 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Dialog (opt-in sheet)
     - topBarSheetListVariants base: p-0 → --spacing-0
     - topBarVariants base: data-[state=transparent]:shadow-none → unresolved
     - topBarVariants base: data-[state=glass]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)] → --shadow-edge-strong, --shadow-elev-3
+    - topBarVariants base: [:root[data-eg-register=pulso]_&]:data-[state=glass]:shadow-none → unresolved
+    - topBarVariants base: forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=glass]:text-[color:CanvasText] → unresolved
     - topBarVariants initialBackground=transparent: shadow-none → unresolved
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/top-bar/useTopBar.ts; see Surface anatomy
   - children: ReactNode; Direct TopBar parts, optionally wrapped in fragments; one brand is required. (components[] · packages/ui/src/organisms/top-bar/types.ts)
@@ -1137,6 +1186,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native scroll an
     - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: rounded-xl → --radius-xl
     - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: aria-[current=true]:shadow-[var(--shadow-glow-base)] → --shadow-glow-base
     - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)] → --shadow-focus, --shadow-glow-base
+    - carouselSlideVariants {"trackLayout":"rail","variant":"current-emphasis"}: [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:rounded-[inherit] → unresolved
     - carouselTrackVariants trackLayout=default: gap-7 → --spacing-7
     - carouselTrackVariants trackLayout=full-width: gap-0 → --spacing-0
     - carouselTrackVariants trackLayout=full-width: p-0 → --spacing-0
@@ -1155,9 +1205,9 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native scroll an
   - label: string; Non-empty visible and accessible collection name, without repeating its role description. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - messages: Partial<CarouselMessages>; Partial localizable dictionary. Each omitted or blank text falls back independently to English. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - onValueChange: ((value: string) => void); One request for a changed identity per user navigation or settled scroll; never for prop updates. (components[] · packages/ui/src/molecules/carousel/types.ts)
-  - trackLayout: enum; Track spacing and scrollbar presentation. `rail` centers the current item and can reveal neighbors without hiding the platform scrollbar. `full-width` hides the scrollbar visually while keeping native scrolling and inset focus. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - trackLayout: enum; Track spacing and scrollbar presentation. `rail` centers the current item and can reveal neighbors without hiding the platform scrollbar. In the Pulso document, give the rail the available section width; only its header and progress use the inset content row. `full-width` hides the scrollbar while keeping native scrolling and inset focus. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - value: string; Controlled accepted identity. Missing or unknown identities resolve to the first available item. (components[] · packages/ui/src/molecules/carousel/types.ts)
-  - variant: enum; Visual treatment of the slides. `current-emphasis` frames only the current slide with a brand border and glow and leaves its neighbors unchanged; it reserves a transparent border on every slide and adds token padding around the track for the glow. It applies to `default` and `rail`; with `full-width` it resolves to `default`. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - variant: enum; Visual treatment of the slides. `current-emphasis` reserves a border and frames the current slide with a brand border and glow. The Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or focus. Otherwise neighboring paint stays unchanged. `full-width` resolves to `default`. (components[] · packages/ui/src/molecules/carousel/types.ts)
 ### ChipGroup
 catalog[] · docs/catalog.json · @egdev/ui · molecule · ToggleGroup
 - ChipGroup (components[] · packages/ui/src/molecules/chip-group/types.ts)
@@ -1249,10 +1299,14 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
   - CommunityCardMarkImage: Fits a native image inside `CommunityCardMark` using `object-contain`, the existing token-backed height and width caps, and the space available in the row. Supply a non-blank `src`, an explicit `alt` (empty for decoration), and positive safe integer intrinsic `width` and `height`. Invalid input renders no image. The part adds no paint of its own. Children: The sole, passive image inside CommunityCardMark. No children, native passthrough, ref or style overrides. (components[].parts · packages/ui/src/molecules/community-card/CommunityCard.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - communityCardBandVariants base: rounded-t-xl → --radius-xl
+    - communityCardBandVariants base: [:root[data-eg-register=pulso]_&]:shadow-none → unresolved
     - communityCardBodyVariants base: gap-4 → --spacing-4
     - communityCardBodyVariants base: p-6 → --spacing-6
     - communityCardBodyVariants base: text-body-default → --text-body-default
     - communityCardBodyVariants base: min-[48rem]:p-8 → --spacing-8
+    - communityCardBodyVariants base: [:root[data-eg-register=pulso]_&]:p-0 → --spacing-0
+    - communityCardBodyVariants base: [:root[data-eg-register=pulso]_&>p]:font-sans → --font-sans
+    - communityCardBodyVariants base: [:root[data-eg-register=pulso]_&>p]:font-(weight:--text-body-muted--font-weight) → --text-body-muted--font-weight
     - communityCardEyebrowVariants base: gap-2.5 → --spacing
     - communityCardEyebrowVariants base: font-display → --font-display
     - communityCardEyebrowVariants base: text-body-default → --text-body-default
@@ -1265,8 +1319,12 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
     - communityCardTopRowVariants base: py-4 → --spacing-4
     - communityCardTopRowVariants base: min-[48rem]:px-8 → --spacing-8
     - communityCardTopRowVariants base: min-[48rem]:py-5 → --spacing-5
+    - communityCardTopRowVariants base: [:root[data-eg-register=pulso]_&]:gap-4 → --spacing-4
+    - communityCardTopRowVariants base: [:root[data-eg-register=pulso]_&]:p-0 → --spacing-0
     - communityCardVariants base: gap-0 → --spacing-0
-    - communityCardVariants base: [@container_style(--shadow-pulso-glow)]:[@media(prefers-reduced-transparency:no-preference)_and_(forced-colors:none)]:[:root[data-eg-register=pulso]_&]:shadow-[var(--shadow-edge),var(--shadow-elev-1),var(--shadow-pulso-glow)] → --shadow-edge, --shadow-elev-1, unresolved
+    - communityCardVariants base: [:root[data-eg-register=pulso]_&]:gap-4 → --spacing-4
+    - communityCardVariants base: [:root[data-eg-register=pulso]_&]:p-6 → --spacing-6
+    - communityCardVariants base: [@media(width>760px)]:[:root[data-eg-register=pulso]_&]:p-8 → --spacing-8
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/community-card/useCommunityCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/community-card/useCommunityCard.ts; see Surface anatomy
   - children: ReactNode; Free descriptive copy in reading order: paragraphs and phrasing content, never headings or interactive content. Direct CommunityCardMark children are hoisted into the header band's top row; a CommunityCardAction child stays in the body flow where it is placed. (components[] · packages/ui/src/molecules/community-card/types.ts)
@@ -1736,7 +1794,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
   - size: enum; Density preset; every supplied part still renders, including the code block. (components[] · packages/ui/src/molecules/project-card/types.ts)
   - statusBadge: ReactNode; Optional consumer-supplied non-interactive status node, typically a Badge composition, rendered in the card's header row at the inline end, after the index and eyebrow and before the heading. Absent, null or boolean renders nothing and creates no row. No interactive descendants, no baked-in status word, no tone ownership. (components[] · packages/ui/src/molecules/project-card/types.ts)
   - title: string; Visible heading text and the complete article name. Blank titles warn in development and render nothing. (components[] · packages/ui/src/molecules/project-card/types.ts)
-  - variant: enum; Visual treatment: the raised default frame or the featured signature (brand edge, halo and index ink). (components[] · packages/ui/src/molecules/project-card/types.ts)
+  - variant: enum; Visual treatment: Grafito uses a raised default frame or a featured brand edge, halo and index ink. In Pulso both variants share the same outer glass paint; the featured index ink is retained. (components[] · packages/ui/src/molecules/project-card/types.ts)
 ### SectionHeader
 catalog[] · docs/catalog.json · @egdev/ui · molecule · —
 - SectionHeader (components[] · packages/ui/src/molecules/section-header/types.ts)
@@ -1938,7 +1996,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/terminal-card/useTerminalCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/terminal-card/useTerminalCard.ts; see Surface anatomy
   - children: ReactNode; `TerminalCardBar` and `TerminalCardList` in that order, as direct children. (components[] · packages/ui/src/molecules/terminal-card/types.ts)
-  - className: string; Outer layout only (width, margin, grid placement). The card has no built-in maximum width; the consumer decides it here. (components[] · packages/ui/src/molecules/terminal-card/types.ts)
+  - className: string; Outer layout only (width, margin, grid placement). In Pulso the default width is the narrower of the host column and 420px; an explicit width or inline size can replace it. Grafito leaves the width entirely to the host. (components[] · packages/ui/src/molecules/terminal-card/types.ts)
   - label: string; Accessible name of the `role="group"` region. Required and non-empty; a blank or whitespace-only label renders nothing, because an unnamed group is never promised. (components[] · packages/ui/src/molecules/terminal-card/types.ts)
 ### Timeline
 catalog[] · docs/catalog.json · @egdev/ui · molecule · ScrollArea
@@ -2080,6 +2138,13 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Slot
     - buttonVariants size=sm: text-label-default → --text-label-default
     - buttonVariants size=sm: [font-weight:var(--text-cta-label--font-weight)] → --text-cta-label--font-weight
     - buttonVariants labelWrap=true: text-center → unresolved
+    - pulsoCtaVariants variant=primary: [@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-cta-hover)] → --shadow-cta-hover
+    - pulsoCtaVariants variant=secondary: [@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-glow-base)] → --shadow-glow-base
+    - pulsoCtaVariants {"variant":"['primary', 'secondary']"}: [:root[data-eg-register=pulso]_&]:[box-shadow:none] → unresolved
+    - pulsoCtaVariants {"variant":"['primary', 'secondary']"}: [:root[data-eg-register=pulso]_&]:[&:is(:hover,:active):not([aria-disabled=true]):not(:focus-visible)]:[box-shadow:none] → unresolved
+    - pulsoCtaVariants {"variant":"['primary', 'secondary']"}: [:root[data-eg-register=pulso]_&]:focus-visible:[box-shadow:var(--shadow-focus)] → --shadow-focus
+    - pulsoCtaVariants {"variant":"['primary', 'secondary']"}: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:ButtonText] → unresolved
+    - pulsoCtaVariants {"variant":"['primary', 'secondary']"}: forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:[box-shadow:none] → unresolved
   - asChild: boolean; Compose onto one compatible child through Radix Slot. Native type is not forwarded. Disabled children leave tab order; loading children remain focusable. (components[] · packages/ui/src/atoms/button/types.ts)
   - children: ReactNode; Non-empty visible action label; one compatible element when asChild is true. (components[] · packages/ui/src/atoms/button/types.ts)
   - icon: ReactNode; Optional decorative glyph, hidden from assistive technology. Button alone permits start/end placement under its scoped leading-icon amendment; end is the default. (components[] · packages/ui/src/atoms/button/types.ts)
@@ -2408,11 +2473,15 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · AspectRatio
 - PhotoFrame (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - photoFrameCaptionVariants placement=overlay: px-3 → --spacing-3
+    - photoFrameCaptionVariants placement=overlay: [:root[data-eg-register=pulso]_&]:px-4.5 → --spacing
     - photoFrameLabelVariants base: font-display → --font-display
     - photoFrameLabelVariants base: text-label-eyebrow → --text-label-eyebrow
     - photoFrameLabelVariants placement=below: text-inherit → unresolved
     - photoFrameLabelVariants placement=overlay: px-3 → --spacing-3
     - photoFrameLabelVariants placement=overlay: py-1.5 → --spacing
+    - photoFrameLabelVariants placement=overlay: [:root[data-eg-register=pulso]_&]:gap-2.5 → --spacing
+    - photoFrameLabelVariants placement=overlay: [@media_not_(forced-colors:active)]:[@media_not_(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:shadow-none → unresolved
+    - photoFrameLabelVariants placement=overlay: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText] → unresolved
     - photoFrameMediaVariants variant=accented: after:rounded-[inherit] → unresolved
     - photoFrameMediaVariants variant=accented: after:[box-shadow:var(--shadow-pulso-glow,none)] → unresolved
     - photoFrameMediaVariants variant=framed: p-1.5 → --spacing
@@ -2426,13 +2495,13 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · AspectRatio
     - surfaceVariants({         tone: frame === 'framed' ? 'surface-0' : 'surface-1',         elevation: frame === 'framed' ? 2 : 1,         padding: 'none',         radius: 'xl'       }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/atoms/photo-frame/usePhotoFrame.ts; see Surface anatomy
   - alt: string; Image alternative; use an explicit empty string for decorative media. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
-  - captionPlacement: enum; Place a nonblank caption below the media or over its logical lower edge on a solid backing. Long overlay text wraps and can flow below the image. `auto`, reservations wider than 2:1, and unrecognised values keep the below layout. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
+  - captionPlacement: enum; Place a nonblank caption below the media or over its logical lower edge on a readable backing. Pulso adds a decorative diamond and local matte, with an opaque fallback. Long text wraps and can flow below the image. `auto`, reservations wider than 2:1, and unrecognised values keep the below layout. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - fit: enum; Static image scaling inside the reserved viewport. `cover` fills and crops; `contain` shows the whole image and letterboxes the spare axis over the media Surface, without changing the reserved size. `focalPoint` still aligns the letterboxed image. Unrecognised values fall back to cover. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - focalPoint: enum; Static cover alignment inside the viewport. Corners combine a horizontal and a vertical physical keyword, so the crop never mirrors. Unrecognised values fall back to center. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - imageCaption: string; Optional plain caption; blank text omits the caption and its gap. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - ratio: number \| PhotoFrameRatio; Reserved viewport proportion. `square` is 1, `portrait` is 4/5 and `landscape` is 4/3; `auto` reserves nothing, so the media fills the height the host layout gives the figure and the host owns that definite height. `auto` also stretches the figure itself (`h-full min-h-0`) so a grid, flex or block host can size it instead of the image's natural height. A number is the width divided by the height and is normalised by AspectRatio; unrepresentable numbers (zero, negative, NaN, infinite) fall back to a square. Unrecognised strings fall back to landscape. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
   - src: string; Image resource; the caller supplies a non-empty source. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
-  - variant: enum; Material framing treatment. `framed` leans unless reduced motion is requested. `accented` stays level and adds a decorative rim and glow in the Pulso document register only; elsewhere it uses the neutral default paint. Unrecognised values fall back to default. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
+  - variant: enum; Material framing treatment. `framed` leans unless reduced motion is requested, and in Pulso settles on fine-pointer hover. `accented` stays level and adds a decorative rim and glow in the Pulso document register only; elsewhere it uses the neutral default paint. Unrecognised values fall back to default. (components[] · packages/ui/src/atoms/photo-frame/types.ts)
 ### Pixel
 catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - Pixel (components[] · packages/ui/src/atoms/pixel/types.ts)
@@ -2513,6 +2582,11 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
     - searchTriggerVariants base: text-label-default → --text-label-default
     - searchTriggerVariants base: font-[var(--text-body-default--font-weight)] → --text-body-default--font-weight
     - searchTriggerVariants base: focus-visible:shadow-focus → --shadow-focus
+    - searchTriggerVariants base: [:root[data-eg-register=pulso]_.eg-topbar_&]:shadow-none → unresolved
+    - searchTriggerVariants base: [:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:shadow-focus → --shadow-focus
+    - searchTriggerVariants base: forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:text-[color:ButtonText] → unresolved
+    - searchTriggerVariants base: forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:enabled:hover:text-[color:ButtonText] → unresolved
+    - searchTriggerVariants base: forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:shadow-none → unresolved
     - searchTriggerVariants compact=true: p-0 → --spacing-0
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }) · packages/ui/src/atoms/search-trigger/useSearchTrigger.ts; see Surface anatomy
   - compact: boolean; Show only the search icon without changing the accessible name. (components[] · packages/ui/src/atoms/search-trigger/types.ts)
@@ -3003,7 +3077,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
 ### BlogGridRow
 - BlogGridRow (components[] · packages/ui/src/organisms/blog-grid/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
-    - No statically extracted anatomy.
+    - blogGridRowVariants base: [:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:shadow-none → unresolved
+    - blogGridRowVariants base: [:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:shadow-focus → --shadow-focus
+    - blogGridRowVariants base: forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]]:text-[color:LinkText] → unresolved
+    - blogGridRowVariants base: forced-colors:[:root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]:focus-visible]:shadow-none → unresolved
 ### BlogGridRows
 - BlogGridRows (components[] · packages/ui/src/organisms/blog-grid/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
@@ -3611,6 +3688,7 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - terminalCardBarVariants base: gap-2 → --spacing-2
     - terminalCardBarVariants base: px-4 → --spacing-4
     - terminalCardBarVariants base: py-2.5 → --spacing
+    - terminalCardBarVariants base: [:root[data-eg-register=pulso]_.eg-terminal-card_&]:shadow-none → unresolved
     - terminalCardShellVariants base: font-sans → --font-sans
     - terminalCardShellVariants base: text-label-default → --text-label-default
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/terminal-card/useTerminalCard.ts; see Surface anatomy

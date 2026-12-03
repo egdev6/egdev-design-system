@@ -57,7 +57,6 @@ import {
   paginationPlaceholderVariants,
   paginationVariants
 } from '../molecules/pagination/types';
-import { topBarVariants } from '../organisms/top-bar/types';
 import { gridItemVariants, gridVariants } from '../primitives/grid/types';
 import { proseVariants } from '../primitives/prose/types';
 import { surfaceVariants } from '../primitives/surface/types';
@@ -233,15 +232,14 @@ function emitted(selector: string, source: string = css) {
   return declarations.join('\n');
 }
 
-// Inner text of every `@media <query> {…}` block, by brace matching; the rules inside stay flat.
-function mediaBlocks(query: string): string[] {
-  const opening = `@media ${query} {`;
-  const blocks: string[] = [];
-  for (let start = css.indexOf(opening); start >= 0; start = css.indexOf(opening, start + opening.length)) {
+// Inner text of every matching conditional block, by brace matching; the rules inside stay flat.
+function conditionBlocks(opening: RegExp, source = css): string[] {
+  const blocks = [...source.matchAll(opening)].map(({ 0: header, index }) => {
+    const start = index + header.length;
     let depth = 1;
-    let end = start + opening.length;
-    while (depth > 0 && end < css.length) {
-      const char = css[end];
+    let end = start;
+    while (depth > 0 && end < source.length) {
+      const char = source[end];
       if (char === '{') {
         depth += 1;
       } else if (char === '}') {
@@ -249,10 +247,32 @@ function mediaBlocks(query: string): string[] {
       }
       end += 1;
     }
-    blocks.push(css.slice(start + opening.length, end - 1));
-  }
-  expect(blocks.length, `Missing @media ${query} block`).toBeGreaterThan(0);
+    return source.slice(start, end - 1);
+  });
+  expect(blocks.length, `Missing ${opening} block`).toBeGreaterThan(0);
   return blocks;
+}
+
+function mediaBlocks(query: string): string[] {
+  const header = `@media ${query} {`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return conditionBlocks(new RegExp(header, 'g'));
+}
+
+const pulsoGlassPreferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+const pulsoGlassSupport = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+const pulsoGlassPrefix = `${pulsoGlassPreferences}:${pulsoGlassSupport}:`;
+
+function boundedGlassRules() {
+  const preferences = conditionBlocks(
+    /@media \(not \(prefers-reduced-transparency:\s*reduce\)\) and \(not \(forced-colors:\s*active\)\)\s*\{/g
+  ).join('\n');
+  return conditionBlocks(
+    /@supports\s*\(\(-webkit-backdrop-filter:\s*blur\(0px\)\) or \(backdrop-filter:\s*blur\(0px\)\)\)\s*\{/g,
+    preferences
+  )
+    .join('\n')
+    .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+    .replaceAll('data-eg-pulso-glass="bounded"', 'data-eg-pulso-glass=bounded');
 }
 
 // Specificity (classes, attributes and pseudo-classes) of one compound selector as the optimizer emits it.
@@ -359,30 +379,65 @@ describe('Storybook preview CSS', () => {
     );
   });
 
-  it.each([
-    ['CC4-01', 'border-b-0', /border-bottom-width:\s*0/],
-    [
-      'CC4-02',
-      'shadow-[var(--shadow-edge)',
-      /--tw-shadow:\s*var\(--shadow-edge\),\s*var\(--shadow-elev-1\),\s*var\(--shadow-pulso-glow\)/
-    ],
-    ['CC4-03', 'text-heading-section', /font-size:\s*var\(--text-heading-section[,) ]/]
-  ] as const)('CC4-05 emits the %s root-scoped CommunityCard %s utility', (_row, utility, declaration) => {
+  const communityClasses = () => {
     const html = renderToStaticMarkup(createElement(publicAPI.CommunityCard, { title: 'Gentleman Programming' }));
-    const candidate = [...html.matchAll(/\bclass="([^"]+)"/g)]
-      .flatMap(([, classes]) => classes?.replaceAll('&amp;', '&').split(' ') ?? [])
-      .find((token) => token.includes('data-eg-register=pulso') && token.split(']:').at(-1)?.startsWith(utility));
-    if (!candidate) {
-      throw new Error(`The public CommunityCard is missing its Pulso ${utility} recipe`);
+    return [...html.matchAll(/\bclass="([^"]+)"/g)].flatMap(
+      ([, classes]) => classes?.replaceAll('&gt;', '>').replaceAll('&amp;', '&').split(' ') ?? []
+    );
+  };
+
+  it('emits the CommunityCard structural band with no independent paint in Pulso', () => {
+    const classes = communityClasses();
+    for (const [utility, declaration] of [
+      ['border-0', /border-width:\s*0(?:px)?\s*;/],
+      ['bg-transparent', /background-color:\s*#0000;/],
+      ['bg-none', /background-image:\s*none/],
+      ['shadow-none', /--tw-shadow:\s*0 0 #0000/],
+      ['h-auto', /height:\s*auto/]
+    ] as const) {
+      expect(classes).toContain(pulsoScope + utility);
+      expect(pulsoRule(utility)).toMatch(declaration);
     }
-    const optimized = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
-    const selector = `:root[data-eg-register=pulso] ${classSelector(candidate)}`;
-    if (utility.startsWith('shadow-')) {
-      const guard = /@container\s+style\(--shadow-pulso-glow\)\s*\{/.exec(optimized);
-      expect(guard).not.toBeNull();
-      expect(optimized.slice(guard?.index, optimized.indexOf(selector) + selector.length)).toContain(selector);
+  });
+
+  it('emits the CommunityCard single glass plane only with a bounded backdrop', () => {
+    const scope = '[data-eg-pulso-glass=bounded]';
+    const host = `:is(${scope}, ${scope} *)`;
+    const glass = `${pulsoGlassPrefix}[:root[data-eg-register=pulso]_&:is(${scope},${scope}_*)]:`;
+    const classes = communityClasses();
+    const certified = boundedGlassRules();
+    expect(classes).toContain(`${pulsoScope}bg-primitive-neutral-950`);
+    expect(pulsoRule('bg-primitive-neutral-950')).toMatch(/background-color:\s*var\(--color-primitive-neutral-950[,)]/);
+    for (const [utility, declaration] of [
+      ['bg-bg-glass', /background-color:\s*var\(--color-bg-glass[,)]/],
+      ['backdrop-blur-[var(--blur-glass)]', /blur\(var\(--blur-glass\)\)/],
+      ['shadow-[var(--shadow-card)]', /--tw-shadow:\s*var\(--shadow-card\)/]
+    ] as const) {
+      expect(classes).toContain(glass + utility);
+      expect(emitted(`:root[data-eg-register=pulso] ${classSelector(glass + utility)}${host}`, certified)).toMatch(
+        declaration
+      );
     }
-    expect(emitted(selector, optimized)).toMatch(declaration);
+    expect(classes.some((utility) => utility.includes('--shadow-pulso-glow'))).toBe(false);
+  });
+
+  it('emits the CommunityCard scoped title size and leading and the direct-copy measure', () => {
+    const classes = communityClasses();
+    for (const [utility, declaration] of [
+      ['text-heading-section', /font-size:\s*var\(--text-heading-section[,)]/],
+      ['leading-(--leading-pulso-community-title)', /line-height:\s*var\(--leading-pulso-community-title\)/]
+    ] as const) {
+      expect(classes).toContain(pulsoScope + utility);
+      expect(pulsoRule(utility)).toMatch(declaration);
+    }
+    const copy = '[:root[data-eg-register=pulso]_&>p]:max-w-(--measure-pulso-community-copy)';
+    expect(classes).toContain(copy);
+    expect(
+      emitted(
+        `:root[data-eg-register=pulso] ${classSelector(copy)} > p`,
+        css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+      )
+    ).toMatch(/max-width:\s*var\(--measure-pulso-community-copy\)/);
   });
 
   it('emits the public CommunityCard mark image containment and intrinsic sizing utilities', () => {
@@ -773,13 +828,25 @@ describe('Storybook preview CSS', () => {
     ).toContain('--text-label-default--font-weight');
   });
 
-  it('compiles the TerminalCard Pulso perimeter as a root-scoped border color only', () => {
-    const rim = classSelector('[:root[data-eg-register=pulso]_&]:border-alpha-red-22');
-    const scoped = emitted(
-      `:root[data-eg-register=pulso] ${rim}`,
-      css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+  it('compiles the TerminalCard Pulso rim, default width and transparent bar', () => {
+    expect(pulsoRule('border-alpha-red-22').trim()).toMatch(
+      /^border-color:\s*var\(--color-alpha-red-22(?:,[^;]*)?\)\s*;$/
     );
-    expect(scoped.trim()).toMatch(/^border-color:\s*var\(--color-alpha-red-22(?:,[^;]*)?\)\s*;$/);
+    expect(pulsoRule('bg-primitive-neutral-950')).toMatch(/background-color:\s*var\(--color-primitive-neutral-950[,)]/);
+    const compiled = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
+    const width = '[:where(:root[data-eg-register=pulso]_&)]:w-[min(100%,var(--container-pulso-terminal))]';
+    expect(emitted(`:where(:root[data-eg-register=pulso] ${classSelector(width)})`, compiled)).toMatch(
+      /width:\s*min\(100%,\s*var\(--container-pulso-terminal\)\)/
+    );
+    for (const [value, declaration] of [
+      ['bg-transparent', /background-color:\s*#0000;/],
+      ['border-b-border-subtle', /border-bottom-color:\s*var\(--color-border-subtle[,)]/]
+    ] as const) {
+      const token = `[:root[data-eg-register=pulso]_.eg-terminal-card_&]:${value}`;
+      expect(emitted(`:root[data-eg-register=pulso] .eg-terminal-card ${classSelector(token)}`, compiled)).toMatch(
+        declaration
+      );
+    }
   });
 
   it('HE3-01 compiles only the Pulso direct Heading font-size cap', () => {
@@ -827,13 +894,28 @@ describe('Storybook preview CSS', () => {
     expect(pulsoRule('rotate-180')).toMatch(/rotate:\s*180deg/);
   });
 
-  it('emits the compact type and hit areas at the inclusive boundary (SN4-04)', () => {
-    expect(pulsoRule('text-body-large')).toContain('var(--text-body-large');
-    expect(pulsoRule('min-h-16')).toContain('var(--space-16');
+  it('emits the local dock type and hit areas at the inclusive boundary', () => {
+    expect(pulsoRule('text-[length:var(--text-pulso-dock-number)]')).toMatch(
+      /font-size:\s*var\(--text-pulso-dock-number\)/
+    );
+    expect(pulsoRule('text-[length:var(--text-pulso-dock-name)]')).toMatch(
+      /font-size:\s*var\(--text-pulso-dock-name\)/
+    );
+    expect(pulsoRule('min-h-[calc(var(--space-12)+var(--space-1))]')).toMatch(
+      /min-height:\s*calc\(var\(--space-12\)\s*\+\s*var\(--space-1\)\)/
+    );
     const compact = mediaBlocks('(max-width: 520px)').join('\n');
-    expect(pulsoRule('text-body-default', compact, '[@media(width<=520px)]:')).toContain('var(--text-body-default');
-    expect(pulsoRule('min-h-14', compact, '[@media(width<=520px)]:')).toContain('var(--space-14');
-    expect(pulsoRule('min-w-14')).toContain('var(--space-14');
+    const compactRule = (value: string) => pulsoRule(value, compact, '[@media(width<=520px)]:');
+    expect(compactRule('text-[length:var(--text-body-default)]')).toMatch(/font-size:\s*var\(--text-body-default\)/);
+    expect(compactRule('min-h-[calc(var(--space-12)-var(--space-1)/2)]')).toMatch(
+      /min-height:\s*calc\(var\(--space-12\)\s*-\s*var\(--space-1\)\s*\/\s*2\)/
+    );
+    expect(compactRule('min-h-[calc(var(--space-12)-var(--space-1)/2-2*var(--border-width))]')).toMatch(
+      /min-height:\s*calc\(var\(--space-12\)\s*-\s*var\(--space-1\)\s*\/\s*2\s*-\s*2\s*\*\s*var\(--border-width\)\)/
+    );
+    expect(pulsoRule('min-w-[calc(var(--space-12)-var(--space-1))]')).toMatch(
+      /min-width:\s*calc\(var\(--space-12\)\s*-\s*var\(--space-1\)\)/
+    );
     expect(pulsoRule('wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
@@ -859,50 +941,53 @@ describe('Storybook preview CSS', () => {
     expect(rule(classSelector('h-[var(--nav-height)]'))).toMatch(/height:\s*var\(--nav-height\)/);
   });
 
-  it('TB5-01/04 emits scoped glass paint and a higher-specificity reduced-transparency fallback', () => {
-    const support =
-      '[@supports_((color:color-mix(in_oklab,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]';
-    const alphaScope = ':where(:root)[data-eg-register=pulso]';
-    const rootScope = ':root[data-eg-register=pulso]';
-    const reduced = '[@media(prefers-reduced-transparency:reduce)]';
-    const glassRule = (variants: string[], scope: string, value: string, source: string) => {
-      const token = [...variants, `[${scope}_&]`, 'data-[state=glass]', value].join(':');
-      const normalized = source.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
-      return emitted(`${scope} ${classSelector(token)}[data-state="glass"]`, normalized);
+  it('emits TopBar bounded glass and the independent opaque and forced-color rules', () => {
+    const root = ':root[data-eg-register=pulso]';
+    const bounded = `${root}[data-eg-pulso-glass=bounded]`;
+    const glassRule = (value: string, scope = root, variants = '', source = css) => {
+      const token = `${variants}[${scope}_&]:data-[state=glass]:${value}`;
+      return emitted(
+        `${scope} ${classSelector(token)}[data-state="glass"]`,
+        source
+          .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+          .replaceAll('data-state=glass', 'data-state="glass"')
+      );
     };
-    // The alpha selector outranks shared glass. Only the fallback keeps :root specificity.
-    expect(glassRule([support], alphaScope, 'bg-bg-canvas/90', css)).toMatch(
-      /background-color:\s*color-mix\([^;]*var\(--color-bg-canvas[,)]\s*[^;]*90%[^;]*transparent/
+    const allowed = boundedGlassRules();
+    expect(glassRule('bg-[color:var(--color-surface-pulso-topbar)]', bounded, pulsoGlassPrefix, allowed)).toMatch(
+      /background-color:\s*var\(--color-surface-pulso-topbar\)/
     );
-    expect(glassRule([], rootScope, 'border-b-border-brand', css)).toMatch(
-      /border-bottom-color:\s*var\(--color-border-brand[,)]/
-    );
-    const media = mediaBlocks('(prefers-reduced-transparency: reduce)').join('\n');
-    expect(glassRule([reduced], rootScope, 'bg-surface-2', media)).toMatch(
+    for (const property of ['backdrop-filter', '-webkit-backdrop-filter']) {
+      const filter = 'blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))';
+      expect(glassRule(`[${property}:${filter}]`, bounded, pulsoGlassPrefix, allowed)).toContain(
+        `${property}: blur(var(--blur-glass)) saturate(var(--saturation-pulso-topbar));`
+      );
+      expect(glassRule(`[${property}:none]`)).toContain(`${property}: none;`);
+    }
+    expect(glassRule('border-b-alpha-red-22')).toMatch(/border-bottom-color:\s*var\(--color-alpha-red-22[,)]/);
+    expect(glassRule('bg-primitive-neutral-950')).toMatch(/background-color:\s*var\(--color-primitive-neutral-950[,)]/);
+    expect(glassRule('shadow-none')).toMatch(/--tw-shadow:\s*0 0 #0000/);
+    const forced = mediaBlocks('(forced-colors: active)').join('\n');
+    expect(glassRule('bg-[color:Canvas]', root, 'forced-colors:', forced)).toMatch(/background-color:\s*canvas;/i);
+    const reduced = mediaBlocks('(prefers-reduced-transparency: reduce)')
+      .join('\n')
+      .replaceAll('data-state=glass', 'data-state="glass"');
+    const fallback = classSelector('[@media(prefers-reduced-transparency:reduce)]:data-[state=glass]:bg-surface-2');
+    expect(emitted(`${fallback}[data-state="glass"]`, reduced)).toMatch(
       /background-color:\s*var\(--color-surface-2[,)]/
     );
-    expect(glassRule([reduced], rootScope, 'backdrop-filter-none', media)).toMatch(/backdrop-filter:\s*none/);
   });
 
-  it('compiles solid/no-filter guards for Pulso overlay recipes only', () => {
-    for (const [recipe, state, space] of [
-      [surfaceVariants({ tone: 'overlay' }), '', 'srgb'],
-      [selectContentVariants(), '', 'srgb'],
-      [tooltipVariants(), '', 'srgb'],
-      [topBarVariants(), 'data-[state=glass]:', 'oklab']
-    ] as const) {
-      const prefix = `[@supports_not_((color:color-mix(in_${space},black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:`;
+  it('compiles solid/no-filter guards for the generic Pulso overlay recipes', () => {
+    for (const recipe of [surfaceVariants({ tone: 'overlay' }), selectContentVariants(), tooltipVariants()]) {
+      const prefix =
+        '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';
       expect(recipe.split(/\s+/)).toEqual(
-        expect.arrayContaining([`${prefix}${state}bg-surface-2`, `${prefix}${state}backdrop-filter-none`])
+        expect.arrayContaining([`${prefix}bg-surface-2`, `${prefix}backdrop-filter-none`])
       );
-      const optimized = css
-        .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
-        .replaceAll('data-state=glass', 'data-state="glass"');
+      const optimized = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
       const compiled = (value: string) =>
-        emitted(
-          `:root[data-eg-register=pulso] ${classSelector(prefix + state + value)}${state ? '[data-state="glass"]' : ''}`,
-          optimized
-        );
+        emitted(`:root[data-eg-register=pulso] ${classSelector(prefix + value)}`, optimized);
       expect(compiled('bg-surface-2')).toContain('var(--color-surface-2');
       expect(compiled('backdrop-filter-none')).toMatch(/backdrop-filter:\s*none/);
     }

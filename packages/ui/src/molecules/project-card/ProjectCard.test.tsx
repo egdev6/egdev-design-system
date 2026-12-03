@@ -330,7 +330,58 @@ describe('ProjectCard public contract', () => {
     expect(article.children[5]?.classList.contains('eg-project-card__foot')).toBe(true);
   });
 
-  it('keeps the root border-box and passive on hover (G7a, OQ-4)', () => {
+  it('applies the same Pulso outer paint to both variants without repainting the wells (PC5-01/02)', () => {
+    render(
+      <div data-eg-pulso-glass='bounded'>
+        <ProjectCard title='Standard project'>{body}</ProjectCard>
+        <ProjectCard title='Featured project' variant='featured'>
+          <ProjectCardBackdrop>
+            <img src='/backdrop.png' alt='' />
+          </ProjectCardBackdrop>
+          <ProjectCardCode label='Setup' items={[{ text: 'Install the package' }]} />
+        </ProjectCard>
+      </div>
+    );
+    const standard = screen.getByRole('article', { name: 'Standard project' });
+    const featured = screen.getByRole('article', { name: 'Featured project' });
+    const pulso = '[:root[data-eg-register=pulso]_&]';
+    const scoped = (card: HTMLElement) =>
+      [...card.classList].filter((utility) => utility.includes('data-eg-register=pulso'));
+    for (const article of [standard, featured]) {
+      expect(article).toHaveClass(
+        'bg-surface-1',
+        `${pulso}:bg-primitive-neutral-950`,
+        `${pulso}:bg-none`,
+        `${pulso}:shadow-none`
+      );
+      expect(article).toHaveClass(`${pulso}:hover:border-border-brand`, 'transform-none', 'transition-none');
+      expect(article).not.toHaveAttribute('tabindex');
+      for (const effect of [
+        ':bg-bg-glass',
+        ':shadow-[var(--shadow-card)]',
+        ':hover:shadow-[var(--shadow-glow-active)]'
+      ]) {
+        expect(
+          scoped(article).some(
+            (utility) => utility.includes('data-eg-pulso-glass=bounded') && utility.endsWith(effect)
+          ),
+          effect
+        ).toBe(true);
+      }
+    }
+    expect(scoped(featured)).toEqual(scoped(standard));
+    expect(standard).not.toHaveClass('shadow-[var(--shadow-hot)]');
+    expect(featured).toHaveClass('border-border-brand', 'shadow-[var(--shadow-hot)]');
+    expect(featured.firstElementChild).toHaveClass('bg-surface-0', 'shadow-[var(--shadow-well)]');
+    expect(featured.querySelectorAll('.bg-\\[var\\(--color-alpha-black-42\\)\\]')).toHaveLength(1);
+    expect(featured.querySelector('pre[aria-label="Setup"]')).toHaveClass(
+      'bg-surface-0',
+      'shadow-[var(--shadow-well)]'
+    );
+    expect(featured.querySelector('[class*="data-eg-pulso-glass"]')).toBeNull();
+  });
+
+  it('keeps the root border-box and the unscoped recipe passive (G7a, OQ-4)', () => {
     render(<ProjectCard title='Pulso'>{body}</ProjectCard>);
     const article = screen.getByRole('article', { name: 'Pulso' });
     expect(article).toHaveClass('box-border', 'transform-none', 'transition-none');

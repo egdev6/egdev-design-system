@@ -1,5 +1,8 @@
+import { resolve } from 'node:path';
+import tailwindcss from '@tailwindcss/vite';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { ArticleFeature, ArticleFeatureCover } from '../../molecules/article-feature';
 import { ListItem, ListItemBody, ListItemContent, ListItemTitle } from '../../molecules/list-item';
@@ -30,6 +33,86 @@ const archive = (
 );
 
 describe('BlogGrid', () => {
+  const child = ':root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]';
+  const bound = ':is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)';
+  const glass =
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+
+  it('keeps the qualified row paint, opaque/system fallback and independent focus on the editorial anchor', () => {
+    render(
+      <BlogGrid>
+        {feature}
+        <BlogGridRows>{row('First')}</BlogGridRows>
+        {archive}
+      </BlogGrid>
+    );
+    const link = screen.getByRole('link', { name: 'First' });
+    const wrapper = screen.getByRole('listitem');
+    expect(wrapper.firstElementChild).toBe(link);
+    expect(link).toHaveAttribute('href', '#First');
+    expect(link).toHaveAttribute('data-variant', 'editorial');
+    expect(link).toHaveAttribute('data-state', 'default');
+    // These are direct-child selectors on the existing row recipe, not paint on the li itself.
+    expect(wrapper).toHaveClass(
+      `[${child}]:bg-primitive-neutral-950`,
+      `[${child}]:bg-none`,
+      `[${child}]:border-border-subtle`,
+      `[${child}]:shadow-none`,
+      `[${child}]:backdrop-filter-none`,
+      `${glass}:[${child}${bound}]:bg-[color:var(--color-surface-pulso-row)]`,
+      `${glass}:[${child}${bound}:hover]:bg-[color:var(--color-surface-pulso-row-hover)]`,
+      `${glass}:[${child}${bound}]:[backdrop-filter:blur(var(--blur-glass))]`,
+      `[${child}:hover]:border-border-brand`,
+      `[${child}:focus-visible]:shadow-focus`,
+      `forced-colors:[${child}:focus-visible]:outline-[color:Highlight]`
+    );
+    expect(wrapper).not.toHaveClass('bg-primitive-neutral-950', 'shadow-none');
+    expect(screen.getByRole('link', { name: /Featured article/ }).parentElement?.className).not.toContain('pulso-row');
+    expect(screen.getByRole('link', { name: 'Archive' }).parentElement?.className).not.toContain('pulso-row');
+  });
+
+  it('emits the resting and hover fills for the anchor rather than the list item', async () => {
+    const result = await build({
+      configFile: false,
+      envDir: false,
+      plugins: [tailwindcss({ optimize: false })],
+      logLevel: 'warn',
+      build: {
+        write: false,
+        minify: false,
+        cssMinify: false,
+        rolldownOptions: { input: resolve('packages/ui/src/styles/compiled.css') }
+      }
+    });
+    const assets = (Array.isArray(result) ? result : [result]).flatMap((output) =>
+      'output' in output ? output.output : []
+    );
+    const stylesheet = assets.find((asset) => asset.type === 'asset' && asset.fileName.endsWith('.css'));
+    if (stylesheet?.type !== 'asset') {
+      throw new Error('Production UI CSS did not emit a stylesheet');
+    }
+    const css = stylesheet.source.toString();
+    for (const [pseudo, property] of [
+      ['', '--color-surface-pulso-row'],
+      [':hover', '--color-surface-pulso-row-hover']
+    ] as const) {
+      const token = `${glass}:[${child}${bound}${pseudo}]:bg-[color:var(${property})]`;
+      const escaped = `.${token.replace(/[^\w-]/g, '\\$&')}`;
+      const rule = [...css.matchAll(/^[\t ]*(:root\[[^{}]*?)\{([^{}]*)\}/gm)].find((match) =>
+        match[1]?.includes(escaped)
+      );
+      const selector = (rule?.[1] ?? '')
+        .replace(escaped, '&')
+        .replaceAll('"', '')
+        .replace(/\s*>\s*/g, '>')
+        .trim();
+      expect(selector).toBe(
+        `:root[data-eg-register=pulso] &>a[data-variant=editorial][data-state=default]:is([data-eg-pulso-glass=bounded], [data-eg-pulso-glass=bounded] *)${pseudo}`
+      );
+      expect(rule?.[2]).toContain(`background-color: var(${property})`);
+    }
+  });
+
   it('renders feature and row descriptions in link and keyboard order', async () => {
     const user = userEvent.setup();
     render(

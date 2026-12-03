@@ -68,16 +68,20 @@ export const canvasVariants = cva('fixed inset-0 block w-full h-full pointer-eve
   variants: {
     layer: {
       ambient: 'z-0 opacity-[var(--eg-home-ambient-opacity)]',
-      isotipo: [
-        'z-[1] opacity-[var(--eg-home-isotipo-opacity)]',
-        '[:root[data-eg-register=pulso]_&]:[filter:drop-shadow(var(--shadow-pulso-glow))]',
-        '[:root[data-eg-register=pulso]_&]:forced-colors:[filter:none]',
-        '[:root[data-eg-register=pulso]_&]:[@media(prefers-reduced-transparency:reduce)]:[filter:none]'
-      ]
+      isotipo: 'z-[1] opacity-[var(--eg-home-isotipo-opacity)]'
     }
   }
 });
 export const vignetteVariants = cva('fixed inset-0 z-0 pointer-events-none bg-[image:var(--gradient-vignette)]');
+export const lightViewportVariants = cva([
+  'absolute inset-0 w-full h-full pointer-events-none hidden',
+  '[:root[data-eg-register=pulso]_&]:block',
+  '[:root[data-eg-register=pulso]_&]:forced-colors:hidden',
+  '[:root[data-eg-register=pulso]_&]:[@media(prefers-reduced-transparency:reduce)]:hidden'
+]);
+export const lightRadialVariants = cva(
+  'size-full bg-radial-[closest-side] from-[color:var(--color-alpha-red-22,transparent)] to-transparent'
+);
 export const contentVariants = cva('relative z-[2] block overflow-x-clip');
 export const anchorVariants = cva('eg-home-template-anchor relative block');
 export const fallbackVariants = cva('block data-[state=painted]:opacity-0');

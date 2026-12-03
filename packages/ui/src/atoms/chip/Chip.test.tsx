@@ -902,6 +902,63 @@ const focusRingWins = (css: string, value: CurrentValue) => {
   );
 };
 
+describe('Pulso static Chip paint', () => {
+  const named = String.raw`[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]`;
+  const qualified = (host: string) =>
+    `[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:where(${host.replaceAll('_', '\\_')}_*):is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]`;
+
+  it('attaches the named paint only to the passive Chip branch', () => {
+    render(
+      <>
+        <Chip mode='static'>TypeScript</Chip>
+        <Chip defaultPressed={true}>Design</Chip>
+        <Chip mode='link' href='#topics' aria-current='page'>
+          Topics
+        </Chip>
+      </>
+    );
+    const chip = screen.getByText('TypeScript');
+    expect(chip.tagName).toBe('SPAN');
+    expect(chip).not.toHaveAttribute('tabindex');
+    expect(chip).not.toHaveAttribute('aria-pressed');
+    expect(chip).toHaveClass(
+      `${named}:bg-primitive-neutral-950`,
+      `${named}:bg-none`,
+      `${named}:shadow-none`,
+      `${named}:border-border-subtle`,
+      `forced-colors:${named}:text-[color:CanvasText]`,
+      'text-fg-secondary'
+    );
+    const toggle = screen.getByRole('button', { name: 'Design' });
+    const link = screen.getByRole('link', { name: 'Topics' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(toggle.className).not.toContain('data-eg-register');
+    expect(link.className).not.toContain('data-eg-register');
+    expect(chipVariants({ mode: 'static' })).not.toContain('data-eg-register');
+  });
+
+  it.each([
+    ['.eg-project-card__tags', '--color-bg-pulso-chip'],
+    ['.eg-notes>:first-child', '--color-bg-pulso-topic']
+  ])('emits the bounded fill only in the %s composition', async (host, paint) => {
+    render(<Chip mode='static'>Label</Chip>);
+    const candidate = `${qualified(host)}:bg-[color:var(${paint})]`;
+    expect(screen.getByText('Label')).toHaveClass(candidate);
+    const escaped = emittedParts(candidate).className;
+    const emitted = [...(await emittedCss()).matchAll(/^[\t ]*(:root\[[^{}]*?)\{([^{}]*)\}/gm)].find((match) =>
+      match[1]?.includes(escaped)
+    );
+    const selector = (emitted?.[1] ?? '')
+      .replace(escaped, '&')
+      .replaceAll('"', '')
+      .replace(/\s*>\s*/g, '>');
+    expect(selector).toContain(`:root[data-eg-register=pulso] &:where(${host} *)`);
+    expect(selector).toContain(':is([data-eg-pulso-glass=bounded], [data-eg-pulso-glass=bounded] *)');
+    expect(emitted?.[2]).toContain(`background-color: var(${paint})`);
+  });
+});
+
 describe('Chip link current state emission and cascade (v0.3)', () => {
   it.each(currentValues)(
     'emits each current utility under aria-current=%s only, from its token (E1, AC-05)',

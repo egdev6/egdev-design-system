@@ -38,7 +38,26 @@ export const searchTriggerVariants = cva(
     'eg-search inline-flex items-center gap-3 h-auto min-h-10 pointer-coarse:min-h-14 border-border-hairline-strong ps-3 pe-2 py-0 text-fg-muted font-sans text-label-default font-[var(--text-body-default--font-weight)] cursor-pointer',
     'transition-[border-color,color] duration-(--duration-fast) ease-(--ease-out) motion-reduce:transition-none',
     'enabled:hover:border-border-brand enabled:hover:text-fg-secondary focus-visible:outline-none focus-visible:shadow-focus',
-    'disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed'
+    'disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-primitive-neutral-950',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-none',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:border-border-subtle',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:text-primitive-neutral-500',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:shadow-none',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:enabled:hover:border-border-brand',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:enabled:hover:text-fg-secondary',
+    '[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:shadow-focus',
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]:bg-[color:var(--color-bg-pulso-search)]',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-[color:ButtonFace]',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:text-[color:ButtonText]',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:border-[color:ButtonText]',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:enabled:hover:text-[color:ButtonText]',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:enabled:hover:border-[color:ButtonText]',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:shadow-none',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-solid',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-(length:--focus-width)',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-offset-(--focus-offset)',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-[color:Highlight]'
   ],
   {
     variants: {

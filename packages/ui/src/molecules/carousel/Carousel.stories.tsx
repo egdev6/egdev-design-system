@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { action } from 'storybook/actions';
 import cover from '../../../../../docs/components/photo-frame/v0.3/fixtures/diagnostic.svg?url';
 import { Button } from '../../atoms/button';
@@ -86,17 +87,18 @@ const tips: [CarouselItem, CarouselItem, CarouselItem] = [
  * Controlled requests commit only when accepted. Never drive periodic value changes to simulate autoplay.
  * Full-width tracks hide the scrollbar visually while retaining native scrolling; fit content inside each slide.
  * The `rail` layout centers equal-width posters. Neighbors are fully visible where space permits, with a peek on
- * narrower tracks. Fill the slide box for a flush frame. The control row uses 9.6px default-token spacing to separate
- * expanded navigation targets.
+ * narrower tracks. Fill the slide box for a flush frame. In Pulso, mount the rail outside the content wrapper so the
+ * track can use the full section width while the header and progress stay in the usable row. The control row uses
+ * 9.6px default-token spacing to separate expanded navigation targets.
  * Supply one named Link or Button in `actions`, not a fragment. It follows the navigation controls in Tab order.
  * The consumer owns the action's destination or activation, its touch target and its focus if disabled or removed.
  * Root className supports only width, margins and layout placement. No stylesheet or part override API.
  *
  * ## Current-slide emphasis
  * `variant='current-emphasis'` is an opt-in. Carousel then paints only the current slide's transparent frame: a brand
- * border and glow keyed off `aria-current`, while neighbours keep their own paint. The frame reserves a transparent
- * border on every slide and adds token padding around the track for the glow, so slide geometry changes only when
- * opted in. It applies to the default track and rail; with `trackLayout='full-width'` it resolves to `default`. The frame
+ * border and glow keyed off `aria-current`. In the Pulso rail, only the neighboring TipCards' decorative backing is
+ * dimmed; artwork, caption, badge and focus are unchanged. The frame reserves a transparent border on every slide
+ * and adds token padding around the track for the glow. It applies to the default track and rail; with `trackLayout='full-width'` it resolves to `default`. The frame
  * follows the slide box, not its content: slide content should fill the slide with corners at or below `--radius-xl`.
  * The emphasis is decorative redundancy, because the current slide is also stated in its accessible name,
  * `aria-current`, the visible counter and the progress bar. It moves with the accepted slide, not frame by frame while
@@ -155,6 +157,35 @@ const posterRailArgs = {
 
 /** Three posters share the wide track; only the centered, accepted poster is emphasized. */
 export const PosterRail: Story = { args: { ...posterRailArgs, defaultValue: 'test' } };
+
+function PulsoRailPreview(props: CarouselProps) {
+  const [body, setBody] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <iframe
+        className='block h-[100svh] w-full border-0'
+        title='Full-bleed rail in the Pulso register'
+        srcDoc='<!doctype html><html lang="en" data-eg-register="pulso"><body class="m-0 bg-canvas text-fg-default"></body></html>'
+        onLoad={({ currentTarget }) => {
+          const preview = currentTarget.contentDocument;
+          if (preview) {
+            const styles = currentTarget.ownerDocument.head.querySelectorAll('style, link[rel="stylesheet"]');
+            preview.head.append(...Array.from(styles, (style) => style.cloneNode(true)));
+            setBody(preview.body);
+          }
+        }}
+      />
+      {body && createPortal(<Carousel {...props} />, body)}
+    </>
+  );
+}
+
+/** The unwrapped track reaches the section edges; inset controls and an unobscured accepted poster stay in place. */
+export const PulsoPosterRail: Story = {
+  args: { label: 'Field notes', items: tips, trackLayout: 'rail', variant: 'current-emphasis', defaultValue: 'test' },
+  parameters: { layout: 'fullscreen' },
+  render: (args) => <PulsoRailPreview {...args} />
+};
 
 /** One independent native link follows the controls and stays outside the track. */
 export const RailWithAction: Story = {

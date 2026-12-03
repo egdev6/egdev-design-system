@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef, type FormEvent } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TopBar, TopBarBrand, TopBarSearchCompact, TopBarSearchFull } from '../../organisms/top-bar';
 import { SearchTrigger } from './SearchTrigger';
 import type { SearchTriggerProps } from './types';
 import { useSearchTrigger } from './useSearchTrigger';
@@ -14,6 +15,63 @@ const classes = (element: Element | null) => (element?.getAttribute('class') ?? 
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe('SearchTrigger v0.3 Pulso TopBar paint', () => {
+  const launcher = '[:root[data-eg-register=pulso]_.eg-topbar_&]';
+  const bounded =
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]';
+
+  it('uses the TopBar-only qualified fill, opaque fallback and named hover ink on the full launcher', () => {
+    render(
+      <TopBar label='Site' items={[]}>
+        <TopBarBrand>Studio</TopBarBrand>
+        <TopBarSearchFull>
+          <SearchTrigger label='Find articles' shortcut='Ctrl K' />
+        </TopBarSearchFull>
+      </TopBar>
+    );
+    const button = screen.getByRole('button', { name: 'Find articles' });
+    expect(button.closest('.eg-topbar')).toBe(screen.getByRole('banner'));
+    expect(button.querySelector('kbd')).toHaveTextContent('Ctrl K');
+    expect(button).toHaveClass(
+      `${launcher}:bg-primitive-neutral-950`,
+      `${launcher}:border-border-subtle`,
+      `${launcher}:text-primitive-neutral-500`,
+      `${launcher}:shadow-none`,
+      `${bounded}:bg-[color:var(--color-bg-pulso-search)]`,
+      `${launcher}:enabled:hover:border-border-brand`,
+      `${launcher}:enabled:hover:text-fg-secondary`
+    );
+  });
+
+  it('keeps the compact name and focus independent of the well-shadow reset', () => {
+    render(
+      <TopBar label='Site' items={[]}>
+        <TopBarBrand>Studio</TopBarBrand>
+        <TopBarSearchCompact>
+          <SearchTrigger compact={true} shortcut='Ctrl K' />
+        </TopBarSearchCompact>
+      </TopBar>
+    );
+    const button = screen.getByRole('button', { name: 'Search…' });
+    expect(button).not.toHaveTextContent('Search…');
+    expect(button.querySelector('kbd')).toBeNull();
+    expect(button).toHaveClass(
+      `${launcher}:focus-visible:shadow-focus`,
+      `forced-colors:${launcher}:bg-[color:ButtonFace]`,
+      `forced-colors:${launcher}:focus-visible:shadow-none`,
+      `forced-colors:${launcher}:focus-visible:outline-[color:Highlight]`
+    );
+  });
+
+  it('retains the well recipe and existing native disabled path outside TopBar', () => {
+    render(<SearchTrigger disabled={true} />);
+    const button = screen.getByRole('button', { name: 'Search…' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass('bg-surface-0', 'shadow-[var(--shadow-well)]', 'disabled:pointer-events-none');
+    expect(button.closest('.eg-topbar')).toBeNull();
+  });
 });
 
 describe('SearchTrigger v0.2', () => {

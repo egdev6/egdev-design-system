@@ -41,7 +41,92 @@ describe('CommunityCard public contract', () => {
     expect(article).toHaveAttribute('aria-labelledby', heading.id);
   });
 
-  it('keeps the default native output when the document opts into Pulso (CC4-01/04)', () => {
+  it('gives both passive Pulso cards one surface with a structural header (CC5-01)', () => {
+    render(
+      <div data-eg-pulso-glass='bounded'>
+        <CommunityCard title='Open Studio' eyebrow='Learn together'>
+          {body}
+        </CommunityCard>
+        <CommunityCard title='Open Forum'>{body}</CommunityCard>
+      </div>
+    );
+    const pulso = '[:root[data-eg-register=pulso]_&]';
+    for (const article of screen.getAllByRole('article')) {
+      const band = article.firstElementChild;
+      expect(article).toHaveClass(
+        'bg-surface-1',
+        `${pulso}:bg-primitive-neutral-950`,
+        `${pulso}:bg-none`,
+        `${pulso}:shadow-none`
+      );
+      const glass = [...article.classList].filter((utility) => utility.includes('data-eg-pulso-glass=bounded'));
+      for (const effect of [':bg-bg-glass', ':backdrop-blur-[var(--blur-glass)]', ':shadow-[var(--shadow-card)]']) {
+        expect(
+          glass.some((utility) => utility.endsWith(effect)),
+          effect
+        ).toBe(true);
+      }
+      expect(article.className).not.toMatch(/shadow-pulso-glow|(?:^|:)hover:/);
+      expect(article).not.toHaveAttribute('tabindex');
+      expect(band).toHaveClass('eg-community-card__band', 'bg-surface-2', 'border-b');
+      expect(band).toHaveClass(
+        `${pulso}:bg-transparent`,
+        `${pulso}:bg-none`,
+        `${pulso}:border-0`,
+        `${pulso}:shadow-none`
+      );
+      expect(band?.className).not.toContain('data-eg-pulso-glass');
+    }
+    expect(screen.getByRole('article', { name: 'Open Forum' }).firstElementChild).toHaveClass(
+      '[:root[data-eg-register=pulso]_&:empty]:hidden'
+    );
+  });
+
+  it('scopes the Pulso row, title and standard prose measure without narrowing rich children or actions (CC5-02)', () => {
+    render(
+      <CommunityCard title='A community with a long display title' eyebrow='Open community'>
+        {body}
+        <div>
+          <p>Nested rich content.</p>
+        </div>
+        <CommunityCardAction>
+          <Link href='#join'>Join the community</Link>
+        </CommunityCardAction>
+      </CommunityCard>
+    );
+    const article = screen.getByRole('article', { name: 'A community with a long display title' });
+    const heading = within(article).getByRole('heading', { level: 3 });
+    const copy = within(article).getByText('A community for people who build the web together.');
+    const rich = within(article).getByText('Nested rich content.');
+    const action = within(article).getByRole('link', { name: 'Join the community' });
+    const pulso = '[:root[data-eg-register=pulso]_&]';
+    const wide = `[@media(width>760px)]:${pulso}`;
+    const prose = '[:root[data-eg-register=pulso]_&>p]';
+
+    expect(article).toHaveClass(`${pulso}:gap-4`, `${pulso}:p-6`, `${wide}:p-8`);
+    expect(article.firstElementChild).toHaveClass(`${pulso}:h-auto`);
+    expect(article.firstElementChild?.firstElementChild).toHaveClass(
+      `${pulso}:gap-4`,
+      `${pulso}:p-0`,
+      `${wide}:min-h-[calc(var(--space-16)+var(--space-2))]`
+    );
+    expect(heading).toHaveClass('text-title-section', 'font-display', 'uppercase', 'wrap-anywhere');
+    expect(heading).toHaveClass(`${pulso}:text-heading-section`, `${pulso}:leading-(--leading-pulso-community-title)`);
+    expect(heading.parentElement).toBe(copy.parentElement);
+    expect(copy.parentElement).toHaveClass(
+      'text-body-default',
+      'text-fg-secondary',
+      `${pulso}:p-0`,
+      `${prose}:max-w-(--measure-pulso-community-copy)`,
+      `${prose}:font-sans`,
+      `${prose}:font-(weight:--text-body-muted--font-weight)`,
+      `${prose}:leading-(--leading-pulso-community-copy)`
+    );
+    expect(rich.parentElement).not.toBe(copy.parentElement);
+    expect(action.parentElement).toHaveClass('eg-community-card__action', 'mt-auto');
+  });
+
+  it('keeps the default native output when the document opts into Pulso (CC5-03)', () => {
     const card = <CommunityCard title='Open Studio' />;
     const { rerender } = render(card);
     const article = screen.getByRole('article', { name: 'Open Studio' });

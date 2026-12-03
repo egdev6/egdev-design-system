@@ -2,6 +2,7 @@ import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useBadge } from '@/atoms/badge/useBadge';
+import { NowCard } from '../../molecules/now-card';
 import { Icon } from '../icon';
 import { Badge, type BadgeTone, type BadgeVariant, badgeVariants } from './index';
 
@@ -24,6 +25,50 @@ function colors(tone: BadgeTone, variant: BadgeVariant): string[] {
   const color = tone === 'neutral' ? 'fg-secondary' : `status-${tone}`;
   return [`text-${color}`, `border-${color}/30`, `bg-${color}/8`, 'shadow-edge'];
 }
+
+describe('Pulso NowCard tag', () => {
+  const slot = String.raw`[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]`;
+  const bounded = String.raw`[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]`;
+
+  it('uses the bounded brand tag and flat opaque/system fallback on the passive label', () => {
+    render(<NowCard title='Field notes' statusBadge={<Badge tone='brand'>In progress</Badge>} />);
+    const badge = screen.getByText('In progress');
+    expect(badge.tagName).toBe('SPAN');
+    expect(badge.closest('.eg-now-card__badge')).not.toBeNull();
+    expect(badge).toHaveAttribute('data-tone', 'brand');
+    expect(badge).toHaveAttribute('data-variant', 'soft');
+    expect(badge).not.toHaveAttribute('role');
+    expect(badge).not.toHaveAttribute('tabindex');
+    expect(badge).toHaveClass(
+      `${bounded}:bg-alpha-red-12`,
+      `${slot}:bg-primitive-neutral-950`,
+      `${slot}:border-alpha-red-22`,
+      `${slot}:shadow-none`,
+      `forced-colors:${slot}:text-[color:CanvasText]`,
+      'text-primitive-red-200'
+    );
+  });
+
+  it('preserves the solid brand and other soft tones even in the status slot', () => {
+    const { rerender } = render(
+      <NowCard
+        title='A short tip'
+        statusBadge={
+          <Badge tone='brand' variant='solid'>
+            Tip
+          </Badge>
+        }
+      />
+    );
+    const badge = screen.getByText('Tip');
+    expect(badge).toHaveClass('bg-action-primary-solid-bg', 'text-action-primary-solid-fg');
+    expect(badge.className).not.toContain('data-eg-register');
+    rerender(<NowCard title='A short tip' statusBadge={<Badge tone='warning'>Tip</Badge>} />);
+    expect(badge).toHaveClass('shadow-edge', 'text-status-warning');
+    expect(badge.className).not.toContain('data-eg-register');
+    expect(badgeVariants({ tone: 'brand', variant: 'soft' })).not.toContain('data-eg-register');
+  });
+});
 
 describe('Badge v0.1', () => {
   it('renders a neutral soft span with the public marker and no automatic icon (AC-01)', () => {

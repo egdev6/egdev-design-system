@@ -136,6 +136,19 @@ export const chipVariants = cva(
   }
 );
 
+// Only the evidenced ProjectCard tags and the first (introductory) part of NotesBoard opt in.
+export const pulsoStaticChipVariants = cva([
+  String.raw`[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]:bg-primitive-neutral-950`,
+  String.raw`[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]:bg-none`,
+  String.raw`[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]:shadow-none`,
+  String.raw`[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]:border-border-subtle`,
+  String.raw`[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*):is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-chip)]`,
+  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:where(.eg-notes>:first-child_*):is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-topic)]',
+  String.raw`forced-colors:[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]:bg-[color:Canvas]`,
+  String.raw`forced-colors:[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]:text-[color:CanvasText]`,
+  String.raw`forced-colors:[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]:border-[color:CanvasText]`
+]);
+
 /** Internal decorative part; not a public class override surface. */
 export const chipIconVariants = cva(
   'inline-flex items-center justify-center size-3.5 shrink-0 [&>svg]:block [&>svg]:size-full'

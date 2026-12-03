@@ -60,7 +60,7 @@ const status = (
  * data-state. Reserve nav-height once and ensure backdrop contrast. Supply localized names to opt into
  * compact navigation, or keep managing the dialog and resize focus when supplying a custom trigger.
  * On the Pulso document root, content caps the usable width inside the gutters; full remains uncapped.
- * Pulso glass has a decorative brand bottom edge and falls back to solid without changing the layout.
+ * Pulso scrolled glass has a red bottom line. Uncertified fixed backdrops stay opaque without changing layout.
  */
 const meta = {
   title: 'Organisms/TopBar',
@@ -246,7 +246,7 @@ export const MobileNavigationWithEnd: Story = {
 // These stories use their own Canvas iframe (including in Docs), not a subtree register.
 const pulsoParameters = { layout: 'fullscreen', docs: { story: { inline: false } } } as const;
 
-function PulsoPreview({ children }: { children: ReactNode }) {
+function PulsoPreview({ children, bounded = false }: { children: ReactNode; bounded?: boolean }) {
   const preview = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = preview.current?.ownerDocument.documentElement;
@@ -254,33 +254,58 @@ function PulsoPreview({ children }: { children: ReactNode }) {
       return;
     }
     const previous = root.getAttribute('data-eg-register');
+    const previousBound = root.getAttribute('data-eg-pulso-glass');
     root.setAttribute('data-eg-register', 'pulso');
+    if (bounded) {
+      root.setAttribute('data-eg-pulso-glass', 'bounded');
+    } else {
+      root.removeAttribute('data-eg-pulso-glass');
+    }
     return () => {
       if (previous === null) {
         root.removeAttribute('data-eg-register');
       } else {
         root.setAttribute('data-eg-register', previous);
       }
+      if (previousBound === null) {
+        root.removeAttribute('data-eg-pulso-glass');
+      } else {
+        root.setAttribute('data-eg-pulso-glass', previousBound);
+      }
     };
-  }, []);
+  }, [bounded]);
 
   return (
     <div ref={preview}>
       {children}
-      <div id='home' aria-hidden='true' className='h-dvh bg-bg-canvas' />
-      <div id='about' aria-hidden='true' className='h-dvh bg-fg-default' />
+      <div id='home' aria-hidden='true' className='h-dvh bg-primitive-neutral-950' />
+      <div
+        id='about'
+        aria-hidden='true'
+        className={bounded ? 'h-dvh bg-primitive-neutral-950' : 'h-dvh bg-fg-default'}
+      />
     </div>
   );
 }
 
 /**
- * Scroll over light and dark backdrops, then return to the original backing.
- * Compare the usable content column with full width using the existing control.
+ * Scroll over bright and dark backdrops. This uncertified document keeps the
+ * fixed search/navigation backing opaque, even when the header resolves to glass.
  */
 export const PulsoScrollGlass: Story = {
   parameters: pulsoParameters,
   render: (args) => (
     <PulsoPreview>
+      <TopBar {...args} />
+    </PulsoPreview>
+  )
+};
+
+/** Scroll a certified dark fixture to see the .55 fill, saturation and red bottom line. */
+export const PulsoBoundedGlass: Story = {
+  parameters: pulsoParameters,
+  render: (args) => (
+    <PulsoPreview bounded={true}>
       <TopBar {...args} />
     </PulsoPreview>
   )

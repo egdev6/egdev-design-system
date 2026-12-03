@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Children, type ComponentPropsWithoutRef, type FC, Fragment, isValidElement, useId } from 'react';
 import { cn } from '../../lib/cn';
-import { surfaceVariants } from '../../primitives/surface';
+import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import {
   type CommunityCardActionProps,
   type CommunityCardLevel,
@@ -105,6 +105,7 @@ export function useCommunityCard(
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }),
         communityCardVariants(),
+        pulsoGlassCardVariants(),
         className
       )
     },

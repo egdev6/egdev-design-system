@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect } from 'react';
+import { cn } from '@/lib/cn';
 import { Surface } from './Surface';
+import { pulsoGlassCardVariants } from './types';
 
 /**
  * ## Description
@@ -22,6 +25,49 @@ const meta: Meta<typeof Surface> = {
 };
 export default meta;
 type Story = StoryObj<typeof Surface>;
+
+function PulsoDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return children;
+}
+
+/**
+ * Named in-package card compositions can certify a dark local backdrop. The second card
+ * is not certified and stays opaque. Ordinary Surface tones do not opt into this recipe.
+ */
+export const PulsoGlassCard: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [
+    (Story, { viewMode }) =>
+      viewMode === 'story' ? (
+        <PulsoDocument>
+          <Story />
+        </PulsoDocument>
+      ) : (
+        <Story />
+      )
+  ],
+  render: () => (
+    <div className='flex flex-wrap gap-6 bg-primitive-neutral-950 p-8'>
+      <div data-eg-pulso-glass='bounded'>
+        <Surface className={cn(pulsoGlassCardVariants({ hoverPaint: true }))}>Certified card</Surface>
+      </div>
+      <Surface className={cn(pulsoGlassCardVariants())}>Opaque fallback</Surface>
+    </div>
+  )
+};
 
 const caption = 'm-0 text-fg-secondary';
 const panel = 'w-[calc(var(--space-16)*3)] max-w-full';

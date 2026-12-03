@@ -111,6 +111,23 @@ describe('Surface public contract', () => {
     expect(overlay).not.toHaveClass(sheen, 'bg-surface-1', 'border-border-hairline', 'shadow-edge');
   });
 
+  it('keeps generic Surface paint inside a certified host unless a named part opts in', () => {
+    render(
+      <div data-eg-pulso-glass='bounded'>
+        <Surface role='group' aria-label='Ordinary card'>
+          Card
+        </Surface>
+        <Surface role='group' aria-label='Ordinary overlay' tone='overlay'>
+          Overlay
+        </Surface>
+      </div>
+    );
+    expect(screen.getByRole('group', { name: 'Ordinary card' })).toHaveClass('bg-surface-1', sheen);
+    expect(screen.getByRole('group', { name: 'Ordinary overlay' })).toHaveClass(...overlayRecipe);
+    expect(screen.getByRole('group', { name: 'Ordinary card' }).className).not.toContain('data-eg-pulso-glass');
+    expect(screen.getByRole('group', { name: 'Ordinary overlay' }).className).not.toContain('data-eg-pulso-glass');
+  });
+
   it('maps every padding and radius preset to an existing token', () => {
     const theme = readFileSync(resolve(import.meta.dirname, '../../../../../packages/tokens/src/theme.css'), 'utf8');
     const paddings = { none: ['p-0', 0], sm: ['p-3', 3], md: ['p-6', 6], lg: ['p-8', 8] } as const;

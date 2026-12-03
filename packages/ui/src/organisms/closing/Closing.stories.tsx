@@ -1,19 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../../atoms/button';
 import { Icon } from '../../atoms/icon';
 import { SectionShell } from '../../templates/section-shell';
 import { Closing } from './Closing';
 
-const actions = (
+const sceneActions = (size: 'md' | 'lg') => (
   <>
-    <Button size='lg' asChild={true} icon={<Icon name='arrow-right' />} iconPosition='start'>
+    <Button size={size} asChild={true} icon={<Icon name='arrow-right' />} iconPosition='start'>
       <a href='#explore'>Explore</a>
     </Button>
-    <Button size='lg' asChild={true} variant='secondary' icon={<Icon name='users' />} iconPosition='start'>
+    <Button size={size} asChild={true} variant='secondary' icon={<Icon name='users' />} iconPosition='start'>
       <a href='#community'>Community</a>
     </Button>
-    <Button size='lg' asChild={true} variant='neutral' icon={<Icon name='github' />} iconPosition='start'>
+    <Button size={size} asChild={true} variant='neutral' icon={<Icon name='github' />} iconPosition='start'>
       <a href='#source'>Source</a>
     </Button>
   </>
@@ -29,16 +30,54 @@ function SceneHost({ children }: { children: (id: string) => ReactNode }) {
   );
 }
 
+function PulsoSceneHost({ children }: { children: (id: string) => ReactNode }) {
+  const [body, setBody] = useState<HTMLElement | null>(null);
+  const headingId = useId();
+  return (
+    <>
+      <iframe
+        className='block h-[100svh] w-full border-0'
+        title='Closing scene in the Pulso register'
+        srcDoc='<!doctype html><html lang="en" data-eg-register="pulso"><body class="m-0 bg-canvas text-fg-default"></body></html>'
+        onLoad={({ currentTarget }) => {
+          const preview = currentTarget.contentDocument;
+          if (preview) {
+            const styles = currentTarget.ownerDocument.head.querySelectorAll('style, link[rel="stylesheet"]');
+            preview.head.append(...Array.from(styles, (style) => style.cloneNode(true)));
+            setBody(preview.body);
+          }
+        }}
+      />
+      {body &&
+        createPortal(
+          <SectionShell register='show' wrap={false} aria-labelledby={headingId}>
+            <div className='box-border mx-auto max-w-[calc(var(--content-max)_+_2*var(--gutter))] px-[var(--gutter)]'>
+              {children(headingId)}
+            </div>
+          </SectionShell>,
+          body
+        )}
+    </>
+  );
+}
+
 /**
+ * ## Description
  * The host owns the section register, heading ID and decorative media. `titleVariant` chooses the heading's size
- * recipe, and `show` also drops the accent glow.
+ * recipe, and `show` also drops the accent glow. Supply leading decorative icons explicitly on the Button actions;
+ * the CTA row wraps controls as needed without reordering them.
  */
 const meta = {
   title: 'Organisms/Closing',
   component: Closing,
   tags: ['autodocs'],
-  args: { title: 'Keep building', level: 2, children: actions },
-  decorators: [(Story, context) => <SceneHost>{(id) => <Story args={{ ...context.args, id }} />}</SceneHost>]
+  args: { title: 'Keep building', level: 2, children: sceneActions('lg') },
+  decorators: [
+    (Story, context) => {
+      const Host = context.parameters.pulsoDocument === true ? PulsoSceneHost : SceneHost;
+      return <Host>{(id) => <Story args={{ ...context.args, id }} />}</Host>;
+    }
+  ]
 } satisfies Meta<typeof Closing>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -78,6 +117,11 @@ export const LongCopy: Story = {
 };
 /** Three independent icon actions can wrap. */
 export const ThreeActions: Story = { args: { media: image } };
+/** Three explicitly leading Button icons; resize the scene until the final CTA wraps without changing Tab order. */
+export const PulsoThreeActions: Story = {
+  args: { media: image, children: sceneActions('md') },
+  parameters: { layout: 'fullscreen', pulsoDocument: true }
+};
 /** Independent scenes use distinct heading IDs. */
 export const MultipleScenes: Story = {
   render: (args) => (

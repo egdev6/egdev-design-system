@@ -9,6 +9,7 @@ import {
   toDeclarationMap
 } from '../scripts/token-css.mjs';
 import { composite, contrast } from './fixtures/contrast.mjs';
+import { pulsoParityTokens } from './fixtures/pulso-parity.mjs';
 
 const theme = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8');
 const native = readFileSync(new URL('../dist/tokens.css', import.meta.url), 'utf8');
@@ -69,7 +70,8 @@ test('WTS-01/05: Grafito and unknown registers retain every app step', () => {
 test('WTS-02/03: both CSS exports declare exactly the amended Pulso typography and desktop Hero rule', () => {
   const base = [
     ...sizes.map(([recipe, , size]) => [`--text-${recipe}`, size]),
-    ...leading.map(([name, , value]) => [name, value])
+    ...leading.map(([name, , value]) => [name, value]),
+    ...Object.entries(pulsoParityTokens).filter(([name]) => name.startsWith('--text-'))
   ];
   for (const css of [theme, native]) {
     const scoped = extractTokenDeclarations(css).filter(

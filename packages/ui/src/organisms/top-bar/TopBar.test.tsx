@@ -487,20 +487,31 @@ describe('TopBar under the Pulso document root', () => {
   beforeEach(() => document.documentElement.setAttribute('data-eg-register', 'pulso'));
   afterEach(() => document.documentElement.removeAttribute('data-eg-register'));
 
+  const pulsoGlass = '[:root[data-eg-register=pulso]_&]:data-[state=glass]';
+  const qualified =
+    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]';
+
   it.each(['transparent', 'solid'] as const)(
-    'TB5-01/04 connects the scoped paint to resolved glass over the %s initial backing',
+    'TB6-01 connects qualified glass and its fallback to the resolved state over the %s initial backing',
     (initialBackground) => {
       const scroll = scrollDriver(32);
       const { rerender } = render(mobileBar({ initialBackground }));
       const header = screen.getByRole('banner');
       expect(header).toHaveAttribute('data-state', 'glass');
       expect(header).not.toHaveAttribute('data-eg-register');
-      expect([...header.classList]).toEqual(
-        expect.arrayContaining([expect.stringMatching(/:data-\[state=glass\]:bg-bg-canvas\/90$/)])
+      expect(header).toHaveClass(
+        `${pulsoGlass}:bg-primitive-neutral-950`,
+        `${pulsoGlass}:border-b-alpha-red-22`,
+        `${pulsoGlass}:shadow-none`,
+        `${pulsoGlass}:[backdrop-filter:none]`,
+        `${pulsoGlass}:[-webkit-backdrop-filter:none]`,
+        `${qualified}:bg-[color:var(--color-surface-pulso-topbar)]`,
+        `${qualified}:[backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]`,
+        `${qualified}:[-webkit-backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]`,
+        `forced-colors:${pulsoGlass}:bg-[color:Canvas]`,
+        `forced-colors:${pulsoGlass}:border-b-[color:CanvasText]`
       );
-      expect([...header.classList]).toEqual(
-        expect.arrayContaining([expect.stringMatching(/:data-\[state=glass\]:border-b-border-brand$/)])
-      );
+      expect(header.className).not.toContain('bg-bg-canvas/90');
       rerender(mobileBar({ initialBackground, 'data-state': 'transparent' }));
       expect(header).toHaveAttribute('data-state', 'transparent');
       scroll.move(0);
@@ -518,6 +529,41 @@ describe('TopBar under the Pulso document root', () => {
       expect(header).not.toHaveAttribute('data-state');
     }
   );
+
+  it('TB6-02 keeps the transparent search/nav host safe without changing the state or brand-only header', () => {
+    scrollDriver(0);
+    const unsettled =
+      '[@media_not_(forced-colors:active)]:[:root[data-eg-register=pulso]:not([data-eg-pulso-glass=bounded])_&';
+    const initial = `${unsettled}:not([data-state=glass])]:bg-primitive-neutral-950`;
+    const explicit = `${unsettled}]:data-[state=transparent]:bg-primitive-neutral-950`;
+    const { rerender } = render(mobileBar());
+    const header = screen.getByRole('banner');
+    expect(header).not.toHaveAttribute('data-state');
+    expect(header).toHaveClass('bg-transparent', initial);
+    rerender(mobileBar({ initialBackground: 'solid', 'data-state': 'transparent' }));
+    expect(header).toHaveAttribute('data-state', 'transparent');
+    expect(header).toHaveClass(explicit);
+    rerender(mobileBar({ initialBackground: 'solid' }));
+    expect(header).toHaveClass('bg-surface-1');
+    expect(header).not.toHaveClass(initial);
+    rerender(
+      <TopBar label='Main' items={[]}>
+        {brand}
+      </TopBar>
+    );
+    expect(header).not.toHaveClass(initial);
+    expect(header).not.toHaveClass(explicit);
+    rerender(
+      <TopBar label='Main' items={[]}>
+        {brand}
+        <TopBarSearchFull>
+          <button type='button'>Find</button>
+        </TopBarSearchFull>
+      </TopBar>
+    );
+    expect(header).toHaveClass(initial);
+    expect(screen.getByRole('button', { name: 'Find' })).toBeVisible();
+  });
 
   it('TB5-02 adds both gutters to the scoped content cap on the row, not the query container', () => {
     const cap = '[:root[data-eg-register=pulso]_&]:max-w-[calc(var(--content-max)+2*var(--gutter))]';

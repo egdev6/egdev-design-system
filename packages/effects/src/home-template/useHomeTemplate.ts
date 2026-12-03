@@ -2,6 +2,7 @@ import { cn } from '@egdev/ui';
 import type { CSSProperties } from 'react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ambientProfiles, createParticleStreaks, resolveAmbientColors } from '../ambient-background/particleStreaks';
+import { warnStartupOnce, whenTokensReady } from '../ambient-background/tokenStartup';
 import { isotipoCreateScene } from '../atoms/isotipo3d/isotipoScene';
 import { ambientSteps, createFrameBudget, type FrameBudget, isotipoSteps } from './frameBudget';
 import type { DirectorZone, ZoneGeometry } from './homeDirector';
@@ -13,6 +14,8 @@ import {
   canvasVariants,
   contentVariants,
   fallbackVariants,
+  lightRadialVariants,
+  lightViewportVariants,
   rootVariants,
   vignetteVariants
 } from './types';
@@ -33,6 +36,18 @@ const warn = (message: string) => {
   }
 };
 const opacity = (value: number) => (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0);
+type ProjectedBox = NonNullable<ReturnType<typeof computeTravel>>['projection']['anchor'];
+
+function resolveIsotipoPalette(style: CSSStyleDeclaration) {
+  const colors = ['--logo-red', '--logo-red-shade', '--color-primitive-red-neon', '--color-primitive-red-light'].map(
+    (name) => style.getPropertyValue(name).trim()
+  );
+  const [light, shade, neon, redLight] = colors;
+  if (!light || !shade || !neon || !redLight || colors.some((color) => !/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color))) {
+    return;
+  }
+  return { light, shade, neon, redLight };
+}
 
 export function useHomeTemplate(props: HomeTemplateProps) {
   const { zoneTable, isotipoPlacement, children, onZoneChange, className, ...rest } = props;
@@ -42,6 +57,9 @@ export function useHomeTemplate(props: HomeTemplateProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const ambientRef = useRef<HTMLCanvasElement>(null);
   const isotipoRef = useRef<HTMLCanvasElement>(null);
+  const lightRef = useRef<SVGForeignObjectElement>(null);
+  const ambientStartupWarned = useRef(false);
+  const isotipoStartupWarned = useRef(false);
   const callback = useRef(onZoneChange);
   callback.current = onZoneChange;
   const lastNotified = useRef<string | null>(null);
@@ -200,15 +218,6 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       attempt(() => engine?.dispose());
       engine = null;
     };
-    try {
-      const colors = resolveAmbientColors(getComputedStyle(root));
-      if (colors) {
-        // The ambient loop runs inside the engine, which measures its own frames with this budget and steps itself down.
-        engine = createParticleStreaks(canvas, colors, ambientProfiles.base, fail, createFrameBudget(ambientSteps));
-      }
-    } catch {
-      failed = true;
-    }
     try {
       motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     } catch {
@@ -455,9 +464,33 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           /* Fonts are optional. */
         });
     });
+    const cancelStartup = whenTokensReady(
+      root,
+      resolveAmbientColors,
+      (colors) => {
+        try {
+          // The ambient engine measures its own frames with this budget and steps itself down.
+          engine = createParticleStreaks(canvas, colors, ambientProfiles.base, fail, createFrameBudget(ambientSteps));
+        } catch (error) {
+          failed = true;
+          warnStartupOnce(ambientStartupWarned, 'HomeTemplate: ambient engine construction failed.', error);
+          return;
+        }
+        if (engine && generation > 0) {
+          update();
+        }
+      },
+      (error) =>
+        warnStartupOnce(
+          ambientStartupWarned,
+          'HomeTemplate: ambient color tokens are unreadable (expected 3- or 6-digit hex).',
+          error
+        )
+    );
     measure();
     return () => {
       active = false;
+      cancelStartup();
       remeasure.current = null;
       clearTimeout(timer);
       if (frame !== null) {
@@ -488,6 +521,10 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       return;
     }
     const controller = new AbortController();
+    const pulso = canvas.ownerDocument.documentElement.getAttribute('data-eg-register') === 'pulso';
+    const light = pulso ? lightRef.current : null;
+    let lightBox: ProjectedBox | undefined;
+    let lightOpacity = '0';
     let active = true;
     isotipoBudget.current ??= createFrameBudget(isotipoSteps);
     const budget = isotipoBudget.current;
@@ -536,7 +573,38 @@ export function useHomeTemplate(props: HomeTemplateProps) {
         /* Fail open. */
       }
     };
-    const setOpacity = (value: string) => canvas.style.setProperty('--eg-home-isotipo-opacity', value);
+    const setLightOpacity = (value: string) => {
+      if (light && value !== lightOpacity) {
+        light.setAttribute('opacity', value);
+        lightOpacity = value;
+      }
+    };
+    const setOpacity = (value: string) => {
+      canvas.style.setProperty('--eg-home-isotipo-opacity', value);
+      if (lightOpacity !== '0') {
+        setLightOpacity(value);
+      }
+    };
+    const paintLight = (box: ProjectedBox, value: string) => {
+      if (!light) {
+        return;
+      }
+      // The SVG child takes the same validated CSS-pixel box as the renderer, without another layout read.
+      if (box.left !== lightBox?.left) {
+        light.setAttribute('x', String(box.left));
+      }
+      if (box.top !== lightBox?.top) {
+        light.setAttribute('y', String(box.top));
+      }
+      if (box.width !== lightBox?.width) {
+        light.setAttribute('width', String(box.width));
+      }
+      if (box.height !== lightBox?.height) {
+        light.setAttribute('height', String(box.height));
+      }
+      lightBox = box;
+      setLightOpacity(value);
+    };
     const hide = () => {
       paint([], false);
       setOpacity('0');
@@ -564,7 +632,7 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     };
     const unpainted = (nodes: readonly HTMLDivElement[]) =>
       nodes.some((node) => !entries.current.some((entry) => entry.node === node && entry.painted));
-    const commitPaint = (state: DrawState, visible: boolean) => {
+    const commitPaint = (state: DrawState, visible: boolean, box: ProjectedBox) => {
       if (!active || drawState !== state) {
         return false;
       }
@@ -572,6 +640,11 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       if (pendingPlacementPaint || (state.fixed && unpainted(state.nodes))) {
         setOpacity(state.opacity);
         pendingPlacementPaint = false;
+      }
+      if (visible) {
+        paintLight(box, state.opacity);
+      } else {
+        setLightOpacity('0');
       }
       paint(state.nodes, true);
       return true;
@@ -645,7 +718,7 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           hide();
         } else {
           scene.render(state.name, state.progress, false, { time, intro, pose: travel.pose }, travel.projection);
-          if (!commitPaint(state, visible)) {
+          if (!commitPaint(state, visible, travel.projection.anchor)) {
             return;
           }
         }
@@ -769,7 +842,7 @@ export function useHomeTemplate(props: HomeTemplateProps) {
           const key = JSON.stringify([chosen.scene, progress, travel.projection, nextSize, generation]);
           if (key !== staticKey || (fixed && waiting)) {
             scene.render(chosen.scene, progress, true, { time: 0, intro: 1 }, travel.projection);
-            if (commitPaint(state, visible)) {
+            if (commitPaint(state, visible, travel.projection.anchor)) {
               staticKey = key;
             }
           }
@@ -804,71 +877,68 @@ export function useHomeTemplate(props: HomeTemplateProps) {
       event.preventDefault();
       fail();
     };
-    try {
-      const style = getComputedStyle(root);
-      const colors = [
-        '--logo-red',
-        '--logo-red-shade',
-        '--color-primitive-red-neon',
-        '--color-primitive-red-light'
-      ].map((name) => style.getPropertyValue(name).trim());
-      const [light, shade, neon, redLight] = colors;
-      if (
-        !light ||
-        !shade ||
-        !neon ||
-        !redLight ||
-        colors.some((color) => !/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color)) ||
-        !(canvas.getContext('webgl2') || canvas.getContext('webgl'))
-      ) {
-        return;
+    const failStartup = (error: unknown) => {
+      if (active) {
+        warnStartupOnce(isotipoStartupWarned, 'HomeTemplate: isotipo scene construction failed.', error);
+        fail();
       }
-      updateIsotipo.current = update;
-      try {
-        coarse = window.matchMedia('(pointer: coarse)');
-        coarse.addEventListener('change', onCoarse);
-        onDprChange();
-      } catch {
-        /* Optional service. */
-      }
-      canvas.addEventListener('webglcontextlost', contextLost);
-      const palette = { light, shade, neon, redLight };
-      const pulso = canvas.ownerDocument.documentElement.getAttribute('data-eg-register') === 'pulso';
-      const pendingScene = pulso
-        ? isotipoCreateScene(canvas, palette, controller.signal, { legacyHalo: false })
-        : isotipoCreateScene(canvas, palette, controller.signal);
-      pendingScene
-        .then((created) => {
-          if (!active) {
-            try {
-              created.dispose();
-            } catch {
-              /* Fail open. */
-            }
+    };
+    const cancelStartup = whenTokensReady(
+      root,
+      resolveIsotipoPalette,
+      (palette) => {
+        try {
+          if (!(canvas.getContext('webgl2') || canvas.getContext('webgl'))) {
             return;
           }
-          scene = created;
-          // A scene rebuilt by a zone table change starts at the step this mount already reached.
-          if (budget.step > 0) {
-            created.stepDown(budget.step);
+          updateIsotipo.current = update;
+          try {
+            coarse = window.matchMedia('(pointer: coarse)');
+            coarse.addEventListener('change', onCoarse);
+            onDprChange();
+          } catch {
+            /* Optional service. */
           }
-          remeasure.current?.();
-        })
-        .catch(() => {
-          if (active) {
-            fail();
-          }
-        });
-    } catch {
-      fail();
-    }
+          canvas.addEventListener('webglcontextlost', contextLost);
+          const pendingScene = pulso
+            ? isotipoCreateScene(canvas, palette, controller.signal, { legacyHalo: false })
+            : isotipoCreateScene(canvas, palette, controller.signal);
+          pendingScene
+            .then((created) => {
+              if (!active) {
+                try {
+                  created.dispose();
+                } catch {
+                  /* Fail open. */
+                }
+                return;
+              }
+              scene = created;
+              // A scene rebuilt by a zone table change starts at the step this mount already reached.
+              if (budget.step > 0) {
+                created.stepDown(budget.step);
+              }
+              remeasure.current?.();
+            })
+            .catch(failStartup);
+        } catch (error) {
+          failStartup(error);
+        }
+      },
+      (error) =>
+        warnStartupOnce(
+          isotipoStartupWarned,
+          'HomeTemplate: isotipo palette tokens are unreadable (expected 3- or 6-digit hex).',
+          error
+        )
+    );
     return () => {
       active = false;
+      cancelStartup();
       controller.abort();
       stop();
-      paint([], false);
+      hide();
       updateIsotipo.current = null;
-      canvas.style.setProperty('--eg-home-isotipo-opacity', '0');
       try {
         coarse?.removeEventListener('change', onCoarse);
         dprMedia?.removeEventListener('change', onDprChange);
@@ -890,12 +960,15 @@ export function useHomeTemplate(props: HomeTemplateProps) {
     contentRef,
     ambientRef,
     isotipoRef,
+    lightRef,
     register,
     resolveAnchor,
     rootClass: cn(className, rootVariants()),
     ambientClass: cn(canvasVariants({ layer: 'ambient' })),
     isotipoClass: cn(canvasVariants({ layer: 'isotipo' })),
     vignetteClass: cn(vignetteVariants()),
+    lightViewportClass: cn(lightViewportVariants()),
+    lightRadialClass: cn(lightRadialVariants()),
     contentClass: cn(contentVariants()),
     ambientStyle: { '--eg-home-ambient-opacity': opacity(0) } as CSSProperties,
     isotipoStyle: { '--eg-home-isotipo-opacity': opacity(0) } as CSSProperties

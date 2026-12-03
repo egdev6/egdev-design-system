@@ -6,7 +6,10 @@ import diagnostic from '../../../../../docs/components/photo-frame/v0.3/fixtures
 import { PhotoFrame } from './PhotoFrame';
 import type { PhotoFrameProps } from './types';
 
-/** Passive editorial media. The host owns image rights, useful alt and crop; overlay captions use a solid backing.
+/**
+ * ## Description
+ * Passive editorial media. The host owns image rights, useful alt and crop. Overlay captions stay selectable,
+ * with a local matte and decorative diamond in Pulso and a solid plate when transparency is reduced.
  * Layout className applies only to the figure; no appearance overrides are supported.
  */
 const meta: Meta<typeof PhotoFrame> = { title: 'Atoms/PhotoFrame', component: PhotoFrame, tags: ['autodocs'] };
@@ -50,13 +53,13 @@ export const BelowFallback: Story = {
   )
 };
 
-function PulsoPortraitPreview(props: PhotoFrameProps) {
+function PulsoPhotoPreview(props: PhotoFrameProps) {
   const [body, setBody] = useState<HTMLElement | null>(null);
   return (
     <>
       <iframe
         className='h-128 w-full border-0'
-        title='Portrait in the Pulso register'
+        title='Photo frame in the Pulso register'
         srcDoc={'<!doctype html><html lang="en" data-eg-register="pulso"><body class="m-0 bg-bg-canvas"></body></html>'}
         onLoad={({ currentTarget }) => {
           const preview = currentTarget.contentDocument;
@@ -82,7 +85,13 @@ function PulsoPortraitPreview(props: PhotoFrameProps) {
 /** One signature treatment: a level portrait with the Pulso rim and halo in an isolated document. */
 export const PulsoPortrait: Story = {
   args: { ...overlayArgs, variant: 'accented', ratio: 'portrait' },
-  render: (props) => <PulsoPortraitPreview {...props} />
+  render: (props) => <PulsoPhotoPreview {...props} />
+};
+
+/** A framed studio image settles on fine-pointer hover. Its overlay caption stays level even as the media tilts. */
+export const PulsoFramed: Story = {
+  args: { ...overlayArgs, variant: 'framed', ratio: 'landscape' },
+  render: (props) => <PulsoPhotoPreview {...props} />
 };
 
 /** Square proportions retain the full square diagnostic source. */

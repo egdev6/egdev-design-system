@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect } from 'react';
+import { NowCard } from '../../molecules/now-card';
 import { Icon } from '../icon';
 import { Badge } from './Badge';
 import type { BadgeTone } from './types';
@@ -58,6 +60,44 @@ export const Solid: Story = {
           {labels[tone]}
         </Badge>
       ))}
+    </div>
+  )
+};
+
+function PulsoDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return children;
+}
+
+/** The NowCard status tag stays opaque on this uncertified background; standalone brand retains its soft finish. */
+export const PulsoNowTag: Story = {
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [
+    (Story, { viewMode }) =>
+      viewMode === 'story' ? (
+        <PulsoDocument>
+          <Story />
+        </PulsoDocument>
+      ) : (
+        <Story />
+      )
+  ],
+  render: () => (
+    <div className='grid justify-items-start gap-4'>
+      <NowCard title='Field notes' statusBadge={<Badge tone='brand'>In progress</Badge>} />
+      <Badge tone='brand'>Featured</Badge>
     </div>
   )
 };

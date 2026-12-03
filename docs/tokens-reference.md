@@ -16,19 +16,30 @@ body {
 }
 ```
 
-Pulso uses a black canvas and ambient base, warm tonal surfaces 0–3, red-200 raised ink and a black focus gap. Grafito runtime accent overrides still work; combining them with Pulso on the same host is not supported.
+Pulso uses a black document canvas, warm tonal surfaces 0–3, red-200 raised ink and a black focus gap. Its ambient layer uses the same warm `--color-ambient-bg` (`#060103`) as Grafito, without grain. Grafito runtime accent overrides still work; combining them with Pulso on the same host is not supported.
 
-The canonical [scope declarations](../packages/tokens/src/theme.css) are also listed by `@egdev/system`. `--color-surface-pulso-card` and `--shadow-pulso-glow` have no default values. Use only in approved compositions, with solid level 1 or no glow as the corresponding fallbacks. See [Material](MATERIAL.md) for focus, contrast, and transparency constraints.
+The canonical [scope declarations](../packages/tokens/src/theme.css) are in the token source. `--color-surface-pulso-card` and `--shadow-pulso-glow` have no default values. Use only in approved compositions, with solid level 1 or no glow as the corresponding fallbacks. See [Material](MATERIAL.md) for focus, contrast, and transparency constraints.
 
 ### Active typography and content width
 
-Grafito keeps the #218 ×0.8 app scale. [#612](proposals/website-v/612-web-type-scale.md#3-token-values) restores the approved fixed and fluid sizes on the same Pulso document root, including every term of each clamp. Regular copy uses `text-body-default` (12.8px in Grafito, 16px in Pulso); the fixed `heading-section` step is 32px / 40px and fluid `title-section` is `clamp(32px, 4.48vw, 51.2px)` / `clamp(40px, 5.6vw, 64px)`. Existing utilities and native CSS use the same token names. Leading ratios, weight, tracking, family, casing and relative measures are unchanged, as are the 11.2px eyebrow, bespoke navigation sizes and spacing.
+Grafito keeps the #218 ×0.8 app scale. Pulso uses the approved fixed and fluid sizes in [#612 and its parity amendment](proposals/website-v/612-web-type-scale.md#7-pulso-parity-amendment). Native CSS and Tailwind use the same token names in both registers. Weight, tracking, family, casing and bespoke navigation text sizes are unchanged.
 
-`--content-max` is 1024px by default and 1200px in Pulso. A website row can use `inline-size: min(var(--content-max), calc(100% - var(--gutter) - var(--gutter)))` with `margin-inline: auto` to keep the gutters outside the usable column. At 1440px that column runs from x=120 to x=1320. `--gutter` remains `clamp(12.8px, 3.2vw, 32px)` and `--nav-height` stays 54.4px. This does not change component wrapper recipes. In particular, the existing TopBar `content` row includes its padding inside the cap; alignment with the usable website column belongs to [#616](https://github.com/egdev6/egdev-design-system/issues/616).
+| Recipe | Grafito | Pulso |
+| --- | --- | --- |
+| `body-default` (regular copy) | `12.8px` | `16px` |
+| `heading-section` | `32px` | `clamp(36px, 3.6vw, 56px)` |
+| `title-section` | `clamp(32px, 4.48vw, 51.2px)` | `clamp(40px, 5.6vw, 64px)` |
+| `title-hero` | `clamp(48px, 7.2vw, 112px)` | `clamp(60px, 9vw, 140px)` below 961px; `clamp(52px, min(8.5vw, 10.5svh), 140px)` from 961px |
+| `label-eyebrow` (size / line height) | `11.2px` / `1.2` | `14px` / `1.55` |
+| `cta-label` (size / line height) | `12.8px` / `1.2` | `16px` / `1` |
+
+Grafito uses a `3.2px` spacing step, a `1024px` content cap, a `clamp(12.8px, 3.2vw, 32px)` gutter and a `54.4px` nav row. Pulso uses a `4px` spacing step, a `1200px` content cap, a `clamp(16px, 4vw, 40px)` gutter and a `68px` nav row.
+
+A website row can use `inline-size: min(var(--content-max), calc(100% - var(--gutter) - var(--gutter)))` with `margin-inline: auto` to keep the gutters outside the usable column. At 1440px that Pulso column runs from x=120 to x=1320. The existing TopBar `content` row includes its padding inside the cap; alignment with the usable website column belongs to [#616](https://github.com/egdev6/egdev-design-system/issues/616).
 
 `--container-footer-motto` is `18ch` in Pulso only. A direct `Text` in `FooterMotto` resolves that measure in its own font and cannot exceed its stage width. The token is not an app default or a global Tailwind utility. See the [Footer v0.5 contract](components/footer/v0.5/spec.md).
 
-See [the generated token scope](../packages/system/system.md#pulso-token-scope) for the complete active inventory. `tokenScopes[]` and MCP `get_design_system_md` report Pulso separately; `tokens[]` and MCP `get_tokens` still describe app defaults.
+See [the generated token scope](../packages/system/system.md#pulso-token-scope) for the published Pulso overrides. `tokenScopes[]` and MCP `get_design_system_md` do not yet include media-conditioned overrides such as desktop `title-hero`. `tokens[]` and MCP `get_tokens` still describe app defaults.
 
 ## Procedencia
 

@@ -1,0 +1,42 @@
+# Badge v0.2 — Pulso soft brand tag
+
+## Authority and scope
+
+- Base: [Badge v0.1, #52](../v0.1/implementation.md).
+- Delta: [Wave 2 adoption](../../../proposals/website-vi/pulso-parity-wave-2.md) and [L18–L19](../../../../odd/tasks/pulso-parity.md#log). New expected-design capture hashes are pending.
+
+- **Snapshot identity:** `version: v0.2`; `contentSHA256: 8e606f69beaa4bc78dd1802612a2e0a0b5d70841fd572413fc39228c23e7e9c8`; `visualHashes: Pending`; `approvalReference: L18 (approved delta), L19 (implementation)`; `canonicalIssue: https://github.com/egdev6/egdev-design-system/issues/52`; `latestPublishedComment: Pending`.
+- **Hash definition:** SHA-256 of the UTF-8 payload from `## 1. Purpose and scope` through EOF, including its final LF.
+
+## 1. Purpose and scope
+
+Reuse the brand soft Badge in the documented NowCard status slot. No general Badge tone or solid TipCard treatment changes.
+
+## 2. Anatomy and composition
+
+The existing span and optional decorative icon retain their order. The NowCard status slot remains consumer supplied and keeps its existing marker and wrapper behavior.
+
+## 3. Public API
+
+Keep `tone="brand"` with soft treatment (the existing default). No new props, exports or registry conventions; other tones and variants are unchanged.
+
+## 4. Behavior
+
+Only the named brand soft tag responds to the Pulso backdrop capability. Badge remains passive, with no tab stop, announcements or inferred actions. Outside the named composition the existing recipe applies.
+
+## 5. Accessibility
+
+The label, not just color, carries the status. The icon remains decorative. An uncertified backdrop uses solid near-black with contrasting raised red ink; forced colors use system paint. No motion is added.
+
+## 6. Appearance
+
+Use red .12, a red .22 rim and red-200 ink; no bevel, image, blur or inset (P:9–10,86; M:74–79). Gate tint on the approved root/local backdrop and transparency/support conditions. Keep the rim in the opaque fallback. The solid neon and black-ink TipCard badge is unchanged (P:262). No stylesheet or extra implementation module.
+
+## 7. Acceptance
+
+| ID | Promise | Check |
+| --- | --- | --- |
+| BADGE2-01 | Named tag emits bounded tint, opaque/system fallback and no edge shadow. | Public Badge/NowCard slot assertions and emitted CSS. |
+| BADGE2-02 | Other tones, TipCard solid and Grafito retain their paint and passive behavior. | Focused component regressions and story. |
+
+Reference: P/M in the approved proposal. Visual conformity: **Not evaluated**.

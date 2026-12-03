@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { Link } from '../../atoms/link';
 import { ArticleFeature, ArticleFeatureCover } from '../../molecules/article-feature';
 import { ListItem, ListItemBody, ListItemContent, ListItemTitle } from '../../molecules/list-item';
@@ -82,6 +83,59 @@ export const WithoutArchive: Story = {
 };
 /** Each editorial ListItem is slotted onto its own anchor, separate from the other links. */
 export const ComposedLinks: Story = { ...Default };
+function PulsoDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  }, []);
+  return children;
+}
+
+/** Hover or tab to a row on a certified in-flow background. The native anchor, not its li, owns the paint. */
+export const PulsoEditorialRow: Story = {
+  parameters: { layout: 'fullscreen', docs: { story: { inline: false } } },
+  decorators: [
+    (Story, { viewMode }) =>
+      viewMode === 'story' ? (
+        <PulsoDocument>
+          <Story />
+        </PulsoDocument>
+      ) : (
+        <Story />
+      )
+  ],
+  args: {
+    children: (
+      <BlogGridRows>
+        <BlogGridRow>
+          <ListItem variant='editorial' asChild={true}>
+            <a href='#article'>
+              <ListItemBody>
+                <ListItemTitle>A practical guide</ListItemTitle>
+                <ListItemContent>Explore the decisions behind this article.</ListItemContent>
+              </ListItemBody>
+            </a>
+          </ListItem>
+        </BlogGridRow>
+      </BlogGridRows>
+    )
+  },
+  render: ({ children }) => (
+    <div className='min-h-dvh bg-primitive-neutral-950 p-16' data-eg-pulso-glass='bounded'>
+      {children}
+    </div>
+  )
+};
+
 /** Inspect the layout above the viewport breakpoint. */
 export const Wide: Story = { ...Default };
 /** Inspect natural row heights at or below the breakpoint. */

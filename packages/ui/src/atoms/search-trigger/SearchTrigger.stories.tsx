@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { action } from 'storybook/actions';
+import { TopBar, TopBarBrand, TopBarSearchCompact, TopBarSearchFull } from '../../organisms/top-bar';
 import { SearchTrigger } from './SearchTrigger';
 
 /**
  * ## Description
- * A recessed native button that requests search: decorative search icon, visible label and an
- * optional passive keyboard hint. It never renders an input, filters results or opens a palette.
+ * A native button that requests search: decorative search icon, visible label and an
+ * optional passive keyboard hint. It is recessed except for its Pulso TopBar treatment.
+ * It never renders an input, filters results or opens a palette.
  *
  * ## Dependencies
  * The Surface well recipe supplies the Material base. Icon draws the 16px search glyph and Kbd the
@@ -36,6 +39,59 @@ export const WindowsHint: Story = { args: { shortcut: 'Ctrl K', 'aria-keyshortcu
 
 /** Icon-only face for narrow toolbars; the label stays the accessible name and the hint is hidden. */
 export const Compact: Story = { args: { compact: true, shortcut: 'Ctrl K' } };
+
+function CertifiedDocument({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const attributes = {
+      'data-eg-register': 'pulso',
+      'data-eg-pulso-glass': 'bounded'
+    };
+    const previous = Object.entries(attributes).map(([attribute, value]) => {
+      const current = root.getAttribute(attribute);
+      root.setAttribute(attribute, value);
+      return [attribute, current] as const;
+    });
+    return () => {
+      for (const [attribute, value] of previous) {
+        if (value === null) {
+          root.removeAttribute(attribute);
+        } else {
+          root.setAttribute(attribute, value);
+        }
+      }
+    };
+  }, []);
+  return children;
+}
+
+/** The fixed TopBar uses the .05 launcher tint on a certified dark fixture. Resize for the compact launcher. */
+export const PulsoTopBar: Story = {
+  parameters: { layout: 'fullscreen', docs: { story: { inline: false } } },
+  decorators: [
+    (Story, { viewMode }) =>
+      viewMode === 'story' ? (
+        <CertifiedDocument>
+          <Story />
+        </CertifiedDocument>
+      ) : (
+        <Story />
+      )
+  ],
+  render: () => (
+    <div className='min-h-dvh bg-primitive-neutral-950'>
+      <TopBar items={[]} label='Site navigation' data-state='glass'>
+        <TopBarBrand>Studio</TopBarBrand>
+        <TopBarSearchFull>
+          <SearchTrigger />
+        </TopBarSearchFull>
+        <TopBarSearchCompact>
+          <SearchTrigger compact={true} />
+        </TopBarSearchCompact>
+      </TopBar>
+    </div>
+  )
+};
 
 /** A consumer label is both the visible text and the button name. */
 export const CustomLabel: Story = { args: { label: 'Search articles, tools and shows…' } };

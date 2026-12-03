@@ -26,9 +26,10 @@ import { NowCard, NowCardBody, NowCardDetail, NowCardFooter } from './NowCard';
  * clamps or hides supplied content, so consumers shorten their own copy. The card adds no tab stop,
  * no hover motion and no live region.
  *
- * For the website treatment, set `data-eg-register='pulso'` on the host document's `<html>` before
- * first paint. Both card densities inherit the warmer Material tones and larger title steps; an
- * unmarked document keeps the app treatment. No card prop or nested wrapper selects the register.
+ * Set `data-eg-register='pulso'` on the host document's `<html>` before first paint for glass with a
+ * transparent footer and paint-only hover. Use `data-eg-pulso-glass='bounded'` only over a reviewed,
+ * uniformly dark backdrop; otherwise the card stays opaque. Both densities keep their title steps
+ * and the same slots. An unmarked document keeps the Grafito frame and footer.
  */
 const meta: Meta<typeof NowCard> = {
   title: 'Molecules/NowCard',
@@ -62,6 +63,59 @@ export const Default: Story = {
         </Link>
       </NowCardFooter>
     </NowCard>
+  )
+};
+
+/** Compare a certified dark host with the opaque fallback; hover changes paint, not behavior. */
+export const PulsoGlass: Story = {
+  args: {
+    title: 'Currently building',
+    statusBadge: (
+      <Badge tone='brand' variant='soft'>
+        Building
+      </Badge>
+    ),
+    children: (
+      <>
+        <NowCardBody>
+          <p>Documenting the latest components.</p>
+        </NowCardBody>
+        <NowCardFooter>
+          <NowCardDetail>
+            Next: <b>Review</b>
+          </NowCardDetail>
+        </NowCardFooter>
+      </>
+    )
+  },
+  parameters: { docs: { story: { inline: false } } },
+  beforeEach: ({ viewMode }) => {
+    if (
+      typeof document === 'undefined' ||
+      viewMode !== 'story' ||
+      !document.location.pathname.endsWith('/iframe.html')
+    ) {
+      return;
+    }
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  },
+  render: (args) => (
+    <div className='grid max-w-3xl gap-8 bg-primitive-neutral-950 p-8 min-[48rem]:grid-cols-2'>
+      <div data-eg-pulso-glass='bounded'>
+        <NowCard {...args} />
+      </div>
+      <NowCard {...args} title='Opaque fallback' />
+    </div>
   )
 };
 

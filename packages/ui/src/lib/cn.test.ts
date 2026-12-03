@@ -33,7 +33,11 @@ describe('cn token typography merging', () => {
     expect(typographySizes.length).toBeGreaterThan(0);
     expect(registered).toEqual(typographySizes);
     expect(new Set(registered).size).toBe(registered.length);
-    expect(sizeNames(toDeclarationMap(theme, { selector: PULSO_SELECTOR }).keys())).toEqual(registered);
+    const pulso = toDeclarationMap(theme, { selector: PULSO_SELECTOR });
+    // These local sizes are used through length-qualified dock utilities, not public `text-*` aliases.
+    expect(sizeNames(pulso.keys())).toEqual([...registered, 'pulso-dock-number', 'pulso-dock-name']);
+    expect(pulso.get('--text-pulso-dock-number')).toBe('18px');
+    expect(pulso.get('--text-pulso-dock-name')).toBe('19px');
   });
 
   it('keeps each typography size alongside foreground color and a token-backed weight', () => {
