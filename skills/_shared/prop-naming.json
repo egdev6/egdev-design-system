@@ -75,7 +75,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.zoneTable",
-          "revision": "sha256:d9b532a6e2bd498860a389bdf97017a781fe81b01301b6ae19b5dec4f1f51c45"
+          "revision": "sha256:53dddc84eb8ac2c50539499da4f2c729c02baf2fb1ffbaa621ce6018cde0ee68"
         }
       }
     ]
@@ -102,7 +102,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateAnchorProps.zone",
-          "revision": "sha256:d9b532a6e2bd498860a389bdf97017a781fe81b01301b6ae19b5dec4f1f51c45"
+          "revision": "sha256:53dddc84eb8ac2c50539499da4f2c729c02baf2fb1ffbaa621ce6018cde0ee68"
         }
       }
     ]
@@ -129,7 +129,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.onZoneChange",
-          "revision": "sha256:d9b532a6e2bd498860a389bdf97017a781fe81b01301b6ae19b5dec4f1f51c45"
+          "revision": "sha256:53dddc84eb8ac2c50539499da4f2c729c02baf2fb1ffbaa621ce6018cde0ee68"
         }
       }
     ]
@@ -156,7 +156,7 @@
         "source": {
           "path": "packages/effects/src/home-template/types.ts",
           "symbol": "HomeTemplateProps.isotipoPlacement",
-          "revision": "sha256:d9b532a6e2bd498860a389bdf97017a781fe81b01301b6ae19b5dec4f1f51c45"
+          "revision": "sha256:53dddc84eb8ac2c50539499da4f2c729c02baf2fb1ffbaa621ce6018cde0ee68"
         }
       }
     ]

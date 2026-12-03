@@ -385,6 +385,115 @@ describe('AmbientBackground lifecycle', () => {
     expect(draw).toHaveBeenCalledTimes(counts[profile][size < 700 ? 0 : 1]);
   });
 
+  const deliverFrame = () => {
+    const callbacks = [...raf.values()];
+    raf.clear();
+    act(() => callbacks.forEach((callback) => callback(16)));
+  };
+
+  const delayedColors = (value: string, readyState: DocumentReadyState) => {
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue(readyState);
+    const read = vi.fn(() => value);
+    const style = vi.mocked(window.getComputedStyle).mockReturnValue({
+      getPropertyValue: read
+    } as unknown as CSSStyleDeclaration);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    return { read, style, warn };
+  };
+
+  it.each(['frame', 'load'] as const)('starts with late hex tokens on %s and cancels the other retry', (trigger) => {
+    reduced = true;
+    const { read, style, warn } = delayedColors('', 'loading');
+    const { container } = render(<AmbientBackground />);
+    const root = container.firstElementChild;
+    expect(root).toHaveAttribute('data-state', 'stopped');
+    expect(draw).not.toHaveBeenCalled();
+    expect(style).toHaveBeenCalledExactlyOnceWith(root);
+    expect(raf.size).toBe(1);
+
+    if (trigger === 'load') {
+      deliverFrame();
+      expect(style).toHaveBeenCalledTimes(2);
+      expect(root).toHaveAttribute('data-state', 'stopped');
+      expect(draw).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    }
+    read.mockReturnValue('#f24');
+    if (trigger === 'frame') {
+      deliverFrame();
+    } else {
+      fireEvent.load(window);
+    }
+    expect(root).toHaveAttribute('data-state', 'static');
+    expect(draw).toHaveBeenCalled();
+    expect(raf.size).toBe(0);
+    const frames = draw.mock.calls.length;
+    fireEvent.load(window);
+    deliverFrame();
+    expect(style).toHaveBeenCalledTimes(trigger === 'frame' ? 2 : 3);
+    expect(draw).toHaveBeenCalledTimes(frames);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('warns once after the frame if already loaded and still rejects non-hex colors', () => {
+    const { style, warn } = delayedColors('rgb(255, 0, 54)', 'complete');
+    const load = vi.spyOn(window, 'addEventListener');
+    const { container } = render(<AmbientBackground />);
+    expect(load.mock.calls.some(([name]) => name === 'load')).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+
+    deliverFrame();
+    fireEvent.load(window);
+    deliverFrame();
+    expect(style).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'AmbientBackground: ambient color tokens are unreadable (expected 3- or 6-digit hex).'
+    );
+    expect(container.firstElementChild).toHaveAttribute('data-state', 'stopped');
+    expect(draw).not.toHaveBeenCalled();
+    expect(raf.size).toBe(0);
+  });
+
+  it('removes pending token retries on unmount, even if a cancelled frame is delivered', () => {
+    const { read, style, warn } = delayedColors('', 'loading');
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const { unmount } = render(<AmbientBackground />);
+    const retry = add.mock.calls.find(([name]) => name === 'load')?.[1];
+    const frame = [...raf.values()][0];
+    expect(retry).toBeTypeOf('function');
+    expect(frame).toBeTypeOf('function');
+
+    unmount();
+    expect(raf.size).toBe(0);
+    expect(remove).toHaveBeenCalledWith('load', retry);
+    read.mockReturnValue('#f24');
+    fireEvent.load(window);
+    act(() => frame?.(16));
+    expect(style).toHaveBeenCalledOnce();
+    expect(draw).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('reports the construction exception once even through StrictMode replay', () => {
+    const cause = new Error('2D construction failed');
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(() => {
+      throw cause;
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { container } = render(
+      <StrictMode>
+        <AmbientBackground />
+      </StrictMode>
+    );
+    fireEvent.load(window);
+    deliverFrame();
+    expect(container.firstElementChild).toHaveAttribute('data-state', 'stopped');
+    expect(warn).toHaveBeenCalledExactlyOnceWith('AmbientBackground: particle engine construction failed.', cause);
+    expect(draw).not.toHaveBeenCalled();
+    expect(raf.size).toBe(0);
+  });
+
   it('stays stopped without a main context', () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValueOnce(null);
     const { container } = render(<AmbientBackground />);

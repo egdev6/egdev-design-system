@@ -13025,17 +13025,19 @@ test('HomeTemplate ships its own layer classes and private boundaries', async ()
   }
 });
 
-test('ISO7-01/02 HomeTemplate ships the Pulso canvas filter and both scoped preference overrides', () => {
+test('ISO7-01/02 HomeTemplate ships the Pulso slot light, never a canvas filter, with both scoped preference overrides (v0.6)', () => {
   const css = readFileSync(artifact('effects', effects.exports['./styles.css']), 'utf8');
-  assert.ok(/^\s*filter:\s*drop-shadow\(var\(--shadow-pulso-glow\)\);/m.test(css), 'Missing emitted Pulso drop-shadow');
+  assert.ok(
+    !/drop-shadow\(var\(--shadow-pulso-glow\)\)/.test(css),
+    'The full-viewport Pulso drop-shadow must not ship (#645)'
+  );
   const scope = '[:root[data-eg-register=pulso]_&]:';
-  for (const recipe of [
-    '[filter:drop-shadow(var(--shadow-pulso-glow))]',
-    'forced-colors:[filter:none]',
-    '[@media(prefers-reduced-transparency:reduce)]:[filter:none]'
-  ]) {
+  for (const recipe of ['block', 'forced-colors:hidden', '[@media(prefers-reduced-transparency:reduce)]:hidden']) {
     const selector = '.' + (scope + recipe).replace(/[^\w-]/g, '\\$&');
     assert.ok(css.includes(selector), 'Missing emitted scoped rule ' + recipe);
+  }
+  for (const name of ['bg-radial-[closest-side]', 'from-[color:var(--color-alpha-red-22,transparent)]']) {
+    assert.ok(css.includes('.' + name.replace(/[^\w-]/g, '\\$&')), 'Missing emitted slot-light class ' + name);
   }
 });
 

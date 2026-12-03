@@ -338,7 +338,6 @@ Use the tinted Material ladder with light edges and two-layer elevation. Use sol
 Keep level 1 as the solid card fallback; use the alpha fill only on approved controlled backdrops. Glow is one decorative signature, never focus or elevation. Use raised ink for small branded text on tint. See docs/MATERIAL.md.
 | Scope token | Scoped declaration | Default counterpart | Source |
 | --- | --- | --- | --- |
-| `--color-ambient-bg` | `var(--color-bg-canvas)` | `#060103` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-bg-canvas` | `var(--color-primitive-black)` | `var(--color-primitive-graphite-950)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-fg-brand-raised` | `var(--color-primitive-red-200)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-focus-ring` | `var(--color-primitive-white)` | `var(--color-primitive-red-neon)` | tokenScopes[] · packages/tokens/src/theme.css |

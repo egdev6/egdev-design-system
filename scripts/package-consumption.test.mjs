@@ -13404,10 +13404,14 @@ async function assertHeroBrowser(styles, mode) {
   const problems = [];
   const near = (a, b) => Math.abs(a - b) < 0.05;
   for (const [index, row] of rows.entries()) {
-    const { name, width, register, titleVariant } = scenes[index];
+    const { name, width, height, register, titleVariant } = scenes[index];
     const pulso = register === 'pulso';
     const hero = titleVariant === 'hero';
-    const full = hero ? (pulso ? 129.6 : 103.68) : pulso ? Math.max(56, Math.min(132, width * 0.082)) : 94.464;
+    const pulsoHero =
+      width >= 961
+        ? Math.max(52, Math.min(width * 0.085, height * 0.105, 140))
+        : Math.max(60, Math.min(width * 0.09, 140));
+    const full = hero ? (pulso ? pulsoHero : 103.68) : pulso ? Math.max(56, Math.min(132, width * 0.082)) : 94.464;
     const expected = pulso && !hero ? Math.min(96, full) : full;
     const split = width > 860 && name !== 'no-media';
     const starts = pulso && split;
@@ -13434,7 +13438,7 @@ async function assertHeroBrowser(styles, mode) {
     if (name === 'wide' || name === 'wrapped') {
       report(
         'HE3-03 round independent hit targets and wrap',
-        near(row.gap, 9.6) && row.targets && (name === 'wide' ? row.rows === 1 : row.rows > 1)
+        near(row.gap, 12) && row.targets && (name === 'wide' ? row.rows === 1 : row.rows > 1)
       );
     }
   }
@@ -13871,7 +13875,7 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
 }
 writeFileSync('footer-native.css', emitted);
 writeFileSync('footer-tailwind.css', twCss);
-assert.equal(scoped.length, 60, 'Packed native artifact must expose 60 Pulso roles');
+assert.equal(scoped.length, 59, 'Packed native artifact must expose 59 Pulso roles');
 assert.deepEqual(scoped.filter((name) => !names.includes(name)), ['--color-surface-pulso-card', '--container-footer-motto', '--shadow-pulso-glow']);
 for (const sheet of [shipped, emitted, twCss]) {
   const measure = extractTokenDeclarations(sheet).filter(({ name }) => name === '--container-footer-motto');
@@ -13885,8 +13889,8 @@ console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: 
 async function assertPackedHomeGlow(temporary, fixture, context) {
   const markup = readFileSync(join(fixture, 'home-glow.html'), 'utf8');
   const conditions = [
-    { name: 'Pulso', register: 'pulso', glow: true },
-    { name: 'reduced motion', register: 'pulso', media: ['prefers-reduced-motion', 'reduce'], glow: true },
+    { name: 'Pulso', register: 'pulso' },
+    { name: 'reduced motion', register: 'pulso', media: ['prefers-reduced-motion', 'reduce'] },
     { name: 'reduced transparency', register: 'pulso', media: ['prefers-reduced-transparency', 'reduce'] },
     { name: 'forced colors', register: 'pulso', media: ['forced-colors', 'active'] },
     { name: 'missing token', register: 'pulso', tuple: 'initial' },
@@ -13914,7 +13918,7 @@ async function assertPackedHomeGlow(temporary, fixture, context) {
         .join('\n');
       assert.ok(css, directory);
       await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-      for (const { name, register, glow, nested, media, tuple } of conditions) {
+      for (const { name, register, nested, media, tuple } of conditions) {
         const scope = register ? ` data-eg-register="${register}"` : '';
         const token = tuple ? ` style="--shadow-pulso-glow:${tuple}"` : '';
         const features = media ? [{ name: media[0], value: media[1] }] : [];
@@ -13951,13 +13955,11 @@ async function assertPackedHomeGlow(temporary, fixture, context) {
           };
         })()`);
         const label = `${directory}: ${name}`;
-        if (glow) {
-          assert.match(paint.expected, /^drop-shadow\(/, label);
-        }
         if (!register || register !== 'pulso' || tuple === 'initial') {
           assert.equal(paint.tuple, '', label);
         }
-        assert.equal(paint.filter, glow ? paint.expected : 'none', label);
+        // HomeTemplate v0.6 (#645): no register paints a filter on the full-viewport canvas.
+        assert.equal(paint.filter, 'none', label);
         assert.equal(paint.shadow, 'none', label);
         assert.equal(paint.opacity, '0', label);
         // Forced colors can substitute RGB channels while preserving the transparent alpha.

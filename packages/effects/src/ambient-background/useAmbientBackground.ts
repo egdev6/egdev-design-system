@@ -1,6 +1,7 @@
 import { cn } from '@egdev/ui';
 import { useEffect, useRef, useState } from 'react';
 import { ambientProfiles, createParticleStreaks, resolveAmbientColors } from './particleStreaks';
+import { warnStartupOnce, whenTokensReady } from './tokenStartup';
 import {
   type AmbientBackgroundProfile,
   type AmbientDirection,
@@ -43,6 +44,7 @@ export function useAmbientBackground(
 ) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const startupWarned = useRef(false);
   const [state, setState] = useState<State>('stopped');
   const lineAngle = resolveDirection(lineDirection, 'lineDirection');
   const squareAngle = resolveDirection(squareDirection, 'squareDirection');
@@ -57,19 +59,9 @@ export function useAmbientBackground(
     if (!root || !canvas) {
       return;
     }
-    const colors = resolveAmbientColors(getComputedStyle(root));
-    if (!colors) {
-      return;
-    }
+    let engine: ReturnType<typeof createParticleStreaks> = null;
+    let media: MediaQueryList | undefined;
     let failed = false;
-    const engine = createParticleStreaks(canvas, colors, ambientProfiles[values.current.profile], () => {
-      failed = true;
-      setState('stopped');
-    });
-    if (!engine) {
-      return;
-    }
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     let active = true;
     let width = -1;
     let height = -1;
@@ -81,7 +73,7 @@ export function useAmbientBackground(
     let previousState: State = 'stopped';
     let detach: (() => void) | undefined;
     const update = () => {
-      if (!active) {
+      if (!active || !engine || !media) {
         return;
       }
       const rect = canvas.getBoundingClientRect();
@@ -114,6 +106,7 @@ export function useAmbientBackground(
         active = false;
         detach?.();
         engine.dispose();
+        engine = null;
         setState('stopped');
         return;
       }
@@ -140,29 +133,56 @@ export function useAmbientBackground(
       previousSquareAngle = current.squareAngle;
       setState(failed ? 'stopped' : next);
     };
-    updateRef.current = update;
-    update();
-    if (failed) {
-      updateRef.current = null;
-      return;
-    }
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
-    observer?.observe(canvas);
-    window.addEventListener('resize', update);
-    document.addEventListener('visibilitychange', update);
-    media.addEventListener('change', update);
-    detach = () => {
-      detach = undefined;
-      observer?.disconnect();
-      window.removeEventListener('resize', update);
-      document.removeEventListener('visibilitychange', update);
-      media.removeEventListener('change', update);
-    };
+    const cancelStartup = whenTokensReady(
+      root,
+      resolveAmbientColors,
+      (colors) => {
+        try {
+          engine = createParticleStreaks(canvas, colors, ambientProfiles[values.current.profile], () => {
+            failed = true;
+            setState('stopped');
+          });
+        } catch (error) {
+          warnStartupOnce(startupWarned, 'AmbientBackground: particle engine construction failed.', error);
+          return;
+        }
+        if (!engine) {
+          return;
+        }
+        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        media = motion;
+        updateRef.current = update;
+        update();
+        if (failed) {
+          updateRef.current = null;
+          return;
+        }
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+        observer?.observe(canvas);
+        window.addEventListener('resize', update);
+        document.addEventListener('visibilitychange', update);
+        motion.addEventListener('change', update);
+        detach = () => {
+          detach = undefined;
+          observer?.disconnect();
+          window.removeEventListener('resize', update);
+          document.removeEventListener('visibilitychange', update);
+          motion.removeEventListener('change', update);
+        };
+      },
+      (error) =>
+        warnStartupOnce(
+          startupWarned,
+          'AmbientBackground: ambient color tokens are unreadable (expected 3- or 6-digit hex).',
+          error
+        )
+    );
     return () => {
       active = false;
+      cancelStartup();
       updateRef.current = null;
       detach?.();
-      engine.dispose();
+      engine?.dispose();
     };
   }, []);
   useEffect(() => {

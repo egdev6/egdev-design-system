@@ -1,7 +1,9 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { cloneElement, StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
+import { compile } from 'tailwindcss';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createParticleStreaks } from '../ambient-background/particleStreaks';
 import { Isotipo3D } from '../atoms/isotipo3d';
 import { isotipoCreateScene, isotipoPose } from '../atoms/isotipo3d/isotipoScene';
 import { HomeTemplate } from './HomeTemplate';
@@ -11,7 +13,8 @@ import type { HomeTemplateProps, HomeTemplateZone } from './types';
 const ambient = vi.hoisted(() => ({
   ready: vi.fn(() => true),
   set: vi.fn(),
-  resize: vi.fn(),
+  setDirections: vi.fn(),
+  resize: vi.fn(() => true),
   start: vi.fn(),
   stop: vi.fn(),
   renderOnce: vi.fn(),
@@ -19,15 +22,7 @@ const ambient = vi.hoisted(() => ({
 }));
 vi.mock('../ambient-background/particleStreaks', async (original) => ({
   ...(await original<typeof import('../ambient-background/particleStreaks')>()),
-  createParticleStreaks: vi.fn(() => ambient),
-  resolveAmbientColors: vi.fn(() => ({
-    backgroundColor: '#000',
-    backgroundGlowColor: '#000',
-    lineColor: '#000',
-    lineGlowColor: '#000',
-    squareColor: '#000',
-    squareGlowColor: '#000'
-  }))
+  createParticleStreaks: vi.fn(() => ambient)
 }));
 vi.mock('../atoms/isotipo3d/isotipoScene', async (original) => ({
   ...(await original<typeof import('../atoms/isotipo3d/isotipoScene')>()),
@@ -52,6 +47,15 @@ const tokens: Record<string, string> = {
   '--color-primitive-red-neon': '#abc',
   '--color-primitive-red-light': '#abcdef'
 };
+const ambientTokens: Record<string, string> = {
+  '--color-ambient-bg': '#000',
+  '--color-ambient-glow': '#b40a1e',
+  '--color-ambient-line': '#950e20',
+  '--color-ambient-line-glow': '#4d000d',
+  '--color-ambient-square': '#e6001a',
+  '--color-ambient-square-glow': '#f24'
+};
+const tokenOverrides = new Map<string, () => string>();
 const registerHost = (register?: string, nested = false) => {
   const host = document.implementation.createHTMLDocument();
   // The detached preview uses this fixture's mocked browser services but has its own document element.
@@ -69,6 +73,8 @@ let valid = true;
 let webgl = true;
 beforeEach(() => {
   vi.clearAllMocks();
+  tokenOverrides.clear();
+  vi.mocked(createParticleStreaks).mockReturnValue(ambient);
   valid = true;
   webgl = true;
   vi.stubGlobal('innerHeight', 900);
@@ -101,9 +107,11 @@ beforeEach(() => {
     const style = original(element, pseudo);
     if (element.matches('.eg-home-template, .eg-isotipo-3d')) {
       const get = style.getPropertyValue.bind(style);
-      vi.spyOn(style, 'getPropertyValue').mockImplementation((name) =>
-        name in tokens ? (valid ? (tokens[name] ?? '') : 'invalid') : get(name)
-      );
+      vi.spyOn(style, 'getPropertyValue').mockImplementation((name) => {
+        const color = tokens[name];
+        const fallback = color === undefined ? (ambientTokens[name] ?? get(name)) : valid ? color : 'invalid';
+        return tokenOverrides.get(name)?.() ?? fallback;
+      });
     }
     return style;
   });
@@ -113,6 +121,119 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+const startups = [
+  { layer: 'ambient color', token: '--color-ambient-bg', create: createParticleStreaks },
+  { layer: 'isotipo palette', token: '--logo-red-shade', create: isotipoCreateScene }
+];
+const nextFrame = () => act(() => vi.advanceTimersToNextFrame());
+
+it.each(startups.flatMap((startup) => (['frame', 'load'] as const).map((trigger) => ({ ...startup, trigger }))))(
+  'recovers $layer startup on $trigger without creating twice',
+  async ({ token, create, trigger }) => {
+    vi.useFakeTimers();
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+    const read = vi.fn(() => 'var(--not-ready)');
+    tokenOverrides.set(token, read);
+    const view = render(page());
+    expect(create).not.toHaveBeenCalled();
+    expect(read).toHaveBeenCalledOnce();
+    expect(console.warn).not.toHaveBeenCalled();
+
+    if (trigger === 'load') {
+      nextFrame();
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(create).not.toHaveBeenCalled();
+      expect(console.warn).not.toHaveBeenCalled();
+    }
+    read.mockReturnValue('#f24');
+    if (trigger === 'frame') {
+      nextFrame();
+    } else {
+      fireEvent.load(window);
+    }
+    await act(async () => {
+      /* Resolve any asynchronous scene creation. */
+    });
+    fireEvent.load(window);
+    nextFrame();
+    expect(create).toHaveBeenCalledOnce();
+    expect(read).toHaveBeenCalledTimes(trigger === 'frame' ? 2 : 3);
+    expect(ambient.start).toHaveBeenCalledOnce();
+    expect(view.getByText('Content A')).toBeVisible();
+    expect(console.warn).not.toHaveBeenCalled();
+  }
+);
+
+it.each(startups)(
+  'warns once for unreadable $layer after both retries, even in production',
+  ({ layer, token, create }) => {
+    vi.useFakeTimers();
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+    const read = vi.fn(() => '#ff003680');
+    tokenOverrides.set(token, read);
+    const view = render(page());
+
+    // A load that precedes the scheduled frame does not consume that frame's attempt.
+    fireEvent.load(window);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(console.warn).not.toHaveBeenCalled();
+    nextFrame();
+    fireEvent.load(window);
+    nextFrame();
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(create).not.toHaveBeenCalled();
+    expect(view.getByText('Fallback')).toBeVisible();
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+      `HomeTemplate: ${layer} tokens are unreadable (expected 3- or 6-digit hex).`
+    );
+  }
+);
+
+it.each(startups)('cancels the frame and load retry for $layer on unmount', ({ token, create }) => {
+  vi.useFakeTimers();
+  vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+  const read = vi.fn(() => '');
+  tokenOverrides.set(token, read);
+  const add = vi.spyOn(window, 'addEventListener');
+  const remove = vi.spyOn(window, 'removeEventListener');
+  const request = vi.spyOn(window, 'requestAnimationFrame');
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+  const view = render(page());
+  const listeners = add.mock.calls.filter(([name]) => name === 'load').map(([, listener]) => listener);
+  expect(listeners).toHaveLength(2); // Geometry and the pending token read.
+  expect(request).toHaveBeenCalledOnce();
+  const id = request.mock.results[0]?.value;
+  const stale = request.mock.calls[0]?.[0];
+
+  view.unmount();
+  expect(cancel).toHaveBeenCalledWith(id);
+  for (const listener of listeners) {
+    expect(remove).toHaveBeenCalledWith('load', listener);
+  }
+  read.mockReturnValue('#f24');
+  fireEvent.load(window);
+  nextFrame();
+  act(() => stale?.(16));
+  expect(read).toHaveBeenCalledOnce();
+  expect(create).not.toHaveBeenCalled();
+  expect(console.warn).not.toHaveBeenCalled();
+});
+
+it('reports ambient engine construction failure without retrying construction or hiding content', () => {
+  const cause = new Error('2D context construction');
+  vi.mocked(createParticleStreaks).mockImplementationOnce(() => {
+    throw cause;
+  });
+  const view = render(page());
+  fireEvent.load(window);
+  expect(createParticleStreaks).toHaveBeenCalledOnce();
+  expect(ambient.start).not.toHaveBeenCalled();
+  expect(view.getByText('Content A')).toBeVisible();
+  expect(console.warn).toHaveBeenCalledExactlyOnceWith('HomeTemplate: ambient engine construction failed.', cause);
 });
 
 it.each([
@@ -165,8 +286,9 @@ it('preserves ambient-only behavior and rejects invalid colors or unavailable We
   expect(isotipoCreateScene).not.toHaveBeenCalled();
 });
 
-it('isolates scene rejection from ambient and visible content', async () => {
-  vi.mocked(isotipoCreateScene).mockRejectedValue(new Error('creation'));
+it('reports scene construction rejection once without disturbing ambient or fallback', async () => {
+  const cause = new Error('creation');
+  vi.mocked(isotipoCreateScene).mockRejectedValue(cause);
   const view = render(page());
   await act(async () => {
     /* Flush initialization. */
@@ -176,6 +298,8 @@ it('isolates scene rejection from ambient and visible content', async () => {
   expect(view.getByText('Content A')).toBeVisible();
   expect(view.getByText('Fallback')).toBeVisible();
   expect(view.container.querySelectorAll('canvas')[1]?.style.getPropertyValue('--eg-home-isotipo-opacity')).toBe('0');
+  fireEvent.load(window);
+  expect(console.warn).toHaveBeenCalledExactlyOnceWith('HomeTemplate: isotipo scene construction failed.', cause);
 });
 
 it('disposes on context loss without affecting ambient', async () => {
@@ -290,10 +414,8 @@ const travelFixture = (initiallyReduced = false) => {
   };
 };
 
-it('ISO7-01 selects the new finish only on the visible projected canvas in its own Pulso document', async () => {
+it('paints a Pulso-only radial light behind the measured mark without filtering either canvas', async () => {
   const fixture = travelFixture();
-  const created = scene();
-  vi.mocked(isotipoCreateScene).mockResolvedValue(created);
   const view = render(travelPage(), registerHost('pulso'));
   await act(async () => {
     /* Resolve the scene. */
@@ -301,22 +423,64 @@ it('ISO7-01 selects the new finish only on the visible projected canvas in its o
   fixture.tick();
 
   const [ambientCanvas, projected] = view.container.querySelectorAll('canvas');
-  expect(projected?.className).toContain('--shadow-pulso-glow');
-  expect(ambientCanvas?.className).not.toContain('--shadow-pulso-glow');
-  expect(view.getByText('A fallback').closest('.eg-home-template-anchor')?.className).not.toContain(
-    '--shadow-pulso-glow'
-  );
-  expect(vi.mocked(created.render).mock.lastCall?.[4]?.anchor).toEqual({
-    left: 100,
-    top: 100,
-    width: 200,
-    height: 200
-  });
-  expect(projected?.style.getPropertyValue('--eg-home-isotipo-opacity')).not.toBe('0');
+  expect.soft(ambientCanvas?.className).not.toMatch(/filter:|drop-shadow/);
+  expect.soft(projected?.className).not.toMatch(/filter:|drop-shadow/);
+  const layer = view.container.querySelector('svg');
+  const light = layer?.querySelector('foreignObject');
+  expect(layer).toHaveAttribute('aria-hidden', 'true');
+  expect(layer).toHaveAttribute('focusable', 'false');
+  expect(layer).toHaveClass('pointer-events-none');
+  expect(projected).toHaveClass('z-[1]');
+  expect(layer?.parentElement).toHaveClass('z-0');
   expect(view.getByText('A fallback')).toHaveAttribute('data-state', 'painted');
+  expect(light).toHaveAttribute('x', '100');
+  expect(light).toHaveAttribute('y', '100');
+  expect(light).toHaveAttribute('width', '200');
+  expect(light).toHaveAttribute('height', '200');
+  expect(light).toHaveAttribute('opacity', projected?.style.getPropertyValue('--eg-home-isotipo-opacity'));
+  expect(light).not.toHaveAttribute('opacity', '0');
+  expect(view.container.querySelectorAll('canvas')).toHaveLength(2);
+
+  const css = (await compile('@tailwind utilities;')).build([
+    ...(layer?.classList ?? []),
+    ...(light?.firstElementChild?.classList ?? [])
+  ]);
+  expect(css).toContain('radial-gradient(');
+  expect(css).toContain('--tw-gradient-position: closest-side');
+  expect(css).toMatch(/var\(--color-alpha-red-22,\s*transparent\)/);
+  expect(css).toContain(':root[data-eg-register=pulso]');
+  expect(css).toContain('forced-colors: active');
+  expect(css).toContain('prefers-reduced-transparency:reduce');
+  expect(css).not.toMatch(/\bfilter:/);
+
+  fixture.scrollTo(337.5);
+  fixture.tick();
+  expect(light).toHaveAttribute('x', '300');
+  expect(light).toHaveAttribute('width', '200');
 });
 
-it('ISO7-02 renders a static bare mark without a glow token and keeps zero-target and failure fallback', async () => {
+it('preserves the Grafito draw and does not light a slot under a nested Pulso register', async () => {
+  const fixture = travelFixture();
+  const created = scene();
+  vi.mocked(isotipoCreateScene).mockResolvedValue(created);
+  const view = render(travelPage(), registerHost('grafito', true));
+  await act(async () => {
+    /* Resolve the scene. */
+  });
+  fixture.tick();
+
+  const projected = view.container.querySelectorAll('canvas')[1];
+  expect(isotipoCreateScene).toHaveBeenCalledExactlyOnceWith(
+    projected,
+    { light: '#123', shade: '#123456', neon: '#abc', redLight: '#abcdef' },
+    expect.any(AbortSignal)
+  );
+  expect(projected?.style.getPropertyValue('--eg-home-isotipo-opacity')).toBe('1');
+  expect(view.getByText('A fallback')).toHaveAttribute('data-state', 'painted');
+  expect(view.container.querySelector('foreignObject')?.getAttribute('opacity') ?? '0').toBe('0');
+});
+
+it('keeps the static Pulso light in reduced motion and blanks it for zero target and context loss', async () => {
   const fixture = travelFixture(true);
   const created = scene();
   vi.mocked(isotipoCreateScene).mockResolvedValue(created);
@@ -325,6 +489,7 @@ it('ISO7-02 renders a static bare mark without a glow token and keeps zero-targe
     registerHost('pulso')
   );
   const canvas = view.container.querySelectorAll('canvas')[1] as HTMLCanvasElement;
+  const light = view.container.querySelector('foreignObject');
   const fallback = view.getByText('A fallback');
   expect(fallback).not.toHaveAttribute('data-state');
   await act(async () => {
@@ -341,11 +506,16 @@ it('ISO7-02 renders a static bare mark without a glow token and keeps zero-targe
   expect(created.render).toHaveBeenCalledOnce();
   expect(vi.mocked(created.render).mock.lastCall?.slice(2, 4)).toEqual([true, { time: 0, intro: 1 }]);
   expect(fallback).toHaveAttribute('data-state', 'painted');
+  expect(light).toHaveAttribute('opacity', '1');
   fixture.scrollTo(1800);
   expect(canvas.style.getPropertyValue('--eg-home-isotipo-opacity')).toBe('0');
+  expect(light).toHaveAttribute('opacity', '0');
   expect(created.render).toHaveBeenCalledOnce();
   expect(fallback).not.toHaveAttribute('data-state');
+  fixture.scrollTo(0);
+  expect(light).toHaveAttribute('opacity', '1');
   fireEvent(canvas, new Event('webglcontextlost', { cancelable: true }));
+  expect(light).toHaveAttribute('opacity', '0');
   expect(created.dispose).toHaveBeenCalledOnce();
   expect(fallback).toBeVisible();
   expect(fallback).not.toHaveAttribute('data-state');
