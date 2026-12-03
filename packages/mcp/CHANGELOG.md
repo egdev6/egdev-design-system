@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.21
+
+- `get_design_system_md` serves the Pulso token and component updates from `@egdev/system`
+  0.18.0. The README examples and response digests match that artifact. No tool or schema change.
+  Refs #665, #666, #667.
+
 ## 0.4.20
 
 - Refresh the pinned `@egdev/system` artifact to 0.17.0: NavList action entries, SectionPanel,

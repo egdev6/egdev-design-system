@@ -40,7 +40,7 @@ Run `pi mcp list` to check the configured connection. The repository's `pnpm tes
 
 ## Usage examples
 
-These examples use `@egdev/mcp` 0.4.20 and `@egdev/system` 0.17.0 from the same release. Pass each request object to an MCP SDK client's `callTool(request)` after connecting to the server. The responses show the MCP envelope: successful `content[0].text` is a JSON-serialized string, so parse that string to access the result; it is not a top-level result or `structuredContent`. The complete `designSystem` identity identifies the artifact used for these examples. Responses from a different release can differ.
+These examples use `@egdev/mcp` 0.4.21 and `@egdev/system` 0.18.0 from the same release. Pass each request object to an MCP SDK client's `callTool(request)` after connecting to the server. The responses show the MCP envelope: successful `content[0].text` is a JSON-serialized string, so parse that string to access the result; it is not a top-level result or `structuredContent`. The complete `designSystem` identity identifies the artifact used for these examples. Responses from a different release can differ.
 
 ### Get a component
 
@@ -63,12 +63,12 @@ Complete success response:
   "content": [
     {
       "type": "text",
-      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.3.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.9.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.15.0\"}]},\"component\":{\"name\":\"AspectRatio\",\"package\":\"@egdev/ui\",\"source\":\"packages/ui/src/primitives/aspect-ratio/types.ts\",\"props\":[{\"name\":\"ratio\",\"type\":\"number\",\"required\":false,\"default\":\"1\",\"description\":\"Width divided by height. Non-positive, non-finite or unrepresentable\\nreciprocal percentages fall back to a square. The parent owns width.\",\"deprecated\":false}],\"variants\":[{\"name\":\"aspectRatioVariants\",\"classes\":[\"min-w-0\"]}],\"parts\":[],\"composedOf\":[],\"anatomy\":[{\"name\":\"aspectRatioVariants\",\"base\":[],\"variants\":{},\"compounds\":[]}],\"layout\":[],\"surfaceUsage\":[]},\"catalog\":{\"name\":\"AspectRatio\",\"level\":\"primitive\",\"package\":\"@egdev/ui\",\"radix\":\"AspectRatio\",\"composes\":[],\"action\":\"nuevo\",\"available\":true}}"
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.4.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.10.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.16.0\"}]},\"component\":{\"name\":\"AspectRatio\",\"package\":\"@egdev/ui\",\"source\":\"packages/ui/src/primitives/aspect-ratio/types.ts\",\"props\":[{\"name\":\"ratio\",\"type\":\"number\",\"required\":false,\"default\":\"1\",\"description\":\"Width divided by height. Non-positive, non-finite or unrepresentable\\nreciprocal percentages fall back to a square. The parent owns width.\",\"deprecated\":false}],\"variants\":[{\"name\":\"aspectRatioVariants\",\"classes\":[\"min-w-0\"]}],\"parts\":[],\"composedOf\":[],\"anatomy\":[{\"name\":\"aspectRatioVariants\",\"base\":[],\"variants\":{},\"compounds\":[]}],\"layout\":[],\"surfaceUsage\":[]},\"catalog\":{\"name\":\"AspectRatio\",\"level\":\"primitive\",\"package\":\"@egdev/ui\",\"radix\":\"AspectRatio\",\"composes\":[],\"action\":\"nuevo\",\"available\":true}}"
     }
   ]
 }
 ```
-<!-- mcp-response-sha256: 013dd1eb555fb17b42068989c0ca31d73009ef460a9f3109e2f455052e623072 -->
+<!-- mcp-response-sha256: 4b2415638e78e59d3e2efa5555e1240a2afa48b70ada22749db662d0e932b828 -->
 <!-- /mcp-example:get_component -->
 
 An unknown name returns an error envelope. Its text is plain text, **not** serialized JSON:
@@ -116,12 +116,12 @@ Complete success response:
   "content": [
     {
       "type": "text",
-      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.3.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.9.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.15.0\"}]},\"components\":[{\"name\":\"HomeTemplate\",\"package\":\"@egdev/effects\",\"level\":\"template\",\"available\":true}],\"total\":1}"
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.4.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.10.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.16.0\"}]},\"components\":[{\"name\":\"HomeTemplate\",\"package\":\"@egdev/effects\",\"level\":\"template\",\"available\":true}],\"total\":1}"
     }
   ]
 }
 ```
-<!-- mcp-response-sha256: edba7891029085a24930727943b829be5bcb676812bc6dd0a4681de47dd71e33 -->
+<!-- mcp-response-sha256: 0acb61274283c038dc4d4ac49577a99b3dcfdc024c211eaadd26d2deba1ad070 -->
 <!-- /mcp-example:list_components -->
 
 ### Get tokens
@@ -145,12 +145,12 @@ Complete success response:
   "content": [
     {
       "type": "text",
-      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.3.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.9.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.15.0\"}]},\"tokens\":[{\"name\":\"--ambient-angle\",\"value\":\"315\",\"group\":\"root\"}],\"total\":1}"
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.4.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.10.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.16.0\"}]},\"tokens\":[{\"name\":\"--ambient-angle\",\"value\":\"315\",\"group\":\"root\"}],\"total\":1}"
     }
   ]
 }
 ```
-<!-- mcp-response-sha256: f3a1ebc7cea0c6d22d292ee007d83354c368a479e5edb1a13719409a217e815d -->
+<!-- mcp-response-sha256: 614877217d254a9d9390088e9fa06188050b707893da60a8d3c56b9e3a89f84c -->
 <!-- /mcp-example:get_tokens -->
 
 ### Get a Material recipe
@@ -174,12 +174,12 @@ Complete success response:
   "content": [
     {
       "type": "text",
-      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.3.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.9.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.15.0\"}]},\"recipes\":[{\"id\":\"Well\",\"semantics\":\"Recessed fill.\",\"tokens\":[\"--color-surface-0\",\"--shadow-well\"]}]}"
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.4.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.10.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.16.0\"}]},\"recipes\":[{\"id\":\"Well\",\"semantics\":\"Recessed fill.\",\"tokens\":[\"--color-surface-0\",\"--shadow-well\"]}]}"
     }
   ]
 }
 ```
-<!-- mcp-response-sha256: 4296bcbb27a57d5d9f7b31725da07f861eabe19897575c31251adad048f3a6cc -->
+<!-- mcp-response-sha256: 3dfb61fcfa585606ca3d25c262e6195676831b9b5f3eabf907e057c339ea0680 -->
 <!-- /mcp-example:get_material_recipe -->
 
 ### Get the design-system reference
@@ -203,10 +203,10 @@ Success response excerpt:
   "content": [
     {
       "type": "text",
-      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.3.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.9.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.15.0\"}]},\"systemMd\":\"## Composition guide\\n\\nStart with an existing organism; other"
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/effects\",\"version\":\"0.4.0\"},{\"name\":\"@egdev/tokens\",\"version\":\"0.10.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.16.0\"}]},\"systemMd\":\"## Composition guide\\n\\nStart with an existing organism; other"
     }
   ]
 }
 ```
-<!-- mcp-response-sha256: c2f7d805166c29f00c018aa49ebcd8ff1f7c54850aa4600172482d3935ff2218 -->
+<!-- mcp-response-sha256: ef1dd188f37158eae3c5abeb1fbe526028a26c58be870889aa9fe3fce1078784 -->
 <!-- /mcp-example:get_design_system_md -->

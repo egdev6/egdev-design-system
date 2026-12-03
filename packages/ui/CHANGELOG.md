@@ -4,6 +4,31 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.16.0
+
+### Fixed
+
+- In Pulso, `WebTemplate` no longer reserves top-bar clearance, so a first section that already
+  accounts for a fixed TopBar is not pushed down twice.
+- In Pulso, `LiveBandVod` frames only the thumbnail. The title and date sit 14px below it,
+  outside the frame, and the whole recording remains one link.
+
+### Upgrade notes
+
+- The first section after a fixed TopBar must supply its own clearance in Pulso. For example,
+  start with `<SectionShell height="viewport">`.
+- `LiveBandVod` adds a media wrapper element in every register when it renders a thumbnail.
+  Outside Pulso the wrapper is unpainted and adds no layout box. Check custom selectors that
+  assume the previous markup.
+- For a consumer Hero that matches Pulso's title size and accent glow, use `titleVariant='hero'`.
+
+### Not yet verified
+
+- Matched browser measurements for the first-section clearance and archive-card geometry, and
+  loaded-font comparisons, are pending.
+
+Refs #665, #666, #667.
+
 ## 0.15.0
 
 ### Added
