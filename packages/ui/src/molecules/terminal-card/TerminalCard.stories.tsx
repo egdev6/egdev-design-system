@@ -14,16 +14,17 @@ import type { TerminalCardRow } from './types';
  *
  * ## Dependencies
  * `Icon` draws the decorative terminal glyph in the bar. Values may compose decorative system
- * atoms such as `StatusDot`. The root and the bar compose the public Surface material recipes
- * (`surface-1` frame, `surface-2` header band).
+ * atoms such as `StatusDot`. Grafito composes a `surface-1` frame and `surface-2` header band.
+ * Pulso uses the resting glass frame and a transparent bar with a bottom line.
  *
  * ## Usage guidelines
  * `label` is the required accessible name of the group; a blank label renders nothing.
  * Compose `TerminalCardBar` and `TerminalCardList` as direct children in that order. Success
  * rows keep their readable condition text, because colour is never the only cue. The card is
- * passive: no tab stop, no interactions, no state. Root `className` is outer layout only and
- * the card has no built-in maximum width. Only the Pulso document register adds a quiet red
- * rim to the raised frame and tints the tonal surfaces; no React prop selects this finish.
+ * passive: no tab stop, no interactions, no state. Grafito leaves the width to the host. Pulso
+ * defaults to the narrower of 420px and the column; use root `className` for an explicit layout width.
+ * Select Pulso on the document root, and assert `data-eg-pulso-glass='bounded'` only over reviewed dark
+ * backdrops. Without that assertion the frame stays opaque.
  */
 const meta = {
   title: 'Molecules/TerminalCard',
@@ -181,7 +182,7 @@ export const Widths: Story = {
   )
 };
 
-/** The About grid owns the card's column: split above 860px and stacked at or below it. */
+/** The About column compares the bounded default width with a card explicitly sized to its host. */
 export const PulsoAboutColumn: Story = {
   args: {
     label: 'About the studio',
@@ -216,12 +217,17 @@ export const PulsoAboutColumn: Story = {
   },
   render: (args) => (
     <SectionShell register='pro' aria-label='About'>
-      <Grid columnCount={12} gap={10} alignItems='stretch' collapseBelow={860}>
-        <GridItem span={5}>Design engineering and open-source tools.</GridItem>
-        <GridItem span={7}>
-          <TerminalCard {...args} />
-        </GridItem>
-      </Grid>
+      <div className='bg-primitive-neutral-950 p-8' data-eg-pulso-glass='bounded'>
+        <Grid columnCount={12} gap={10} alignItems='stretch' collapseBelow={860}>
+          <GridItem span={5}>Design engineering and open-source tools.</GridItem>
+          <GridItem span={7}>
+            <div className='flex min-w-0 flex-col items-start gap-8'>
+              <TerminalCard {...args} />
+              <TerminalCard {...args} label='Host-sized terminal' className='w-full' />
+            </div>
+          </GridItem>
+        </Grid>
+      </div>
     </SectionShell>
   )
 };

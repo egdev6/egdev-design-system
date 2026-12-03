@@ -22,7 +22,7 @@ type CommunityCardNativeProps = Omit<
   | 'style'
 >;
 
-/** Passive named community card with a banded Material header. className supports outer layout
+/** Passive named community card with a tonal header in Grafito and a single plane in Pulso. className supports outer layout
  * only (grid placement, width, margin, equal-height stretching), merged last; appearance, spacing
  * and parts remain owned. The heading names the article; no ref, asChild or whole-card activation.
  * @classNameAllows width min-width max-width inline-size min-inline-size max-inline-size
@@ -124,24 +124,32 @@ export type CommunityCardActionProps = {
   className?: string;
 };
 
-/** Raised Material frame; Pulso adds one decorative layer to the existing edge and elevation. */
+/** Frame layout. Pulso moves the reference padding and spacing onto the one painted plane. */
 export const communityCardVariants = cva([
   'eg-community-card flex min-w-0 flex-col items-stretch gap-0 overflow-hidden backdrop-filter-none',
-  // Apply the full shadow list only when the document token is available on the host.
-  '[@container_style(--shadow-pulso-glow)]:[@media(prefers-reduced-transparency:no-preference)_and_(forced-colors:none)]:[:root[data-eg-register=pulso]_&]:shadow-[var(--shadow-edge),var(--shadow-elev-1),var(--shadow-pulso-glow)]'
+  '[:root[data-eg-register=pulso]_&]:gap-4',
+  '[:root[data-eg-register=pulso]_&]:p-6',
+  '[@media(width>760px)]:[:root[data-eg-register=pulso]_&]:p-8'
 ]);
 
-/** Tonal band: keep the fixed height and round top edge; the divider is Grafito-only. */
+/** Keep the band marker and Grafito treatment; in Pulso the header is structural only. */
 export const communityCardBandVariants = cva([
   'eg-community-card__band h-[var(--space-24)] shrink-0 border-b border-border-hairline rounded-t-xl min-[48rem]:h-[calc(var(--space-16)+var(--space-10))]',
-  '[:root[data-eg-register=pulso]_&]:border-b-0'
+  '[:root[data-eg-register=pulso]_&]:h-auto',
+  '[:root[data-eg-register=pulso]_&]:bg-transparent',
+  '[:root[data-eg-register=pulso]_&]:bg-none',
+  '[:root[data-eg-register=pulso]_&]:border-0',
+  '[:root[data-eg-register=pulso]_&]:shadow-none',
+  '[:root[data-eg-register=pulso]_&:empty]:hidden'
 ]);
 
-/** Top row inside the band; collapses to its single supplied child. The 48rem breakpoint is the
- * owner-authorized local variant (responsive amendment): the token theme defines no default md. */
-export const communityCardTopRowVariants = cva(
-  'flex min-w-0 items-center justify-between gap-3 px-6 py-4 min-[48rem]:px-8 min-[48rem]:py-5'
-);
+/** Preserve Grafito's 48rem padding; the Pulso row gets a minimum only in the wide fixture. */
+export const communityCardTopRowVariants = cva([
+  'flex min-w-0 items-center justify-between gap-3 px-6 py-4 min-[48rem]:px-8 min-[48rem]:py-5',
+  '[:root[data-eg-register=pulso]_&]:gap-4',
+  '[:root[data-eg-register=pulso]_&]:p-0',
+  '[@media(width>760px)]:[:root[data-eg-register=pulso]_&]:min-h-[calc(var(--space-16)+var(--space-2))]'
+]);
 
 /** Local relationship line and its decorative diamond; text clamps independently of the marker. */
 export const communityCardEyebrowVariants = cva(
@@ -160,17 +168,24 @@ export const communityCardMarkImageVariants = cva(
   'eg-community-card__mark-image h-auto w-auto min-w-0 max-h-16 max-w-full shrink object-contain'
 );
 
-/** Uppercase display name with natural wrapping, using the fixed section step only in Pulso. */
+/** Uppercase display name with natural wrapping; Pulso uses the fluid section size and tighter leading. */
 export const communityCardTitleVariants = cva([
   'm-0 min-w-0 wrap-anywhere font-display uppercase text-title-section text-fg-default',
-  '[:root[data-eg-register=pulso]_&]:text-heading-section'
+  '[:root[data-eg-register=pulso]_&]:text-heading-section',
+  '[:root[data-eg-register=pulso]_&]:leading-(--leading-pulso-community-title)'
 ]);
 
-/** Body zone: the frame's large padding step and inherited copy typography. The 48rem breakpoint
- * is the owner-authorized local variant (responsive amendment): no default md token breakpoint. */
-export const communityCardBodyVariants = cva(
-  'flex min-w-0 flex-1 flex-col gap-4 p-6 text-body-default text-fg-secondary min-[48rem]:p-8'
-);
+/** Pulso prose sizing belongs only to direct paragraphs, never to the heading, rich slots or action. */
+export const communityCardBodyVariants = cva([
+  'flex min-w-0 flex-1 flex-col gap-4 p-6 text-body-default text-fg-secondary min-[48rem]:p-8',
+  '[:root[data-eg-register=pulso]_&]:p-0',
+  '[:root[data-eg-register=pulso]_&>p]:m-0',
+  '[:root[data-eg-register=pulso]_&>p]:wrap-anywhere',
+  '[:root[data-eg-register=pulso]_&>p]:max-w-(--measure-pulso-community-copy)',
+  '[:root[data-eg-register=pulso]_&>p]:font-sans',
+  '[:root[data-eg-register=pulso]_&>p]:font-(weight:--text-body-muted--font-weight)',
+  '[:root[data-eg-register=pulso]_&>p]:leading-(--leading-pulso-community-copy)'
+]);
 
 /** Bottom-edge zone for the card's single supplied action; engages when the host stretches the card. */
 export const communityCardActionVariants = cva('eg-community-card__action mt-auto flex items-center');

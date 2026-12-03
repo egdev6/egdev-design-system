@@ -14,7 +14,7 @@ import type { CommunityCardProps } from './types';
  *
  * ## Dependencies
  * - Button / Link (consumer-supplied): the card's single interactive element lives in the action part.
- * - Surface recipes: the banded Material frame composes `surfaceVariants` internally.
+ * - Surface recipes: Grafito uses a raised header band; Pulso puts all content on one glass plane.
  *
  * ## Usage guidelines
  * The card is passive: it adds no tab stop and never reacts to pointer hover; only the supplied
@@ -26,8 +26,9 @@ import type { CommunityCardProps } from './types';
  * repeats the heading. A supplied raw image or wordmark is still supported; non-image marks must
  * fit within 153.6 × 51.2 CSS pixels without distortion. The card neither paints nor clips the wordmark.
  * Card width and equal-height stretching are consumer layout; the pinned action aligns across stretched cards.
- * Pulso is selected on the document root, not through a card prop. Use the glowing card as the sole
- * signature in the view, without another CommunityCard or a featured ProjectCard competing with it.
+ * Pulso is selected on the document root, not through a card prop. Assert `data-eg-pulso-glass='bounded'`
+ * only over a reviewed dark backdrop; otherwise the same frame stays opaque. Neither card gets extra
+ * glow or hover. The 44ch measure applies to direct prose paragraphs, not the heading, mark or action.
  */
 const meta: Meta<typeof CommunityCard> = {
   title: 'Molecules/CommunityCard',
@@ -348,7 +349,7 @@ export const Widths: Story = {
   )
 };
 
-const signatureArgs = {
+const communityArgs = {
   title: 'Gentleman Programming',
   eyebrow: 'An open community for people who build the web together',
   children: (
@@ -387,15 +388,31 @@ function PulsoCanvas({ narrow, args }: { narrow?: boolean; args: CommunityCardPr
     };
   }, []);
   return (
-    <div ref={host} className={narrow ? 'mx-auto my-8 w-full max-w-72' : wideColumn}>
+    <div
+      ref={host}
+      data-eg-pulso-glass='bounded'
+      className={
+        narrow
+          ? 'mx-auto my-8 w-full max-w-72 bg-primitive-neutral-950 p-4'
+          : 'mx-auto my-8 grid w-full max-w-[var(--content-max)] gap-8 bg-primitive-neutral-950 p-8 [@media(width>760px)]:grid-cols-2'
+      }
+    >
       <CommunityCard {...args} />
+      {!narrow && (
+        <CommunityCard title='Open Studio' eyebrow='A space for makers'>
+          <p>Bring a work in progress, share feedback, and make something together with the community.</p>
+          <CommunityCardAction>
+            <Link href='#studio'>Visit the studio</Link>
+          </CommunityCardAction>
+        </CommunityCard>
+      )}
     </div>
   );
 }
 
-/** One signature in a comparable desktop column. Emulate reduced transparency or forced colors to check the fallback. */
+/** Co-visible cards on one dark host. Both use a single resting plane; transparency preferences can make it opaque. */
 export const PulsoCommunity: Story = {
-  args: signatureArgs,
+  args: communityArgs,
   parameters: { docs: { story: { inline: false } } },
   render: (args) => <PulsoCanvas args={args} />
 };
@@ -408,7 +425,7 @@ export const PulsoCommunityNarrow: Story = {
 
 /** Matched app fallback: Grafito keeps the inner divider, fluid title and ordinary raised shadow. */
 export const GrafitoCommunity: Story = {
-  args: signatureArgs,
+  args: communityArgs,
   render: (args) => (
     <div className={wideColumn}>
       <CommunityCard {...args} />

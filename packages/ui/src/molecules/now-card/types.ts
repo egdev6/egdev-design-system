@@ -133,7 +133,7 @@ export type NowCardDetailProps = {
   className?: string;
 };
 
-/** Material frame: solid surface-1 tonal card, light edge, one-step elevation, no inner padding. */
+/** Frame layout shared by the raised Grafito card and the bounded Pulso Glass composition. */
 export const nowCardVariants = cva(
   'eg-now-card flex flex-col items-stretch gap-0 min-w-0 min-h-0 overflow-hidden transform-none transition-none backdrop-filter-none',
   {
@@ -188,10 +188,15 @@ export const nowCardBadgeVariants = cva('eg-now-card__badge flex', {
 
 /**
  * Documented ModuleCard banded-footer geometry over the surface-0 band: only the top hairline is
- * kept, sheen and shadow are dropped, and the bottom radius tracks the frame.
+ * kept, sheen and shadow are dropped, and the bottom radius tracks the frame. In Pulso the
+ * footer inside the card shares the frame's paint and keeps just a decorative separator.
  */
 export const nowCardFootVariants = cva(
-  'eg-now-card__foot m-0 flex flex-wrap items-center justify-between gap-2 min-w-0 border-x-0 border-b-0 border-t bg-none shadow-none rounded-b-xl px-6 py-3',
+  [
+    'eg-now-card__foot m-0 flex flex-wrap items-center justify-between gap-2 min-w-0 border-x-0 border-b-0 border-t bg-none shadow-none rounded-b-xl px-6 py-3',
+    '[:root[data-eg-register=pulso]_.eg-now-card_&]:bg-transparent',
+    '[:root[data-eg-register=pulso]_.eg-now-card_&]:border-t-border-subtle'
+  ],
   {
     variants: {
       size: { md: '', sm: 'px-5 py-2' }

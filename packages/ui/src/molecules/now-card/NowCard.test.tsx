@@ -46,6 +46,61 @@ const fullCard = (
 );
 
 describe('NowCard public contract', () => {
+  it.each(['md', 'sm'] as const)(
+    'uses the Pulso Glass frame and keeps one passive footer at %s density (NC6-01/02)',
+    async (size) => {
+      const user = userEvent.setup();
+      render(
+        <div data-eg-pulso-glass='bounded'>
+          <NowCard title='Currently building' size={size} statusBadge={<span>Building</span>}>
+            <NowCardBody>
+              <p>Writing documentation.</p>
+            </NowCardBody>
+            <NowCardFooter>
+              <Link href='#live'>Watch live</Link>
+            </NowCardFooter>
+          </NowCard>
+        </div>
+      );
+      const article = screen.getByRole('article', { name: 'Currently building' });
+      const heading = screen.getByRole('heading', { name: 'Currently building', level: 3 });
+      const action = screen.getByRole('link', { name: 'Watch live' });
+      const foot = article.querySelector('.eg-now-card__foot');
+      const pulso = '[:root[data-eg-register=pulso]_&]';
+      const footer = '[:root[data-eg-register=pulso]_.eg-now-card_&]';
+      const glass = [...article.classList].filter((utility) => utility.includes('data-eg-pulso-glass=bounded'));
+
+      expect(article).toHaveClass('bg-surface-1', `${pulso}:bg-primitive-neutral-950`, `${pulso}:bg-none`);
+      expect(article).toHaveClass(`${pulso}:hover:border-border-brand`, 'transform-none', 'transition-none');
+      for (const effect of [
+        ':bg-bg-glass',
+        ':backdrop-blur-[var(--blur-glass)]',
+        ':shadow-[var(--shadow-card)]',
+        ':hover:shadow-[var(--shadow-glow-active)]'
+      ]) {
+        expect(
+          glass.some((utility) => utility.endsWith(effect)),
+          effect
+        ).toBe(true);
+      }
+      expect(foot).toHaveClass(
+        'bg-surface-0',
+        'border-t',
+        `${footer}:bg-transparent`,
+        `${footer}:border-t-border-subtle`
+      );
+      expect(article.firstElementChild).toHaveTextContent('Building');
+      expect(article.firstElementChild?.nextElementSibling).toBe(heading);
+      expect(article.lastElementChild).toBe(foot);
+      expect(foot).toContainElement(action);
+      expect(article).not.toHaveAttribute('tabindex');
+      await user.tab();
+      expect(action).toHaveFocus();
+      await user.tab();
+      expect(document.body).toHaveFocus();
+    }
+  );
+
   it('preserves the default Grafito article without opting into Pulso (NC5-01)', async () => {
     const user = userEvent.setup();
     render(<NowCard title='Activity' />);
@@ -339,7 +394,7 @@ describe('NowCard public contract', () => {
     expect(screen.getByText(longCopy, { exact: false })).toBeInTheDocument();
   });
 
-  it('carries no transition, animation, hover or pointer cursor utilities, reduced motion included (NC-09)', () => {
+  it('carries no motion, unscoped hover or pointer cursor utilities, reduced motion included (NC-09)', () => {
     const matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query === '(prefers-reduced-motion: reduce)',
       media: query,

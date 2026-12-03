@@ -25,9 +25,11 @@ import {
  * - Surface recipes: the raised Material frame composes `surfaceVariants` internally.
  *
  * ## Usage guidelines
- * The card is passive: it adds no tab stop and never reacts to pointer hover. The only focusable
- * elements are the one to three actions the consumer supplies inside `ProjectCardFooter`. At most one card
- * per view should use `variant="featured"`, which adds only the brand edge, halo and index ink.
+ * The card is passive: it adds no tab stop. The only focusable elements are the one to three actions
+ * supplied inside `ProjectCardFooter`. In Grafito use at most one `variant="featured"` signature per view.
+ * In Pulso both variants share the same outer paint and paint-only hover; the featured index ink stays.
+ * Set the register on the document root, and assert `data-eg-pulso-glass='bounded'` only for reviewed dark
+ * backdrops; uncertified cards stay opaque. Check the contrast of any artwork in `ProjectCardBackdrop` separately.
  * `size="sm"` reduces density but never hides supplied content; omit `ProjectCardCode` instead.
  * `className` supports outer layout only (grid placement, margin, width), not internal appearance.
  * Keep the cap of three and give each action an accessible name that is unique within the card, adding the
@@ -123,6 +125,46 @@ export const Variants: Story = {
             View project
           </Link>
         </ProjectCardFooter>
+      </ProjectCard>
+    </div>
+  )
+};
+
+/** Standard and featured share the bounded Pulso finish; hover either frame to compare the paint. */
+export const PulsoGlass: Story = {
+  args: { title: 'Open workspace' },
+  parameters: { docs: { story: { inline: false } } },
+  beforeEach: ({ viewMode }) => {
+    if (
+      typeof document === 'undefined' ||
+      viewMode !== 'story' ||
+      !document.location.pathname.endsWith('/iframe.html')
+    ) {
+      return;
+    }
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  },
+  render: (args) => (
+    <div
+      className='grid max-w-3xl items-start gap-8 bg-primitive-neutral-950 p-8 min-[48rem]:grid-cols-2'
+      data-eg-pulso-glass='bounded'
+    >
+      <ProjectCard {...args} index='01' eyebrow='Open source'>
+        <p>A workspace for planning and reviewing projects.</p>
+      </ProjectCard>
+      <ProjectCard title='Project toolkit' index='02' eyebrow='Featured' variant='featured'>
+        <p>The outer frame shares the same finish. The sample stays in its own well.</p>
+        <ProjectCardCode label='Install commands' items={installLines} />
       </ProjectCard>
     </div>
   )

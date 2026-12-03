@@ -8,7 +8,7 @@ import {
   useId
 } from 'react';
 import { cn } from '../../lib/cn';
-import { surfaceVariants } from '../../primitives/surface';
+import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import {
   type ProjectCardBackdropProps,
   type ProjectCardCodeLine,
@@ -158,6 +158,7 @@ export function useProjectCard(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }),
         projectCardVariants({ variant: effectiveVariant, size: effectiveSize }),
         projectCardBodyVariants(),
+        pulsoGlassCardVariants({ hoverPaint: true }),
         className
       )
     },

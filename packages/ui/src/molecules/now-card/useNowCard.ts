@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { createContext, useContext, useId } from 'react';
 import { cn } from '../../lib/cn';
-import { surfaceVariants } from '../../primitives/surface';
+import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import type {
   NowCardBodyProps,
   NowCardDetailProps,
@@ -95,6 +95,7 @@ export function useNowCard({
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }),
         nowCardVariants({ size }),
+        pulsoGlassCardVariants({ hoverPaint: true }),
         className
       )
     },
@@ -111,7 +112,7 @@ export function useNowCardBody({ className }: NowCardBodyProps): UseNowCardPartR
   return { className: cn(nowCardBodyVariants({ size }), className) };
 }
 
-/** Footer band composition: the surface-0 band under the documented banded-footer geometry. */
+/** Footer composition: the Grafito surface-0 band is transparent inside a Pulso card. */
 export function useNowCardFooter({ className }: NowCardFooterProps): UseNowCardPartResult {
   const size = useContext(NowCardContext)?.size ?? 'md';
   return {

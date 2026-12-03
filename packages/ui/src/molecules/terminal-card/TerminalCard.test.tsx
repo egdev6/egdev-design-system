@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe('TerminalCard public contract', () => {
-  it('scopes only the outer rim to the Pulso document (TC2-01)', () => {
+  it('scopes resting glass to the frame and leaves only a separator on its Pulso bar (TC3-01)', () => {
     render(
       <publicAPI.TerminalCard label='Profile'>
         <publicAPI.TerminalCardBar>~/egdev</publicAPI.TerminalCardBar>
@@ -31,10 +31,29 @@ describe('TerminalCard public contract', () => {
       </publicAPI.TerminalCard>
     );
     const root = cardFor('Profile');
-    const rim = '[:root[data-eg-register=pulso]_&]:border-alpha-red-22';
-    expect(root).toHaveClass('bg-surface-1', 'border-border-hairline', rim);
-    expect(root.firstElementChild).toHaveClass('bg-surface-2', 'border-b', 'border-border-hairline');
-    expect([...root.querySelectorAll('*')].some((part) => part.classList.contains(rim))).toBe(false);
+    const pulso = '[:root[data-eg-register=pulso]_&]';
+    const barScope = '[:root[data-eg-register=pulso]_.eg-terminal-card_&]';
+    const glass = [...root.classList].filter((utility) => utility.includes('data-eg-pulso-glass=bounded'));
+    expect(root).toHaveClass('bg-surface-1', 'border-border-hairline', `${pulso}:border-alpha-red-22`);
+    expect(root).toHaveClass(`${pulso}:bg-primitive-neutral-950`, `${pulso}:bg-none`, `${pulso}:shadow-none`);
+    for (const effect of [':bg-bg-glass', ':backdrop-blur-[var(--blur-glass)]', ':shadow-[var(--shadow-card)]']) {
+      expect(
+        glass.some((utility) => utility.endsWith(effect)),
+        effect
+      ).toBe(true);
+    }
+    const bar = root.firstElementChild;
+    expect(bar).toHaveClass('bg-surface-2', 'border-b', 'border-border-hairline');
+    expect(bar).toHaveClass(
+      `${barScope}:bg-transparent`,
+      `${barScope}:bg-none`,
+      `${barScope}:shadow-none`,
+      `${barScope}:border-x-0`,
+      `${barScope}:border-t-0`,
+      `${barScope}:border-b-border-subtle`
+    );
+    expect(root.className).not.toMatch(/(?:^|:)hover:/);
+    expect(bar?.className).not.toMatch(/data-eg-pulso-glass|(?:^|:)hover:/);
   });
 
   it('owns a named group and renders nothing for a blank label (TC-01)', () => {
@@ -217,16 +236,26 @@ describe('TerminalCard public contract', () => {
     expect(document.body).toHaveFocus();
   });
 
-  it('has no built-in maximum width and merges consumer className last (TC-08)', () => {
-    render(
-      <TerminalCard label='Profile' className='w-96'>
+  it('uses only a zero-specificity Pulso width default and preserves host layout classes (TC3-02)', () => {
+    const { rerender } = render(
+      <TerminalCard label='Profile'>
         <TerminalCardList items={[exampleRow()]} />
       </TerminalCard>
     );
     const root = cardFor('Profile');
-    expect(root.className).not.toMatch(/max-w-/);
-    expect(root).toHaveClass('w-96');
-    expect(root.className.trim().endsWith('w-96')).toBe(true);
+    const width = '[:where(:root[data-eg-register=pulso]_&)]:w-[min(100%,var(--container-pulso-terminal))]';
+    const sizeUtilities = [...root.classList].filter((utility) => /(?:^|:)(?:w-|max-w-|\[inline-size:)/.test(utility));
+    expect(sizeUtilities).toEqual([width]);
+    expect(root).toHaveClass('box-border', 'min-w-0');
+
+    rerender(
+      <TerminalCard label='Profile' className='w-96 justify-self-end'>
+        <TerminalCardList items={[exampleRow()]} />
+      </TerminalCard>
+    );
+    expect(root).toHaveClass(width, 'w-96', 'justify-self-end');
+    expect([...root.classList].slice(-2)).toEqual(['w-96', 'justify-self-end']);
+    expect(root).not.toHaveAttribute('style');
   });
 
   it('keeps root and bar box-border and fully passive (G7a, passivity)', () => {
