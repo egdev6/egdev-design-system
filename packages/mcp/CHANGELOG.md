@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.23
+
+- `get_design_system_md` and component queries use `@egdev/system` 0.20.0 and no longer include
+  the effects components moved to egdev-website. See the
+  [extraction decision](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026).
+  No tool or schema change. Refs #683, #684.
+
 ## 0.4.22
 
 - `get_design_system_md` serves the updated Pulso reference from `@egdev/system` 0.19.0. Token

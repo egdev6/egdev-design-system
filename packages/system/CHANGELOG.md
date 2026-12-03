@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0
+
+### Removed
+
+- `design-system.json` and the generated reference no longer describe AmbientBackground,
+  HomeTemplate, HomeTemplateAnchor, Isotipo3D or ScrollReveal. Find their specs and examples in
+  egdev-website, the only consumer of those effects. The artifact schema is unchanged. See the
+  [extraction decision](../../docs/DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026).
+  Refs #683, #684.
+
 ## 0.19.0
 
 ### Added
