@@ -10,6 +10,7 @@ import test from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
+import { focusShadowDeclaration } from './lib/focus-shadow.mjs';
 import { checkHomeAtmosphere, stageHomeAtmosphere } from './lib/home-atmosphere-probe.mjs';
 import { packReleaseSet } from './lib/pack-packages.mjs';
 import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
@@ -4455,8 +4456,6 @@ function assertChipCSS(css) {
   // outline follows outline-none.
   const escapeClass = (name) => '.' + name.replace(/[^\w-]/g, '\\$&');
   const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const ring =
-    /--tw-shadow:\s*0 0 0 2px var\(--tw-shadow-color, #141518\), 0 0 0 4px var\(--tw-shadow-color, #ff0036\)/i;
   const rule = (token, suffix, declaration) => {
     assert.match(
       css,
@@ -4482,7 +4481,7 @@ function assertChipCSS(css) {
     );
     rule(named('shadow-[var(--shadow-edge-strong)]'), attribute, /--tw-shadow:\s*var\(--shadow-edge-strong\)/);
     rule(named('text-fg-default'), attribute, /color:\s*var\(--color-fg-default[,)]/);
-    rule(named('focus-visible:shadow-focus'), attribute + ':focus-visible', ring);
+    rule(named('focus-visible:shadow-focus'), attribute + ':focus-visible', focusShadowDeclaration);
     rule('forced-colors:aria-[current=' + value + ']:outline-solid', attribute, /outline-style:\s*solid/);
     rule(
       'forced-colors:aria-[current=' + value + ']:outline-(length:--focus-width)',
@@ -6008,7 +6007,11 @@ function assertLogoCSS(css) {
   assert.match(css, /\.fill-\\\(--logo-red\\\)\s*\{[^}]*fill:\s*var\(--logo-red\)/, 'Light face must use --logo-red');
   assert.match(css, /\.fill-\\\(--logo-red-shade\\\)\s*\{[^}]*fill:\s*var\(--logo-red-shade\)/, 'Shade face token');
   assert.match(css, /\.fill-primitive-white\s*\{[^}]*fill:\s*var\(--color-primitive-white/, 'White name primitive');
-  assert.match(css, /\.focus-visible\\:shadow-focus:focus-visible\s*\{[^}]*#ff0036/i, 'Link focus ring');
+  assert.match(
+    css,
+    new RegExp(String.raw`\.focus-visible\\:shadow-focus:focus-visible\s*\{[^}]*${focusShadowDeclaration.source}`),
+    'Link focus ring'
+  );
   assert.match(
     css,
     /\.focus-visible\\:outline-none:focus-visible\s*\{[^}]*outline-style:\s*none/,
@@ -6438,14 +6441,8 @@ function assertPaginationCSS(css) {
     ['aria-[current=page]:shadow-[var(--shadow-edge-strong)]', /--tw-shadow:\s*var\(--shadow-edge-strong\)/],
     ['aria-[current=page]:text-fg-default', /color:\s*var\(--color-fg-default[,)]/],
     ['focus-visible:outline-none', /outline-style:\s*none/],
-    [
-      'focus-visible:shadow-focus',
-      /--tw-shadow:\s*0 0 0 2px var\(--tw-shadow-color, #141518\), 0 0 0 4px var\(--tw-shadow-color, #ff0036\)/i
-    ],
-    [
-      'aria-[current=page]:focus-visible:shadow-focus',
-      /--tw-shadow:\s*0 0 0 2px var\(--tw-shadow-color, #141518\), 0 0 0 4px var\(--tw-shadow-color, #ff0036\)/i
-    ],
+    ['focus-visible:shadow-focus', focusShadowDeclaration],
+    ['aria-[current=page]:focus-visible:shadow-focus', focusShadowDeclaration],
     ['forced-colors:focus-visible:outline-solid', /outline-style:\s*solid/],
     ['forced-colors:focus-visible:outline-(length:--focus-width)', /outline-width:\s*var\(--focus-width\)/],
     ['forced-colors:focus-visible:outline-[color:Highlight]', /outline-color:\s*highlight/i],
@@ -7204,6 +7201,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+const focusShadowDeclaration = ${focusShadowDeclaration};
 const entry = fileURLToPath(import.meta.resolve('@egdev/ui'));
 assert.ok(!realpathSync(entry).startsWith(${JSON.stringify(root)}), 'UI must be installed outside the workspace');
 const ui = JSON.parse(readFileSync(resolve(dirname(entry), '../package.json'), 'utf8'));
@@ -13457,6 +13455,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { extractTokenDeclarations, PULSO_SELECTOR, toDeclarationMap } from './token-css.mjs';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 import { CountdownActionSample, NowCardSamples } from './consumer.ts';
+const focusShadowDeclaration = ${focusShadowDeclaration};
 const instances = { react: new Set(), 'react-dom': new Set() };
 const result = await build({ configFile: false, logLevel: 'error', build: { cssMinify: false }, plugins: [{
   name: 'consumer-react-instances',
@@ -13632,8 +13631,10 @@ const typeOverrides = (css) => extractTokenDeclarations(css)
   .map(({ name, value, conditions }) => [name, value.replace(/\\s+/g, ''), conditions])
   .sort(([first], [second]) => first.localeCompare(second));
 const scopedType = typeOverrides(shipped);
-assert.equal(scopedType.length, 23);
-assert.ok(scopedType.every(([, , conditions]) => conditions.length === 0));
+assert.equal(scopedType.length, 27);
+assert.deepEqual(scopedType.filter(([, , conditions]) => conditions.length !== 0), [
+  ['--text-title-hero', 'clamp(52px,min(8.5vw,10.5svh),140px)', ['@media (min-width: 961px)']]
+]);
 assert.deepEqual(scopedType.find(([name]) => name === '--content-max'), ['--content-max', '1200px', []]);
 assert.deepEqual(scopedType.find(([name]) => name === '--text-title-section'), ['--text-title-section', 'clamp(40px,5.6vw,64px)', []]);
 assert.deepEqual(typeOverrides(emitted), scopedType, 'native consumption must retain approved scoped sizes');
@@ -13870,7 +13871,7 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
 }
 writeFileSync('footer-native.css', emitted);
 writeFileSync('footer-tailwind.css', twCss);
-assert.equal(scoped.length, 35, 'Packed native artifact must expose 35 Pulso roles');
+assert.equal(scoped.length, 60, 'Packed native artifact must expose 60 Pulso roles');
 assert.deepEqual(scoped.filter((name) => !names.includes(name)), ['--color-surface-pulso-card', '--container-footer-motto', '--shadow-pulso-glow']);
 for (const sheet of [shipped, emitted, twCss]) {
   const measure = extractTokenDeclarations(sheet).filter(({ name }) => name === '--container-footer-motto');
@@ -14087,7 +14088,7 @@ async function checkFooterBrowser(context, directory, fixture, html) {
           `${product} ${mode} 1440x900: ${wide.chars} chars, ${wide.family} / ${fonts.map((font) => font.familyName).join(', ')}, ${wide.size}/${wide.weight}, cap ${wide.cap}px, width ${wide.width}px, ${wide.lines} lines`
         );
         assert.equal(wide.size, '64px');
-        assert.equal(wide.stage, 1136);
+        assert.equal(wide.stage, 1200 - 2 * 40, 'The same capped wrapper subtracts two Pulso gutters');
         assert.ok(Math.abs(wide.width - wide.cap) < 1);
         assert.equal(wide.lines, 3);
         assert.ok(wide.natural && unwrapped.natural);
@@ -14376,7 +14377,7 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     for (const width of [519, 520, 521, 519.5, 520.5, 512, 320, 256]) {
       const dock = await paint(width);
       assert.equal(dock.type, dock.compact ? '16px' : '20px', String(width));
-      assert.equal(dock.minHeight, dock.compact ? '44.8px' : '51.2px');
+      assert.equal(dock.minHeight, dock.compact ? '56px' : '64px');
       assert.equal(dock.targetsFit && dock.inViewport && dock.noOverflow, true, String(width));
       assert.deepEqual([dock.shellOverflow, dock.progressOverflow], ['visible', 'hidden']);
       if (Number.isInteger(width)) {
@@ -14440,7 +14441,13 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     assert.equal(visibleShadows.length, 3, 'light edge plus paired elevation, no halo');
     assert.match(visibleShadows[0], /inset/);
     assert.match(motion, /opacity.*translate/);
-    assert.match(focus, /rgb\(255, 0, 54\)/);
+    assert.deepEqual(
+      focus
+        .split(/,(?![^()]*\))/)
+        .slice(-2)
+        .map((layer) => layer.trim()),
+      ['rgb(0, 0, 0) 0px 0px 0px 2px', 'rgb(255, 255, 255) 0px 0px 0px 4px']
+    );
     assert.ok(textContrast >= 4.5, `small text: ${textContrast}:1`);
     assert.ok(controlContrast >= 3, `arrow: ${controlContrast}:1`);
     assert.ok(focusContrast >= 3, `focus: ${focusContrast}:1`);
@@ -14530,6 +14537,9 @@ async function checkScopedFieldRows(driver, origin, context) {
   const { switches: samples, sliders } = await driver.evaluate(`(async () => {
     document.documentElement.removeAttribute('data-eg-register'); // Keep the other probes in Pulso.
     await document.fonts.ready;
+    // Checked thumbs transition their register-dependent travel. Read the settled Grafito geometry.
+    const rows = document.getElementById('consumer-field-row-scale');
+    await Promise.all(rows.getAnimations({ subtree: true }).map(animation => animation.finished));
     const type = 'fontSize lineHeight fontWeight fontFamily letterSpacing color';
     const control = type + ' width height insetInlineStart top translate backgroundColor backgroundImage border borderRadius boxShadow';
     const styles = (node, properties) => properties.split(' ').map(name => getComputedStyle(node)[name]);

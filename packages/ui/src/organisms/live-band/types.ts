@@ -88,21 +88,32 @@ export const liveBandFieldVariants = cva(
 export const liveBandStreamsVariants = cva(
   'grid min-w-0 items-start gap-7 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] [@media(width<=1080px)]:grid-cols-1'
 );
-export const liveBandVodVariants = cva('block min-w-0 focus-visible:outline-none focus-visible:shadow-focus', {
-  variants: {
-    managed: {
-      true: 'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
-      false: ''
+export const liveBandVodVariants = cva(
+  [
+    'block min-w-0 focus-visible:outline-none focus-visible:shadow-focus',
+    '[:root[data-eg-register=pulso]_&]:bg-transparent [:root[data-eg-register=pulso]_&]:bg-none [:root[data-eg-register=pulso]_&]:border-0',
+    '[:root[data-eg-register=pulso]_&:not(:focus-visible)]:[box-shadow:none]'
+  ],
+  {
+    variants: {
+      managed: {
+        true: 'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
+        false: ''
+      }
     }
   }
-});
-export const liveBandVodContainerVariants = cva('@container isolate');
+);
+export const liveBandVodContainerVariants = cva('@container isolate [:root[data-eg-register=pulso]_&]:mb-3.5');
 // Half of the 16:9 reservation is 28.125% of its width. Leave half the play plate plus
 // a spacing step clear; extra duration height grows in the auto row above the overlap.
 export const liveBandVodMediaVariants = cva(
   'grid grid-cols-1 grid-rows-[auto_clamp(0px,calc(28.125cqi_-_var(--space-7)),var(--space-8))_auto]'
 );
 export const liveBandVodFrameVariants = cva('relative col-start-1 row-start-2 row-end-4 min-w-0');
+// Only Pulso gives the inner Surface a box; Grafito retains the existing grid and play positioning.
+export const liveBandVodSurfaceVariants = cva(
+  'contents [:root[data-eg-register=pulso]_&]:block [:root[data-eg-register=pulso]_&]:border-alpha-red-22'
+);
 const forcedMarkerColors =
   'forced-colors:forced-color-adjust-none forced-colors:bg-none forced-colors:bg-[color:Canvas] forced-colors:text-[color:CanvasText] forced-colors:border-[color:CanvasText]';
 export const liveBandVodPlayVariants = cva([

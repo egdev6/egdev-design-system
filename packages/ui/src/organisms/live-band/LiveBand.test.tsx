@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../../atoms/button';
 import { Countdown } from '../../atoms/countdown';
 import { Link } from '../../atoms/link';
@@ -188,6 +188,128 @@ describe('LiveBandVod', () => {
     expect(link.querySelector('svg')).toBe(play);
     expect(within(link).getByText(duration)).toBeVisible();
     expect(link).toHaveAttribute('href', '#vod');
+  });
+
+  describe('Pulso archive', () => {
+    const register = 'data-eg-register';
+    const pulso = '[:root[data-eg-register=pulso]_&]';
+    let previous: string | null;
+
+    beforeEach(() => {
+      previous = document.documentElement.getAttribute(register);
+      document.documentElement.setAttribute(register, 'pulso');
+    });
+
+    afterEach(() => {
+      if (previous === null) {
+        document.documentElement.removeAttribute(register);
+      } else {
+        document.documentElement.setAttribute(register, previous);
+      }
+    });
+
+    function renderArchive() {
+      render(
+        <LiveBandVod href='#vod' thumbnail={thumbnail} durationText='30 minutes'>
+          <h3>Build a better workbench</h3>
+          <time dateTime='2026-01-01'>January 1, 2026</time>
+        </LiveBandVod>
+      );
+      return screen.getByRole('link', { name: /Build a better workbench/ });
+    }
+
+    it('LV3-01 opts the whole link out of frame paint without suppressing keyboard focus', () => {
+      const link = renderArchive();
+      expect(link).toHaveAttribute('href', '#vod');
+      expect(link).toHaveClass('focus-visible:shadow-focus', 'forced-colors:focus-visible:outline-[color:Highlight]');
+      expect(link).toHaveClass(
+        `${pulso}:bg-transparent`,
+        `${pulso}:bg-none`,
+        `${pulso}:border-0`,
+        '[:root[data-eg-register=pulso]_&:not(:focus-visible)]:[box-shadow:none]'
+      );
+    });
+
+    it('LV3-02 boxes the thumbnail and play in a Pulso-only raised Surface', () => {
+      const link = renderArchive();
+      const image = within(link).getByRole('img', { name: thumbnail.alt });
+      const frame = image.closest('figure')?.parentElement;
+      expect(frame).toContainElement(link.querySelector('svg'));
+      expect(frame).toHaveClass(
+        'contents',
+        'eg-surface',
+        'bg-surface-1',
+        'bg-[image:var(--gradient-sheen)]',
+        'shadow-[var(--shadow-edge),var(--shadow-elev-1)]',
+        'rounded-xl',
+        'p-0',
+        `${pulso}:block`,
+        `${pulso}:border-alpha-red-22`
+      );
+    });
+
+    it('LV3-03 supplies the gap before bare title and date children outside the media', () => {
+      const link = renderArchive();
+      const media = link.firstElementChild;
+      const title = within(link).getByRole('heading', { name: 'Build a better workbench' });
+      const date = within(link).getByText('January 1, 2026');
+      expect([...link.children]).toEqual([media, title, date]);
+      expect(media).toContainElement(within(link).getByText('30 minutes'));
+      expect(media).toHaveClass(`${pulso}:mb-3.5`);
+      expect(date).toHaveAttribute('datetime', '2026-01-01');
+    });
+
+    it('LV3-03 does not frame or space caller children when no thumbnail is usable', () => {
+      render(
+        <LiveBandVod href='#vod' thumbnail={{ ...thumbnail, src: ' ' }} durationText='30 minutes'>
+          <h3>Watch the recording</h3>
+        </LiveBandVod>
+      );
+      const link = screen.getByRole('link', { name: 'Watch the recording 30 minutes' });
+      expect([...link.children]).toEqual([within(link).getByRole('heading'), within(link).getByText('30 minutes')]);
+      expect(link).not.toContainElement(link.querySelector('figure, svg'));
+      expect([...link.children].every((child) => !child.classList.contains(`${pulso}:mb-3.5`))).toBe(true);
+      expect(link).toHaveClass(`${pulso}:bg-transparent`, `${pulso}:border-0`);
+    });
+  });
+
+  it('LV3-04 retains the Grafito root and media layout utilities without unscoped Pulso resets', () => {
+    render(
+      <div data-eg-register='pulso'>
+        <LiveBandVod href='#vod' thumbnail={thumbnail}>
+          <h3>Watch the recording</h3>
+        </LiveBandVod>
+      </div>
+    );
+    expect(document.documentElement).not.toHaveAttribute('data-eg-register');
+    const link = screen.getByRole('link', { name: 'Workbench view Watch the recording' });
+    const media = link.firstElementChild;
+    const play = link.querySelector('svg')?.parentElement;
+    expect(link).toHaveClass(
+      'eg-surface',
+      'block',
+      'min-w-0',
+      'bg-surface-1',
+      'bg-[image:var(--gradient-sheen)]',
+      'border',
+      'border-border-hairline',
+      'shadow-[var(--shadow-edge),var(--shadow-elev-1)]',
+      'rounded-xl',
+      'p-0',
+      'focus-visible:shadow-focus'
+    );
+    expect(link).not.toHaveClass('bg-transparent', 'bg-none', 'border-0', '[box-shadow:none]');
+    expect(media).toHaveClass('@container', 'isolate');
+    expect(media).not.toHaveClass('mb-3.5');
+    expect(media?.firstElementChild?.firstElementChild).toHaveClass(
+      'relative',
+      'col-start-1',
+      'row-start-2',
+      'row-end-4',
+      'min-w-0'
+    );
+    expect(play).toHaveClass('pointer-events-none', 'absolute', 'inset-0', 'm-auto', 'size-10');
+    expect(media?.nextElementSibling).toBe(within(link).getByRole('heading'));
   });
 
   it('LV-04 keeps one sequential focus stop and one native navigation per Enter or media click', async () => {

@@ -16,6 +16,7 @@ import {
   liveBandVodFrameVariants,
   liveBandVodMediaVariants,
   liveBandVodPlayVariants,
+  liveBandVodSurfaceVariants,
   liveBandVodVariants
 } from './types';
 
@@ -57,6 +58,7 @@ type LiveBandVodResult = {
     containerClassName: string;
     className: string;
     frameClassName: string;
+    surfaceClassName: string;
     playClassName: string;
   };
   duration?: { text: string; className: string };
@@ -95,6 +97,7 @@ export function useLiveBandVod({
       containerClassName: cn(liveBandVodContainerVariants()),
       className: cn(liveBandVodMediaVariants()),
       frameClassName: cn(liveBandVodFrameVariants()),
+      surfaceClassName: cn(surfaceVariants({ padding: 'none' }), liveBandVodSurfaceVariants()),
       playClassName: cn(
         surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }),
         liveBandVodPlayVariants()

@@ -21,7 +21,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.topBar",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       }
     ]
@@ -4067,7 +4067,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.content",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       },
       {
@@ -4435,7 +4435,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.messages",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       },
       {
@@ -6172,7 +6172,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.footer",
-          "revision": "sha256:56593b59866a5d1811763c242959fd72a8121221541601dfa5245fe55ce662eb"
+          "revision": "sha256:b62a14968373df0a4f98996040bc136594f3b13169073630b7f2fc92b133a277"
         }
       },
       {
@@ -9974,7 +9974,7 @@
         "source": {
           "path": "packages/ui/src/organisms/live-band/types.ts",
           "symbol": "LiveBandVodProps",
-          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
+          "revision": "sha256:5ab7abc78bdf04b81a94279c841e9ca70f66a6e414270960dfead5fc3169f1a3"
         }
       }
     ]
@@ -10001,7 +10001,7 @@
         "source": {
           "path": "packages/ui/src/organisms/live-band/types.ts",
           "symbol": "LiveBandVodProps",
-          "revision": "sha256:a957cb8aafbf5161d6ee5d26d7bb2829bd2dce5e4606838ab06ccc5a23490d9f"
+          "revision": "sha256:5ab7abc78bdf04b81a94279c841e9ca70f66a6e414270960dfead5fc3169f1a3"
         }
       }
     ]

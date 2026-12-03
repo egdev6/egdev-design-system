@@ -18,6 +18,15 @@ describe('WebTemplate', () => {
     expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
     expect(screen.getByRole('main')).not.toHaveClass('pt-14');
   });
+  it('adds only a document-scoped Pulso clearance reset to the header host', () => {
+    render(<WebTemplate topBar={<header>Header</header>} content='Content' />);
+    const host = screen.getByRole('banner').parentElement;
+    const pulsoReset = '[:root[data-eg-register=pulso]_&]:min-h-0';
+    expect(Array.from(host?.classList ?? []).filter((utility) => utility !== pulsoReset)).toEqual([
+      'min-h-[var(--nav-height)]'
+    ]);
+    expect(host).toHaveClass(pulsoReset);
+  });
   it('omits nullish header hosts but treats false as supplied', () => {
     const { container, rerender } = render(<WebTemplate content='Content' />);
     const root = container.querySelector('.eg-web-template');

@@ -377,8 +377,8 @@
   --shadow-glow-intense: 0 0 22px 4px rgba(255, 0, 54, 0.65), 0 0 55px 8px rgba(255, 0, 54, 0.28);
   /* --shadow-cta-hover — Hover del CTA. Conserva las tres capas. */
   --shadow-cta-hover: 0 0 16px 4px rgba(255, 0, 54, 0.35), 0 0 45px 10px rgba(255, 0, 54, 0.15), inset 0 0 16px 0 rgba(255, 0, 54, 0.08);
-  /* --shadow-focus — Anillo de foco de 2px con separación de 2px en color canvas. Grafito: el hueco de 2px toma el color del canvas (#141518). */
-  --shadow-focus: 0 0 0 2px #141518, 0 0 0 4px #FF0036;
+  /* --shadow-focus — 2px focus ring with a 2px canvas-colored gap. Colors read the focus roles at runtime so register overrides (pulso) reach the utility; Grafito resolves to 0 0 0 2px #141518, 0 0 0 4px #FF0036. */
+  --shadow-focus: 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring);
   /* --shadow-card — Sombra de card en hover tal como la usa egdev.es. */
   --shadow-card: 0 0 0 1px rgba(255, 0, 54, 0.12), 0 8px 40px 0 rgba(255, 0, 54, 0.12), inset 0 0 16px 0 rgba(255, 0, 54, 0.08);
   /* --shadow-glow-hot — Registro Show: glow 'incandescente' con núcleo blanco, tomado de tu capa de efectos de Affinity. Un único elemento por pieza. */
@@ -617,20 +617,24 @@
   --color-surface-2: #2C1119;
   --color-surface-3: #381822;
   --color-fg-brand-raised: var(--color-primitive-red-200);
+  --color-focus-ring: var(--color-primitive-white);
   --shadow-focus: 0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring);
   --text-display-hero: 56px;
   --text-display-show: 96px;
   --text-display-pro: 64px;
   --text-display-stat: 36px;
   --text-display-stat-sm: 28px;
-  --text-heading-section: 40px;
+  --text-heading-section: clamp(36px, 3.6vw, 56px);
   --text-heading-small: 24px;
   --text-body-large: 20px;
   --text-body-default: 16px;
   --text-body-muted: 20px;
   --text-label-default: 14px;
+  --text-label-eyebrow: 14px;
+  --text-label-eyebrow--line-height: 1.55;
   --text-meta: 14px;
   --text-cta-label: 16px;
+  --text-cta-label--line-height: 1;
   --text-code: 14px;
   --text-title-section: clamp(40px, 5.6vw, 64px);
   --text-title-hero: clamp(60px, 9vw, 140px);
@@ -640,8 +644,35 @@
   --text-countdown-sm: clamp(36px, 4vw, 56px);
   --text-quote-pull: clamp(19px, 1.7vw, 23px);
   --text-quote-display: clamp(48px, 6.2vw, 100px);
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --icon-size: 20px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --nav-height: 68px;
   --content-max: 1200px;
   --container-footer-motto: 18ch;
+}
+
+@media (min-width: 961px) {
+  :root[data-eg-register="pulso"] {
+    --text-title-hero: clamp(52px, min(8.5vw, 10.5svh), 140px);
+  }
 }
 
 @supports (color: color-mix(in srgb, black, transparent)) {

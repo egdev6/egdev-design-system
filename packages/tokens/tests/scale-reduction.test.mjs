@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PULSO_SELECTOR, toDeclarationMap } from '../scripts/token-css.mjs';
+import { COLOR_MIX_SUPPORT, PULSO_SELECTOR, toDeclarationMap } from '../scripts/token-css.mjs';
+import { geometry } from './fixtures/pulso-geometry.mjs';
 
 // Issue #218 (T10, spec S13/L8): owner-approved global scale ×0.8 with exact
 // sub-pixel values ("Exactos"). The single value source is src/theme.css; this
@@ -40,15 +41,36 @@ test('issue #218 scales one representative token per group to exact ×0.8', () =
   assert.equal(declaration('--gutter'), 'clamp(12.8px, 3.2vw, 32px)', 'gutter scales ×0.8');
 });
 
-test('Pulso keeps the #218 gutter, navigation height, spacing and relative measures', () => {
+test('the #218 app geometry stays unchanged in both CSS exports and every non-Pulso register', () => {
+  const native = readFileSync(at('../dist/tokens.css'), 'utf8');
+  for (const css of [themeSource, native]) {
+    for (const conditions of [[COLOR_MIX_SUPPORT], [COLOR_MIX_SUPPORT.replace('@supports ', '@supports not ')]]) {
+      const defaults = toDeclarationMap(css, { conditions });
+      for (const selector of [
+        ':root[data-eg-register="grafito"]',
+        ':root[data-eg-register=""]',
+        ':root[data-eg-register="future"]',
+        '[data-eg-register="pulso"]'
+      ]) {
+        assert.deepEqual(toDeclarationMap(css, { selector, conditions }), defaults, selector);
+      }
+      for (const [name, app] of geometry) {
+        assert.equal(defaults.get(name), app, name);
+      }
+    }
+  }
+});
+
+test('Pulso changes only the approved geometry steps and keeps the remaining #218 measures', () => {
   const defaults = toDeclarationMap(themeSource);
   const pulso = toDeclarationMap(themeSource, { selector: PULSO_SELECTOR });
+  const overrides = new Map(geometry.map(([name, , value]) => [name, value]));
   for (const [name, value] of defaults) {
     if (
       /^--(?:space-|spacing-|radius-|icon-|bp-|breakpoint-)/.test(name) ||
       ['--gutter', '--nav-height', '--section-min-height', '--container-quote-pull'].includes(name)
     ) {
-      assert.equal(pulso.get(name), value, name);
+      assert.equal(pulso.get(name), overrides.get(name) ?? value, name);
     }
   }
 });
@@ -62,7 +84,12 @@ test('issue #218 keeps rendering constants, breakpoints and shadows unscaled', (
   assert.equal(declaration('--bp-md'), '960px', 'viewport thresholds are not size tokens');
   assert.equal(declaration('--bp-lg'), '1260px', 'viewport thresholds are not size tokens');
   assert.equal(declaration('--breakpoint-section-header-split'), '860px', 'media-query breakpoints stay unchanged');
-  assert.equal(declaration('--shadow-focus'), '0 0 0 2px #141518, 0 0 0 4px #FF0036', 'focus shadow geometry stays');
+  // Geometry stays 2px gap + 4px ring; colors read the focus roles so registers can re-paint the utility (pulso-parity T2b).
+  assert.equal(
+    declaration('--shadow-focus'),
+    '0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)',
+    'focus shadow geometry stays'
+  );
   assert.equal(declaration('--radius-full'), '9999px', 'pills and circles stay');
   assert.equal(declaration('--radius-none'), '0px', 'no radius stays');
   assert.equal(declaration('--spacing-countdown-unit'), '1.9ch', 'relative measure stays');

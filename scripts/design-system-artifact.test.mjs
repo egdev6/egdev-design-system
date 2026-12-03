@@ -3169,11 +3169,12 @@ test('the generator publishes only authored scope rows and preserves byte-identi
   for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
     assert.deepEqual(artifact.tokens.filter(isRowToken), rowTypography);
     assert.equal(artifact.tokens.length, 320);
-    // Exact 314 sorted default rows of origin/main (1677c0c), independent of checkout history.
+    // Exact 314 sorted default rows of origin/main (1677c0c), independent of checkout history;
+    // re-pinned for the owner-approved var-based --shadow-focus (pulso-parity T2b).
     const original = artifact.tokens.filter((row) => !isRowToken(row));
     assert.equal(
       createHash('sha256').update(JSON.stringify(original)).digest('hex'),
-      '09ab008a8820168cce48a31d42cd377322dfbbcfa410e875a22b08fb50f89922'
+      '17bc94a99fe1fc067e3262a6c6aa7cdbde7f5254da078fdde3d9205a6dd67ffd'
     );
   }
 });
@@ -3183,10 +3184,10 @@ test('the website scale, width and motto measure are scope facts, never new or r
   const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
   const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
   assert.ok(scope);
-  assert.equal(scope.overrides.length, 35);
+  assert.equal(scope.overrides.length, 60);
   assert.equal(scope.overrides.find(({ name }) => name === '--container-footer-motto')?.value, '18ch');
   assert.ok(!artifact.tokens.some(({ name }) => name === '--container-footer-motto'));
-  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 22);
+  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 25);
   for (const { name, value } of scope.overrides) {
     assert.equal(source.find((entry) => entry.selector === PULSO_SELECTOR && entry.name === name)?.value, value, name);
   }
