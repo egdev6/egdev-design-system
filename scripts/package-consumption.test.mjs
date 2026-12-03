@@ -4645,7 +4645,13 @@ function assertPopoverCSS(css) {
   }
   assert.match(css, /outline-color:\s*var\(--color-focus-ring[,)]/);
   assert.match(css, /max-height:\s*var\(--radix-popover-content-available-height\)/);
-  assert.doesNotMatch(css, /\.eg-popover\s*[,{]/, 'Popover has no authored stylesheet');
+  // SectionNav's portalled list uses a scanned class on PopoverContent, not a bare marker rule.
+  const dockUtilities =
+    /(?<=^|[{}])\s*:root\[data-eg-register="?pulso"?\](?:\[data-eg-pulso-glass="?bounded"?\])? \.(?:[\w-]|\\\S)+\\\.eg-popover\\\](?:[\w-]|\\\S)+\.eg-popover(?::focus-visible)?\s*(?=\{)/g;
+  assert.ok(
+    !/(?<!\\)\.eg-popover(?![\w-])[^{}]*\{/.test(css.replaceAll(dockUtilities, '')),
+    'Popover has no authored stylesheet'
+  );
 }
 
 function assertFloodEyebrows(document) {
@@ -6174,11 +6180,47 @@ function assertArticleFeatureConsumerCSS(css) {
     'ArticleFeature marker must not become a new utilities-layer CSS rule'
   );
 }
+function assertConsumerRule(css, utility, selector, declaration) {
+  const compiled = css
+    .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
+    .replaceAll('data-eg-pulso-glass="bounded"', 'data-eg-pulso-glass=bounded')
+    .replaceAll('data-state=glass', 'data-state="glass"');
+  const candidate = '.' + utility.replace(/[^\w-]/g, '\\$&');
+  const exact = selector.replace('&', () => candidate) + ' {';
+  const offset = compiled.indexOf(exact);
+  assert.ok(offset >= 0, `Missing packed selector ${exact}`);
+  assert.match(compiled.slice(offset + exact.length, compiled.indexOf('}', offset)), declaration, utility);
+}
+
 function assertTerminalCardConsumerCSS(css) {
-  // The document-scoped rim must work in both native and Tailwind consumers.
-  const rim = css.indexOf(String.raw`.\[\:root\[data-eg-register\=pulso\]_\&\]\:border-alpha-red-22`);
-  assert.ok(rim >= 0, 'Missing the TerminalCard Pulso rim utility');
-  assert.match(css.slice(rim, css.indexOf('}', rim)), /border-color:\s*var\(--color-alpha-red-22[,)]/);
+  // The scoped frame, bar and width must work in both native and Tailwind consumers.
+  const root = ':root[data-eg-register=pulso]';
+  assertConsumerRule(
+    css,
+    `[${root}_&]:border-alpha-red-22`,
+    `${root} &`,
+    /border-color:\s*var\(--color-alpha-red-22[,)]/
+  );
+  assertConsumerRule(
+    css,
+    `[${root}_&]:bg-primitive-neutral-950`,
+    `${root} &`,
+    /background-color:\s*var\(--color-primitive-neutral-950[,)]/
+  );
+  assertConsumerRule(
+    css,
+    `[:where(${root}_&)]:w-[min(100%,var(--container-pulso-terminal))]`,
+    `:where(${root} &)`,
+    /width:\s*min\(100%,\s*var\(--container-pulso-terminal\)\)/
+  );
+  for (const [utility, declaration] of [
+    ['bg-transparent', /background-color:\s*transparent/],
+    ['bg-none', /background-image:\s*none/],
+    ['shadow-none', /--tw-shadow:\s*0 0 #0000/],
+    ['border-b-border-subtle', /border-bottom-color:\s*var\(--color-border-subtle[,)]/]
+  ]) {
+    assertConsumerRule(css, `[${root}_.eg-terminal-card_&]:${utility}`, `${root} .eg-terminal-card &`, declaration);
+  }
   // Frame, bar band, wrap, tone ink and caret pulse ship as scanned token utilities; the
   // eg-terminal-card marker never becomes a component CSS rule.
   for (const selector of [
@@ -7065,20 +7107,38 @@ function assertTopBarConsumerCSS(css) {
 }
 
 function assertPulsoTopBarCSS(css) {
-  for (const [selector, declaration] of [
-    [
-      String.raw`\[\:root\[data-eg-register\=pulso\]_\&\]\:max-w-\[calc\(var\(--content-max\)\+2\*var\(--gutter\)\)\]`,
-      /max-width:\s*calc\(var\(--content-max\) \+ 2 \* var\(--gutter\)\)/
-    ],
-    [
-      String.raw`\:data-\[state\=glass\]\:bg-bg-canvas\/90`,
-      /background-color:\s*color-mix\([^;]+var\(--color-bg-canvas[,)].*90%, transparent/
-    ],
-    [String.raw`\:data-\[state\=glass\]\:border-b-border-brand`, /border-bottom-color:\s*var\(--color-border-brand[,)]/]
+  const root = ':root[data-eg-register=pulso]';
+  const certified = `${root}[data-eg-pulso-glass=bounded]`;
+  const preference = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+  const scope = `[${root}_&]`;
+  const state = 'data-[state=glass]';
+  assertConsumerRule(
+    css,
+    `${scope}:max-w-[calc(var(--content-max)+2*var(--gutter))]`,
+    `${root} &`,
+    /max-width:\s*calc\(var\(--content-max\) \+ 2 \* var\(--gutter\)\)/
+  );
+  for (const [utility, declaration] of [
+    ['border-b-alpha-red-22', /border-bottom-color:\s*var\(--color-alpha-red-22[,)]/],
+    ['bg-primitive-neutral-950', /background-color:\s*var\(--color-primitive-neutral-950[,)]/],
+    ['[backdrop-filter:none]', /backdrop-filter:\s*none;/]
   ]) {
-    const offset = css.indexOf(selector);
-    assert.ok(offset >= 0, 'Missing packed Pulso TopBar selector ' + selector);
-    assert.match(css.slice(offset, css.indexOf('}', offset)), declaration);
+    assertConsumerRule(css, `${scope}:${state}:${utility}`, `${root} &[data-state="glass"]`, declaration);
+  }
+  for (const [utility, declaration] of [
+    ['bg-[color:var(--color-surface-pulso-topbar)]', /background-color:\s*var\(--color-surface-pulso-topbar\)/],
+    [
+      '[backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]',
+      /backdrop-filter:\s*blur\(var\(--blur-glass\)\) saturate\(var\(--saturation-pulso-topbar\)\);/
+    ]
+  ]) {
+    assertConsumerRule(
+      css,
+      `${preference}:${support}:[${certified}_&]:${state}:${utility}`,
+      `${certified} &[data-state="glass"]`,
+      declaration
+    );
   }
 }
 
@@ -7182,17 +7242,53 @@ const footerMottoSelector = `:root[data-eg-register=pulso] .${footerMottoUtility
 
 // Check the scoped delta in either combined consumer build, independent of layer block ordering.
 function assertCommunityPulsoCSS(css) {
-  const pulso = [...css.matchAll(/:root\[data-eg-register="?pulso"?\]\s+[^{}]+\{([^}]+)\}/g)]
-    .map(([, declarations]) => declarations)
-    .join(' ');
-  assert.match(pulso, /border-bottom-width:\s*0(?:px)?;/, 'Pulso band reset must survive packaging');
-  assert.match(pulso, /font-size:\s*var\(--text-heading-section[,)]/, 'Pulso fixed title must survive packaging');
-  assert.match(
-    pulso,
-    /--tw-shadow:\s*var\(--shadow-edge\),\s*var\(--shadow-elev-1\),\s*var\(--shadow-pulso-glow\)/,
-    'Pulso signature must survive packaging'
+  const root = ':root[data-eg-register=pulso]';
+  for (const [utility, declaration] of [
+    ['border-0', /border-width:\s*0(?:px)?;/],
+    ['h-auto', /height:\s*auto;/],
+    ['bg-transparent', /background-color:\s*transparent;/],
+    ['bg-none', /background-image:\s*none;/],
+    ['shadow-none', /--tw-shadow:\s*0 0 #0000/],
+    ['bg-primitive-neutral-950', /background-color:\s*var\(--color-primitive-neutral-950[,)]/],
+    ['text-heading-section', /font-size:\s*var\(--text-heading-section[,)]/],
+    ['leading-(--leading-pulso-community-title)', /line-height:\s*var\(--leading-pulso-community-title\)/],
+    ['p-6', /padding:\s*var\(--space-6[,)]/]
+  ]) {
+    assertConsumerRule(css, `[${root}_&]:${utility}`, `${root} &`, declaration);
+  }
+  const host = '[data-eg-pulso-glass=bounded]';
+  const preference = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+  const glass = `${preference}:${support}:[${root}_&:is(${host},${host}_*)]`;
+  for (const [utility, declaration] of [
+    ['bg-bg-glass', /background-color:\s*var\(--color-bg-glass[,)]/],
+    ['backdrop-blur-[var(--blur-glass)]', /blur\(var\(--blur-glass\)\)/],
+    ['shadow-[var(--shadow-card)]', /--tw-shadow:\s*var\(--shadow-card\)/]
+  ]) {
+    assertConsumerRule(css, `${glass}:${utility}`, `${root} &:is(${host}, ${host} *)`, declaration);
+  }
+  for (const [utility, declaration] of [
+    ['max-w-(--measure-pulso-community-copy)', /max-width:\s*var\(--measure-pulso-community-copy\)/],
+    ['font-(weight:--text-body-muted--font-weight)', /font-weight:\s*var\(--text-body-muted--font-weight\)/],
+    ['leading-(--leading-pulso-community-copy)', /line-height:\s*var\(--leading-pulso-community-copy\)/]
+  ]) {
+    assertConsumerRule(css, `[${root}_&>p]:${utility}`, `${root} & > p`, declaration);
+  }
+  const wide = /@media \(width\s*>\s*760px\)\s*\{/.exec(css);
+  assert.ok(wide, 'CommunityCard wide layout must be gated above 760px');
+  const start = wide.index + wide[0].length;
+  let end = start;
+  for (let depth = 1; depth > 0 && end < css.length; end++) {
+    depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+  }
+  const wideRules = css.slice(start, end - 1);
+  assertConsumerRule(wideRules, `[@media(width>760px)]:[${root}_&]:p-8`, `${root} &`, /padding:\s*var\(--space-8[,)]/);
+  assertConsumerRule(
+    wideRules,
+    `[@media(width>760px)]:[${root}_&]:min-h-[calc(var(--space-16)+var(--space-2))]`,
+    `${root} &`,
+    /min-height:\s*calc\(var\(--space-16\)\s*\+\s*var\(--space-2\)\)/
   );
-  assert.match(css, /@container\s+style\(--shadow-pulso-glow\)\s*\{/, 'A missing glow must keep the base shadow');
 }
 
 const entries = `
@@ -7308,6 +7404,7 @@ ${assertNowStripConsumerCSS.toString()}
 assertNowStripConsumerCSS(shippedStyles);
 ${assertSectionShellConsumerCSS.toString()}
 assertSectionShellConsumerCSS(shippedStyles);
+${assertConsumerRule.toString()}
 ${assertTerminalCardConsumerCSS.toString()}
 assertTerminalCardConsumerCSS(shippedStyles);
 ${assertArticleFeatureConsumerCSS.toString()}
@@ -8520,7 +8617,12 @@ try {
   const doc = mobileTopBarDOM.window.document;
   const header = doc.querySelector('header.eg-topbar');
   assert.equal(header.getAttribute('data-state'), 'glass');
-  assert.ok([...header.classList].some((name) => name.endsWith(':bg-bg-canvas/90')));
+  const scope = '[:root[data-eg-register=pulso]_&]:data-[state=glass]:';
+  for (const paint of ['border-b-alpha-red-22', 'bg-primitive-neutral-950', 'shadow-none', '[backdrop-filter:none]']) {
+    assert.ok(header.classList.contains(scope + paint), paint);
+  }
+  const bounded = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:';
+  assert.ok(header.classList.contains(bounded + 'bg-[color:var(--color-surface-pulso-topbar)]'));
   assert.ok([...header.querySelector('nav').parentElement.classList].some((name) => name.endsWith(':max-w-[calc(var(--content-max)+2*var(--gutter))]')));
   const launcher = header.querySelector('button[aria-haspopup="dialog"]');
   assert.equal(launcher.textContent, 'Open packed navigation');
@@ -13614,6 +13716,7 @@ ${assertLanguageSwitcherCSS.toString()}
 assertLanguageSwitcherCSS(emitted);
 ${assertPanelConsumerCSS.toString()}
 assertPanelConsumerCSS(emitted);
+${assertConsumerRule.toString()}
 ${assertTerminalCardConsumerCSS.toString()}
 assertTerminalCardConsumerCSS(emitted);
 ${assertCommunityPulsoCSS.toString()}
@@ -13636,7 +13739,14 @@ const typeOverrides = (css) => extractTokenDeclarations(css)
   .map(({ name, value, conditions }) => [name, value.replace(/\\s+/g, ''), conditions])
   .sort(([first], [second]) => first.localeCompare(second));
 const scopedType = typeOverrides(shipped);
+// The 31-row budget already includes the four scoped dock declarations.
 assert.equal(scopedType.length, 31);
+assert.deepEqual(scopedType.filter(([name]) => name.startsWith('--text-pulso-dock-')), [
+  ['--text-pulso-dock-name', '19px', []],
+  ['--text-pulso-dock-name--line-height', '22px', []],
+  ['--text-pulso-dock-number', '18px', []],
+  ['--text-pulso-dock-number--letter-spacing', '.06em', []]
+]);
 assert.deepEqual(scopedType.filter(([, , conditions]) => conditions.length !== 0), [
   ['--text-title-hero', 'clamp(52px,min(8.5vw,10.5svh),140px)', ['@media (min-width: 961px)']]
 ]);
@@ -13701,13 +13811,28 @@ const nowCardRoles = [
   ['text-heading-small', 'font-size', '--text-heading-small'],
   ['text-body-large', 'font-size', '--text-body-large']
 ];
+const pulsoRoot = ':root[data-eg-register=pulso]';
+const pulsoClass = '[' + pulsoRoot + '_&]:';
+const nowCardHost = '[data-eg-pulso-glass=bounded]';
+const nowCardBackdrop = '[' + pulsoRoot + '_&:is(' + nowCardHost + ',' + nowCardHost + '_*)]:';
+const nowCardCertified = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:' + nowCardBackdrop;
+const nowCardFoot = '[' + pulsoRoot + '_.eg-now-card_&]:';
 for (const [mode, css] of [['native', emitted], ['Tailwind', twCss]]) {
-  for (const utility of ['sr-only', 'rotate-180', 'text-body-large', 'border-alpha-red-22']) {
-    const candidate = '[:root[data-eg-register=pulso]_&]:' + utility;
+  for (const candidate of [
+    pulsoClass + 'sr-only', pulsoClass + 'rotate-180',
+    pulsoClass + 'text-[length:var(--text-pulso-dock-name)]',
+    pulsoClass + 'text-[length:var(--text-pulso-dock-number)]',
+    '[' + pulsoRoot + '_.eg-section-nav_&]:border-alpha-red-22'
+  ]) {
     const selector = '.' + candidate.replace(/[^\\w-]/g, '\\\\$&');
     assert.ok(css.includes(selector), mode + ': missing SectionNav contextual selector ' + selector);
   }
-  // Assert shipped utility bindings and effective token values. This fixture does not measure browser geometry.
+  assertConsumerRule(css, pulsoClass + 'bg-primitive-neutral-950', pulsoRoot + ' &', /background-color:\\s*var\\(--color-primitive-neutral-950[,)]/);
+  assertConsumerRule(css, nowCardCertified + 'bg-bg-glass', pulsoRoot + ' &:is(' + nowCardHost + ', ' + nowCardHost + ' *)', /background-color:\\s*var\\(--color-bg-glass[,)]/);
+  assertConsumerRule(css, nowCardCertified + 'hover:shadow-[var(--shadow-glow-active)]', pulsoRoot + ' &:is(' + nowCardHost + ', ' + nowCardHost + ' *):hover', /--tw-shadow:\\s*var\\(--shadow-glow-active\\)/);
+  assertConsumerRule(css, nowCardFoot + 'bg-transparent', pulsoRoot + ' .eg-now-card &', /background-color:\\s*transparent/);
+  assertConsumerRule(css, nowCardFoot + 'border-t-border-subtle', pulsoRoot + ' .eg-now-card &', /border-top-color:\\s*var\\(--color-border-subtle[,)]/);
+  // Assert the tonal role bindings independently of the resolved Pulso glass paint.
   for (const [utility, property, name] of nowCardRoles) {
     assert.match(css, new RegExp('[.]' + utility + '\\\\s*[{][^}]*' + property + ':\\\\s*var[(]' + name + '[,)]'), mode + ': ' + utility);
   }
@@ -13728,7 +13853,12 @@ for (const [mode, css] of [['native', emitted], ['Tailwind', twCss]]) {
       for (const [id, titleStep] of [['now-card', 'text-heading-small'], ['now-card-sm', 'text-body-large']]) {
         const card = document.getElementById(id);
         assert.ok(card.classList.contains('bg-surface-1'));
-        assert.ok(card.querySelector('.eg-now-card__foot').classList.contains('bg-surface-0'));
+        const foot = card.querySelector('.eg-now-card__foot');
+        assert.ok(foot.classList.contains('bg-surface-0'));
+        assert.ok(card.classList.contains(pulsoClass + 'bg-primitive-neutral-950'));
+        assert.ok(card.classList.contains(nowCardCertified + 'hover:shadow-[var(--shadow-glow-active)]'));
+        assert.ok(foot.classList.contains(nowCardFoot + 'bg-transparent'));
+        assert.ok(foot.classList.contains(nowCardFoot + 'border-t-border-subtle'));
         assert.ok(document.getElementById(card.getAttribute('aria-labelledby')).classList.contains(titleStep));
       }
     } finally {
@@ -14211,13 +14341,14 @@ for (const [file, attributes, bodyAttribute, hydrate] of [
   ['default', '', '', true],
   ['unknown', ' data-eg-register="other"', ' data-eg-register="pulso"', true],
   ['pulso', ' data-eg-register="pulso" dir="rtl"', '', true],
+  ['bounded', ' data-eg-register="pulso" data-eg-pulso-glass="bounded" dir="rtl"', '', true],
   ['static', ' data-eg-register="pulso"', '', false]
 ]) {
   writeFileSync('section-nav-preview/' + file + '.html',
     '<!doctype html><html lang="en"' + attributes + '><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     '<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="ui.css">' +
-    '<style>body { background: var(--color-primitive-white); }</style></head>' +
+    '<style>body { background: ' + (file === 'bounded' ? 'rgb(20,20,20)' : 'var(--color-primitive-white)') + '; }</style></head>' +
     '<body' + bodyAttribute + '><div id="sample">' + markup + '</div>' +
     (hydrate ? '<script type="module" src="client.js"></script>' : '') + '</body></html>');
 }
@@ -14260,6 +14391,7 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
         label: label?.textContent,
         labelDisplay: label ? style(label).display : null,
         type: label ? style(label).fontSize : null,
+        numberType: style(trigger.firstElementChild).fontSize,
         chevron: style(trigger.querySelector('svg')).display,
         arrow: next ? style(next.querySelector('svg')).rotate : null,
         href: next?.getAttribute('href') ?? null,
@@ -14284,8 +14416,17 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     await frameTick();
     return inFrame((frame) => {
       const dialog = frame.document.querySelector('[role="dialog"]');
+      const style = frame.getComputedStyle(dialog);
+      const active = frame.getComputedStyle(dialog.querySelector('[aria-current="location"]'));
       return {
         portalled: !dialog.closest('nav'),
+        fill: style.backgroundColor,
+        rim: style.borderTopColor,
+        blur: style.backdropFilter,
+        shadow: style.boxShadow,
+        radius: style.borderTopLeftRadius,
+        padding: style.padding,
+        active: active.backgroundColor,
         label: dialog.getAttribute('aria-label'),
         modal: dialog.getAttribute('aria-modal'),
         rows: [...dialog.querySelectorAll('ol li a')].map((link) => {
@@ -14307,8 +14448,8 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     await load('static');
     const beforeHydration = await paint(780);
     assert.deepEqual(
-      [beforeHydration.chevron, beforeHydration.type, beforeHydration.arrow],
-      ['none', '20px', '180deg']
+      [beforeHydration.chevron, beforeHydration.type, beforeHydration.numberType, beforeHydration.arrow],
+      ['none', '19px', '18px', '180deg']
     );
   });
   await context.test('SN4-03/06: plain Pulso index, unchanged app index and dock', async () => {
@@ -14386,8 +14527,8 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     // 512/256 CSS px also exercise reflow equivalent to 200%/400% of a 1024px-wide window.
     for (const width of [519, 520, 521, 519.5, 520.5, 512, 320, 256]) {
       const dock = await paint(width);
-      assert.equal(dock.type, dock.compact ? '16px' : '20px', String(width));
-      assert.equal(dock.minHeight, dock.compact ? '56px' : '64px');
+      assert.deepEqual([dock.type, dock.numberType], dock.compact ? ['16px', '16px'] : ['19px', '18px'], String(width));
+      assert.equal(dock.minHeight, dock.compact ? '46px' : '52px');
       assert.equal(dock.targetsFit && dock.inViewport && dock.noOverflow, true, String(width));
       assert.deepEqual([dock.shellOverflow, dock.progressOverflow], ['visible', 'hidden']);
       if (Number.isInteger(width)) {
@@ -14396,7 +14537,7 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     }
     await page('Emulation.setTouchEmulationEnabled', { enabled: false });
   });
-  await context.test('SN4-05: painted red rim, Material backing and reduced preferences', async () => {
+  await context.test('SN5: opaque dock fallback and bounded pill/list paint with reduced preferences', async () => {
     await load('pulso');
     const dockPaint = () =>
       inFrame((frame) => {
@@ -14420,7 +14561,7 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
           });
           return red * 0.2126 + green * 0.7152 + blue * 0.0722;
         };
-        // A uniform white host is unchanged by blur and saturation; composite the actual CSS paint on it.
+        // Each fixture uses a uniform backdrop; composite the actual fill on that backdrop.
         const backdrop = frame.getComputedStyle(frame.document.body).backgroundColor;
         const background = luminance(pill.backgroundColor, backdrop);
         const contrast = (color) => {
@@ -14445,11 +14586,15 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
       });
     const { rim, fill, blur, shadow, motion, focus, textContrast, controlContrast, focusContrast } = await dockPaint();
     assert.equal(rim, 'rgba(255, 0, 54, 0.22)');
-    assert.match(fill, /0\.9/);
-    assert.match(blur, /blur/);
-    const visibleShadows = shadow.split(/,(?![^()]*\))/).filter((layer) => !layer.includes('rgba(0, 0, 0, 0)'));
-    assert.equal(visibleShadows.length, 3, 'light edge plus paired elevation, no halo');
-    assert.match(visibleShadows[0], /inset/);
+    assert.equal(fill, 'rgb(10, 10, 10)');
+    assert.equal(blur, 'none');
+    const visibleShadows = (value) =>
+      value
+        .split(/,(?![^()]*\))/)
+        .map((layer) => layer.trim())
+        .filter((layer) => layer !== 'none' && !layer.startsWith('rgba(0, 0, 0, 0)'));
+    const elevation = 'rgba(0, 0, 0, 0.55) 0px 12px 40px 0px';
+    assert.deepEqual(visibleShadows(shadow), [elevation], 'Opaque pill keeps elevation, not glow');
     assert.match(motion, /opacity.*translate/);
     assert.deepEqual(
       focus
@@ -14461,6 +14606,26 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     assert.ok(textContrast >= 4.5, `small text: ${textContrast}:1`);
     assert.ok(controlContrast >= 3, `arrow: ${controlContrast}:1`);
     assert.ok(focusContrast >= 3, `focus: ${focusContrast}:1`);
+    const opaqueList = await open();
+    assert.deepEqual([opaqueList.fill, opaqueList.blur], ['rgb(10, 10, 10)', 'none']);
+    await load('bounded');
+    const bounded = await dockPaint();
+    assert.deepEqual(
+      [bounded.rim, bounded.fill, bounded.blur],
+      ['rgba(255, 0, 54, 0.22)', 'rgba(10, 10, 10, 0.86)', 'blur(16px)']
+    );
+    assert.deepEqual(visibleShadows(bounded.shadow), [elevation, 'rgba(255, 0, 54, 0.15) 0px 4px 20px 0px']);
+    assert.ok(bounded.textContrast >= 4.5 && bounded.controlContrast >= 3 && bounded.focusContrast >= 3);
+    const list = await open();
+    assert.deepEqual(
+      [list.fill, list.rim, list.blur, list.radius, list.padding, list.active],
+      ['rgba(10, 10, 10, 0.92)', 'rgba(255, 0, 54, 0.22)', 'blur(16px)', '20px', '8px', 'rgba(255, 0, 54, 0.12)']
+    );
+    assert.deepEqual(visibleShadows(list.shadow), ['rgba(0, 0, 0, 0.7) 0px 20px 50px 0px']);
+    const opened = await dockPaint();
+    assert.equal(opened.rim, 'rgba(255, 0, 54, 0.45)');
+    assert.deepEqual(visibleShadows(opened.shadow), [elevation, 'rgba(255, 0, 54, 0.3) 0px 8px 30px 0px']);
+    await load('pulso');
     const nameMotion = (wait = false) =>
       inFrame(async (frame, wait) => {
         const name = frame.document.querySelector('nav button span:last-of-type');
@@ -14475,7 +14640,7 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
     assert.deepEqual(await nameMotion(), []);
     await click('First');
     assert.deepEqual(await nameMotion(), ['opacity', 'translate']);
-    await load('pulso');
+    await load('bounded');
     await page('Emulation.setEmulatedMedia', {
       features: [
         { name: 'prefers-reduced-motion', value: 'reduce' },
@@ -14483,8 +14648,9 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
       ]
     });
     const reduced = await dockPaint();
-    assert.equal(reduced.fill, 'rgb(44, 17, 25)');
+    assert.equal(reduced.fill, 'rgb(10, 10, 10)');
     assert.equal(reduced.blur, 'none');
+    assert.deepEqual(visibleShadows(reduced.shadow), [elevation]);
     assert.doesNotMatch(reduced.motion, /opacity|translate/);
     assert.equal((await paint(780)).arrow, '180deg');
     await page('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });

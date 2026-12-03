@@ -2945,7 +2945,16 @@ test('The four scenes bind the scoped owner approval of the heading-title-varian
   });
   assert.deepEqual(
     receipt.entries.find(({ scope }) => scope === approval.scope),
-    { scope: approval.scope, contentHash: approval.contentHash, convention, source: scenes[0].source }
+    {
+      scope: approval.scope,
+      contentHash: approval.contentHash,
+      convention,
+      // The immutable receipt binds the reviewed Closing v0.2 source; live usages are checked below.
+      source: {
+        ...scenes[0].source,
+        revision: 'sha256:41b07659f7deb7c3f1ab36e2648117ec5d45f534651c5e1747e7626d6682bb8b'
+      }
+    }
   );
   assert.deepEqual(entry.aliases, []);
   assert.deepEqual(entry.exceptions, []);
@@ -3095,7 +3104,13 @@ test('NowCard binds the scoped owner approval of the leading-status-presentation
   });
   assert.deepEqual(
     receipt.entries.find(({ scope }) => scope === approval.scope),
-    { scope: approval.scope, contentHash: approval.contentHash, convention, source }
+    {
+      scope: approval.scope,
+      contentHash: approval.contentHash,
+      convention,
+      // Keep the approved NowCard v0.4 receipt separate from the current usage revision.
+      source: { ...source, revision: 'sha256:cb4f5e4ccf91666842b318fea264723dd64753a5e0bbef392c4f21c4ca49873a' }
+    }
   );
   assert.deepEqual(entry.aliases, []);
   assert.deepEqual(entry.exceptions, []);

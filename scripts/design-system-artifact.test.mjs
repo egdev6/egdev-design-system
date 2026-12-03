@@ -174,7 +174,11 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   assert.equal(variant.default, 'default');
   assert.match(variant.description, /current-emphasis/);
   assert.match(variant.description, /full-width/);
-  assert.match(variant.description, /`rail`/);
+  assert.match(
+    variant.description,
+    /Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or\s+focus/
+  );
+  assert.match(variant.description, /Otherwise neighboring paint stays unchanged/);
   const layout = carousel.props.find(({ name }) => name === 'trackLayout');
   assert.equal(layout.type, 'enum');
   assert.equal(layout.required, false);
@@ -233,6 +237,23 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   assert.ok(convention.components.includes('Carousel'), 'the visual-treatment convention lists Carousel');
   assert.ok(slide.includes('basis-(--eg-carousel-rail-basis)'));
   assert.ok(track.some((utility) => utility.startsWith('not-empty:after:flex-')));
+  for (const utility of [
+    '[:root[data-eg-register=pulso]_&]:[--eg-carousel-rail-basis:min(var(--eg-carousel-poster-width,var(--size-pulso-rail-poster)),calc(100%_-_min(50%,var(--space-4))))]',
+    '[@media(width<=700px)]:[:root[data-eg-register=pulso]_&]:[--eg-carousel-poster-width:var(--size-pulso-rail-poster-compact)]',
+    '[@media(width>=961px)]:[:root[data-eg-register=pulso]_&]:[--eg-carousel-poster-width:var(--size-pulso-rail-poster-desktop)]'
+  ]) {
+    assert.ok(track.includes(utility), utility);
+  }
+  assert.ok(
+    slide.includes(
+      '[:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:[filter:brightness(calc(1_-_var(--number-pulso-rail-dim-strength)))]'
+    )
+  );
+  assert.ok(
+    slide.includes(
+      '[@media(prefers-reduced-motion:no-preference)_and_(forced-colors:none)]:[:root[data-eg-register=pulso]_&:not([aria-current=true]):not(:focus-within)>article.eg-tip-card]:before:content-[""]'
+    )
+  );
   for (const id of ['carousel-track-layout', 'trailing-actions']) {
     assert.ok(artifact.propNaming.find((entry) => entry.id === id)?.components.includes('Carousel'), id);
   }
@@ -404,9 +425,24 @@ test('SectionNav keeps its ten props and publishes app and Pulso recipes (#563, 
     );
   }
   const scope = '[:root[data-eg-register=pulso]_&]:';
-  assert.ok(classes('sectionNavDockTextVariants').includes(scope + 'text-body-large'));
+  // Compact classes composed through the shared literal spread are covered by the emitted CSS tests.
+  const pulso = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
+  for (const [part, size, value] of [
+    ['Number', 'number', '18px'],
+    ['Label', 'name', '19px']
+  ]) {
+    const role = `--text-pulso-dock-${size}`;
+    assert.ok(classes(`sectionNavDock${part}Variants`).includes(`${scope}text-[length:var(${role})]`));
+    assert.equal(pulso.overrides.find(({ name }) => name === role)?.value, value);
+    assert.ok(!artifact.tokens.some(({ name }) => name === role));
+  }
   assert.ok(classes('sectionNavRowNumberVariants').includes(scope + 'sr-only'));
-  assert.ok(classes('sectionNavPillVariants').includes(scope + 'border-alpha-red-22'));
+  assert.ok(
+    classes('sectionNavPillVariants').includes('[:root[data-eg-register=pulso]_.eg-section-nav_&]:border-alpha-red-22')
+  );
+  assert.ok(
+    classes('sectionNavPanelVariants').includes('[:root[data-eg-register=pulso]_&.eg-popover]:border-alpha-red-22')
+  );
   assert.ok(classes('sectionNavArrowVariants').includes(scope + 'rotate-180'));
 });
 
@@ -2486,7 +2522,7 @@ test('shared hooks attribute only the selected part and preserve public recipe e
     ['TopBarMobileTrigger', ['topBarCompactVariants']],
     ['Surface', ['surfaceVariants']],
     ['surfaceVariants', ['surfaceVariants']],
-    ['Button', ['buttonIconVariants', 'buttonVariants']]
+    ['Button', ['buttonIconVariants', 'buttonVariants', 'pulsoCtaVariants']]
   ];
   for (const [name, recipes] of expected) {
     const item = components.find((component) => component.name === name);
@@ -2880,9 +2916,11 @@ test('same-file literal constants produce the same anatomy as inline classes', (
       if (typeof path !== 'string') return value;
       const target = resolve(path);
       if (target === hook) {
+        const source = value.toString();
+        const call = 'cn(buttonVariants({ variant, size, labelWrap }),';
+        if (!source.includes(call)) throw new Error('Missing Button fixture hook call');
         const changed = "import { artifactFixtureVariants, artifactFixtureShadow } from './types';\\n" +
-          value.toString().replace('cn(buttonVariants({ variant, size, labelWrap }), className)',
-            'cn(artifactFixtureVariants(), artifactFixtureShadow(), buttonVariants({ variant, size, labelWrap }), className)');
+          source.replace(call, 'cn(artifactFixtureVariants(), artifactFixtureShadow(), buttonVariants({ variant, size, labelWrap }),');
         return typeof value === 'string' ? changed : Buffer.from(changed);
       }
       const addition = target === button ? ${JSON.stringify(fixture)} :

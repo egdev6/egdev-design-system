@@ -864,11 +864,8 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
     const { document } = scoped.window;
     const header = document.querySelector('header.eg-topbar');
     const row = header.querySelector('nav').parentElement;
-    const recipe = (node, suffix, prefix = '') => {
-      const token = [...node.classList].find(
-        (name) => name.includes('data-eg-register=pulso') && name.startsWith(prefix) && name.endsWith(suffix)
-      );
-      assert.ok(token, `Missing scoped ${suffix} on packed TopBar`);
+    const recipe = (node, token) => {
+      assert.ok(node.classList.contains(token), `Missing scoped ${token} on packed TopBar`);
       const declaration = rule(token);
       const position = utilities.indexOf(declaration);
       const start = Math.max(utilities.lastIndexOf('{', position), utilities.lastIndexOf('}', position)) + 1;
@@ -883,41 +880,63 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
         conditions: enclosingBlocks(utilities, position)
       };
     };
-    const cap = recipe(row, ':max-w-[calc(var(--content-max)+2*var(--gutter))]');
+    const scope = '[:root[data-eg-register=pulso]_&]';
+    const state = `${scope}:data-[state=glass]:`;
+    const preferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+    const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+    const bounded = `${preferences}:${support}:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:`;
+    const cap = recipe(row, `${scope}:max-w-[calc(var(--content-max)+2*var(--gutter))]`);
     assert.match(cap.declaration, /max-width:\s*calc\(var\(--content-max\) \+ 2 \* var\(--gutter\)\)/);
-    const alpha = recipe(header, ':bg-bg-canvas/90');
-    assert.match(alpha.declaration, /background-color:\s*color-mix\([^;]+var\(--color-bg-canvas[,)].*90%, transparent/);
-    const support =
-      /^@supports(?: not)?\s+.*color:color-mix\(in oklab,black,transparent\).*backdrop-filter:blur.*or.*-webkit-backdrop-filter:blur/;
-    assert.ok(alpha.conditions.some((condition) => support.test(condition) && !condition.startsWith('@supports not')));
-    const edge = recipe(header, ':border-b-border-brand');
-    assert.match(edge.declaration, /border-bottom-color:\s*var\(--color-border-brand[,)]/);
-    for (const [prefix, condition] of [
-      ['[@supports_not_', support],
-      ['[@media', /^@media\s*\(prefers-reduced-transparency:\s*reduce\)/]
-    ]) {
-      const opaque = recipe(header, ':bg-surface-2', prefix);
-      assert.ok(opaque.conditions.some((value) => condition.test(value)));
-      assert.match(opaque.declaration, /background-color:\s*var\(--color-surface-2[,)]/);
-      const unblurred = recipe(header, ':backdrop-filter-none', prefix);
-      assert.ok(unblurred.conditions.some((value) => condition.test(value)));
-      assert.match(unblurred.declaration, /-webkit-backdrop-filter:\s*none;\s*backdrop-filter:\s*none;/);
+    const alpha = recipe(header, `${bounded}bg-[color:var(--color-surface-pulso-topbar)]`);
+    assert.match(alpha.declaration, /background-color:\s*var\(--color-surface-pulso-topbar\)/);
+    const edge = recipe(header, `${state}border-b-alpha-red-22`);
+    assert.match(edge.declaration, /border-bottom-color:\s*var\(--color-alpha-red-22[,)]/);
+    const opaque = recipe(header, `${state}bg-primitive-neutral-950`);
+    assert.match(opaque.declaration, /background-color:\s*var\(--color-primitive-neutral-950[,)]/);
+    const shadow = recipe(header, `${state}shadow-none`);
+    assert.match(shadow.declaration, /--tw-shadow:\s*0 0 #0000/);
+    const optics = [];
+    for (const property of ['backdrop-filter', '-webkit-backdrop-filter']) {
+      const filter = recipe(
+        header,
+        `${bounded}[${property}:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]`
+      );
+      assert.ok(
+        filter.declaration.includes(`${property}: blur(var(--blur-glass)) saturate(var(--saturation-pulso-topbar));`)
+      );
+      optics.push(filter);
+      const unblurred = recipe(header, `${state}[${property}:none]`);
+      assert.ok(unblurred.declaration.includes(`${property}: none;`));
     }
-    const matchesPaint = () => [alpha.matches(), edge.matches()];
+    for (const guarded of [alpha, ...optics]) {
+      assert.deepEqual(
+        guarded.conditions
+          .filter((value) => /^@(?:media|supports)\b/.test(value))
+          .map((value) => value.replace(/\s/g, '')),
+        [
+          '@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))',
+          '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))'
+        ]
+      );
+    }
+    const matchesPaint = () => [alpha.matches(), edge.matches(), opaque.matches()];
     header.dataset.state = 'glass';
-    assert.deepEqual([cap.matches(), ...matchesPaint()], [false, false, false]);
-    // An ordinary ancestor cannot opt in and an unrecognized document register is still an app.
+    assert.deepEqual([cap.matches(), ...matchesPaint()], [false, false, false, false]);
+    // Neither an ordinary ancestor nor an unknown register can opt a fixed surface into glass.
     document.body.dataset.egRegister = 'pulso';
+    document.body.dataset.egPulsoGlass = 'bounded';
     for (const register of [null, 'unknown', 'pulso']) {
       if (register !== null) {
         document.documentElement.dataset.egRegister = register;
       }
       const inPulso = register === 'pulso';
       assert.equal(cap.matches(), inPulso);
-      assert.deepEqual(matchesPaint(), [inPulso, inPulso]);
+      assert.deepEqual(matchesPaint(), [false, inPulso, inPulso]);
     }
+    document.documentElement.dataset.egPulsoGlass = 'bounded';
+    assert.deepEqual(matchesPaint(), [true, true, true]);
     header.dataset.state = 'transparent';
-    assert.deepEqual(matchesPaint(), [false, false]);
+    assert.deepEqual(matchesPaint(), [false, false, false]);
   } finally {
     scoped.window.close();
   }
@@ -1341,6 +1360,17 @@ function enclosingBlocks(css, position) {
     }
   }
   return headers;
+}
+
+// Allow only the named Pulso utility selector shape; the marker alone must never supply a new rule.
+const scannedSelector = String.raw`\.(?:[\w-]|\\\S)*\\\[\\:root\\\[data-eg-register\\=pulso\\\](?:[\w-]|\\\S)+`;
+const boundedCardContext = String.raw`:is\(\[data-eg-pulso-glass=bounded\], \[data-eg-pulso-glass=bounded\] \*\)`;
+const actualPulsoScope = String.raw`:root\[data-eg-register=pulso\](?:\[data-eg-pulso-glass=bounded\])?`;
+
+function assertNoStandaloneMarker(css, marker, allowed) {
+  const scoped = new RegExp(String.raw`(?<=^|[{}])\s*${actualPulsoScope} ${allowed}\s*(?=\{)`, 'g');
+  const markerRule = new RegExp(String.raw`(?<!\\)\.${marker}(?:__[\w-]+)?(?![\w-])[^{}]*\{`);
+  assert.equal(css.replaceAll(scoped, '').match(markerRule)?.[0], undefined, `Unexpected ${marker} selector`);
 }
 
 const heroPulsoCap =
@@ -4076,12 +4106,24 @@ test('SectionNav ships every recipe utility in the bounded compact block', () =>
     if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
       node.arguments.forEach(collect);
     }
+    if (ts.isVariableDeclaration(node) && ['pulsoDockTarget', 'pulsoDockText'].includes(node.name.getText(source))) {
+      assert.ok(node.initializer);
+      collect(node.initializer);
+    }
     ts.forEachChild(node, visit);
   }
   visit(source);
   const scope = '[:root[data-eg-register=pulso]_&]:';
-  for (const suffix of ['rotate-180', 'sr-only', 'border-alpha-red-22', 'motion-safe:starting:opacity-0']) {
-    assert.ok(classes.has(scope + suffix), suffix);
+  for (const name of [
+    `${scope}rotate-180`,
+    `${scope}sr-only`,
+    `${scope}motion-safe:starting:opacity-0`,
+    `${scope}text-[length:var(--text-pulso-dock-number)]`,
+    `${scope}text-[length:var(--text-pulso-dock-name)]`,
+    '[:root[data-eg-register=pulso]_.eg-section-nav_&]:border-alpha-red-22',
+    '[:root[data-eg-register=pulso]_&.eg-popover]:border-alpha-red-22'
+  ]) {
+    assert.ok(classes.has(name), name);
   }
   const compact = /@media\s*\(\s*width\s*<=\s*520px\s*\)/;
   for (const name of classes) {
@@ -6333,10 +6375,13 @@ test('PhotoFrame native CSS layout and paint', { skip: chromeMissing }, async (c
         const rect = (node) => node.getBoundingClientRect().toJSON();
         const paint = (node) => getComputedStyle(node);
         const rim = getComputedStyle(media, '::after');
-        const { backgroundColor, backgroundImage, borderColor, boxShadow, rotate } = paint(media);
+        const dot = getComputedStyle(label, '::before');
+        const { backgroundColor, backgroundImage, borderColor, boxShadow, rotate, scale } = paint(media);
         return {
           figure: rect(figure), image: rect(image), label: rect(label),
           frame: [backgroundColor, backgroundImage, borderColor, boxShadow, rotate],
+          scale,
+          dot: [dot.content, dot.width, dot.height, dot.rotate, dot.backgroundColor],
           rim: [rim.content, rim.display, rim.boxShadow, rim.borderColor, rim.pointerEvents],
           filter: paint(image).filter, fit: paint(image).objectFit, focalPoint: paint(image).objectPosition,
           text: [paint(label).color, paint(label).backgroundColor, paint(label).backgroundImage],
@@ -6346,7 +6391,13 @@ test('PhotoFrame native CSS layout and paint', { skip: chromeMissing }, async (c
         };
       })()`);
       const channels = (color) => color.match(/[\d.]+/g).map((value) => Number(value) / 255);
-      const assertContrast = ({ text: [ink, fill, sheen] }) => {
+      const assertContrast = ({ text: [ink, fill, sheen] }, matte = false) => {
+        if (matte) {
+          assert.deepEqual([fill, sheen], ['rgba(0, 0, 0, 0.62)', 'none']);
+          const lightest = composite('#000000', 0.62, '#ffffff');
+          assert.ok(contrast(channels(ink), lightest) >= 4.5, `${ink} on the matte over white`);
+          return;
+        }
         assert.match(fill, /^rgb\(/, 'label fill must be opaque');
         const gradient = sheen.match(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/);
         const backing = gradient
@@ -6416,12 +6467,21 @@ test('PhotoFrame native CSS layout and paint', { skip: chromeMissing }, async (c
         await assertNeutral(missing);
         await evaluate("document.documentElement.style.removeProperty('--shadow-pulso-glow')");
       });
-      await context.test('PF6-04: framed pose, contrast and preferences', async () => {
+      await context.test('PF7: scoped caption matte and framed rest and hover with preserved fallback', async () => {
         await register('pulso');
-        const framed = await read('framed');
-        assert.equal(framed.frame[4], '2deg');
-        assert.equal(framed.captionRotate, 'none');
-        assert.notEqual(framed.selection, 'none');
+        for (const [width, rotation] of [
+          [861, '2deg'],
+          [860, '1.5deg'],
+          [390, '1.5deg']
+        ]) {
+          await viewport(width, 844);
+          const framed = await read('framed');
+          assert.equal(framed.frame[4], rotation);
+          assert.equal(framed.captionRotate, 'none');
+          assert.notEqual(framed.selection, 'none');
+        }
+        assert.deepEqual((await read('short')).dot, ['""', '8px', '8px', '45deg', 'rgb(255, 0, 54)']);
+        assert.equal((await read('below')).dot[0], 'none');
         await evaluate("document.querySelector('#framed').scrollIntoView()");
         const point = await evaluate(`(() => {
           const r = document.querySelector('#framed img').getBoundingClientRect();
@@ -6429,13 +6489,25 @@ test('PhotoFrame native CSS layout and paint', { skip: chromeMissing }, async (c
         })()`);
         await page('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
         assert.equal(await evaluate("document.querySelector('#framed > div').matches(':hover')"), true);
-        assert.equal((await read('framed')).frame[4], '2deg');
+        const fine = await evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches");
+        await evaluate(`new Promise(resolve => requestAnimationFrame(() => {
+          const media = document.querySelector('#framed > div');
+          getComputedStyle(media).rotate;
+          Promise.all(media.getAnimations().map(animation => animation.finished)).then(() => resolve(true));
+        }))`);
+        const hovered = await read('framed');
+        assert.deepEqual([hovered.frame[4], hovered.scale], fine ? ['0deg', '1.01'] : ['1.5deg', 'none']);
+        assert.equal(hovered.captionRotate, 'none');
         for (const value of ['', 'pulso']) {
           await register(value);
+          if (!value) {
+            const app = await read('framed');
+            assert.deepEqual([app.frame[4], app.scale], ['2deg', 'none']);
+          }
           for (const id of ['short', 'framed', 'long']) {
             const sample = await read(id);
             assert.equal(id === 'long' ? sample.failed : sample.loaded, true, id);
-            assertContrast(sample);
+            assertContrast(sample, value === 'pulso');
           }
         }
         await preferences('prefers-reduced-motion', 'prefers-reduced-transparency');
@@ -8173,11 +8245,24 @@ test('Button emits every static CVA utility and its approved native resets and m
   );
   const classes = new Set();
   function collect(node) {
-    if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
-      return;
-    }
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/)) {
+    if (ts.isPropertyAssignment(node)) {
+      const property = node.name.getText(source);
+      if (property === 'compoundVariants') {
+        // Compound predicates such as ['primary', 'secondary'] are variant values, not utilities.
+        assert.ok(ts.isArrayLiteralExpression(node.initializer));
+        for (const row of node.initializer.elements) {
+          assert.ok(ts.isObjectLiteralExpression(row));
+          for (const paint of row.properties) {
+            if (ts.isPropertyAssignment(paint) && ['class', 'className'].includes(paint.name.getText(source))) {
+              collect(paint.initializer);
+            }
+          }
+        }
+      } else if (property !== 'defaultVariants') {
+        collect(node.initializer);
+      }
+    } else if (ts.isStringLiteral(node)) {
+      for (const name of node.text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     } else {
@@ -8194,6 +8279,9 @@ test('Button emits every static CVA utility and its approved native resets and m
     }
   }
   visit(source);
+  for (const utility of ['bg-action-primary-solid-bg', 'border-transparent', 'bg-none', '[box-shadow:none]']) {
+    assert.ok(classes.has(`[:root[data-eg-register=pulso]_&]:${utility}`), utility);
+  }
   for (const name of classes) {
     if (['eg-btn', 'eg-btn__icon', 'group/button'].includes(name)) {
       continue;
@@ -8538,7 +8626,18 @@ test('NowCard ships Surface frame, banded footer, wrapping and sm density utilit
   assert.match(eyebrow, /line-height:[^;]*--text-label-eyebrow--line-height/);
   assert.match(eyebrow, /letter-spacing:[^;]*--text-label-eyebrow--letter-spacing/);
   assert.match(eyebrow, /font-weight:[^;]*--text-label-eyebrow--font-weight/);
-  assert.doesNotMatch(utilities, /\.eg-now-card[^{}]*\{/);
+  assertNoStandaloneMarker(
+    utilities,
+    'eg-now-card',
+    String.raw`\.eg-now-card(?:__badge)? ${scannedSelector}(?:${boundedCardContext})?`
+  );
+  for (const [utility, declaration] of [
+    ['bg-transparent', /background-color:\s*transparent/],
+    ['border-t-border-subtle', /border-top-color:\s*var\(--color-border-subtle[,)]/]
+  ]) {
+    const name = `[:root[data-eg-register=pulso]_.eg-now-card_&]:${utility}`;
+    assert.match(rule(`:root[data-eg-register=pulso] .eg-now-card .${name.replace(/[^\w-]/g, '\\$&')}`), declaration);
+  }
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/now-card/now-card.css')));
 });
 
@@ -8655,7 +8754,24 @@ test('TerminalCard ships scanned band, wrap, tone and caret pulse utilities with
     /\.motion-reduce\\:animate-none[^{]*\{[^}]*animation:\s*none/,
     'The caret pulse stops under reduced motion'
   );
-  assert.doesNotMatch(utilities, /\.eg-terminal-card[^{}]*\{/);
+  assertNoStandaloneMarker(utilities, 'eg-terminal-card', String.raw`\.eg-terminal-card ${scannedSelector}`);
+  const width = '[:where(:root[data-eg-register=pulso]_&)]:w-[min(100%,var(--container-pulso-terminal))]';
+  assert.match(
+    rule(`:where(:root[data-eg-register=pulso] .${width.replace(/[^\w-]/g, '\\$&')})`),
+    /width:\s*min\(100%,\s*var\(--container-pulso-terminal\)\)/
+  );
+  for (const [utility, declaration] of [
+    ['bg-transparent', /background-color:\s*transparent/],
+    ['bg-none', /background-image:\s*none/],
+    ['shadow-none', /--tw-shadow:\s*0 0 #0000/],
+    ['border-b-border-subtle', /border-bottom-color:\s*var\(--color-border-subtle[,)]/]
+  ]) {
+    const name = `[:root[data-eg-register=pulso]_.eg-terminal-card_&]:${utility}`;
+    assert.match(
+      rule(`:root[data-eg-register=pulso] .eg-terminal-card .${name.replace(/[^\w-]/g, '\\$&')}`),
+      declaration
+    );
+  }
   const source = readFileSync(resolve(root, 'packages/ui/src/molecules/terminal-card/useTerminalCard.ts'), 'utf8');
   assert.match(source, /surfaceVariants\(/);
   assert.doesNotMatch(source, /Panel|ModuleCard|background:|backdrop-filter:/);
@@ -8739,7 +8855,7 @@ test('pilot Chrome bounds retries to the startup handshake', async (t) => {
   }
 });
 
-test('TerminalCard native CSS preserves default paint and scopes the rim to Pulso (TC2-01/02/03)', {
+test('TerminalCard native CSS preserves Grafito and scopes the frame, bar and width to Pulso', {
   skip: !existsSync(chromePath) && 'Chrome not installed'
 }, async (t) => {
   const { createElement: h } = await import('react');
@@ -8755,19 +8871,21 @@ test('TerminalCard native CSS preserves default paint and scopes the rim to Puls
     },
     { term: 'Status', value: 'Online', tone: 'success' }
   ];
-  const card = h(
-    TerminalCard,
-    { label: 'Profile' },
-    h(TerminalCardBar, { shell: 'zsh' }, '~/egdev/very-long-project-directory-name'),
-    h(TerminalCardList, { items })
-  );
-  const grid = h(
-    Grid,
-    { columnCount: 12, gap: 10, collapseBelow: 860 },
-    h(GridItem, { id: 'media', span: 5 }, 'About the studio'),
-    h(GridItem, { id: 'column', span: 7 }, card)
-  );
-  const markup = renderToStaticMarkup(h(SectionShell, { register: 'pro', 'aria-label': 'About' }, grid));
+  const markup = (className) => {
+    const card = h(
+      TerminalCard,
+      { label: 'Profile', className },
+      h(TerminalCardBar, { shell: 'zsh' }, '~/egdev/very-long-project-directory-name'),
+      h(TerminalCardList, { items })
+    );
+    const grid = h(
+      Grid,
+      { columnCount: 12, gap: 10, collapseBelow: 860 },
+      h(GridItem, { id: 'media', span: 5 }, 'About the studio'),
+      h(GridItem, { id: 'column', span: 7 }, card)
+    );
+    return renderToStaticMarkup(h(SectionShell, { register: 'pro', 'aria-label': 'About' }, grid));
+  };
   const tokenCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
   const uiCss = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const temporary = mkdtempSync(join(tmpdir(), 'egdev-terminal-browser-'));
@@ -8814,16 +8932,25 @@ test('TerminalCard native CSS preserves default paint and scopes the rim to Puls
         )
       };
     }
-    const preview = async (register, width) => {
+    const preview = async (register, width, { bounded = false, className } = {}) => {
       await page('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       const root = register && register !== 'nested' ? ` data-eg-register="${register}"` : '';
-      const body = register === 'nested' ? `<div data-eg-register="pulso">${markup}</div>` : markup;
+      const body =
+        register === 'nested' ? `<div data-eg-register="pulso">${markup(className)}</div>` : markup(className);
+      const backdrop = bounded ? ' data-eg-pulso-glass="bounded" style="background:rgb(20,20,20)"' : '';
       await page('Page.setDocumentContent', {
         frameId: frameTree.frame.id,
-        html: `<!doctype html><html${root}><style>${tokenCss}\n${uiCss}</style><body>${body}</body></html>`
+        html: `<!doctype html><html${root}${backdrop}><style>${tokenCss}\n${uiCss}</style><body>${body}</body></html>`
       });
       return evaluate(`(${sample.toString()})()`);
     };
+    const visiblePaint = (part) => ({
+      ...part,
+      shadow: part.shadow
+        .split(/,(?![^()]*\))/)
+        .map((layer) => layer.trim())
+        .filter((layer) => layer !== 'none' && !layer.startsWith('rgba(0, 0, 0, 0)'))
+    });
     for (const width of [1440, 390, 260]) {
       const grafito = await preview('', width);
       const [grafitoFrame, grafitoBand, hairline] = grafito.tokens;
@@ -8833,40 +8960,77 @@ test('TerminalCard native CSS preserves default paint and scopes the rim to Puls
         assert.deepEqual(await preview(register, width), grafito, register);
       }
       const pulso = await preview('pulso', width);
-      const [frameFill, bandFill, innerRim, outerRim] = pulso.tokens;
-      assert.notEqual(frameFill, grafitoFrame);
-      assert.notEqual(bandFill, grafitoBand);
+      const [tonalFrame, tonalBand, , outerRim] = pulso.tokens;
+      assert.notEqual(tonalFrame, grafitoFrame);
+      assert.notEqual(tonalBand, grafitoBand);
       assert.match(grafito.frame.sheen, /^linear-gradient/);
       assert.match(grafito.frame.shadow, /inset/);
       assert.equal(grafito.frame.borderWidth, '1px');
       assert.deepEqual([grafito.frame.radius, grafito.band.radius], ['17.6px', '17.6px']);
-      assert.deepEqual(pulso.band, { ...grafito.band, fill: bandFill, rim: innerRim, radius: '22px' });
+      assert.deepEqual(visiblePaint(pulso.band), {
+        ...grafito.band,
+        fill: 'rgba(0, 0, 0, 0)',
+        rim: 'rgba(255, 255, 255, 0.07)',
+        radius: '22px',
+        sheen: 'none',
+        shadow: [],
+        filter: 'none'
+      });
+      assert.equal(grafito.widths[0], grafito.widths[1], 'Grafito card fills its track without a cap');
+      assert.equal(pulso.widths[0], Math.min(pulso.widths[1], 420));
+      assert.equal(pulso.widths[1] > 420, width === 1440, 'Use both wider and narrower columns than the cap');
       for (const result of [grafito, pulso]) {
-        assert.equal(result.widths[0], result.widths[1], 'The card fills the track without its own cap');
         assert.equal(result.stacked, width <= 860);
         assert.equal(result.overflow, false, 'Long path and definitions fit');
         assert.equal(result.caret, 'none', 'Reduced motion stops the pulse');
       }
-      const channels = (color) => color.match(/[\d.]+/g).map(Number);
+      assert.deepEqual(visiblePaint(pulso.frame), {
+        ...grafito.frame,
+        fill: 'rgb(10, 10, 10)',
+        rim: outerRim,
+        radius: '22px',
+        sheen: 'none',
+        shadow: [],
+        filter: 'none'
+      });
+      const bounded = await preview('pulso', width, { bounded: true });
+      assert.deepEqual(visiblePaint(bounded.frame), {
+        ...pulso.frame,
+        fill: 'rgba(255, 255, 255, 0.08)',
+        filter: 'blur(16px)',
+        shadow: [
+          'rgba(255, 0, 54, 0.12) 0px 0px 0px 1px',
+          'rgba(255, 0, 54, 0.12) 0px 8px 40px 0px',
+          'rgba(255, 0, 54, 0.08) 0px 0px 16px 0px inset'
+        ]
+      });
+      assert.deepEqual(bounded.band, pulso.band, 'The same frame provides the ink backing under the bar');
+      const rgb = (color) =>
+        color
+          .match(/[\d.]+/g)
+          .slice(0, 3)
+          .map((value) => Number(value) / 255);
+      const glass = composite('#ffffff', 0.08, '#141414');
+      const brightest = composite('#ff0036', 0.08, glass);
       for (const part of ['frame', 'band']) {
-        const fill = channels(pulso[part].fill).map((value) => value / 255);
-        const [r, g, b, alpha] = channels(pulso[part].sheen.match(/rgba\([^)]+\)/)[0]);
-        const brightest = composite([r / 255, g / 255, b / 255], alpha, fill);
         for (const color of pulso.ink[part]) {
-          const ink = channels(color).map((value) => value / 255);
-          assert.ok(Math.min(contrast(ink, fill), contrast(ink, brightest)) >= 4.5, color);
+          assert.ok(contrast(rgb(color), rgb(pulso.frame.fill)) >= 4.5, color);
+        }
+        for (const color of bounded.ink[part]) {
+          assert.ok(Math.min(contrast(rgb(color), glass), contrast(rgb(color), brightest)) >= 4.5, color);
         }
       }
-      assert.deepEqual(
-        pulso.frame,
-        { ...grafito.frame, fill: frameFill, rim: outerRim, radius: '22px' },
-        'Only the frame color, outer rim and token radius change'
-      );
     }
+    const overridden = await preview('pulso', 1440, { className: 'w-full' });
+    assert.equal(overridden.widths[0], overridden.widths[1], 'Explicit consumer width replaces the default');
+    assert.ok(overridden.widths[0] > 420);
+    await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+    assert.deepEqual(await preview('pulso', 390, { bounded: true }), await preview('pulso', 390));
     await page('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
-    const forced = await preview('pulso', 390);
+    const forced = await preview('pulso', 390, { bounded: true });
+    assert.equal(forced.frame.filter, 'none');
     for (const part of ['frame', 'band']) {
-      assert.ok(forced.ink[part].every((color) => color !== forced[part].fill));
+      assert.ok(forced.ink[part].every((color) => color !== forced.frame.fill));
     }
   });
 });
@@ -9047,7 +9211,19 @@ test('ProjectCard ships scanned stroke, signature and density utilities without 
   assert.match(rule('.gap-4'), /gap:\s*var\(--space-4\)\s*;/);
   assert.match(rule('.text-code'), /font-size:\s*var\(--text-code[,)]/);
   assert.match(rule(String.raw`.shadow-\[var\(--shadow-well\)\]`), /--tw-shadow:\s*var\(--shadow-well\)\s*;/);
-  assert.doesNotMatch(utilities, /\.eg-project-card[^{}]*\{/);
+  assertNoStandaloneMarker(
+    utilities,
+    'eg-project-card',
+    String.raw`${scannedSelector}:where\(\.eg-project-card__tags \*(?:, \.eg-notes > :first-child \*)?\)(?:${boundedCardContext})?`
+  );
+  const bounded = '[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
+  for (const [utility, declaration] of [
+    ['bg-bg-glass', /background-color:\s*var\(--color-bg-glass[,)]/],
+    ['shadow-[var(--shadow-card)]', /--tw-shadow:\s*var\(--shadow-card\)/],
+    ['hover:shadow-[var(--shadow-glow-active)]', /--tw-shadow:\s*var\(--shadow-glow-active\)/]
+  ]) {
+    assert.match(rule(`${bounded}:${utility}`.replace(/[^\w-]/g, '\\$&')), declaration);
+  }
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/project-card/project-card.css')));
 });
 
@@ -9323,6 +9499,7 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       const [band, body] = card.children;
       const heading = body.querySelector('h3');
       const action = body.querySelector('button');
+      const copy = body.querySelector('p');
       const img = band.querySelector('img');
       const eyebrow = band.querySelector('span span');
       if (img) await img.decode();
@@ -9331,11 +9508,24 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       const range = document.createRange();
       range.selectNodeContents(heading);
       const rects = [...range.getClientRects()];
+      const copyStyle = style(copy);
+      const probe = document.createElement('span');
+      Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', width: '44ch', font: copyStyle.font });
+      copy.after(probe);
+      const measure44ch = box(probe).width;
+      probe.remove();
       return {
         fills: [style(card).backgroundColor, style(band).backgroundColor],
+        images: [style(card).backgroundImage, style(band).backgroundImage],
+        filter: style(card).backdropFilter,
         ink: [style(body).color, style(eyebrow).color],
         border: style(card).borderBottomWidth, divider: style(band).borderBottomWidth,
         bandHeight: box(band).height, cardWidth: box(card).width, titleWidth: box(heading).width,
+        bandMinimum: style(band.firstElementChild).minHeight,
+        padding: style(card).padding,
+        gaps: [style(card).rowGap, style(band.firstElementChild).columnGap],
+        copyType: [copyStyle.fontSize, copyStyle.fontWeight, copyStyle.lineHeight],
+        copyMeasure: parseFloat(copyStyle.maxWidth) || null, measure44ch,
         shadow: style(card).boxShadow, quiet: style(document.getElementById('quiet')).boxShadow,
         bandShadow: style(band).boxShadow, titleShadow: style(heading).textShadow,
         text: heading.textContent, named: card.getAttribute('aria-labelledby') === heading.id,
@@ -9356,6 +9546,7 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       register = 'pulso',
       nested = false,
       mark = true,
+      bounded = false,
       title = name,
       scale = 1,
       columnWidth = 'calc((var(--content-max) - var(--space-6)) / 2)'
@@ -9369,7 +9560,7 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       const html = renderToStaticMarkup(
         h(
           'main',
-          nested ? { 'data-eg-register': 'pulso' } : null,
+          { 'data-eg-register': nested ? 'pulso' : undefined, 'data-eg-pulso-glass': bounded ? 'bounded' : undefined },
           h(
             CommunityCard,
             { title, eyebrow: 'An open community for people who build the web together' },
@@ -9384,45 +9575,64 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
         frameId: frameTree.frame.id,
         html: `<!doctype html>
         <html ${register ? `data-eg-register="${register}"` : ''}><head><style>${sheets}
+        ${bounded ? 'body { background: rgb(20, 20, 20); }' : ''}
         main { margin: var(--space-8) auto; width: min(calc(100% - 2 * var(--space-6)), ${columnWidth}); }
         #quiet { margin-top: var(--space-8); }</style></head><body>${html}</body></html>`
       });
       return measure();
     }
 
-    await t.test('CC4-01: tint and fixed-height band without an inner rule', async () => {
-      const rgb = (color) => color.match(/\d+/g).map((channel) => Number(channel) / 255);
-      for (const [width, height] of [
-        [767, 96], // Pulso --space-24
-        [768, 64 + 40] // Pulso --space-16 + --space-10
+    const rgb = (color) =>
+      color
+        .match(/[\d.]+/g)
+        .slice(0, 3)
+        .map((channel) => Number(channel) / 255);
+    const visibleShadows = (shadow) =>
+      shadow
+        .split(/,(?![^()]*\))/)
+        .map((layer) => layer.trim())
+        .filter((layer) => layer !== 'none' && !layer.startsWith('rgba(0, 0, 0, 0)'));
+    await t.test('CC5: one plane, a structural header and inclusive 760px layout', async () => {
+      for (const [width, padding, minimum] of [
+        [760, '24px', '0px'],
+        [761, '32px', '72px']
       ]) {
-        const withMark = await load({ width });
-        const noMark = await load({ width, mark: false });
-        for (const card of [withMark, noMark]) {
-          assert.deepEqual(card.fills, ['rgb(32, 12, 18)', 'rgb(44, 17, 25)']);
+        for (const mark of [true, false]) {
+          const card = await load({ width, mark });
+          assert.deepEqual(card.fills, ['rgb(10, 10, 10)', 'rgba(0, 0, 0, 0)']);
+          assert.deepEqual(card.images, ['none', 'none']);
           assert.equal(card.border, '1px');
           assert.equal(card.divider, '0px');
-          assert.ok(
-            Math.abs(card.bandHeight - height) < 0.1,
-            `${width}px viewport: expected ${height}px, got ${card.bandHeight}px`
-          );
-          card.ink.forEach((ink, i) =>
-            assert.ok(contrast(rgb(ink), composite('#ffffff', 0.045, rgb(card.fills[i]))) >= 4.5)
-          );
+          assert.deepEqual([card.padding, card.bandMinimum, card.gaps], [padding, minimum, ['16px', '16px']]);
+          assert.equal(card.bandHeight >= 72, width > 760);
+          assert.deepEqual(visibleShadows(card.bandShadow), []);
+          assert.deepEqual(visibleShadows(card.shadow), []);
+          assert.equal(card.filter, 'none');
+          for (const ink of card.ink) {
+            assert.ok(contrast(rgb(ink), rgb(card.fills[0])) >= 4.5);
+          }
         }
       }
     });
-    await t.test('CC4-02: only the signature gains one layer and fallbacks keep the base shadow', async (row) => {
-      const card = await load();
-      row.diagnostic(`signature: ${card.shadow}; quiet: ${card.quiet}`);
-      const visibleShadows = (shadow) =>
-        shadow.split(/,(?![^(]*\))/).filter((layer) => !layer.trim().startsWith('rgba(0, 0, 0, 0)'));
-      assert.ok(card.shadow.startsWith(`${card.quiet}, `));
-      assert.equal(visibleShadows(card.shadow).length, visibleShadows(card.quiet).length + 1);
-      assert.equal(visibleShadows(card.bandShadow).length, 1);
+    await t.test('CC5: only the bounded plane gets glass; preferences keep the fallback', async () => {
+      const card = await load({ bounded: true });
+      assert.deepEqual(card.fills, ['rgba(255, 255, 255, 0.08)', 'rgba(0, 0, 0, 0)']);
+      assert.deepEqual(card.images, ['none', 'none']);
+      assert.equal(card.filter, 'blur(16px)');
+      assert.deepEqual(visibleShadows(card.shadow), [
+        'rgba(255, 0, 54, 0.12) 0px 0px 0px 1px',
+        'rgba(255, 0, 54, 0.12) 0px 8px 40px 0px',
+        'rgba(255, 0, 54, 0.08) 0px 0px 16px 0px inset'
+      ]);
+      assert.deepEqual(visibleShadows(card.bandShadow), []);
       assert.equal(card.titleShadow, 'none');
-      await evaluate("document.documentElement.style.setProperty('--shadow-pulso-glow', 'initial')");
-      assert.equal((await measure()).shadow, card.quiet);
+      const glass = composite('#ffffff', 0.08, '#141414');
+      const brightest = composite('#ff0036', 0.08, glass);
+      for (const ink of card.ink) {
+        assert.ok(Math.min(contrast(rgb(ink), glass), contrast(rgb(ink), brightest)) >= 4.5);
+      }
+      await evaluate("document.documentElement.style.setProperty('--shadow-pulso-glow', '0 0 7px red')");
+      assert.equal((await measure()).shadow, card.shadow);
       await evaluate("document.documentElement.style.removeProperty('--shadow-pulso-glow')");
       for (const [feature, value] of [
         ['prefers-reduced-transparency', 'reduce'],
@@ -9431,7 +9641,14 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
         await page('Emulation.setEmulatedMedia', { features: [{ name: feature, value }] });
         assert.equal(await evaluate(`matchMedia('(${feature}: ${value})').matches`), true);
         const reduced = await measure();
-        assert.equal(reduced.shadow, reduced.quiet);
+        assert.equal(reduced.filter, 'none');
+        assert.deepEqual(visibleShadows(reduced.shadow), []);
+        assert.deepEqual(visibleShadows(reduced.bandShadow), []);
+        if (feature === 'prefers-reduced-transparency') {
+          assert.deepEqual(reduced.fills, ['rgb(10, 10, 10)', 'rgba(0, 0, 0, 0)']);
+        } else {
+          assert.ok(reduced.ink.every((ink) => ink !== reduced.fills[0]));
+        }
       }
       await page('Emulation.setEmulatedMedia', { features: [] });
     });
@@ -9463,8 +9680,10 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       assert.ok(wide.titleWidth >= textWidth);
       assert.equal(wide.lines, 1);
       for (const card of [column, wide]) {
-        // At 1440px the section-heading clamp selects 3.6vw; the 1.2 line-height ratio is unchanged.
-        assert.deepEqual(card.type, ['51.84px', '62.208px', 'uppercase']);
+        // At 1440px the section-heading clamp selects 3.6vw and the local leading is 0.9.
+        assert.deepEqual(card.type, ['51.84px', '46.656px', 'uppercase']);
+        assert.deepEqual(card.copyType, ['16px', '400', '24.8px']);
+        assert.ok(Math.abs(card.copyMeasure - card.measure44ch) < 0.02, 'Direct prose is capped at 44ch');
         assert.ok(card.named && card.text === name && !card.overflows);
       }
       for (const fixture of [
@@ -9741,7 +9960,11 @@ test('TipCard emits its raised frame, in-flow caption and legacy resets without 
       /--color-bg-media-caption-scrim/
     );
   }
-  assert.doesNotMatch(utilities, /\.eg-tip-card[^{}]*\{/);
+  assertNoStandaloneMarker(
+    utilities,
+    'eg-tip-card',
+    String.raw`${scannedSelector}(?::not\(\[aria-current=true\]\):not\(:focus-within\))? > article\.eg-tip-card(?:::before)?`
+  );
   assert.ok(css.includes('.eg-tip-card'), 'Legacy coverflow rules remain untouched in the components layer');
   assert.ok(!existsSync(resolve(root, 'packages/ui/src/molecules/tip-card/tip-card.css')));
 });
@@ -12327,7 +12550,7 @@ test('Popover ships every static CVA utility, Radix bounds and Surface compositi
   assert.match(utilities, /max-width:\s*var\(--radix-popover-content-available-width\)/);
   assert.match(utilities, /max-height:\s*var\(--radix-popover-content-available-height\)/);
   assert.match(utilities, /outline-color:\s*var\(--color-focus-ring[,)]/);
-  assert.doesNotMatch(css, /\.eg-popover\s*[,{]/);
+  assertNoStandaloneMarker(css, 'eg-popover', String.raw`${scannedSelector}\.eg-popover(?::focus-visible)?`);
   const exported = await import(artifact('ui', ui.exports['.'].import));
   for (const name of [
     'usePopover',

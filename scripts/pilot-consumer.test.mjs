@@ -504,7 +504,15 @@ function focusObservation() {
     });
   const css = getComputedStyle(target);
   const label = target.getAttribute('aria-label') ?? target.textContent.trim();
-  return [label, target.matches(':focus-visible'), visible, css.boxShadow, css.outlineStyle];
+  const coveringHeader = stack.slice(0, index < 0 ? undefined : index).find((element) => element.matches('.eg-topbar'));
+  const obstruction = coveringHeader && {
+    component: 'TopBar',
+    state: coveringHeader.dataset.state,
+    fill: getComputedStyle(coveringHeader).backgroundColor,
+    overlapBottom: coveringHeader.getBoundingClientRect().bottom,
+    targetTop: rect.top
+  };
+  return [label, target.matches(':focus-visible'), visible, css.boxShadow, css.outlineStyle, obstruction];
 }
 
 async function checkRegister(t, { page, evaluate }, mode, origin) {
@@ -586,20 +594,29 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
     assert.equal(pulso.ambient, '#060103', `mount reads the warm base (effect state: ${pulso.ambientState})`);
     assert.equal(pulso.ambientFill, '#060103', `first canvas fill (effect state: ${pulso.ambientState})`);
   });
-  await t.test(`${mode} WR-03 reading seams, footer, band and existing signature`, () => {
+  await t.test(`${mode} WR-03 reading seams, tonal surfaces and Pulso card paint`, () => {
+    const assertNoVisibleShadow = (shadow) => {
+      if (shadow !== 'none') {
+        assert.equal(shadow.replaceAll('rgba(0, 0, 0, 0) 0px 0px 0px 0px', '').replaceAll(/[, ]/g, ''), '');
+      }
+    };
     assert.equal(pulso.band[0], 'rgb(44, 17, 25)');
     for (const section of [...pulso.reading, pulso.footer]) {
       assert.deepEqual(section.slice(0, 2), ['rgba(0, 0, 0, 0)', 'none']);
-      if (section[2] !== 'none') {
-        assert.equal(section[2].replaceAll('rgba(0, 0, 0, 0) 0px 0px 0px 0px', '').replaceAll(/[, ]/g, ''), '');
-      }
+      assertNoVisibleShadow(section[2]);
     }
     assert.equal(pulso.high[0], 'rgb(56, 24, 34)');
-    assert.deepEqual(pulso.cardBands, ['rgb(44, 17, 25)', 'rgb(44, 17, 25)', 'rgb(19, 7, 10)']);
+    assert.deepEqual(pulso.cardBands, ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
     assert.deepEqual(defaultPage.cardBands, ['rgb(35, 36, 40)', 'rgb(35, 36, 40)', 'rgb(20, 21, 24)']);
     assert.equal(pulso.row, 'rgba(0, 0, 0, 0)');
-    assert.notEqual(pulso.featured[2], 'none');
-    assert.deepEqual(pulso.featured.slice(1), defaultPage.featured.slice(1), 'signature layers are unchanged');
+    assert.deepEqual(pulso.featured.slice(0, 2), ['rgb(10, 10, 10)', 'none']);
+    assertNoVisibleShadow(pulso.featured[2]);
+    assert.deepEqual(pulso.featured.slice(3), ['none', 'none', '1']);
+    assert.match(
+      defaultPage.featured[2],
+      /rgba\(255, 0, 54, 0\.45\) 0px 0px 50px -6px/,
+      'Grafito keeps the hot finish'
+    );
   });
   await t.test(`${mode} WR-04 light edge, well, alpha and reduced-transparency paint`, async () => {
     assertSrgbMix(pulso.card[0], [32, 12, 18], 0.92);
@@ -647,7 +664,7 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
     for (const label of ['Skip to content', 'Reading', 'Details', 'Overlay details', 'Overlay entry']) {
       const result = visited.find(([name]) => name === label);
       assert.ok(result, `${label}: ${JSON.stringify(visited)}`);
-      assert.deepEqual(result.slice(1, 3), [true, true], label);
+      assert.deepEqual(result.slice(1, 3), [true, true], `${label}: ${JSON.stringify(result[5] ?? null)}`);
       assert.ok(result[3] !== 'none' || result[4] !== 'none', `${label}: expected visible indicator`);
       if (label.endsWith('etails')) {
         assert.match(result[3], /rgb\(0, 0, 0\).*2px.*rgb\(255, 255, 255\).*4px/);

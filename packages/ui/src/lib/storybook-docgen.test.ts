@@ -1970,6 +1970,7 @@ describe('Storybook TypeScript docgen contract', () => {
     const stories = ast(source('molecules/now-card/NowCard.stories.tsx'));
     expect(exportedStoryNames(stories)).toEqual([
       'Default',
+      'PulsoGlass',
       'WithBadge',
       'WithStatusBand',
       'WithLink',
@@ -2099,6 +2100,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'BackdropAndMark',
       'BrokenBackdrop',
       'Variants',
+      'PulsoGlass',
       'Sizes',
       'HeadingRanks',
       'Tags',
@@ -3790,6 +3792,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'Default',
       'Tones',
       'Solid',
+      'PulsoNowTag',
       'WithIcon'
     ]);
   });
@@ -3984,6 +3987,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'MacHint',
       'WindowsHint',
       'Compact',
+      'PulsoTopBar',
       'CustomLabel',
       'Disabled',
       'FullWidth',
@@ -6731,6 +6735,7 @@ describe('Chip metadata contract', () => {
       'Controlled',
       'Disabled',
       'Static',
+      'PulsoStaticCompositions',
       'Link',
       'ExternalLink',
       'LinkCurrent',
