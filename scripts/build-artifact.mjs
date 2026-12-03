@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(resolve(root, path), 'utf8'));
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const pathOf = (path) => relative(root, path).replaceAll('\\', '/');
-const barrels = ['packages/ui/src/index.ts', 'packages/effects/src/index.ts'];
+const barrels = ['packages/ui/src/index.ts'];
 const config = ts.readConfigFile(resolve(root, 'tsconfig.json'), ts.sys.readFile);
 const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
 const program = ts.createProgram(
@@ -51,7 +51,7 @@ for (const barrel of barrels) {
     const types = resolve(dirname(local), 'types.ts');
     publicValues.push({
       name: item.name,
-      package: barrel.includes('/ui/') ? '@egdev/ui' : '@egdev/effects',
+      package: '@egdev/ui',
       file: local,
       types: existsSync(types) ? types : null,
       symbol: target,
@@ -1152,12 +1152,12 @@ const artifact = {
   name: 'egdev-design-system',
   assets: await logoAssets(),
   schemaVersion: '1.0.0',
-  packages: ['effects', 'tokens', 'ui'].map((name) => {
+  packages: ['tokens', 'ui'].map((name) => {
     const manifest = read(`packages/${name}/package.json`);
     return { name: manifest.name, version: manifest.version };
   }),
   catalog: read('docs/catalog.json')
-    .filter(({ destino }) => destino === 'ui' || destino === 'effects')
+    .filter(({ destino }) => destino === 'ui')
     .map((row) => ({
       name: row.nombre,
       level: row.nivel,

@@ -14,12 +14,13 @@ Owner-approved extraction (docs/DECISIONES.md, "@egdev/effects moves to egdev-we
 
 ## Tasks
 
-- T1 — S1–S6 removal + tests — worker — pending
-- T2 — S5 full Verify list — parent — pending
-- T3 — PR + CI + merge — parent — pending
+- T1 — S1–S6 removal + tests — worker (+ parent deletions) — done (CLI RED 1 fail → GREEN 288)
+- T2 — S5 full Verify list — parent — done (17/17 incl. test:package-release, after docs deletions)
+- T3 — PR + CI + merge — parent — in progress
 - T4 — S7 release + pack + notify site — parent — pending
 
 ## Log
 
 - L1: egdev-website session (correlation 92c19a6efc8e626359f97da9a95ecdd6), 2026-12-03: "CONFIRMED, the site no longer depends on @egdev/effects. ... Your step 3 (removal PR) can proceed. Please transfer #645 and #670 to egdev6/egdev-website now ... The site will keep CLI 0.8.0 and run no egdev-ds upgrade until your cli without effects is released; tell me when it is."
 - L2: Transferred #670 → egdev6/egdev-website#69 and #645 → egdev6/egdev-website#70.
+- L3: Worker cannot delete files; parent deleted packages/effects, the two home-atmosphere scripts and docs/components/{home-template,ambient-background,isotipo3d,scroll-reveal}; three approval receipts relocated byte-identical to docs/decisions/; hash-bound history kept; 17 usage-less conventions stay approved; S2: upgrade leaves a consumer's @egdev/effects entry untouched with one stderr notice.

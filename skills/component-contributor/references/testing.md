@@ -2,7 +2,7 @@
 
 # Referencia: tests de componentes
 
-Vitest 4 + Testing Library React + user-event. Current component reference: `packages/ui/src/atoms/gauge/Gauge.test.tsx`, under the [effective v0.10 base-plus-amendments contract and separate plan approval](../../_shared/component-contract.md#current-gauge-contract). Public availability is authoritative in `packages/ui/src/index.ts` and `packages/effects/src/index.ts`; `docs/CATALOGO.md` lists components by level. Surface, IconButton and Tabs are exported; `packages/ui/src/lib/cn.test.ts` tests a utility, not a component. Exported status does not establish catalog-wide M3 compliance or approve contract changes.
+Vitest 4 + Testing Library React + user-event. Current component reference: `packages/ui/src/atoms/gauge/Gauge.test.tsx`, under the [effective v0.10 base-plus-amendments contract and separate plan approval](../../_shared/component-contract.md#current-gauge-contract). Public availability is authoritative in `packages/ui/src/index.ts`; `docs/CATALOGO.md` lists components by level. Surface, IconButton and Tabs are exported; `packages/ui/src/lib/cn.test.ts` tests a utility, not a component. Exported status does not establish catalog-wide M3 compliance or approve contract changes.
 
 ## Organización y entorno
 

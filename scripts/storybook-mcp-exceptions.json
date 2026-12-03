@@ -61,10 +61,6 @@
       "reason": "Composed part exported alongside Footer (docs-list id organisms-footer); it has no story component of its own, so docs-list omits it (D1 (a), #344)."
     },
     {
-      "name": "HomeTemplateAnchor",
-      "reason": "Composed part exported alongside HomeTemplate (docs-list id templates-hometemplate); it has no story component of its own, so docs-list omits it (D1 (a), #344)."
-    },
-    {
       "name": "LiveBandList",
       "reason": "Composed part exported alongside LiveBandField (docs-list id organisms-liveband); it has no story component of its own, so docs-list omits it (D1 (a), #344)."
     },

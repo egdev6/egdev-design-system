@@ -11,7 +11,7 @@ El diseño se sigue decidiendo en Claude Design (artefacto *EGDEV Foundation*). 
 3. Con decisión y ficha aprobadas, proponer el plan por responsabilidades; aprobarlo antes de implementar. Tokens y dependencias pendientes requieren confirmación específica, no implícita en la ficha.
 4. Comprobar la unidad aprobada y entregar evidencia y pendientes según el [contrato compartido](../skills/_shared/component-contract.md).
 
-Public React availability is defined by `packages/ui/src/index.ts` and `packages/effects/src/index.ts`; [CATALOGO.md](CATALOGO.md) lists the exports. Surface, IconButton, Tabs and Gauge are available; `cn` is a utility. The accepted Gauge pilot follows the [immutable v0.8 base](specs/gauge.md) plus the [v0.9 composition amendment](components/gauge/v0.9/composition-amendment.md) and [v0.10 transparent-interior amendment](components/gauge/v0.10/transparent-interior-amendment.md); bounded execution follows the [v0.10 plan](components/gauge/v0.10/implementation-plan.md) and [separate approval](components/gauge/v0.10/approval.json). This does not certify all of M3, approve the provisional catalog or complete retirement validation. Stack verification and React 18/19 consumption limits remain in the [ODD plan](odd/stack-alignment.md).
+Public React availability is defined by `packages/ui/src/index.ts`; [CATALOGO.md](CATALOGO.md) lists the exports. Surface, IconButton, Tabs and Gauge are available; `cn` is a utility. The accepted Gauge pilot follows the [immutable v0.8 base](specs/gauge.md) plus the [v0.9 composition amendment](components/gauge/v0.9/composition-amendment.md) and [v0.10 transparent-interior amendment](components/gauge/v0.10/transparent-interior-amendment.md); bounded execution follows the [v0.10 plan](components/gauge/v0.10/implementation-plan.md) and [separate approval](components/gauge/v0.10/approval.json). This does not certify all of M3, approve the provisional catalog or complete retirement validation. Stack verification and React 18/19 consumption limits remain in the [ODD plan](odd/stack-alignment.md).
 
 ## Paquetes
 
@@ -19,8 +19,7 @@ Public React availability is defined by `packages/ui/src/index.ts` and `packages
 |---|---|---|
 | `@egdev/tokens` | `src/theme.css` (fuente CSS manual); `tokens.css` (artefacto nativo compilado) y `theme.css` (fuente para Tailwind v4) | — |
 | `@egdev/ui` | Primitivas, átomos, moléculas, organismos y plantillas genéricos | Paquetes individuales `@radix-ui/react-*`, CVA, `@egdev/tokens` |
-| `@egdev/effects` | Capas de efecto de la web (AmbientBackground, Isotipo3D, ScrollReveal, HomeTemplate) | `@egdev/ui`, canvas, three.js (peer exacto `0.160.0`), `@egdev/tokens` |
-| `@egdev/system` | Artefacto de datos: `design-system.json` y el `system.md` generado | — (se genera desde tokens, ui y effects) |
+| `@egdev/system` | Artefacto de datos: `design-system.json` y el `system.md` generado | — (generated from tokens and UI) |
 | `@egdev/mcp` | Servidor MCP offline y de solo lectura sobre el artefacto | `@egdev/system`, `@modelcontextprotocol/sdk`, `zod` |
 | `@egdev/cli` | Comando `egdev-ds` para apps consumidoras | — (solo la biblioteca estándar de Node 24) |
 
@@ -32,11 +31,11 @@ Lo que solo tiene sentido en un producto **no entra en el sistema**: se queda en
 
 **Regla de subida:** ~~un patrón de producto pasa a `@egdev/ui` cuando lo necesita una segunda app.~~ Se generaliza al subir: nombre neutro, sin datos ni textos del dominio.
 
-> **Web consumer amendment (approved 2026-11-02).** The second-app requirement no longer gates the web: a web building block that a new web view could reuse enters `@egdev/ui` even when only the web uses it, provided no domain data is built in, and choreography belongs to `@egdev/effects`. Both struck-through passages above keep their original wording as superseded history. See [CATALOGACION.md — web consumer amendment](CATALOGACION.md#web-consumer-amendment-approved-2026-11-02); Mando, Cadencia and every other product keep the original rule.
+> **Web consumer amendment (approved 2026-11-02).** The second-app requirement no longer gates the web: a web building block that a new web view could reuse enters `@egdev/ui` even when only the web uses it, provided no domain data is built in, and website choreography stays site-owned (see the [extraction decision](DECISIONES.md#egdeveffects-moves-to-egdev-website-3-december-2026)). The struck-through passages above keep their original wording as superseded history. See [CATALOGACION.md — web consumer amendment](CATALOGACION.md#web-consumer-amendment-approved-2026-11-02); Mando, Cadencia and every other product keep the original rule.
 
 ## Distribution
 
-The six packages ship to products as versioned local tarballs, without a registry. `pnpm release:pack` packs the release set and writes `release/release.json` (commit, dirty flag and the sha256 of each tarball). Consumer apps install and upgrade that set with `egdev-ds` from `@egdev/cli` (`init`, `upgrade`, `upgrade --add`, `doctor`, `status`). See [install.md](distribution/install.md), [egdev-ds-cli.md](distribution/egdev-ds-cli.md) and [versioning.md](distribution/versioning.md).
+The five packages ship to products as versioned local tarballs, without a registry. `pnpm release:pack` packs the release set and writes `release/release.json` (commit, dirty flag and the sha256 of each tarball). Consumer apps install and upgrade that set with `egdev-ds` from `@egdev/cli` (`init`, `upgrade`, `upgrade --add`, `doctor`, `status`). See [install.md](distribution/install.md), [egdev-ds-cli.md](distribution/egdev-ds-cli.md) and [versioning.md](distribution/versioning.md).
 
 ## Niveles
 

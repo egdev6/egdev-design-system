@@ -8,7 +8,7 @@ rows = [dict(zip(keys, r)) for r in C]
 (ROOT / "docs/catalog.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 TIERS = [("primitive", "Primitivas"), ("atom", "Átomos"), ("molecule", "Moléculas"), ("organism", "Organismos"), ("template", "Plantillas"), ("recipe", "Composition recipes"), ("pattern", "Application patterns")]
-DEST = [("ui", "@egdev/ui"), ("effects", "@egdev/effects"), ("mando", "Mando"), ("cadencia", "Cadencia"), ("web", "Web (egdev.es)"), ("criterio", "Criterio")]
+DEST = [("ui", "@egdev/ui"), ("mando", "Mando"), ("cadencia", "Cadencia"), ("web", "Web (egdev.es)"), ("criterio", "Criterio")]
 
 def esc(s): return s.replace("|", "\\|")
 

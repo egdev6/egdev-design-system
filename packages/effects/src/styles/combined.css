@@ -1,3 +1,0 @@
-/* UI provides the layer order, components, token reference and the only utility pass. */
-@import "../../../ui/src/styles/compiled.css";
-@import "./sources.css";

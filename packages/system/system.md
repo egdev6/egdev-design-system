@@ -18,7 +18,6 @@ See Typography roles for source-derived font families and sizes; display heading
 Schema: 1.0.0 (schemaVersion)
 | Package | Version | Source |
 | --- | --- | --- |
-| @egdev/effects | 0.5.0 | packages[] · packages/effects/package.json |
 | @egdev/tokens | 0.11.0 | packages[] · packages/tokens/package.json |
 | @egdev/ui | 0.17.0 | packages[] · packages/ui/package.json |
 Re-run: `pnpm exec egdev-system-md --write`
@@ -496,17 +495,6 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
   - children: ReactNode; Content of the view's single main landmark, without page padding or max-width. It must not contain another main landmark. (components[] · packages/ui/src/templates/app-shell/types.ts)
   - messages: AppShellMessages; Localizable built-in text. Omitted entries fall back to the documented English default. (components[] · packages/ui/src/templates/app-shell/types.ts)
   - sideNavigation: ReactNode; Docked side navigation region, such as a Sidebar or ModuleRail. Its organism owns width, Material and navigation behavior; the shell owns docking, full-height placement and responsive visibility. (components[] · packages/ui/src/templates/app-shell/types.ts)
-### HomeTemplate
-catalog[] · docs/catalog.json · @egdev/effects · template · —
-- HomeTemplate (components[] · packages/effects/src/home-template/types.ts)
-  - Catalog composition / slots: Private Isotipo3D and AmbientBackground engines; consumer content (catalog[] · docs/catalog.json)
-  - Composes: No public JSX composition statically extracted.
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - No statically extracted anatomy.
-  - children: ReactNode; Consumer page content; see the Default story. (components[] · packages/effects/src/home-template/types.ts)
-  - isotipoPlacement: enum; Travel uses scroll-driven pose and projection. Fixed keeps the mark in its measured slot, not fixed to the viewport, and animates its pose independently of scroll. This setting is not forwarded to the DOM. (components[] · packages/effects/src/home-template/types.ts)
-  - onZoneChange: ((change: { zone: string; previous: string \| null; }) => void); Notify active zone identity changes; see the ActiveZoneCallback story. (components[] · packages/effects/src/home-template/types.ts)
-  - zoneTable: readonly HomeTemplateZone[]; Ordered scroll-choreography zones; see the Default story. (components[] · packages/effects/src/home-template/types.ts)
 ### SectionShell
 catalog[] · docs/catalog.json · @egdev/ui · template · —
 - SectionShell (components[] · packages/ui/src/templates/section-shell/types.ts)
@@ -2060,15 +2048,6 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
   - src: string; Cover image resource handed to PhotoFrame. Required: the poster is content, never decorative. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - title: string; Visible technical label in the caption row and the complete article name. Blank titles warn in development and render nothing. (components[] · packages/ui/src/molecules/tip-card/types.ts)
   - variant: enum; Caption treatment. Default places the caption below the cover. Overlay backs it with an opaque Material tone at the lower edge and lets long captions extend below the cover. Unrecognised values use the default treatment. (components[] · packages/ui/src/molecules/tip-card/types.ts)
-### AmbientBackground
-catalog[] · docs/catalog.json · @egdev/effects · atom · —
-- AmbientBackground (components[] · packages/effects/src/ambient-background/types.ts)
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - No statically extracted anatomy.
-  - lineDirection: enum; Line travel direction in screen coordinates. (components[] · packages/effects/src/ambient-background/types.ts)
-  - opacity: number; Layer opacity, clamped to [0, 1]; non-finite values become zero. (components[] · packages/effects/src/ambient-background/types.ts)
-  - profile: enum; Particle density and motion profile. (components[] · packages/effects/src/ambient-background/types.ts)
-  - squareDirection: enum; Square travel direction in screen coordinates. (components[] · packages/effects/src/ambient-background/types.ts)
 ### AppIcon
 catalog[] · docs/catalog.json · @egdev/ui · atom · Avatar
 - AppIcon (components[] · packages/ui/src/atoms/app-icon/types.ts)
@@ -2386,36 +2365,6 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
   - size: enum; Control height preset: `md` 44px, `sm` 36px for toolbars and dialog footers. (components[] · packages/ui/src/atoms/input/types.ts)
   - type: enum; Text-entry input type, narrowed from the native attribute. (components[] · packages/ui/src/atoms/input/types.ts)
   - variant: enum; Visual treatment; `code` uses the mono font on the darker well for code, URLs and commands. (components[] · packages/ui/src/atoms/input/types.ts)
-### Isotipo3D
-catalog[] · docs/catalog.json · @egdev/effects · atom · —
-- Isotipo3D (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - isotipoRootInvariantVariants base: shadow-none → unresolved
-  - dragRotate: boolean; Enables drag-to-rotate offsets that spring back to the scene pose on release. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - flip: boolean; Enables the flip gesture: a drag released past the threshold or a double-click toggles 180°. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - interactive: boolean; Switches to the interactive accessibility model: focusable image role with Arrow-key rotate and Enter/Space flip. Requires a non-empty `label`; without one the component renders its decorative fallback posture and warns in development. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - label: string; Required accessible name for `interactive` mode; ignored while decorative. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - onPoseChange: ((pose: IsotipoPoseChange) => void); Reports the user-driven pose (drag and keyboard offsets in degrees plus the flip state) on gesture changes and on spring-back settle; never for scene or progress prop changes. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - opacity: number; Decorative layer opacity, clamped to [0, 1]. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - paused: boolean; Freezes the idle animation loop at the current pose; gestures still repaint and it resumes when false. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - pointerTilt: boolean; Enables mouse-only cosmetic camera tilt. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - progress: number; Local scene progress, clamped to [0, 1]. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - scene: enum; Animation scene. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-### Isotipo3D
-catalog[] · docs/catalog.json · @egdev/effects · atom · —
-- Isotipo3D (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - isotipoRootInvariantVariants base: shadow-none → unresolved
-  - dragRotate: boolean; Enables drag-to-rotate offsets that spring back to the scene pose on release. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - flip: boolean; Enables the flip gesture: a drag released past the threshold or a double-click toggles 180°. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - interactive: boolean; Switches to the interactive accessibility model: focusable image role with Arrow-key rotate and Enter/Space flip. Requires a non-empty `label`; without one the component renders its decorative fallback posture and warns in development. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - label: string; Required accessible name for `interactive` mode; ignored while decorative. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - onPoseChange: ((pose: IsotipoPoseChange) => void); Reports the user-driven pose (drag and keyboard offsets in degrees plus the flip state) on gesture changes and on spring-back settle; never for scene or progress prop changes. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - opacity: number; Decorative layer opacity, clamped to [0, 1]. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - paused: boolean; Freezes the idle animation loop at the current pose; gestures still repaint and it resumes when false. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - pointerTilt: boolean; Enables mouse-only cosmetic camera tilt. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - progress: number; Local scene progress, clamped to [0, 1]. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
-  - scene: enum; Animation scene. (components[] · packages/effects/src/atoms/isotipo3d/types.ts)
 ### Kbd
 catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - Kbd (components[] · packages/ui/src/atoms/kbd/types.ts)
@@ -2562,14 +2511,6 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · RadioGroup
   - orientation: enum; Layout and arrow-key axis: a column navigated with Up/Down or a wrapping row navigated with Left/Right. (components[] · packages/ui/src/atoms/radio-group/types.ts)
   - required: boolean; Requires a selection for form validity and sets aria-required on the group. (components[] · packages/ui/src/atoms/radio-group/types.ts)
   - value: string; Controlled selected value. When omitted the group is uncontrolled; a value that matches no option checks nothing. (components[] · packages/ui/src/atoms/radio-group/types.ts)
-### ScrollReveal
-catalog[] · docs/catalog.json · @egdev/effects · atom · —
-- ScrollReveal (components[] · packages/effects/src/scroll-reveal/types.ts)
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - No statically extracted anatomy.
-  - asChild: boolean; Advanced opt-in: merge behavior and state markers onto the consumer's single native child element instead of rendering the wrapper root. Allowed only under the documented conflict policy. (components[] · packages/effects/src/scroll-reveal/types.ts)
-  - delay: number; Static transition delay in milliseconds for stagger. Must be a finite number >= 0; non-finite or negative values are ignored and the element runs with no delay. (components[] · packages/effects/src/scroll-reveal/types.ts)
-  - variant: enum; Entrance style: `reveal` fades in and rises; `wipe` uncovers left to right via clip-path. (components[] · packages/effects/src/scroll-reveal/types.ts)
 ### SearchTrigger
 catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - SearchTrigger (components[] · packages/ui/src/atoms/search-trigger/types.ts)
@@ -3172,10 +3113,6 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - footerListVariants base: p-0 → --spacing-0
 ### FooterSocial
 - FooterSocial (components[] · packages/ui/src/organisms/footer/types.ts · @egdev/ui)
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - No statically extracted anatomy.
-### HomeTemplateAnchor
-- HomeTemplateAnchor (components[] · packages/effects/src/home-template/types.ts · @egdev/effects)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - No statically extracted anatomy.
 ### ListItemActions
@@ -4003,14 +3940,14 @@ Not exported:
 - absolute-deadline-text: deadlineText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - accent-line-break: accentBreak; approved; Heading, SectionHeader, Text (propNaming[] · skills/_shared/prop-naming.json)
 - accepted-file-types: acceptedTypes; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
-- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Isotipo3D, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, ModuleRail, NavList, NavListAction, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
+- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, ModuleRail, NavList, NavListAction, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - action-alternative-text: actionAltText; approved; Toast (propNaming[] · skills/_shared/prop-naming.json)
 - active-row: activeRowId; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
 - active-section-id: activeId; approved; SectionNav (propNaming[] · skills/_shared/prop-naming.json)
 - add-request: onAdd; approved; CalendarGrid, ModuleRail (propNaming[] · skills/_shared/prop-naming.json)
 - anchor-corner-position: position; approved; Indicator (propNaming[] · skills/_shared/prop-naming.json)
-- anchor-zone-binding: zone; approved; HomeTemplateAnchor (propNaming[] · skills/_shared/prop-naming.json)
-- animation-paused: animationPaused; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
+- anchor-zone-binding: zone; approved;  (propNaming[] · skills/_shared/prop-naming.json)
+- animation-paused: animationPaused; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - announcement-label: announcementLabel; approved; ToastProvider (propNaming[] · skills/_shared/prop-naming.json)
 - aspect-ratio: ratio; approved; AspectRatio, Embed, PhotoFrame, PreviewFrame, SelectTile (propNaming[] · skills/_shared/prop-naming.json)
 - auto-dismiss-duration: duration; approved; Toast (propNaming[] · skills/_shared/prop-naming.json)
@@ -4022,7 +3959,7 @@ Not exported:
 - character-counter: counter; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
 - checked-change: onCheckedChange; approved; Checkbox, Switch (propNaming[] · skills/_shared/prop-naming.json)
 - choice-options: options; approved; ChipGroup, ColorSwatchGroup, RadioGroup, Select, SelectTile (propNaming[] · skills/_shared/prop-naming.json)
-- choreography-zone-table: zoneTable; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)
+- choreography-zone-table: zoneTable; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - clock-initialization-message: initializingText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - close-auto-focus: onCloseAutoFocus; approved; DialogContent, PopoverContent (propNaming[] · skills/_shared/prop-naming.json)
 - collection-filtering: filtering; approved; CommandPalette (propNaming[] · skills/_shared/prop-naming.json)
@@ -4056,11 +3993,11 @@ Not exported:
 - disclosure-presence: presence; approved; CollapsibleContent (propNaming[] · skills/_shared/prop-naming.json)
 - dismiss-label: dismissLabel; approved; CommandPalette, DialogContent, Toast, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - drop-target-label: dropLabel; approved; Dropzone (propNaming[] · skills/_shared/prop-naming.json)
-- effect-profile: profile; approved; AmbientBackground (propNaming[] · skills/_shared/prop-naming.json)
-- effect-progress: progress; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
-- effect-scene: scene; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
+- effect-profile: profile; approved;  (propNaming[] · skills/_shared/prop-naming.json)
+- effect-progress: progress; approved;  (propNaming[] · skills/_shared/prop-naming.json)
+- effect-scene: scene; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - end-items: endItems; approved; ModuleRail (propNaming[] · skills/_shared/prop-naming.json)
-- entrance-delay: delay; approved; ScrollReveal (propNaming[] · skills/_shared/prop-naming.json)
+- entrance-delay: delay; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - entry-action-select: onSelect; approved; Menu, NavListAction (propNaming[] · skills/_shared/prop-naming.json)
 - expired-deadline-message: expiredText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - external-links: links; approved; DetailHeader (propNaming[] · skills/_shared/prop-naming.json)
@@ -4101,24 +4038,24 @@ Not exported:
 - initial-uncontrolled-value: defaultValue; approved; AttachmentField, Carousel, ChipGroup, RadioGroup, Select, SelectTile, Slider, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
 - inline-caption-layout: inline; approved; SocialLinks (propNaming[] · skills/_shared/prop-naming.json)
 - inner-padding: padding; approved; CollapsibleContent, DialogContent, Surface (propNaming[] · skills/_shared/prop-naming.json)
-- interaction-drag-rotate: dragRotate; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
-- interaction-flip-gesture: flip; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
-- interaction-interactive-mode: interactive; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
+- interaction-drag-rotate: dragRotate; approved;  (propNaming[] · skills/_shared/prop-naming.json)
+- interaction-flip-gesture: flip; approved;  (propNaming[] · skills/_shared/prop-naming.json)
+- interaction-interactive-mode: interactive; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - interaction-modality: modal; approved; Popover (propNaming[] · skills/_shared/prop-naming.json)
-- interaction-pose-change: onPoseChange; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
+- interaction-pose-change: onPoseChange; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - interactive-value-change: onValueChange; approved; AttachmentField, Carousel, ChipGroup, ColorSwatchGroup, RadioGroup, Select, SelectTile, Slider, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
-- isotipo-placement: isotipoPlacement; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)
+- isotipo-placement: isotipoPlacement; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - item-presentation-status: status; approved; CalendarGridEntry, ListItem, ModuleCard (propNaming[] · skills/_shared/prop-naming.json)
 - keyboard-shortcut-hint: shortcut; approved; CommandPaletteItem, MenuEntry, SearchTrigger (propNaming[] · skills/_shared/prop-naming.json)
 - label-layout: layout; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
-- layer-opacity: opacity; approved; AmbientBackground, Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
+- layer-opacity: opacity; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - layout-collapse-below: collapseBelow; approved; Grid (propNaming[] · skills/_shared/prop-naming.json)
 - layout-gap: gap; approved; Cluster, Grid, SocialLinks, Stack (propNaming[] · skills/_shared/prop-naming.json)
 - layout-orientation: orientation; approved; Divider, RadioGroup (propNaming[] · skills/_shared/prop-naming.json)
 - leading-icon: icon; approved; Badge, Button, Chip, ChipGroupOption, CommandPaletteItem, EmptyState, FieldMessage, IconButton, Input, LanguageSwitcherItem, MenuEntry, ModuleCard, ModuleRail, NavList, NavListAction, Notice, SocialLinkItem, TabBarItem, Timeline, Toast, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - leading-status-badge: statusBadge; approved; NowCard, ProjectCard (propNaming[] · skills/_shared/prop-naming.json)
 - leading-status-presentation: statusPresentation; approved; NowCard (propNaming[] · skills/_shared/prop-naming.json)
-- line-particle-direction: lineDirection; approved; AmbientBackground (propNaming[] · skills/_shared/prop-naming.json)
+- line-particle-direction: lineDirection; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - live-presentation: live; approved; SelectTileOption (propNaming[] · skills/_shared/prop-naming.json)
 - localized-messages: messages; approved; AppShell, AttachmentField, CalendarGrid, Carousel, CommandPalette, DetailHeader, MeterRow, ModuleCard, ModuleRail, Pagination, TabBar, Table, Timeline, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - main-axis-distribution: justifyContent; approved; Cluster, Stack (propNaming[] · skills/_shared/prop-naming.json)
@@ -4144,7 +4081,7 @@ Not exported:
 - panel-header: header; approved; Menu, WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - paused-presentation: paused; approved; Avatar (propNaming[] · skills/_shared/prop-naming.json)
 - pending-activity: loading; approved; Button, Input (propNaming[] · skills/_shared/prop-naming.json)
-- pointer-tilt: pointerTilt; approved; Isotipo3D (propNaming[] · skills/_shared/prop-naming.json)
+- pointer-tilt: pointerTilt; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - portal-container: container; approved; AlertDialogContent, DialogContent, Portal (propNaming[] · skills/_shared/prop-naming.json)
 - preset-dimensions: size; approved; AppIcon, Avatar, Button, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-change: onPressedChange; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
@@ -4174,9 +4111,9 @@ Not exported:
 - side-navigation: sideNavigation; approved; AppShell (propNaming[] · skills/_shared/prop-naming.json)
 - signal-pulse: pulse; approved; Skeleton, StatusDot (propNaming[] · skills/_shared/prop-naming.json)
 - single-line-text-truncation: truncate; approved; Text (propNaming[] · skills/_shared/prop-naming.json)
-- slot-composition: asChild; approved; AlertDialogAction, AlertDialogCancel, AlertDialogTrigger, ArticleFeature, Button, Cluster, DialogClose, DialogTrigger, Grid, GridItem, IconButton, Link, ListItem, PopoverClose, PopoverTrigger, ScrollReveal, Stack, Surface, Text, VisuallyHidden (propNaming[] · skills/_shared/prop-naming.json)
+- slot-composition: asChild; approved; AlertDialogAction, AlertDialogCancel, AlertDialogTrigger, ArticleFeature, Button, Cluster, DialogClose, DialogTrigger, Grid, GridItem, IconButton, Link, ListItem, PopoverClose, PopoverTrigger, Stack, Surface, Text, VisuallyHidden (propNaming[] · skills/_shared/prop-naming.json)
 - sort-change: onSortChange; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
-- square-particle-direction: squareDirection; approved; AmbientBackground (propNaming[] · skills/_shared/prop-naming.json)
+- square-particle-direction: squareDirection; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - step-count: steps; approved; StepMeter (propNaming[] · skills/_shared/prop-naming.json)
 - surface-elevation: elevation; approved; Surface (propNaming[] · skills/_shared/prop-naming.json)
 - surface-material-tone: tone; approved; AlertDialogContent, Badge, Countdown, FieldMessage, Heading, Indicator, MenuEntry, ModuleCard, NavList, Notice, Panel, PreviewFrame, Prose, PullQuote, SectionHeader, Surface, Tabs, TerminalCardRow, Text, Timeline, Toast (propNaming[] · skills/_shared/prop-naming.json)
@@ -4202,10 +4139,10 @@ Not exported:
 - value-context: delta; approved; Stat (propNaming[] · skills/_shared/prop-naming.json)
 - value-readout: readout; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
 - viewport-max-height: maxHeight; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
-- visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, ScrollReveal, SectionHeader, SectionPanel, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard (propNaming[] · skills/_shared/prop-naming.json)
+- visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, SectionHeader, SectionPanel, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-label: hideLabel; approved; Field, Table (propNaming[] · skills/_shared/prop-naming.json)
 - web-section-body-slot: body; approved; WebSection (propNaming[] · skills/_shared/prop-naming.json)
-- zone-change: onZoneChange; approved; HomeTemplate (propNaming[] · skills/_shared/prop-naming.json)
+- zone-change: onZoneChange; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 
 ## Other tokens
 

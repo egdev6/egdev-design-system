@@ -34,7 +34,7 @@ test('isolated tarball consumer builds both documented modes and the public page
   assert.equal(result.stderr, '');
   const data = report(result.stdout);
   assert.equal(existsSync(data.temporary), false, 'temporary consumer must be removed');
-  for (const name of ['tokens', 'ui', 'effects']) {
+  for (const name of ['tokens', 'ui']) {
     assert.match(data.packages[name].specifier, /^file:.*\.tgz$/);
     assert.ok(!data.packages[name].realpath.startsWith(`${root}/`));
     assert.ok(data.packages[name].version);
@@ -468,9 +468,6 @@ function sample() {
       styles('[data-pilot-link]').color,
       styles('[data-pilot-link]').textDecorationLine
     ],
-    ambient: window.__pilotAmbient,
-    ambientFill: window.__pilotAmbientFill,
-    ambientState: find('.eg-ambient-background')?.dataset.state,
     glow: find('[data-pilot-glow]') && paint('[data-pilot-glow]')
   };
 }
@@ -539,7 +536,7 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
   const accent = await read();
   await navigate('/pulso.html?short');
   const short = await read();
-  await navigate('/pulso.html?ambient');
+  await navigate('/pulso.html');
   await evaluate("document.querySelector('[data-pilot-open]').click()");
   await delay(100);
   const pulso = await read();
@@ -580,7 +577,7 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
     assert.equal(pulso.type, '16px', '#612 restores running copy only inside Pulso');
     assert.equal(pulso.portal, true);
   });
-  await t.test(`${mode} WR-02 host paint, transparent template and ambient mount`, () => {
+  await t.test(`${mode} WR-02 host paint and transparent template`, () => {
     assert.equal(defaultPage.body[0], 'rgb(20, 21, 24)');
     assert.equal(short.scrolling, false);
     assert.equal(pulso.scrolling, true);
@@ -590,9 +587,6 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
       assert.equal(surface.template[0], 'rgba(0, 0, 0, 0)');
       assert.deepEqual(surface.top, ['fixed', 0]);
     }
-    assert.equal(short.ambient, undefined);
-    assert.equal(pulso.ambient, '#060103', `mount reads the warm base (effect state: ${pulso.ambientState})`);
-    assert.equal(pulso.ambientFill, '#060103', `first canvas fill (effect state: ${pulso.ambientState})`);
   });
   await t.test(`${mode} WR-03 reading seams, tonal surfaces and Pulso card paint`, () => {
     const assertNoVisibleShadow = (shadow) => {
@@ -637,7 +631,6 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
       assert.equal(await evaluate("matchMedia('(prefers-reduced-transparency: reduce)').matches"), true);
       await delay(75);
       const reduced = await read();
-      assert.equal(reduced.ambientState, 'static');
       assert.equal(reduced.card[0], 'rgb(32, 12, 18)');
       assert.equal(reduced.overlay[0], 'rgb(44, 17, 25)');
       assert.equal(reduced.overlay[2], pulso.overlay[2]);

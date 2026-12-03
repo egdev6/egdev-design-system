@@ -207,7 +207,6 @@ const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', imp
   ...config.typescript?.reactDocgenTypescriptOptions
 });
 let docs: ReturnType<typeof parser.parse>;
-let effectsDocs: ReturnType<typeof parser.parse>;
 const heavyDocgenTimeoutMs = 20_000;
 
 function component(name: string) {
@@ -1327,71 +1326,6 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
-  it('maps Isotipo3D effects metadata through the registered enhancer', () => {
-    const isotipoDoc = effectsDocs.find((item) => item.displayName === 'Isotipo3D');
-    expect(isotipoDoc).toBeDefined();
-    const isotipoMetadata = Object.assign((_props: Record<string, unknown>) => null, { __docgenInfo: isotipoDoc });
-    const isotipoStory = composeStory(
-      {},
-      { title: 'Metadata/Isotipo3D', component: isotipoMetadata },
-      preview,
-      'Default'
-    );
-    expect(isotipoStory.argTypes.scene?.control).toEqual({ type: 'select' });
-    expect([...(isotipoStory.argTypes.scene?.options ?? [])].sort()).toEqual(['chapter', 'hero', 'lab', 'outro']);
-    for (const name of ['progress', 'opacity']) {
-      expect(isotipoStory.argTypes[name]?.control).toEqual({ type: 'number' });
-    }
-    expect(isotipoStory.argTypes.pointerTilt?.control).toEqual({ type: 'boolean' });
-    expect(isotipoStory.args).toEqual({});
-    for (const name of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className']) {
-      expect(isotipoStory.argTypes[name], name).toBeDefined();
-    }
-    const isotipoExtract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
-    expect(mapJSDocControls(isotipoExtract(isotipoMetadata), isotipoMetadata).diagnostics).toEqual([]);
-  });
-  it('maps HomeTemplate and Anchor metadata through native extraction and the registered enhancer', {
-    timeout: heavyDocgenTimeoutMs
-  }, () => {
-    for (const name of ['HomeTemplate', 'HomeTemplateAnchor']) {
-      const doc = effectsDocs.find((item) => item.displayName === name);
-      expect(doc).toBeDefined();
-      const metadata = Object.assign((_props: Record<string, unknown>) => null, { __docgenInfo: doc });
-      const composed = composeStory({}, { title: `Metadata/${name}`, component: metadata }, preview, 'Default');
-      const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
-      expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
-      expect(composed.args).toEqual({});
-      if (name === 'HomeTemplate') {
-        const placement = composed.argTypes.isotipoPlacement;
-        expect(placement?.control).toEqual({ type: 'select' });
-        expect([...(placement?.options ?? [])].sort()).toEqual(['fixed', 'travel']);
-        expect(placement?.table?.defaultValue?.summary).toBe('"travel"');
-        expect(placement?.type?.required).not.toBe(true);
-        for (const prop of ['zoneTable', 'children', 'onZoneChange']) {
-          expect(composed.argTypes[prop]?.control, prop).toBe(false);
-          expect(composed.argTypes[prop]?.description, prop).toMatch(/Default|ActiveZoneCallback/);
-        }
-      } else {
-        expect(composed.argTypes.zone?.control).toEqual({ type: 'text' });
-        expect(composed.argTypes.zone?.type?.required).toBe(true);
-      }
-    }
-  });
-  it('maps AmbientBackground effects metadata through the registered enhancer', () => {
-    const doc = effectsDocs.find((item) => item.displayName === 'AmbientBackground');
-    expect(doc).toBeDefined();
-    const metadata = Object.assign((_props: Record<string, unknown>) => null, { __docgenInfo: doc });
-    const composed = composeStory({}, { title: 'Metadata/AmbientBackground', component: metadata }, preview, 'Default');
-    expect(composed.argTypes.profile?.control).toEqual({ type: 'select' });
-    expect([...(composed.argTypes.profile?.options ?? [])].sort()).toEqual(['base', 'live', 'read']);
-    expect(composed.argTypes.opacity?.control).toEqual({ type: 'number' });
-    expect(composed.args).toEqual({});
-    for (const name of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className', 'style']) {
-      expect(composed.argTypes[name], name).toBeDefined();
-    }
-    const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
-    expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
-  });
   it('retains AppIcon required monogram, passive native rows and size choices', () => {
     const { argTypes, args } = story('AppIcon');
     expect(argTypes.monogram?.type).toMatchObject({ name: 'string', required: true });
@@ -1577,18 +1511,6 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
   beforeAll(() => {
-    const root = new URL('../../../effects/', import.meta.url);
-    const effectsParser = withCustomConfig(fileURLToPath(new URL('tsconfig.json', root)), {
-      ...config.typescript?.reactDocgenTypescriptOptions
-    });
-    effectsDocs = effectsParser.parse(
-      [
-        'src/atoms/isotipo3d/Isotipo3D.tsx',
-        'src/home-template/HomeTemplate.tsx',
-        'src/home-template/HomeTemplateAnchor.tsx',
-        'src/ambient-background/AmbientBackground.tsx'
-      ].map((path) => fileURLToPath(new URL(path, root)))
-    );
     // Parse only implemented components: pending files fail their own tests, never their siblings.
     docs = parser.parse(
       components

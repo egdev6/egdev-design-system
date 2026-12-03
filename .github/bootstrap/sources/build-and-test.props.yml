@@ -1,5 +1,4 @@
 # Repository-owned quality gate. No secrets, privileged PR event or deployment.
-# @egdev/effects currently has a placeholder build; this job does not certify its artifacts.
 name: Build and test
 
 on:

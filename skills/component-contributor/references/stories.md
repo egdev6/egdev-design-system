@@ -4,7 +4,7 @@
 
 Convenciones canónicas para `*.stories.tsx` en este repositorio.
 
-**Current example:** Use Gauge's [effective v0.10 base-plus-amendments contract and separate plan approval](../../_shared/component-contract.md#current-gauge-contract). Public availability is authoritative in `packages/ui/src/index.ts` and `packages/effects/src/index.ts`; `docs/CATALOGO.md` lists components by level. Surface, IconButton and Tabs are exported; `cn` is a utility. Exported status does not establish catalog-wide M3 compliance or approve contract changes. Gauge is passive: no events/actions, `Disabled`, ref or `asChild` example applies.
+**Current example:** Use Gauge's [effective v0.10 base-plus-amendments contract and separate plan approval](../../_shared/component-contract.md#current-gauge-contract). Public availability is authoritative in `packages/ui/src/index.ts`; `docs/CATALOGO.md` lists components by level. Surface, IconButton and Tabs are exported; `cn` is a utility. Exported status does not establish catalog-wide M3 compliance or approve contract changes. Gauge is passive: no events/actions, `Disabled`, ref or `asChild` example applies.
 
 ## Propósito
 

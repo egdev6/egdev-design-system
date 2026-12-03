@@ -1,6 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 import { Surface } from '../../packages/ui/src';
-import { AmbientBackground } from '../../packages/effects/src';
 import { RegisterPreview } from '../../.storybook/register-preview';
 
 <Meta title="Foundations/Material" />
@@ -22,7 +21,6 @@ import { RegisterPreview } from '../../.storybook/register-preview';
       <section className="eg-docs-panel">
         <h2><span className="eg-docs-section-title">Compare Material on the document canvas</span></h2>
         <div className="eg-docs-register-scene">
-          <AmbientBackground profile="read" />
           <Surface data-register-card>
             <Surface tone="surface-2" elevation={0} padding="sm" radius="none">Upper band</Surface>
             <p>Raised body with the same sheen and light edge in either register.</p>

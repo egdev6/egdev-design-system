@@ -1163,7 +1163,7 @@
     "radix": "Dialog (opt-in sheet); native navigation links",
     "compone": "Dialog, DialogContent, DialogTrigger, IconButton, Icon; consumer-supplied parts; Surface recipe",
     "accion": "mover",
-    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. [v0.5](components/top-bar/v0.5/spec.md) uses black glass with a solid fallback and caps the usable row inside the gutters on the Pulso website only. The separate MobileMenu composition remains a recipe, not a standalone export. When using UI and effects together, use the [combined stylesheet setup](distribution/install.md#component-stylesheets) to preserve the container switch. Browser and owner Storybook verification remain pending. [v0.6](components/top-bar/v0.6/spec.md) — Replaces the earlier Pulso glass with the bounded 55% backing and red rim, using a solid backing when the document is not certified."
+    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. [v0.5](components/top-bar/v0.5/spec.md) uses black glass with a solid fallback and caps the usable row inside the gutters on the Pulso website only. The separate MobileMenu composition remains a recipe, not a standalone export. Browser and owner Storybook verification remain pending. [v0.6](components/top-bar/v0.6/spec.md) — Replaces the earlier Pulso glass with the bounded 55% backing and red rim, using a solid backing when the document is not certified."
   },
   {
     "actual": "MobileMenu",
@@ -1331,50 +1331,6 @@
     "notas": "Documented composition for an enlarged gallery view ([#575](https://github.com/egdev6/egdev-design-system/issues/575)): a list of PhotoFrame thumbnails, each with a Button beside it (a sibling of the figure, never a wrapper) that triggers a Dialog `size='full'` holding a Carousel of PhotoFrame `fit='contain'` images that starts at the clicked one, with arrow, Home and End navigation, Escape to close and focus returned to the button. Composed by the app under the #509 decision ([PhotoFrame v0.5 fit amendment](components/photo-frame/v0.5/fit-amendment.md)); not a standalone export, component or Dialog variant. See the `Recipes/Gallery lightbox` story."
   },
   {
-    "actual": "Isotipo3D",
-    "nivelActual": "átomo (efecto)",
-    "nombre": "Isotipo3D",
-    "nivel": "atom",
-    "destino": "effects",
-    "radix": "—",
-    "compone": "—",
-    "accion": "mover",
-    "notas": "Decorative 3D isotype with scene, progress, opacity and pointer tilt controls, opt-in paused/dragRotate/flip/interactive gestures with onPoseChange, lazy three loading and an SVG fallback. Interaction amendment: [#227](https://github.com/egdev6/egdev-design-system/issues/227). Contract: [#47](https://github.com/egdev6/egdev-design-system/issues/47)."
-  },
-  {
-    "actual": "AmbientBackground",
-    "nivelActual": "organismo (efecto)",
-    "nombre": "AmbientBackground",
-    "nivel": "atom",
-    "destino": "effects",
-    "radix": "—",
-    "compone": "—",
-    "accion": "mover",
-    "notas": "Working-tree React effect under the approved v0.4 contract and implementation plan: decorative canvas particles with profile and opacity, reduced-motion fallback and a forwarded root ref. No component stylesheet or director choreography. Browser visual conformity and packed-consumer validation remain pending. Contract: [#45](https://github.com/egdev6/egdev-design-system/issues/45)."
-  },
-  {
-    "actual": "Isotipo3D",
-    "nivelActual": "organismo (efecto)",
-    "nombre": "Isotipo3D",
-    "nivel": "atom",
-    "destino": "effects",
-    "radix": "—",
-    "compone": "—",
-    "accion": "mover",
-    "notas": "One rendered brand-mark effect using three.js with an SVG fallback; rendering complexity does not make it a structural region or coordinate independent UI concepts. See [classification rules](CATALOGACION.md). API unchanged; catalogue classification only, no implementation or dependency approval."
-  },
-  {
-    "actual": "—",
-    "nivelActual": "—",
-    "nombre": "ScrollReveal",
-    "nivel": "atom",
-    "destino": "effects",
-    "radix": "—",
-    "compone": "—",
-    "accion": "nuevo",
-    "notas": "React ScrollReveal utility in @egdev/effects under the [approved v0.1 spec and plan](components/scroll-reveal/v0.1/owner-approval.md): once-only reveal/wipe, explicit delay, fail-open visibility, immediate focus reveal and reduced-motion support; default wrapper or restricted native asChild. Independent of HomeTemplate. The scoped duration-wipe token and delay exception are recorded in the [plan approval](components/scroll-reveal/v0.1/plan-approval.md); final browser verification remains separately recorded."
-  },
-  {
     "actual": "—",
     "nivelActual": "—",
     "nombre": "AppShell",
@@ -1406,16 +1362,5 @@
     "compone": "Host-supplied children; host-composed group fades",
     "accion": "mover",
     "notas": "Implemented v0.2 passive section frame with pro/show/flood/deep/grafito registers and an optional centered content wrapper. Viewport height remains the default; `height='content'` removes the viewport floor and extra nav reserve while retaining ordinary section padding. Group-edge fades remain host-owned; the sticky Lab escape is excluded. See [approved plan](components/section-shell/v0.2/implementation-plan.md)."
-  },
-  {
-    "actual": "HomeTemplate",
-    "nivelActual": "plantilla",
-    "nombre": "HomeTemplate",
-    "nivel": "template",
-    "destino": "effects",
-    "radix": "—",
-    "compone": "Private Isotipo3D and AmbientBackground engines; consumer content",
-    "accion": "mover",
-    "notas": "Implemented React template in @egdev/effects under the [approved v0.1 plan](components/home-template/v0.1/implementation-plan.md): consumer-defined zone choreography and measured decorative anchors with fail-open fallback. v0.2 ([#566](https://github.com/egdev6/egdev-design-system/issues/566)) publishes the `HomeTemplateAnchor` `className` geometry contract (`@classNameAllows`), and `egdev-ds` DS046 honors it from `@egdev/cli` 0.5.0. [v0.3](components/home-template/v0.3/spec.md) adds opt-in `isotipoPlacement` for slot-relative motion; the default is `travel`. Owner Storybook verification remains pending."
   }
 ]

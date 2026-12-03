@@ -1,9 +1,8 @@
 // AC19 (docs/distribution/egdev-ds-cli.md §10, §13, Q12): real consumers of the real release set.
-// The workspace must be built first (`pnpm build`; CI runs it before this test). The set is packed
-// into a temporary folder, never into `release/`. Keep the npm + Vite UI-only smoke and run dual
-// Vite and pinned Next.js production consumers in native and Tailwind mode. Chrome measures the
-// real query container and tab order, including the known split-order failure. Upgrade uses the
-// same tarballs under a second commit, which is what upgrade keys on.
+// The workspace must be built first (`pnpm build`; CI runs it before this test). Pack into a
+// temporary folder, never into `release/`. Check npm + Vite and pinned Next.js in both CSS modes.
+// Chrome measures the actual TopBar query container and tab order. Upgrade uses the same
+// tarballs under a second commit, which is what upgrade keys on.
 //
 // The installs need the network. Locally the test is skipped with a message when the registry does
 // not resolve, or when EGDEV_SKIP_CLI_CONSUMER=1. In CI (`CI` set) an offline registry fails instead.
@@ -59,12 +58,19 @@ async function skipReason() {
   }
 }
 
-// Children get no `npm_*` variables from the pnpm script that started this test. The variable name
-// is computed: an env key cannot be written as a literal property (naming convention).
+// Keep install and build caches within the same scratch tree as the consumer apps.
+const scratch = mkdtempSync(join(tmpdir(), 'egdev-cli-consumer-'));
+after(() => rmSync(scratch, { recursive: true, force: true }));
 const telemetryVariable = 'NEXT_TELEMETRY_DISABLED';
-const childEnv = Object.fromEntries(
-  Object.entries({ ...process.env, [telemetryVariable]: '1' }).filter(([key]) => !key.startsWith('npm_'))
-);
+const childEnv = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('npm_'))),
+  [telemetryVariable]: '1',
+  ['npm_config_cache']: join(scratch, 'npm-cache'),
+  ['npm_config_store_dir']: join(scratch, 'pnpm-store'),
+  ['npm_config_cache_dir']: join(scratch, 'pnpm-cache'),
+  ['npm_config_state_dir']: join(scratch, 'pnpm-state'),
+  ['XDG_CACHE_HOME']: join(scratch, 'cache')
+};
 
 function run(cwd, command, args, timeout = 300_000) {
   const result = spawnSync(command, args, {
@@ -93,9 +99,6 @@ function write(path, content) {
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-const scratch = mkdtempSync(join(tmpdir(), 'egdev-cli-consumer-'));
-after(() => rmSync(scratch, { recursive: true, force: true }));
-
 // Release A is the real pack; release B is the same tarballs under another commit.
 function packReleases(work = scratch) {
   for (const built of ['packages/ui/dist', 'packages/tokens/dist', 'packages/mcp/dist/index.js']) {
@@ -114,7 +117,7 @@ function packReleases(work = scratch) {
   const record = readRelease(releaseA);
   assert.deepEqual(
     record.packages.map(({ name }) => name),
-    ['@egdev/tokens', '@egdev/ui', '@egdev/effects', '@egdev/system', '@egdev/mcp', '@egdev/cli']
+    ['@egdev/tokens', '@egdev/ui', '@egdev/system', '@egdev/mcp', '@egdev/cli']
   );
   const releaseB = join(work, 'release-b');
   mkdirSync(releaseB);
@@ -248,21 +251,21 @@ function pnpmNextConsumer(work, name, mode, { typed = false } = {}) {
 }
 
 const widths = [899, 900, 901];
-const split = ['@egdev/ui/styles.css', '@egdev/effects/styles.css'];
-const combined = '@egdev/effects/combined.css';
-const importLines = (mode, entries) =>
-  [...(mode === 'tailwind' ? ['tailwindcss', '@egdev/tokens/theme.css'] : ['@egdev/tokens/tokens.css']), ...entries]
+const importLines = (mode) =>
+  [
+    ...(mode === 'tailwind' ? ['tailwindcss', '@egdev/tokens/theme.css'] : ['@egdev/tokens/tokens.css']),
+    '@egdev/ui/styles.css'
+  ]
     .map((target) => `@import "${target}";\n`)
     .join('');
 
-function writeSpecimen(project, framework, withEffects) {
+function writeSpecimen(project, framework) {
   const next = framework === 'next';
   write(
     join(project, next ? 'src/app/page.jsx' : 'src/specimen.jsx'),
     `'use client';
 import React from 'react';
 import { Button, Link, TopBar, TopBarBrand, TopBarMobileTrigger, TopBarSearchCompact } from '@egdev/ui';
-${withEffects ? "import { AmbientBackground, Isotipo3D } from '@egdev/effects';" : ''}
 
 export default function Specimen() {
   return <>
@@ -273,7 +276,6 @@ export default function Specimen() {
     </TopBar>
     <main style={{ paddingTop: 100 }}>
       <Button>After header</Button>
-      ${withEffects ? '<div style={{ position: "relative", width: 180, height: 180 }}><AmbientBackground id="fixture-ambient" /><Isotipo3D id="fixture-isotipo" paused progress={1} /></div>' : ''}
     </main>
   </>;
 }
@@ -513,7 +515,7 @@ function assertTopBar(layout, compact) {
   );
 }
 
-async function assertCascade(t, send, url, setup, hasEffects) {
+async function assertCascade(t, send, url, setup) {
   await send('Emulation.setEmulatedMedia', {
     features: [
       { name: 'forced-colors', value: 'none' },
@@ -543,65 +545,10 @@ async function assertCascade(t, send, url, setup, hasEffects) {
     t.diagnostic(JSON.stringify({ setup, ...layout }));
     assert.equal(layout.width, width, 'measure the actual query container, not the viewport');
     assert.equal(layout.rootContainer, 'none', 'the shipped utility overrides the legacy components layer');
-    if (setup === 'legacy' && width <= 900) {
-      assert.throws(() => assertTopBar(layout, true), {
-        code: 'ERR_ASSERTION',
-        message: new RegExp(`^search slot at ${width}px`),
-        actual: 'none',
-        expected: 'block'
-      });
-      for (const part of ['search', 'menu', 'nav']) {
-        assert.deepEqual(layout[part], ['none', 0, 0]);
-      }
-      assert.equal(layout.tab[0], 'After header');
-    } else {
-      assertTopBar(layout, width <= 900);
-    }
+    assertTopBar(layout, width <= 900);
   }
-  if (!hasEffects) {
-    return;
-  }
-  const effect = () =>
-    evaluate(
-      send,
-      `(() => {
-    const size = ${dimension};
-    const root = document.getElementById('fixture-isotipo');
-    const canvas = size(root.querySelector('canvas'));
-    const svg = size(root.querySelector('svg'));
-    return { state: root.dataset.state, canvas, svg, ambient: size(document.querySelector('#fixture-ambient canvas')) };
-  })()`
-    );
-  const running = await until(async () => {
-    const view = await effect();
-    return view.state !== 'loading' && view;
-  }, 'Isotipo3D first frame');
-  t.diagnostic(JSON.stringify({ setup, running }));
-  assert.equal(running.state, 'running');
-  assert.ok(running.canvas[0] === 'block' && running.canvas[1] > 0 && running.canvas[2] > 0);
-  assert.deepEqual(running.svg, ['none', 0, 0]);
-  assert.equal(running.ambient[0], 'block');
-  await evaluate(
-    send,
-    `(() => {
-    const canvas = document.querySelector('#fixture-isotipo canvas');
-    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-    gl.getExtension('WEBGL_lose_context').loseContext();
-  })()`
-  );
-  const fallback = await until(async () => {
-    const view = await effect();
-    return view.state === 'fallback' && view;
-  }, 'Isotipo3D SVG fallback');
-  assert.deepEqual(fallback.canvas, ['none', 0, 0]);
-  assert.ok(fallback.svg[0] === 'block' && fallback.svg[1] > 0 && fallback.svg[2] > 0);
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
   assert.equal(await evaluate(send, "matchMedia('(forced-colors: active)').matches"), true);
-  const forced = await effect();
-  t.diagnostic(JSON.stringify({ setup, fallback, forcedColors: forced }));
-  assert.deepEqual(forced.ambient, ['none', 0, 0]);
-  assert.deepEqual(forced.canvas, fallback.canvas);
-  assert.deepEqual(forced.svg, fallback.svg);
   assertTopBar(await measureTopBar(send, 901), false);
 }
 
@@ -741,7 +688,7 @@ test('Website #389: packed App Router boundary', { skip, timeout: 1_080_000 }, a
     const args = ['init', name, '--from', release.releaseA, ...release.dirty];
     const output = ok(run(work, process.execPath, [bin, ...args]), 'egdev-ds init');
     assert.match(output, new RegExp(`Initialized at ${release.shortA}; 5 vendored integrities verified\\.`));
-    assert.equal(readFileSync(join(project, 'src/app/globals.css'), 'utf8'), importLines('native', [split[0]]));
+    assert.equal(readFileSync(join(project, 'src/app/globals.css'), 'utf8'), importLines('native'));
   };
 
   await t.test('direct server import fails at the packed React context boundary', (t) => {
@@ -863,37 +810,29 @@ test('AC19 real consumers: init → install → ds:doctor → build → upgrade 
     assert.ok(doctor.includes(doctorSummary), doctor);
     const again = ok(egdevDs(['upgrade', 'npm-vite', '--from', release.releaseB, ...release.dirty]), 'second upgrade');
     assert.match(again, new RegExp(`Already at ${release.shortB}; 5 vendored integrities verified; no changes\\.`));
-    writeSpecimen(project, 'vite', false);
+    writeSpecimen(project, 'vite');
     await withBrowser(async (send) => {
       t.diagnostic((await send('Browser.getVersion')).product);
-      await withProduction(project, 'vite', (url) => assertCascade(t, send, url, 'ui-only', false));
+      await withProduction(project, 'vite', (url) => assertCascade(t, send, url, 'ui-only'));
     });
   });
 
   for (const framework of ['vite', 'next']) {
     for (const mode of ['native', 'tailwind']) {
       const name = `${framework}-${mode}`;
-      await t.test(`#392 ${framework} production — ${mode}: legacy baseline and combined cascade`, async (t) => {
+      await t.test(`${framework} production — ${mode}: packed UI cascade`, async (t) => {
         const next = framework === 'next';
         const project = (next ? pnpmNextConsumer : npmViteConsumer)(work, name, mode);
-        writeSpecimen(project, framework, true);
+        writeSpecimen(project, framework);
         const css = join(project, next ? 'src/app/globals.css' : 'src/index.css');
-        const args = [
-          'init',
-          name,
-          '--from',
-          release.releaseA,
-          '--packages',
-          'tokens,ui,effects,system,mcp',
-          ...release.dirty
-        ];
+        const args = ['init', name, '--from', release.releaseA, '--packages', 'tokens,ui,system,mcp', ...release.dirty];
         const init = ok(
           next
             ? egdevDs(args)
             : run(work, 'npm', ['exec', '--yes', `--package=${release.cliTarball}`, '--', 'egdev-ds', ...args]),
-          'dual init'
+          'init full set'
         );
-        assert.match(init, new RegExp(`Initialized at ${release.shortA}; 6 vendored integrities verified\\.`));
+        assert.match(init, new RegExp(`Initialized at ${release.shortA}; 5 vendored integrities verified\\.`));
         const initialCss = readFileSync(css, 'utf8');
         const diagnose = () => {
           const pm = next ? 'pnpm' : 'npm';
@@ -904,20 +843,17 @@ test('AC19 real consumers: init → install → ds:doctor → build → upgrade 
             result
           );
         };
+        assert.ok(initialCss.startsWith(importLines(mode)), `Fresh CSS imports were: ${initialCss}`);
+        diagnose();
         await withBrowser(async (send) => {
           t.diagnostic((await send('Browser.getVersion')).product);
-          write(css, importLines(mode, split));
-          diagnose();
-          t.diagnostic(`Legacy imports: ${importLines(mode, split).trim().replaceAll('\n', ' ')}`);
-          await withProduction(project, framework, (url) => assertCascade(t, send, url, 'legacy', true));
-          assert.ok(initialCss.startsWith(importLines(mode, [combined])), `Fresh dual imports were: ${initialCss}`);
-          write(css, initialCss);
-          diagnose();
-          t.diagnostic(`Combined imports: ${importLines(mode, [combined]).trim().replaceAll('\n', ' ')}`);
-          await withProduction(project, framework, (url) => assertCascade(t, send, url, 'combined', true));
+          await withProduction(project, framework, (url) => assertCascade(t, send, url, mode));
         });
-        const upgrade = ok(egdevDs(['upgrade', name, '--from', release.releaseB, ...release.dirty]), 'dual upgrade');
-        assert.match(upgrade, new RegExp(`Upgraded to ${release.shortB}; 6 vendored integrities verified\\.`));
+        const upgrade = ok(
+          egdevDs(['upgrade', name, '--from', release.releaseB, ...release.dirty]),
+          'upgrade full set'
+        );
+        assert.match(upgrade, new RegExp(`Upgraded to ${release.shortB}; 5 vendored integrities verified\\.`));
         diagnose();
         assert.equal(readFileSync(css, 'utf8'), initialCss, relative(project, css));
       });

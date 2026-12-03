@@ -7,7 +7,7 @@ import { join, relative, sep } from 'node:path';
 import ts from 'typescript';
 
 export const EXCEPTIONS_FILE = 'scripts/storybook-mcp-exceptions.json';
-export const PUBLIC_BARRELS = ['packages/ui/src/index.ts', 'packages/effects/src/index.ts'];
+export const PUBLIC_BARRELS = ['packages/ui/src/index.ts'];
 
 const SKIP_DIRECTORIES = new Set(['node_modules', 'dist', 'storybook-static', 'coverage']);
 const STORY_FILE = /\.stories\.tsx?$/;

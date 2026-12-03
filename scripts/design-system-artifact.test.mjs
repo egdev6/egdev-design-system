@@ -553,54 +553,6 @@ test('Prose publishes its three own props, the static descendant recipe, the mea
   );
 });
 
-test('HomeTemplate publishes placement and only its Anchor publishes className geometry (#566, #641)', () => {
-  const { components } = read('packages/system/design-system.json');
-  const effects = components.filter((item) => item.package === '@egdev/effects');
-  assert.deepEqual(effects.map(({ name }) => name).sort(), [
-    'AmbientBackground',
-    'HomeTemplate',
-    'HomeTemplateAnchor',
-    'Isotipo3D',
-    'ScrollReveal'
-  ]);
-  const anchor = effects.find(({ name }) => name === 'HomeTemplateAnchor');
-  assert.deepEqual(anchor.classNameAllows, [
-    'aspect-ratio',
-    'block-size',
-    'height',
-    'inline-size',
-    'max-block-size',
-    'max-height',
-    'max-inline-size',
-    'max-width',
-    'min-block-size',
-    'min-height',
-    'min-inline-size',
-    'min-width',
-    'width'
-  ]);
-  assert.deepEqual(
-    anchor.props.map(({ name }) => name),
-    ['zone']
-  );
-  const home = effects.find(({ name }) => name === 'HomeTemplate');
-  assert.deepEqual(
-    home.props.map(({ name }) => name),
-    ['children', 'isotipoPlacement', 'onZoneChange', 'zoneTable']
-  );
-  const placement = home.props.find(({ name }) => name === 'isotipoPlacement');
-  assert.equal(placement.type, 'enum');
-  assert.equal(placement.default, 'travel');
-  assert.equal(placement.required, false);
-  for (const item of effects) {
-    if (item.name !== 'HomeTemplateAnchor') {
-      assert.ok(!Object.hasOwn(item, 'classNameAllows'), `${item.name} has no published allowance`);
-    }
-    assert.ok(!JSON.stringify(item.props).includes('@classNameAllows'), item.name);
-    assert.ok(!JSON.stringify(item.parts).includes('@classNameAllows'), item.name);
-  }
-});
-
 test('classNameAllows publishes sorted unique CSS properties on roots and their own or shared parts', () => {
   const result = artifactWithTags([
     {
@@ -756,21 +708,6 @@ test('classNameAllows preserves the reviewed component and part inventory', () =
   const expected = new Map(widthComponents.map((name) => [name, widths]));
   expected.set('SelectTile', ['grid-template-columns', ...widths]);
   expected.set('TopBar', ['z-index']);
-  expected.set('HomeTemplateAnchor', [
-    'aspect-ratio',
-    'block-size',
-    'height',
-    'inline-size',
-    'max-block-size',
-    'max-height',
-    'max-inline-size',
-    'max-width',
-    'min-block-size',
-    'min-height',
-    'min-inline-size',
-    'min-width',
-    'width'
-  ]);
   const tagged = components.filter((item) => Object.hasOwn(item, 'classNameAllows'));
   assert.deepEqual(
     tagged.map(({ name }) => name),
@@ -850,7 +787,7 @@ test('artifact identifies the design system and its package version set', () => 
   assert.equal(artifact.schemaVersion, '1.0.0');
   assert.deepEqual(
     artifact.packages,
-    ['effects', 'tokens', 'ui'].map((name) => {
+    ['tokens', 'ui'].map((name) => {
       const manifest = read(`packages/${name}/package.json`);
       return { name: manifest.name, version: manifest.version };
     })
@@ -3324,7 +3261,7 @@ test('artifact schema and total ordering match the contract', () => {
 
 test('every catalog availability is joined to the correct package exports', () => {
   const artifact = read('packages/system/design-system.json');
-  const catalog = read('docs/catalog.json').filter((row) => ['ui', 'effects'].includes(row.destino));
+  const catalog = read('docs/catalog.json').filter((row) => row.destino === 'ui');
   const exports = new Set(artifact.components.map((entry) => `${entry.package}:${entry.name}`));
   const expected = catalog
     .map((row) => ({
@@ -3361,12 +3298,12 @@ test('public output tracks exports, sources, catalog, recipes and token declarat
   const assertTokens = (candidate) => assert.deepEqual(candidate.tokens, sorted(expectedTokens));
   assertTokens(artifact);
   assert.throws(() => assertTokens({ ...artifact, tokens: artifact.tokens.slice(1) }));
-  const catalog = read('docs/catalog.json').filter((row) => row.destino === 'ui' || row.destino === 'effects');
+  const catalog = read('docs/catalog.json').filter((row) => row.destino === 'ui');
   const assertCatalog = (candidate) =>
     assert.deepEqual(candidate.catalog.map((row) => row.name).sort(), catalog.map((row) => row.nombre).sort());
   assertCatalog(artifact);
   assert.throws(() => assertCatalog({ ...artifact, catalog: artifact.catalog.slice(1) }));
-  const barrels = ['packages/ui/src/index.ts', 'packages/effects/src/index.ts'].map((path) => resolve(path));
+  const barrels = ['packages/ui/src/index.ts'].map((path) => resolve(path));
   const program = ts.createProgram(barrels, {
     jsx: ts.JsxEmit.ReactJSX,
     moduleResolution: ts.ModuleResolutionKind.Bundler,

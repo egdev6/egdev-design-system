@@ -20,14 +20,7 @@ import { flattenMessage } from '../../packages/cli/src/text.mjs';
 // sixth package (docs/distribution/egdev-ds-cli.md §10). Members that do not exist yet in the
 // workspace are skipped, so a package added by a later task joins the same run without a second
 // packing path (ODD task L7).
-export const RELEASE_SET = [
-  '@egdev/tokens',
-  '@egdev/ui',
-  '@egdev/effects',
-  '@egdev/system',
-  '@egdev/mcp',
-  '@egdev/cli'
-];
+export const RELEASE_SET = ['@egdev/tokens', '@egdev/ui', '@egdev/system', '@egdev/mcp', '@egdev/cli'];
 
 export const DEPENDENCY_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies', 'devDependencies'];
 

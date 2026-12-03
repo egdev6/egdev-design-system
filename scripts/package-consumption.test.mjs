@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 import { pulsoParityTokens } from '../packages/tokens/tests/fixtures/pulso-parity.mjs';
 import { focusShadowDeclaration } from './lib/focus-shadow.mjs';
-import { checkHomeAtmosphere, stageHomeAtmosphere } from './lib/home-atmosphere-probe.mjs';
 import { packReleaseSet } from './lib/pack-packages.mjs';
 import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
 
@@ -369,14 +368,6 @@ export const calendarGridProps: CalendarGridProps = { label: 'Week of October 5'
 export const calendarGridSample = createElement(CalendarGrid, calendarGridProps);
 export const calendarGridRecipe = calendarGridVariants();
 import type { DialogProps, DialogTriggerProps, DialogContentProps, DialogCloseProps } from '@egdev/ui';
-import { HomeTemplate, HomeTemplateAnchor } from '@egdev/effects';
-import type { HomeTemplateProps, HomeTemplateAnchorProps, HomeTemplateZone } from '@egdev/effects';
-import { ScrollReveal } from '@egdev/effects';
-import type { ScrollRevealProps } from '@egdev/effects';
-import { Isotipo3D } from '@egdev/effects';
-import type { Isotipo3DProps } from '@egdev/effects';
-import { AmbientBackground } from '@egdev/effects';
-import type { AmbientBackgroundProfile, AmbientBackgroundProps } from '@egdev/effects';
 import { Table } from '@egdev/ui';
 import type { TableColumn, TableProps, TableRow, TableSort, TableSortDirection, TableColumnFormat, TableVariant, TableSize, TableMaxHeight, TableMessages } from '@egdev/ui';
 import { GaugeGroup } from '@egdev/ui';
@@ -693,49 +684,6 @@ const dialogCenteredActions: DialogContentProps = { title: 'Settings', children:
 const dialogMissingTitle: DialogContentProps = { children: 'Preferences' };
 // @ts-expect-error The modal implementation does not expose its internal scrim recipe.
 type DialogScrimNotExported = (typeof import('@egdev/ui'))['dialogScrimVariants'];
-const homeZones: readonly HomeTemplateZone[] = [{ id: 'intro', isotipo: true, scene: 'hero' }];
-const homeAnchorProps: HomeTemplateAnchorProps = { zone: 'intro', children: 'Fallback' };
-export const homeProps: HomeTemplateProps = { zoneTable: homeZones, id: 'packed-home', children: createElement(HomeTemplateAnchor, homeAnchorProps) };
-const fixedHomeProps: HomeTemplateProps = { ...homeProps, isotipoPlacement: 'fixed' };
-export function HomeSamples() { return createElement(HomeTemplate, fixedHomeProps); }
-// @ts-expect-error Unknown strings are not accepted by the public placement type.
-const invalidHomePlacement: HomeTemplateProps = { ...homeProps, isotipoPlacement: 'viewport' };
-// @ts-expect-error Root refs are not supported in either React version.
-const homeRef: HomeTemplateProps = { ...homeProps, ref: createRef<HTMLDivElement>() };
-// @ts-expect-error Anchor refs are not supported in either React version.
-const homeAnchorRef: HomeTemplateAnchorProps = { ...homeAnchorProps, ref: createRef<HTMLDivElement>() };
-// @ts-expect-error Internal recipes remain private.
-type HomeRecipePrivate = (typeof import('@egdev/effects'))['canvasVariants'];
-export const scrollRevealRef = createRef<HTMLDivElement>();
-export const scrollRevealProps: ScrollRevealProps = { variant: 'wipe', delay: 150, id: 'packed-scroll-reveal' };
-export function ScrollRevealSamples() {
-  return createElement(ScrollReveal, { ...scrollRevealProps, ref: scrollRevealRef, children: createElement('a', { href: '#content', children: 'Visible packed content' }) });
-}
-// @ts-expect-error Entrance variant is closed.
-const revealInvalidVariant: ScrollRevealProps = { variant: 'unknown' };
-// @ts-expect-error Delay uses numeric milliseconds.
-const revealInvalidDelay: ScrollRevealProps = { delay: '150ms' };
-// @ts-expect-error Replay is not part of v0.1.
-const revealInvalidOnce: ScrollRevealProps = { once: false };
-// @ts-expect-error Implementation recipes stay private.
-type RevealPrivateRecipe = (typeof import('@egdev/effects'))['scrollRevealRootVariants'];
-export const isotipoRef = createRef<HTMLDivElement>();
-export const isotipoProps: Isotipo3DProps = { id: 'isotipo-packed', scene: 'lab', progress: 0.5, opacity: 0.5, pointerTilt: false };
-export function IsotipoSamples() { return createElement(Isotipo3D, { ...isotipoProps, ref: isotipoRef }); }
-// @ts-expect-error Decorative effects do not accept children.
-const isotipoChildren: Isotipo3DProps = { children: 'Unsupported' };
-// @ts-expect-error Only approved scenes are supported.
-const isotipoInvalidScene: Isotipo3DProps = { scene: 'unknown' };
-export const ambientRef = createRef<HTMLDivElement>();
-const ambientProfile: AmbientBackgroundProfile = 'read';
-export const ambientProps: AmbientBackgroundProps = { profile: ambientProfile, opacity: 0.5, id: 'ambient-packed', title: 'Ambient layer' };
-export function AmbientSamples() {
-  return createElement(AmbientBackground, { ...ambientProps, ref: ambientRef });
-}
-// @ts-expect-error The decorative layer does not accept children.
-const ambientChildren: AmbientBackgroundProps = { children: 'Unsupported' };
-// @ts-expect-error Only the approved profiles are supported.
-const ambientInvalidProfile: AmbientBackgroundProps = { profile: 'unknown' };
 
 const pixelStates: PixelState[] = ['idle', 'past', 'active'];
 export const pixelProps: PixelProps = { id: 'packed-pixel' };
@@ -6526,10 +6474,9 @@ function assertPaginationCSS(css) {
   assert.doesNotMatch(css, /\.eg-pagination\b/);
 }
 
-// Grid ships no stylesheet: every utility of its two recipes is emitted for native and Tailwind consumers, the inclusive
-// collapse rules come after the span rules at the same specificity (so only the order decides), and the effects
-// stylesheet, which can be imported before or after the ui one, declares no property that could override them (#392).
-function assertGridConsumerCSS(css, effectsCss) {
+// Grid ships no stylesheet: both recipes ship for native and Tailwind consumers.
+// Inclusive collapse rules come after the span rules at the same specificity.
+function assertGridConsumerCSS(css) {
   const escapeClass = (name) => '.' + name.replace(/[^\w-]/g, '\\$&');
   const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const space = (step) => 'var\\(--space-' + step + '[,)]';
@@ -6599,7 +6546,6 @@ function assertGridConsumerCSS(css, effectsCss) {
         .map((token) => indexOfRule(source, escapeRegExp(escapeClass(token))))
     );
   assert.ok(lastSpan(css) > 0, 'The Grid span rules must be emitted');
-  const collapse = [];
   for (const threshold of [860, 1080]) {
     const token = (ending) => '[@media(width<=' + threshold + 'px)]:' + ending;
     for (const [ending, combinator, declaration] of [
@@ -6619,34 +6565,8 @@ function assertGridConsumerCSS(css, effectsCss) {
         token(ending) + ' must sit in the inclusive ' + threshold + 'px query'
       );
       assert.ok(position > lastSpan(css), token(ending) + ' must be emitted after every span rule');
-      collapse.push(selector);
     }
   }
-  // Either import order keeps the Grid collapse after the Grid spans: the sheets are only concatenated.
-  for (const [label, sheets] of [
-    ['ui then effects', [css, effectsCss]],
-    ['effects then ui', [effectsCss, css]]
-  ]) {
-    const combined = sheets.join('\n');
-    for (const selector of collapse) {
-      assert.ok(
-        indexOfRule(combined, selector) > lastSpan(combined),
-        selector + ' must follow the spans (' + label + ')'
-      );
-    }
-  }
-  // #392 guard: an effects utility declaring one of these properties could beat the collapse at equal specificity.
-  const declared = ['grid-template-columns', 'grid-column', 'grid-row'].filter((property) =>
-    new RegExp('(?:^|[{;\\s])' + property + '\\s*:').test(effectsCss)
-  );
-  assert.deepEqual(
-    declared,
-    [],
-    '@egdev/effects now declares ' +
-      declared.join(', ') +
-      ': the Grid collapse can lose to an unconditional effects utility when effects is imported after ui (#392). ' +
-      'Review packages/effects/src/styles/compiled.css and the four types.ts files it scans.'
-  );
   // The scan reads types.ts as text: a bare utility word in a doc comment would ship a global rule (`collapse` did).
   assert.doesNotMatch(css, /(?:^|[{}\s])\.collapse\s*\{/, 'No stray .collapse utility from the prose of Grid types.ts');
   // No stylesheet: nothing in the shipped CSS selects the markers.
@@ -7240,7 +7160,7 @@ const footerMottoUtility =
   '[:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]';
 const footerMottoSelector = `:root[data-eg-register=pulso] .${footerMottoUtility.replace(/[^\w-]/g, '\\$&')} > .eg-text`;
 
-// Check the scoped delta in either combined consumer build, independent of layer block ordering.
+// Check the scoped delta in either consumer build, independent of layer block ordering.
 function assertCommunityPulsoCSS(css) {
   const root = ':root[data-eg-register=pulso]';
   for (const [utility, declaration] of [
@@ -7315,29 +7235,6 @@ assert.equal(defaultAccent.variables['--color-fg-brand-default'], 'var(--color-p
 assert.notEqual(customAccent.variables['--color-fg-brand-default'], defaultAccent.variables['--color-fg-brand-default']);
 assert.deepEqual(Object.keys(customAccent.variables).sort(), Object.keys(defaultAccent.variables).sort());
 assert.equal(Object.hasOwn(await import('@egdev/ui'), 'createAccentTheme'), false);
-const ambientEntry = fileURLToPath(import.meta.resolve('@egdev/effects'));
-assert.ok(!realpathSync(ambientEntry).startsWith(${JSON.stringify(root)}), 'Effects must be installed outside the workspace');
-const ambientManifest = JSON.parse(readFileSync(resolve(dirname(ambientEntry), '../package.json'), 'utf8'));
-assert.equal(ambientManifest.peerDependencies.three, '0.160.0');
-assert.equal(ambientManifest.exports['.'].types, './dist/index.d.ts');
-assert.ok(readFileSync(resolve(dirname(ambientEntry), 'index.d.ts'), 'utf8').trim());
-assert.ok((await import('@egdev/effects')).AmbientBackground);
-assert.ok((await import('@egdev/effects')).Isotipo3D);
-assert.ok((await import('@egdev/effects')).ScrollReveal);
-assert.ok((await import('@egdev/effects')).HomeTemplate);
-assert.ok((await import('@egdev/effects')).HomeTemplateAnchor);
-assert.throws(() => import.meta.resolve('@egdev/effects/home-template/homeDirector'));
-assert.throws(() => import.meta.resolve('@egdev/effects/scroll-reveal/useScrollReveal'));
-assert.throws(() => import.meta.resolve('@egdev/effects/atoms/isotipo3d/isotipoScene'));
-assert.throws(() => import.meta.resolve('@egdev/effects/ambient-background/particleStreaks'));
-const ambientStyles = readFileSync(fileURLToPath(import.meta.resolve('@egdev/effects/styles.css')), 'utf8');
-for (const ambientValue of ['--eg-ambient-opacity', '--color-ambient-bg', 'forced-colors']) {
-  assert.ok(ambientStyles.includes(ambientValue), 'Missing ambient CSS: ' + ambientValue);
-}
-assert.doesNotMatch(ambientStyles, /@(import|reference|source|tailwind|theme|custom-variant|apply)\\b/);
-for (const value of ['--duration-wipe', ':focus-within', 'clip-path', 'prefers-reduced-motion']) {
-  assert.ok(ambientStyles.includes(value), 'Missing shipped entrance rule ' + value);
-}
 
 assert.equal(ui.exports['.'].import, './dist/index.js');
 assert.equal(ui.exports['.'].types, './dist/index.d.ts');
@@ -7356,12 +7253,6 @@ assert.doesNotMatch(shippedStyles, /\\.eg-terminal-card__?[a-z]*\\s*[{,]/, 'Term
 assert.ok(readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8').includes('eg-community-card'), 'Packed JS must retain the CommunityCard marker');
 ${assertTopBarConsumerCSS.toString()}
 assertTopBarConsumerCSS(shippedStyles);
-const combinedPath = fileURLToPath(import.meta.resolve('@egdev/effects/combined.css'));
-assert.equal(ambientManifest.exports['./combined.css'], './dist/combined.css');
-assert.equal(realpathSync(combinedPath), resolve(dirname(ambientEntry), 'combined.css'));
-const combined = readFileSync(combinedPath, 'utf8');
-assertTopBarConsumerCSS(combined);
-assert.ok(combined.includes('--eg-ambient-opacity') && combined.includes('--eg-iso3d-opacity'));
 ${assertCommunityCardConsumerCSS.toString()}
 assertCommunityCardConsumerCSS(shippedStyles);
 ${assertFooterConsumerCSS.toString()}
@@ -7383,7 +7274,7 @@ assertDetailHeaderCSS(shippedStyles);
 ${assertPaginationCSS.toString()}
 assertPaginationCSS(shippedStyles);
 ${assertGridConsumerCSS.toString()}
-assertGridConsumerCSS(shippedStyles, ambientStyles);
+assertGridConsumerCSS(shippedStyles);
 ${assertEmbedCSS.toString()}
 assertEmbedCSS(shippedStyles);
 ${assertBlogGridConsumerCSS.toString()}
@@ -8671,44 +8562,6 @@ const { ToastSamples } = await import('./consumer.ts');
 assert.equal(renderToString(createElement(ToastSamples)), '<main>Toast host</main>', 'Toast records stay client-side through Portal');
 import { IndicatorConsumerSamples } from './consumer.ts';
 import { writeFileSync } from 'node:fs';
-import { HomeSamples } from './consumer.ts';
-const homeHTML = renderToString(createElement(HomeSamples));
-writeFileSync(new URL('./home-glow.html', import.meta.url), homeHTML);
-const homeDOM = new JSDOM(homeHTML);
-try {
-  const home = homeDOM.window.document.getElementById('packed-home');
-  const [ambient, vignette, isotipo, content] = home.children;
-  const anchor = content.querySelector('.eg-home-template-anchor');
-  for (const [element, names] of [
-    [home, ['relative', 'isolate', 'w-full']],
-    [ambient, ['fixed', 'inset-0', 'w-full', 'h-full', 'pointer-events-none', 'z-0', 'opacity-[var(--eg-home-ambient-opacity)]']],
-    [vignette, ['fixed', 'inset-0', 'z-0', 'pointer-events-none', 'bg-[image:var(--gradient-vignette)]']],
-    [isotipo, ['fixed', 'inset-0', 'w-full', 'h-full', 'pointer-events-none', 'z-[1]', 'opacity-[var(--eg-home-isotipo-opacity)]']],
-    [content, ['relative', 'z-[2]', 'overflow-x-clip']],
-    [anchor, ['relative', 'block']],
-    [anchor.firstElementChild, ['data-[state=painted]:opacity-0']]
-  ]) for (const name of names) assert.ok(element.classList.contains(name), 'Missing own HomeTemplate class ' + name);
-  assert.equal(anchor.textContent, 'Fallback');
-  assert.equal(anchor.firstElementChild.hasAttribute('data-state'), false);
-  assert.equal(home.hasAttribute('isotipoplacement'), false);
-  assert.equal(isotipo.style.getPropertyValue('--eg-home-isotipo-opacity'), '0');
-} finally { homeDOM.window.close(); }
-import { ScrollRevealSamples } from './consumer.ts';
-const revealHTML = renderToString(createElement(ScrollRevealSamples));
-writeFileSync(new URL('./scroll-reveal-hydration.html', import.meta.url), revealHTML);
-const revealDOM = new JSDOM(revealHTML);
-try {
-  const root = revealDOM.window.document.getElementById('packed-scroll-reveal');
-  assert.ok(root.classList.contains('eg-scroll-reveal'));
-  assert.equal(root.getAttribute('data-state'), 'revealed');
-  assert.ok(root.hasAttribute('data-done'), 'SSR wipe is fully unclipped without JavaScript');
-  assert.equal(root.style.getPropertyValue('--eg-scroll-reveal-delay'), '150ms');
-  for (const recipe of ['focus-within:transition-none', 'motion-reduce:transition-none', 'duration-[var(--duration-wipe)]', '[&[data-done]]:[clip-path:none]', 'data-[state=hidden]:[clip-path:inset(-10%_100%_-10%_0)]']) {
-    assert.ok(root.classList.contains(recipe), 'Missing own-element entrance class ' + recipe);
-  }
-  assert.equal(root.querySelector('a').getAttribute('href'), '#content');
-  assert.equal(root.querySelector('a').textContent, 'Visible packed content');
-} finally { revealDOM.window.close(); }
 const { EmbedSamples } = await import('./consumer.ts');
 const embedHTML = renderToString(createElement(EmbedSamples));
 writeFileSync(new URL('./embed-hydration.html', import.meta.url), embedHTML);
@@ -8778,32 +8631,6 @@ try {
   assert.ok(embedWarnings.includes('Embed requires a non-empty label. Nothing was rendered.'));
   assert.ok(embedWarnings.includes('Embed ignored a src that is not an http(s) URL. The fallback state was rendered.'));
 }
-import { AmbientSamples, IsotipoSamples } from './consumer.ts';
-const isotipoHTML = renderToString(createElement(IsotipoSamples));
-writeFileSync(new URL('./isotipo-hydration.html', import.meta.url), isotipoHTML);
-const isotipoDOM = new JSDOM(isotipoHTML);
-try {
-  const isotipoRoot = isotipoDOM.window.document.getElementById('isotipo-packed');
-  assert.ok(isotipoRoot.classList.contains('eg-isotipo-3d'));
-  assert.equal(isotipoRoot.getAttribute('aria-hidden'), 'true');
-  assert.equal(isotipoRoot.getAttribute('data-state'), 'loading');
-  assert.equal(isotipoRoot.style.getPropertyValue('--eg-iso3d-opacity'), '0.5');
-  assert.ok(isotipoRoot.querySelector('canvas[hidden]'));
-  assert.ok(isotipoRoot.querySelector('svg:not([hidden])'));
-} finally { isotipoDOM.window.close(); }
-const ambientHTML = renderToString(createElement(AmbientSamples));
-writeFileSync(new URL('./ambient-hydration.html', import.meta.url), ambientHTML);
-const ambientDOM = new JSDOM(ambientHTML);
-try {
-  const ambientRoot = ambientDOM.window.document.getElementById('ambient-packed');
-  assert.ok(ambientRoot.classList.contains('eg-ambient-background'));
-  assert.equal(ambientRoot.getAttribute('aria-hidden'), 'true');
-  assert.equal(ambientRoot.getAttribute('data-state'), 'stopped');
-  assert.equal(ambientRoot.style.getPropertyValue('--eg-ambient-opacity'), '0.5');
-  assert.equal(ambientRoot.children.length, 1);
-  assert.equal(ambientRoot.firstElementChild.tagName, 'CANVAS');
-  assert.equal(ambientRoot.hasAttribute('tabindex'), false);
-} finally { ambientDOM.window.close(); }
 const { gaugeGroupSample } = await import('./consumer.ts');
 const gaugeGroupHTML = renderToString(createElement(gaugeGroupSample));
 writeFileSync(new URL('./gauge-group-hydration.html', import.meta.url), gaugeGroupHTML);
@@ -11050,24 +10877,6 @@ try {
   await act(async () => root.render(null));
   assert.equal(textTruncatedChildRef.current, null);
   const { IndicatorConsumerSamples, indicatorConsumerChanges } = await import('./consumer.ts');
-  const { ScrollRevealSamples, scrollRevealRef } = await import('./consumer.ts');
-  const revealHost = document.createElement('section');
-  revealHost.innerHTML = readWaveFile(new URL('./scroll-reveal-hydration.html', import.meta.url), 'utf8');
-  document.body.append(revealHost);
-  const revealServerNode = revealHost.querySelector('#packed-scroll-reveal');
-  const revealRecoveries = [];
-  let revealHydrated;
-  await act(async () => {
-    revealHydrated = hydrateRoot(revealHost, createElement(ScrollRevealSamples), { onRecoverableError: error => revealRecoveries.push(error) });
-  });
-  assert.deepEqual(revealRecoveries, []);
-  assert.equal(revealHost.querySelector('#packed-scroll-reveal'), revealServerNode);
-  assert.equal(scrollRevealRef.current, revealServerNode);
-  assert.equal(revealServerNode.getAttribute('data-state'), 'revealed');
-  assert.ok(revealServerNode.hasAttribute('data-done'));
-  await act(async () => revealHydrated.unmount());
-  assert.equal(scrollRevealRef.current, null);
-  revealHost.remove();
   const { Embed } = await import('@egdev/ui');
   const { EmbedSamples } = await import('./consumer.ts');
   const embedHost = document.createElement('section');
@@ -11115,78 +10924,6 @@ try {
   assert.equal(document.querySelector('iframe'), null);
   assert.equal(document.querySelector('div.eg-embed').getAttribute('data-state'), 'fallback');
   await act(async () => root.render(null));
-  await act(async () => root.render(createElement(ScrollRevealSamples)));
-  assert.equal(scrollRevealRef.current, document.getElementById('packed-scroll-reveal'));
-  await act(async () => root.render(null));
-  assert.equal(scrollRevealRef.current, null);
-  const packedEntrance = (await import('@egdev/effects')).ScrollReveal;
-  const firstEntranceRef = { current: null };
-  const secondEntranceRef = { current: null };
-  await act(async () => root.render(createElement(packedEntrance, { ref: firstEntranceRef, children: 'Packed ref replacement' })));
-  const entranceNode = firstEntranceRef.current;
-  assert.ok(entranceNode);
-  await act(async () => root.render(createElement(packedEntrance, { ref: secondEntranceRef, children: 'Packed ref replacement' })));
-  assert.equal(firstEntranceRef.current, null);
-  assert.equal(secondEntranceRef.current, entranceNode);
-  await act(async () => root.render(null));
-  assert.equal(secondEntranceRef.current, null);
-  const { IsotipoSamples, isotipoRef } = await import('./consumer.ts');
-  const isotipoHost = document.createElement('section');
-  isotipoHost.innerHTML = readWaveFile(new URL('./isotipo-hydration.html', import.meta.url), 'utf8');
-  document.body.append(isotipoHost);
-  const isotipoServerNode = isotipoHost.querySelector('#isotipo-packed');
-  const isotipoRecoveries = [];
-  let isotipoHydrated;
-  await act(async () => { isotipoHydrated = hydrateRoot(isotipoHost, createElement(IsotipoSamples), { onRecoverableError: error => isotipoRecoveries.push(error) }); });
-  assert.deepEqual(isotipoRecoveries, []);
-  assert.equal(isotipoHost.querySelector('#isotipo-packed'), isotipoServerNode);
-  assert.equal(isotipoRef.current, isotipoServerNode);
-  assert.ok(isotipoServerNode.querySelector('svg:not([hidden])'));
-  await act(async () => isotipoHydrated.unmount());
-  assert.equal(isotipoRef.current, null);
-  isotipoHost.remove();
-  await act(async () => root.render(createElement(IsotipoSamples)));
-  const isotipoMounted = document.getElementById('isotipo-packed');
-  assert.equal(isotipoRef.current, isotipoMounted);
-  assert.equal(isotipoMounted.getAttribute('aria-hidden'), 'true');
-  assert.ok(isotipoMounted.querySelector('svg:not([hidden])'));
-  await act(async () => root.render(null));
-  assert.equal(isotipoRef.current, null);
-  const { AmbientSamples, ambientRef } = await import('./consumer.ts');
-  const ambientOriginalComputedStyle = globalThis.getComputedStyle;
-  const ambientOriginalGetContext = dom.window.HTMLCanvasElement.prototype.getContext;
-  globalThis.getComputedStyle = (element, ...rest) => element.classList.contains('eg-ambient-background')
-    ? { getPropertyValue: () => '#123456' }
-    : ambientOriginalComputedStyle(element, ...rest);
-  let ambientContextCalls = 0;
-  dom.window.HTMLCanvasElement.prototype.getContext = () => { ambientContextCalls++; return null; };
-  const ambientHost = document.createElement('section');
-  ambientHost.innerHTML = readWaveFile(new URL('./ambient-hydration.html', import.meta.url), 'utf8');
-  document.body.append(ambientHost);
-  const ambientServerNode = ambientHost.querySelector('#ambient-packed');
-  const ambientRecoveries = [];
-  let ambientHydrated;
-  await act(async () => {
-    ambientHydrated = hydrateRoot(ambientHost, createElement(AmbientSamples), { onRecoverableError: error => ambientRecoveries.push(error) });
-  });
-  assert.deepEqual(ambientRecoveries, []);
-  assert.equal(ambientHost.querySelector('#ambient-packed'), ambientServerNode);
-  assert.equal(ambientRef.current, ambientServerNode);
-  assert.equal(ambientServerNode.getAttribute('data-state'), 'stopped');
-  assert.ok(ambientContextCalls > 0, 'Canvas fallback is exercised on hydration');
-  await act(async () => ambientHydrated.unmount());
-  assert.equal(ambientRef.current, null);
-  ambientHost.remove();
-  await act(async () => root.render(createElement(AmbientSamples)));
-  const ambientMounted = document.getElementById('ambient-packed');
-  assert.equal(ambientRef.current, ambientMounted);
-  assert.equal(ambientMounted.getAttribute('aria-hidden'), 'true');
-  assert.equal(ambientMounted.getAttribute('data-state'), 'stopped');
-  assert.ok(ambientMounted.querySelector('canvas'));
-  await act(async () => root.render(null));
-  assert.equal(ambientRef.current, null);
-  globalThis.getComputedStyle = ambientOriginalComputedStyle;
-  dom.window.HTMLCanvasElement.prototype.getContext = ambientOriginalGetContext;
   const { gaugeGroupSample } = await import('./consumer.ts');
   const gaugeGroupHost = document.createElement('section');
   gaugeGroupHost.innerHTML = readWaveFile(new URL('./gauge-group-hydration.html', import.meta.url), 'utf8');
@@ -13587,8 +13324,8 @@ const countdownHosts = [
 ).join('');
 writeFileSync('countdown-native.html', '<!doctype html><meta charset="utf-8"><style>' + emitted +
   '</style><button id="before">Before</button>' + countdownHosts);
-for (const ambientValue of ['--eg-ambient-opacity', '--color-ambient-bg', 'forced-colors']) {
-  assert.ok(emitted.includes(ambientValue), 'Native consumer is missing ambient CSS: ' + ambientValue);
+for (const value of ['--color-ambient-bg', 'forced-colors']) {
+  assert.ok(emitted.includes(value), 'Native consumer is missing shipped CSS: ' + value);
 }
 ${assertButtonCSS.toString()}
 ${assertBadgeCSS.toString()}
@@ -13977,18 +13714,17 @@ assert.ok(twCss.includes('calc(var(--space-1) * 9)'), 'Unlisted spacing steps mu
 assert.ok(twCss.includes('--color-ambient-bg:'), 'Static theme must emit unused variables');
 assert.ok(!twCss.includes('--color-red-500'), 'Color reset must remove the default palette');
 assert.ok(twCss.includes('@layer'), 'Tailwind cascade layers must be present');
+// Compile just the shipped styles with each token entry; consumer-generated utilities are checked separately.
 for (const mode of ['native', 'tailwind']) {
   const bundle = await build({
     configFile: false,
     logLevel: 'error',
     plugins: mode === 'tailwind' ? [tailwindcss({ optimize: false })] : [],
-    build: { write: false, cssMinify: false, rolldownOptions: { input: 'combined-' + mode + '.css' } }
+    build: { write: false, cssMinify: false, rolldownOptions: { input: 'ui-' + mode + '.css' } }
   });
   const output = [bundle].flat().flatMap(({ output }) => output).find((asset) => asset.type === 'asset' && asset.fileName.endsWith('.css'));
-  assert.ok(output, 'Combined CSS asset for ' + mode);
-  const combined = String(output.source);
-  assertTopBarConsumerCSS(combined);
-  assert.ok(combined.includes('--eg-iso3d-opacity') && combined.includes('--color-ambient-bg'));
+  assert.ok(output, 'Packaged UI CSS asset for ' + mode);
+  assertTopBarConsumerCSS(String(output.source));
 }
 ${measureHero.toString()}
 ${assertHeroBrowser.toString()}
@@ -14019,94 +13755,8 @@ for (const sheet of [shipped, emitted, twCss]) {
   const measure = extractTokenDeclarations(sheet).filter(({ name }) => name === '--container-footer-motto');
   assert.deepEqual(measure.map(({ selector, value, conditions }) => [selector, value, conditions]), [[PULSO_SELECTOR, '18ch', []]]);
 }
-console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: emitted.length, nativeTokens: names.length, tailwindAssets: twAssets.length, combinedModes: ['native', 'tailwind'], bundleInstances: { react: 1, 'react-dom': 1 } }));
+console.log(JSON.stringify({ vite: version, cssAssets: assets.length, cssBytes: emitted.length, nativeTokens: names.length, tailwindAssets: twAssets.length, bundleInstances: { react: 1, 'react-dom': 1 } }));
 `;
-
-// Real CSS cascade on packed SSR markup. An empty canvas exercises the failure/zero-paint fallback;
-// projected WebGL resource ownership and frames are covered by the focused effects suite.
-async function assertPackedHomeGlow(temporary, fixture, context) {
-  const markup = readFileSync(join(fixture, 'home-glow.html'), 'utf8');
-  const conditions = [
-    { name: 'Pulso', register: 'pulso' },
-    { name: 'reduced motion', register: 'pulso', media: ['prefers-reduced-motion', 'reduce'] },
-    { name: 'reduced transparency', register: 'pulso', media: ['prefers-reduced-transparency', 'reduce'] },
-    { name: 'forced colors', register: 'pulso', media: ['forced-colors', 'active'] },
-    { name: 'missing token', register: 'pulso', tuple: 'initial' },
-    { name: 'unsupported token tuple', register: 'pulso', tuple: '0 0 1px color(unknown-space 1 0 0)' },
-    { name: 'Grafito default' },
-    { name: 'unknown register', register: 'future' },
-    { name: 'nested register', nested: true }
-  ];
-  await withPilotBrowser(temporary, async ({ page, evaluate, product }) => {
-    context.diagnostic(product);
-    const webgl = await evaluate(`(() => {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      const info = gl?.getExtension('WEBGL_debug_renderer_info');
-      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
-    })()`);
-    context.diagnostic(`WebGL renderer: ${webgl ?? 'not available'}`);
-    const { frameTree } = await page('Page.getFrameTree');
-    for (const [directory, width, height] of [
-      ['dist/assets', 1440, 900],
-      ['dist-tw', 390, 844]
-    ]) {
-      const css = readdirSync(join(fixture, directory))
-        .filter((name) => name.endsWith('.css'))
-        .map((name) => readFileSync(join(fixture, directory, name), 'utf8'))
-        .join('\n');
-      assert.ok(css, directory);
-      await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-      for (const { name, register, nested, media, tuple } of conditions) {
-        const scope = register ? ` data-eg-register="${register}"` : '';
-        const token = tuple ? ` style="--shadow-pulso-glow:${tuple}"` : '';
-        const features = media ? [{ name: media[0], value: media[1] }] : [];
-        await page('Emulation.setEmulatedMedia', { features });
-        await page('Page.setDocumentContent', {
-          frameId: frameTree.frame.id,
-          html: `<!doctype html><html${scope}${token}><head><style>${css}</style></head>
-            <body><div${nested ? ' data-eg-register="pulso"' : ''}>${markup}</div></body></html>`
-        });
-        if (media) {
-          assert.equal(await evaluate(`matchMedia("(${media.join(': ')})").matches`), true, name);
-        }
-        const paint = await evaluate(`(() => {
-          const root = document.querySelector('#packed-home');
-          const [ambient, vignette, projected, content] = root.children;
-          const anchor = content.querySelector('.eg-home-template-anchor');
-          const fallback = anchor.firstElementChild;
-          const button = content.appendChild(document.createElement('button'));
-          button.textContent = 'Check focus';
-          button.focus();
-          const rect = button.getBoundingClientRect();
-          const style = getComputedStyle(projected);
-          const probe = document.body.appendChild(document.createElement('div'));
-          const tuple = style.getPropertyValue('--shadow-pulso-glow').trim();
-          probe.style.filter = tuple ? 'drop-shadow(' + tuple + ')' : 'none';
-          return {
-            filter: style.filter, expected: getComputedStyle(probe).filter, tuple,
-            shadow: style.boxShadow, opacity: style.opacity, background: style.backgroundColor,
-            unfiltered: [root, ambient, vignette, content, anchor, fallback].every((node) =>
-              getComputedStyle(node).filter === 'none' && getComputedStyle(node).boxShadow === 'none'),
-            fallback: getComputedStyle(fallback).opacity === '1' && fallback.textContent === 'Fallback',
-            focused: button.matches(':focus-visible') && getComputedStyle(button).outlineStyle !== 'none' &&
-              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === button
-          };
-        })()`);
-        const label = `${directory}: ${name}`;
-        if (!register || register !== 'pulso' || tuple === 'initial') {
-          assert.equal(paint.tuple, '', label);
-        }
-        // HomeTemplate v0.6 (#645): no register paints a filter on the full-viewport canvas.
-        assert.equal(paint.filter, 'none', label);
-        assert.equal(paint.shadow, 'none', label);
-        assert.equal(paint.opacity, '0', label);
-        // Forced colors can substitute RGB channels while preserving the transparent alpha.
-        assert.match(paint.background, /^rgba\(\d+, \d+, \d+, 0\)$/, label);
-        assert.ok(paint.unfiltered && paint.fallback && paint.focused, label);
-      }
-    }
-  });
-}
 
 // Use actual packed React output and both emitted CSS modes. The English fixture is not site copy.
 const footerFixture = `
@@ -14854,7 +14504,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       // One shared packing step, also used by `pnpm release:pack` (scripts/lib/pack-packages.mjs).
       const packed = packReleaseSet({ root, destination: temporary });
       const tarballs = {};
-      for (const name of ['tokens', 'ui', 'effects']) {
+      for (const name of ['tokens', 'ui']) {
         const entry = packed.find((item) => item.name === `@egdev/${name}`);
         assert.ok(entry, `pnpm pack must produce the ${name} tarball`);
         tarballs[name] = `file:${entry.path}`;
@@ -14870,8 +14520,6 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         dependencies: {
           '@egdev/ui': tarballs.ui,
           '@egdev/tokens': tarballs.tokens,
-          '@egdev/effects': tarballs.effects,
-          three: '0.160.0',
           '@tailwindcss/vite': manifest.devDependencies['@tailwindcss/vite'],
           tailwindcss: manifest.devDependencies.tailwindcss,
           react,
@@ -14923,16 +14571,16 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
       write('tailwind.classes.html', `<div class="${tailwindClasses}"></div>`);
       write(
         'tailwind.css',
-        '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n@import "@egdev/effects/styles.css";\n@source "./tailwind.classes.html";\n'
+        '@import "tailwindcss";\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n@source "./tailwind.classes.html";\n'
       );
-      write('combined-native.css', '@import "@egdev/tokens/tokens.css";\n@import "@egdev/effects/combined.css";\n');
+      write('ui-native.css', '@import "@egdev/tokens/tokens.css";\n@import "@egdev/ui/styles.css";\n');
       write(
-        'combined-tailwind.css',
-        '@import "tailwindcss" source(none);\n@import "@egdev/tokens/theme.css";\n@import "@egdev/effects/combined.css";\n'
+        'ui-tailwind.css',
+        '@import "tailwindcss" source(none);\n@import "@egdev/tokens/theme.css";\n@import "@egdev/ui/styles.css";\n'
       );
       write(
         'main.ts',
-        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport '@egdev/effects/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, AmbientSamples, FieldRowScaleSamples, IsotipoSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, SwitchSizeSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(AmbientSamples), createElement(IsotipoSamples), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample), createElement(FieldRowScaleSamples), createElement(SwitchSizeSamples)));\n`
+        `import '@egdev/tokens/tokens.css';\nimport '@egdev/ui/styles.css';\nimport { createElement, Fragment } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App, FieldRowScaleSamples, LanguageSwitcherSamples, NavListActionSamples, SectionPanelSample, SwitchSizeSamples, TopBarMobileSamples } from './consumer';\ncreateRoot(document.getElementById('app')!).render(createElement(Fragment, null, createElement(App), createElement(LanguageSwitcherSamples), createElement(TopBarMobileSamples), createElement(NavListActionSamples, { current: true }), createElement(SectionPanelSample), createElement(FieldRowScaleSamples), createElement(SwitchSizeSamples)));\n`
       );
       // Keep temporary consumers on the repository's managed pnpm, not the global version/store.
       const expectedPnpmVersion = manifest.packageManager.match(/^pnpm@([^+]+)(?:\+.*)?$/)?.[1];
@@ -15044,22 +14692,6 @@ hydrateRoot(document.getElementById('sample'), createElement(Dock), {
       await context.test('Countdown footer in Chrome with native packed CSS', async (browser) => {
         await checkCountdownBrowser(browser, fixture);
       });
-      await context.test(
-        'ISO7-01/02/03 computed projected filter in packed native and Tailwind consumers',
-        { skip: !existsSync(chromePath) && 'Chrome not installed' },
-        (browser) => assertPackedHomeGlow(temporary, fixture, browser)
-      );
-      if (react === manifest.devDependencies.react) {
-        await context.test(
-          'compare packed reading atmosphere in both CSS modes',
-          { skip: !existsSync(chromePath) && 'Chrome not installed' },
-          async (browser) => {
-            stageHomeAtmosphere(fixture);
-            run(fixture, process.execPath, ['home-atmosphere.mjs'], 45_000);
-            await checkHomeAtmosphere(browser, temporary, fixture);
-          }
-        );
-      }
       await context.test(
         'Footer composition in the native and Tailwind bundles',
         {
