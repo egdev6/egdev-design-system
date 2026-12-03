@@ -1339,6 +1339,43 @@ describe('Carousel v0.4 current-slide emphasis', () => {
   });
 });
 
+describe('Carousel Pulso rail (v0.6)', () => {
+  it('scopes the poster sizing and usable row to rail while keeping the same track and accepted slide', () => {
+    const props = { label: 'Highlights', items, defaultValue: 'b' };
+    const view = render(<Carousel {...props} trackLayout='rail' variant='current-emphasis' />);
+    const rail = track();
+    const accepted = current();
+    const header = screen.getByText('Highlights').parentElement;
+    const progress = screen.getByRole('progressbar', { hidden: true }).parentElement;
+    expect(header?.className).toContain('[:root[data-eg-register=pulso]_&]:max-w-(--content-max)');
+    expect(progress?.className).toMatch(/\[data-eg-register=pulso\].*--content-max/);
+    expect(rail.className).toContain('var(--size-pulso-rail-poster)');
+    expect(rail).toHaveClass('overflow-x-auto', 'snap-mandatory');
+    expect(accepted).toHaveAccessibleName('2 of 3: Beta');
+    expect(accepted).toHaveClass(
+      'aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)]'
+    );
+    expect(accepted?.className).toContain('--number-pulso-rail-dim-strength');
+    expect(rail.className).not.toContain('mask-');
+    expect(screen.getByText('First information')).toBeVisible();
+
+    view.rerender(<Carousel {...props} trackLayout='rail' />);
+    expect(track()).toBe(rail);
+    expect(current()).toBe(accepted);
+    expect(accepted?.className).not.toContain('--number-pulso-rail-dim-strength');
+
+    for (const trackLayout of ['default', 'full-width'] as const) {
+      view.rerender(<Carousel {...props} trackLayout={trackLayout} variant='current-emphasis' />);
+      expect(track()).toBe(rail);
+      expect(current()).toBe(accepted);
+      expect(accepted?.className).not.toContain('--number-pulso-rail-dim-strength');
+      expect(rail.className).not.toContain('data-eg-register');
+      expect(header?.className).not.toContain('data-eg-register');
+      expect(progress?.className).not.toContain('data-eg-register');
+    }
+  });
+});
+
 describe('Carousel v0.5 rail and header action', () => {
   const props = { label: 'Highlights', items, trackLayout: 'rail', variant: 'current-emphasis' } as const;
   const assertCurrent = (position: number, total: number, label: string) => {

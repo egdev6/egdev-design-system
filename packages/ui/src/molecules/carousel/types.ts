@@ -114,15 +114,16 @@ export type CarouselProps = Omit<
   messages?: Partial<CarouselMessages>;
   /**
    * Track spacing and scrollbar presentation. `rail` centers the current item and can reveal neighbors without hiding
-   * the platform scrollbar. `full-width` hides the scrollbar visually while keeping native scrolling and inset focus.
+   * the platform scrollbar. In the Pulso document, give the rail the available section width; only its header and
+   * progress use the inset content row. `full-width` hides the scrollbar while keeping native scrolling and inset focus.
    * @control select
    * @default default
    */
   trackLayout?: 'default' | 'full-width' | 'rail';
   /**
-   * Visual treatment of the slides. `current-emphasis` frames only the current slide with a brand border and glow and
-   * leaves its neighbors unchanged; it reserves a transparent border on every slide and adds token padding around
-   * the track for the glow. It applies to `default` and `rail`; with `full-width` it resolves to `default`.
+   * Visual treatment of the slides. `current-emphasis` reserves a border and frames the current slide with a brand
+   * border and glow. The Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or
+   * focus. Otherwise neighboring paint stays unchanged. `full-width` resolves to `default`.
    * @control select
    * @default default
    */
@@ -147,7 +148,21 @@ export const defaultCarouselMessages: CarouselMessages = {
 };
 
 export const carouselVariants = cva('eg-carousel group min-w-0 flex flex-col gap-4 font-sans text-fg-default');
-export const carouselHeaderVariants = cva('flex flex-wrap items-center justify-between gap-4');
+const pulsoRailRow = '[:root[data-eg-register=pulso]_&]:w-[calc(100%_-_min(50%,2*var(--gutter)))]';
+
+export const carouselHeaderVariants = cva('flex flex-wrap items-center justify-between gap-4', {
+  variants: {
+    trackLayout: {
+      default: '',
+      'full-width': '',
+      rail: [
+        pulsoRailRow,
+        '[:root[data-eg-register=pulso]_&]:self-center [:root[data-eg-register=pulso]_&]:max-w-(--content-max)'
+      ]
+    }
+  },
+  defaultVariants: { trackLayout: 'default' }
+});
 export const carouselLabelVariants = cva('font-display text-label-eyebrow uppercase text-fg-secondary');
 export const carouselControlsVariants = cva('flex items-center gap-3');
 export const carouselActionsVariants = cva('min-w-0 max-w-full');
@@ -160,8 +175,16 @@ export const carouselTrackVariants = cva(
       trackLayout: {
         default: 'gap-7',
         'full-width': 'gap-0 p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-        // Pseudo-elements make both endpoints scrollable, including in RTL. Only real slides contribute to the gap.
-        rail: '[--eg-carousel-rail-basis:min(calc(4*var(--space-20)),calc(100%_-_min(50%,var(--space-24))))] [&>*+*]:ms-7 not-empty:before:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)] not-empty:after:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)]'
+        // Keep the same symmetric endpoints in both registers. Pulso reserves inline room for the focus ring.
+        rail: [
+          '[--eg-carousel-rail-basis:min(calc(4*var(--space-20)),calc(100%_-_min(50%,var(--space-24))))] [&>*+*]:ms-7 not-empty:before:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)] not-empty:after:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)]',
+          '[:root[data-eg-register=pulso]_&]:[--eg-carousel-rail-basis:min(var(--eg-carousel-poster-width,var(--size-pulso-rail-poster)),calc(100%_-_min(50%,var(--space-4))))]',
+          '[@media(width<=700px)]:[:root[data-eg-register=pulso]_&]:[--eg-carousel-poster-width:var(--size-pulso-rail-poster-compact)]',
+          '[@media(width>=961px)]:[:root[data-eg-register=pulso]_&]:[--eg-carousel-poster-width:var(--size-pulso-rail-poster-desktop)]',
+          '[@media(width<=700px)]:[:root[data-eg-register=pulso]_&>*+*]:ms-4.5',
+          '[@media(width<961px)]:[:root[data-eg-register=pulso]_&]:[padding-block:var(--space-7)_var(--space-10)]',
+          '[@media(width>=961px)]:[:root[data-eg-register=pulso]_&]:[padding-block:var(--space-5)_var(--space-7)]'
+        ]
       },
       variant: { default: '', 'current-emphasis': '' }
     },
@@ -201,12 +224,29 @@ export const carouselSlideVariants = cva('box-border min-w-0 shrink-0 snap-cente
     {
       trackLayout: 'rail',
       variant: 'current-emphasis',
-      class: 'forced-colors:aria-[current=true]:focus-visible:outline-[color:CanvasText]'
+      class: [
+        'forced-colors:aria-[current=true]:focus-visible:outline-[color:CanvasText]',
+        // A TipCard can contain raster text. Filter only its inherited Surface backing behind the media and caption.
+        '[:root[data-eg-register=pulso]_&>article.eg-tip-card]:relative [:root[data-eg-register=pulso]_&>article.eg-tip-card]:isolate',
+        '[:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:content-none [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:absolute [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:inset-0 [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:-z-10 [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:rounded-[inherit]',
+        '[:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:pointer-events-none [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:bg-inherit [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:[background-image:inherit]',
+        '[:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:[filter:brightness(calc(1_-_var(--number-pulso-rail-dim-strength)))]',
+        '[@media(prefers-reduced-motion:no-preference)_and_(forced-colors:none)]:[:root[data-eg-register=pulso]_&:not([aria-current=true]):not(:focus-within)>article.eg-tip-card]:before:content-[""]'
+      ]
     }
   ],
   defaultVariants: { trackLayout: 'default', variant: 'default' }
 });
-export const carouselProgressVariants = cva('self-center w-full max-w-[calc(var(--space-20)*4)]');
+export const carouselProgressVariants = cva('self-center w-full max-w-[calc(var(--space-20)*4)]', {
+  variants: {
+    trackLayout: {
+      default: '',
+      'full-width': '',
+      rail: [pulsoRailRow, '[:root[data-eg-register=pulso]_&]:max-w-[min(var(--content-max),calc(var(--space-20)*4))]']
+    }
+  },
+  defaultVariants: { trackLayout: 'default' }
+});
 export const carouselArrowVariants = cva('', {
   variants: { reversed: { true: 'rotate-180', false: 'rotate-0' } }
 });

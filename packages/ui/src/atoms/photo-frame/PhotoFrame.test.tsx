@@ -60,6 +60,28 @@ const baseline: Record<string, string> = {
     '<figure data-ratio="landscape" data-variant="default" data-focal-point="right-bottom" class="eg-photo m-0 min-w-0 flex flex-col overflow-visible rounded-none bg-transparent bg-none shadow-none transform-none transition-none after:content-none gap-0"><div class="eg-surface box-border border border-solid text-fg-default bg-surface-1 bg-[image:var(--gradient-sheen)] p-0 rounded-xl border-border-hairline shadow-[var(--shadow-edge),var(--shadow-elev-1)] transition-none transform-none rotate-none"><div style="position: relative; width: 100%; padding-bottom: 75%;" data-radix-aspect-ratio-wrapper=""><div class="eg-aspect-ratio min-w-0" style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px;"><div class="size-full overflow-hidden rounded-xl"><img alt="Diagnostic grid" loading="lazy" decoding="async" class="eg-photo__img static inset-auto block size-full max-w-none object-cover filter-none object-right-bottom" src="/diagnostic.svg"></div></div></div></div></figure>'
 };
 
+// The two v0.4 framed fingerprints have exactly one authorized extension. Keep comparing the whole
+// markup: no unscoped class, attribute or node may change for the new register-scoped pose.
+const pulsoFramedMotion = [
+  '[@media(width<=860px)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:rotate-[calc(var(--tilt-max)/4)]',
+  '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:transition-[rotate,scale]',
+  '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:duration-[var(--duration-base)]',
+  '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&]:ease-[var(--ease-spring)]',
+  '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&:hover]:rotate-none',
+  '[@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[:root[data-eg-register=pulso]_&:hover]:[scale:var(--scale-pulso-photo-hover)]'
+];
+function expectedMarkup(key: string) {
+  const markup = baseline[key];
+  if (markup === undefined) {
+    throw new Error(`Unknown PhotoFrame fingerprint: ${key}`);
+  }
+  if (key === 'framed' || key === 'framed-caption') {
+    const scopedMotion = pulsoFramedMotion.join(' ').replaceAll('&', '&amp;');
+    return markup.replace('motion-reduce:transition-none"', `motion-reduce:transition-none ${scopedMotion}"`);
+  }
+  return markup;
+}
+
 describe('PhotoFrame', () => {
   it('provides the planned diagnostic story matrix with the adopted fixture', () => {
     expect(Object.keys(stories)).toEqual(
@@ -366,11 +388,11 @@ describe('PhotoFrame caption placement and accent (v0.6)', () => {
   it('PF6-01 preserves framed below output for omitted, explicit and unknown placement, and omits blank overlay', () => {
     const invalid = { captionPlacement: 'above' } as unknown as Partial<PhotoFrameProps>;
     const { container, rerender } = render(<PhotoFrame {...base} variant='framed' imageCaption='Context' />);
-    expect(container.innerHTML).toBe(baseline['framed-caption']);
+    expect(container.innerHTML).toBe(expectedMarkup('framed-caption'));
     rerender(<PhotoFrame {...base} variant='framed' imageCaption='Context' captionPlacement='below' />);
-    expect(container.innerHTML).toBe(baseline['framed-caption']);
+    expect(container.innerHTML).toBe(expectedMarkup('framed-caption'));
     rerender(<PhotoFrame {...base} variant='framed' imageCaption='Context' {...invalid} />);
-    expect(container.innerHTML).toBe(baseline['framed-caption']);
+    expect(container.innerHTML).toBe(expectedMarkup('framed-caption'));
     for (const imageCaption of [undefined, '', ' \n ']) {
       rerender(<PhotoFrame {...base} imageCaption={imageCaption} captionPlacement='overlay' />);
       expect(container.innerHTML).toBe(baseline.default);
@@ -425,6 +447,49 @@ describe('PhotoFrame caption placement and accent (v0.6)', () => {
   });
 });
 
+describe('PhotoFrame Pulso caption and pose (v0.7)', () => {
+  it('adds the matte and diamond only to the same selectable overlay label with a supported ratio', () => {
+    const props = { ...base, imageCaption: 'Studio context', captionPlacement: 'overlay' } as const;
+    const { rerender } = render(<PhotoFrame {...props} ratio='portrait' />);
+    const figure = screen.getByRole('figure');
+    const image = screen.getByRole('img', { name: base.alt });
+    const label = screen.getByText(props.imageCaption);
+    expect(label.className).toContain('--color-bg-pulso-photo-caption');
+    expect(label).toHaveClass('[:root[data-eg-register=pulso]_&]:before:rotate-45', 'bg-surface-2', 'wrap-anywhere');
+    expect(figure.querySelector('figcaption')?.textContent).toBe(props.imageCaption);
+    expect(label.children).toHaveLength(0); // the diamond is a pseudo-element, not an extra node
+    expect(image).not.toHaveAttribute('style');
+
+    for (const ratio of ['auto', 2.01] as const) {
+      rerender(<PhotoFrame {...props} ratio={ratio} />);
+      expect(screen.getByRole('img', { name: base.alt })).toBeVisible();
+      expect(screen.getByText(props.imageCaption)).toBe(label);
+      expect(label.className).not.toContain('pulso');
+    }
+    rerender(<PhotoFrame {...props} imageCaption='   ' />);
+    expect(figure.querySelector('figcaption')).toBeNull();
+  });
+
+  it('applies the responsive hover settle to framed media only, never to the caption', () => {
+    const props = { ...base, imageCaption: 'Level caption', captionPlacement: 'overlay' } as const;
+    const { rerender } = render(<PhotoFrame {...props} variant='framed' />);
+    const figure = screen.getByRole('figure');
+    const label = screen.getByText(props.imageCaption);
+    const image = screen.getByRole('img');
+    expect(figure.firstElementChild?.className).toContain('--scale-pulso-photo-hover');
+    expect(figure.firstElementChild).toHaveClass('rotate-[calc(var(--tilt-max)/3)]', 'motion-reduce:rotate-none');
+    expect(label.className).not.toContain('--scale-pulso-photo-hover');
+    expect(figure.querySelector('[tabindex], button, a')).toBeNull();
+    for (const variant of ['default', 'accented'] as const) {
+      rerender(<PhotoFrame {...props} variant={variant} />);
+      expect(figure.firstElementChild).toHaveClass('rotate-none');
+      expect(figure.firstElementChild?.className).not.toContain('--scale-pulso-photo-hover');
+      expect(screen.getByRole('img')).toBe(image);
+      expect(screen.getByText(props.imageCaption)).toBe(label);
+    }
+  });
+});
+
 const fingerprintProps: Record<string, Partial<PhotoFrameProps>> = {
   default: {},
   'ratio:square': { ratio: 'square' },
@@ -449,15 +514,15 @@ describe('PhotoFrame fit (v0.5)', () => {
   });
 
   it.each(fingerprintKeys)(
-    'PF5-01 keeps the v0.4 output byte-identical for %s with fit omitted, cover or unknown',
+    'PF5-01 keeps the approved output fingerprint for %s with fit omitted, cover or unknown',
     (key) => {
       for (const fit of [undefined, 'cover', 'fill', null, 3, 'none', 'scale-down', 'Contain', ' contain', true]) {
         const { container, unmount } = render(<PhotoFrame {...base} {...fingerprintProps[key]} {...withFit(fit)} />);
-        expect(container.innerHTML).toBe(baseline[key]);
+        expect(container.innerHTML).toBe(expectedMarkup(key));
         unmount();
       }
       const plain = render(<PhotoFrame {...base} {...fingerprintProps[key]} />);
-      expect(plain.container.innerHTML).toBe(baseline[key]);
+      expect(plain.container.innerHTML).toBe(expectedMarkup(key));
     },
     60_000
   );

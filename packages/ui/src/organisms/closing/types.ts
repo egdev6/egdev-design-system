@@ -39,7 +39,8 @@ export type ClosingProps = Omit<
    */
   lede?: string;
   /**
-   * One to three independent, named CTA controls; consumers own targets and accessibility.
+   * One to three independent, named CTA controls, wrapped in the order supplied. In Pulso, pass
+   * iconPosition='start' on supplied Buttons with decorative icons. Consumers own targets and accessibility.
    * @control false
    * @controlReason ReactNode controls cannot be serialized; see the ThreeActions story.
    */
@@ -61,7 +62,10 @@ export const closingGridVariants = cva('grid min-w-0 grid-cols-1 items-center ga
   variants: {
     // Two tracks only when media is supplied, so an absent slot leaves no empty column.
     media: {
-      true: 'grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] [@media(width<=860px)]:grid-cols-1 [@media(width<=860px)]:gap-2',
+      true: [
+        'grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] [@media(width<=860px)]:grid-cols-1 [@media(width<=860px)]:gap-2',
+        '[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:gap-(--gap-pulso-closing-grid)'
+      ],
       false: ''
     }
   },
