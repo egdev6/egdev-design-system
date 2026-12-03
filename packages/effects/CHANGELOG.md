@@ -4,6 +4,15 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Deprecated
+
+- `@egdev/effects` 0.5.x is the last release. The package moves into egdev-website, its only
+  consumer, and will be removed from this repository after the site stops depending on it (see
+  [DECISIONES](../../docs/DECISIONES.md)). No new features will ship here; do not adopt it in new
+  products.
+
 ## 0.5.0
 
 ### Changed
