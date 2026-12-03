@@ -74,8 +74,13 @@ These are calculations, not rendered focus measurements. The white band meets th
 
 ## Out of scope (Wave 2/3)
 
-- **Wave 2 (S3):** Material glass, red rim, glow/hover glow, flat primary fill at rest, warm ambient, component adoption of the glass recipe (including scrolled TopBar and dock), and final composited contrast proof for those recipes. No grain change.
+- **Wave 2 (S3):** Material glass, red rim, glow/hover glow, flat primary fill at rest, component adoption of the glass recipe (including scrolled TopBar and dock), and final composited contrast proof for those recipes.
 - **Wave 3 (S4):** the WebTemplate/SectionShell double offset and Live archive padding defects first; then Hero position/glow/follow row, tips rail bleed and dimming, SectionNav dock, PhotoFrame caption/tilt, Discord band, Closing icon order, TerminalCard width, exact row alignment, and the per-part typography/geometry mappings not expressible by the token delta.
+
+## Follow-ups
+
+- **2026-12-03 — Shipped ahead of Wave 2 (T10):** Pulso inherits the existing `--color-ambient-bg` (`#060103`) without grain. The Pulso canvas stays black, and Grafito is unchanged.
+- **2026-12-03 — Deferred (T3b):** System/MCP cannot publish the desktop `--text-title-hero` override without extending the artifact schema. Proposal: add optional `tokenScopes[].mediaOverrides` groups shaped as `{ query, overrides: [{ name, value }] }` and render the media query alongside each group. Keep existing `overrides` unchanged so `(min-width: 961px)` does not appear unconditional.
 
 ## T2 verification plan
 

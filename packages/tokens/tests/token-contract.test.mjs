@@ -338,7 +338,6 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
   const native = readFileSync(at('../dist/tokens.css'), 'utf8');
   const authored = {
     '--color-bg-canvas': 'var(--color-primitive-black)',
-    '--color-ambient-bg': 'var(--color-bg-canvas)',
     '--color-surface-0': '#13070A',
     '--color-surface-1': '#200C12',
     '--color-surface-2': '#2C1119',
@@ -357,7 +356,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     const layout = ['--content-max', '--container-footer-motto', ...geometry.map(([name]) => name)];
     const paint = scoped.filter(({ name }) => !name.startsWith('--text-') && !layout.includes(name));
     const modern = tokenCss.COLOR_MIX_SUPPORT;
-    assert.equal(paint.length, 13, 'only the Pulso focus alias extends the #608 paint inventory');
+    assert.equal(paint.length, 12, 'Pulso inherits the ambient base and retains the other scoped paints');
     assert.deepEqual(
       Object.fromEntries(
         paint.filter(({ conditions }) => !conditions.includes(fallback)).map(({ name, value }) => [name, value])
@@ -392,7 +391,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     assert.equal(defaults.has('--color-surface-pulso-card'), false);
     assert.equal(defaults.has('--shadow-pulso-glow'), false);
     assert.deepEqual(toDeclarationMap(css, { selector: ':root[data-eg-register="unknown"]' }), defaults);
-    assert.equal(scoped.length, 62, '60 scoped roles, one desktop revaluation and one runtime fallback');
+    assert.equal(scoped.length, 61, '59 scoped roles, one desktop revaluation and one runtime fallback');
   }
 });
 

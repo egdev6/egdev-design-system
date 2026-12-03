@@ -13,7 +13,7 @@ import { RegisterPreview } from '../../.storybook/register-preview';
       return <>
   <section className="eg-docs-panel">
     <h2><span className="eg-docs-section-title">A shared spacing scale</span></h2>
-    <p>The 3.2px base and the published spacing scale are shared by Grafito and Pulso. Suffixes count steps, not pixels. The original 4px base predates the #218 reduction.</p>
+    <p>Grafito keeps the 3.2px base step from #218; Pulso uses a 4px base step. Both registers use the same token names. Suffixes count steps, not pixels.</p>
     <div className="eg-docs-spacing">
       {[
         ['1', 'Icon-to-text minimum'], ['2', 'Compact gaps'],
@@ -35,7 +35,7 @@ gap: var(--space-4);
     <h2><span className="eg-docs-section-title">Edges and containers</span></h2>
     <div className="eg-docs-grid">
       <article className="eg-docs-card"><h3><span className="eg-docs-card-title">Radius</span></h3><p>{['none', 'sm', 'md', 'lg', 'xl', '2xl'].map((size) => `${size}: ${values.get(`--radius-${size}`)}`).join(' · ')}. <code>--radius-full</code> is for pills and circles; it is not a spacing value.</p></article>
-      <article className="eg-docs-card"><h3><span className="eg-docs-card-title">Page frame</span></h3><p><code>--content-max</code> is <code data-layout-value="content-max">{values.get('--content-max')}</code>. <code>--gutter</code> stays <code data-layout-value="gutter">{values.get('--gutter')}</code>. <code>--nav-height</code> stays {values.get('--nav-height')}.</p></article>
+      <article className="eg-docs-card"><h3><span className="eg-docs-card-title">Page frame</span></h3><p><code>--content-max</code> is <code data-layout-value="content-max">{values.get('--content-max')}</code>. <code>--gutter</code> is <code data-layout-value="gutter">{values.get('--gutter')}</code>. The <code>--nav-height</code> row is {values.get('--nav-height')}.</p></article>
     </div>
     <figure className="eg-docs-layout-example">
       <div className="eg-docs-layout-track"><div className="eg-docs-layout-column">Usable column · cap {values.get('--content-max')}</div></div>

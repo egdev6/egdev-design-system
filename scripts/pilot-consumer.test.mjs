@@ -180,10 +180,10 @@ async function checkFoundations({ page, evaluate }, origin) {
         '11.2px / 1.2 · 700 · tracking 0.12em',
         '32px'
       ]);
-      assert.deepEqual(pulso, ['16px', '16px / 1.6 · 500 · tracking 0', app[2], '40px']);
+      assert.deepEqual(pulso, ['16px', '16px / 1.6 · 500 · tracking 0', '14px / 1.55 · 700 · tracking 0.12em', '40px']);
     } else if (doc === 'layout') {
       assert.deepEqual(app, ['1024px', '1024px', 'clamp(12.8px, 3.2vw, 32px)']);
-      assert.deepEqual(pulso, ['1200px', '1200px', app[2]]);
+      assert.deepEqual(pulso, ['1200px', '1200px', 'clamp(16px, 4vw, 40px)']);
     } else {
       assert.equal(app, 'rgb(20, 21, 24)', doc);
       assert.equal(pulso, 'rgb(0, 0, 0)', doc);
@@ -340,7 +340,7 @@ async function checkTypography(t, { page, evaluate }, mode, origin, directory) {
   const pulso = await openOverlay('/pulso.html?type');
   await t.test(`${mode} WTS-02 only the selected document and its portals use the website sizes`, async () => {
     assert.equal(pulso.types.body[0], '16px');
-    assert.deepEqual(pulso.types.eyebrow, app.types.eyebrow);
+    assert.deepEqual(pulso.types.eyebrow, ['14px', '21.7px', '700', '1.68px', ...app.types.eyebrow.slice(4)]);
     assert.deepEqual(pulso.types.portal, pulso.types.body);
     assert.equal(pulso.overlay[0], false);
     await evaluate('document.querySelector(\'button[aria-label="Open type index"]\').click()');
@@ -352,7 +352,7 @@ async function checkTypography(t, { page, evaluate }, mode, origin, directory) {
     assert.deepEqual(dock, [true, '14px', 'rgb(255, 143, 166)']);
   });
   await t.test(`${mode} WTS-04 usable width is measured inside the viewport with gutters outside the cap`, async () => {
-    assert.equal(pulso.nav, app.nav);
+    assert.deepEqual([app.nav, pulso.nav], ['54.4px', '68px']);
     assert.equal(pulso.cap, '1200px');
     assert.deepEqual(pulso.column, [120, 1320]);
     t.diagnostic(
@@ -360,17 +360,17 @@ async function checkTypography(t, { page, evaluate }, mode, origin, directory) {
     );
     await viewport(390, 844);
     const narrow = await read();
-    closeTo(narrow.column[0], 12.8, 'narrow start gutter');
-    closeTo(narrow.width - narrow.column[1], 12.8, 'narrow end gutter');
+    closeTo(narrow.column[0], 16, 'narrow start gutter');
+    closeTo(narrow.width - narrow.column[1], 16, 'narrow end gutter');
   });
   await t.test(`${mode} WTS-03 fluid size matrix, localized reflow and native semantics`, async () => {
     await navigate('/pulso.html?type');
     const roles = ['hero', 'section', 'show', 'display', 'inverse', 'displayQuote', 'pull', 'md', 'sm'];
     for (const [width, expected] of [
       [390, [60, 40, 56, 64, 64, 48, 19, 52, 36]],
-      [1120, [100.8, 62.72, 91.84, 107.52, 107.52, 69.44, 19.04, 67.2, 44.8]],
-      [1440, [129.6, 64, 118.08, 138.24, 138.24, 89.28, 23, 86.4, 56]],
-      [1920, [140, 64, 132, 164, 164, 100, 23, 96, 56]]
+      [1120, [94.5, 62.72, 91.84, 107.52, 107.52, 69.44, 19.04, 67.2, 44.8]],
+      [1440, [94.5, 64, 118.08, 138.24, 138.24, 89.28, 23, 86.4, 56]],
+      [1920, [94.5, 64, 132, 164, 164, 100, 23, 96, 56]]
     ]) {
       await viewport(width);
       const measured = await read();
@@ -583,8 +583,8 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
       assert.deepEqual(surface.top, ['fixed', 0]);
     }
     assert.equal(short.ambient, undefined);
-    assert.match(pulso.ambient, /^#(?:000|000000)$/, `mount reads hex black (effect state: ${pulso.ambientState})`);
-    assert.equal(pulso.ambientFill, '#000000', `first canvas fill (effect state: ${pulso.ambientState})`);
+    assert.equal(pulso.ambient, '#060103', `mount reads the warm base (effect state: ${pulso.ambientState})`);
+    assert.equal(pulso.ambientFill, '#060103', `first canvas fill (effect state: ${pulso.ambientState})`);
   });
   await t.test(`${mode} WR-03 reading seams, footer, band and existing signature`, () => {
     assert.equal(pulso.band[0], 'rgb(44, 17, 25)');
@@ -650,7 +650,7 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
       assert.deepEqual(result.slice(1, 3), [true, true], label);
       assert.ok(result[3] !== 'none' || result[4] !== 'none', `${label}: expected visible indicator`);
       if (label.endsWith('etails')) {
-        assert.match(result[3], /rgb\(0, 0, 0\).*2px.*rgb\(255, 0, 54\).*4px/);
+        assert.match(result[3], /rgb\(0, 0, 0\).*2px.*rgb\(255, 255, 255\).*4px/);
       }
     }
   });

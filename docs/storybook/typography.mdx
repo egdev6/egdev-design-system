@@ -30,7 +30,7 @@ import { RegisterPreview } from '../../.storybook/register-preview';
       return <>
         <section className="eg-docs-panel">
           <h2><span className="eg-docs-section-title">The thirteen recipes</span></h2>
-          <p>Grafito preserves the app’s ×0.8 scale. Pulso restores the selected website sizes without changing leading ratios, weight or tracking. Regular website copy uses <code>body-default</code>, not the lede; the eyebrow stays the same in both registers.</p>
+          <p>Grafito keeps the #218 ×0.8 app scale. Pulso uses the approved website sizes: <code>body-default</code> is 16px instead of 12.8px. The eyebrow uses 14px with 1.55 line height in Pulso, versus 11.2px with 1.2 in Grafito. CTA labels use a line height of 1 in Pulso and 1.2 in Grafito. Weight and tracking are unchanged.</p>
           <div className="eg-docs-type-scale">
             {[
               ['display-show', 'Make it happen'], ['display-pro', 'Build with clarity'], ['display-hero', 'A shared language'],
@@ -44,7 +44,7 @@ import { RegisterPreview } from '../../.storybook/register-preview';
         </section>
         <section className="eg-docs-panel">
           <h2><span className="eg-docs-section-title">Fluid website examples</span></h2>
-          <p>The selected recipes clamp to the viewport, not the width of this panel. Heading rank, quotation semantics and timer behavior are independent of the scale.</p>
+          <p>The selected recipes clamp to the viewport, not the width of this panel. In Pulso, <code>title-hero</code> also responds to viewport height from 961px wide; Grafito keeps its width-only Hero clamp. Heading rank, quotation semantics and timer behavior are independent of the scale.</p>
           <div className="eg-docs-type-scale">
             {specimen('title-section', <Heading level={3} variant="section">Designed for reading</Heading>)}
             {specimen('title-show', <Heading level={3} variant="show">A new chapter</Heading>)}
