@@ -29,6 +29,11 @@ import { ArticleFeature, ArticleFeatureCover } from './ArticleFeature';
  * meaning already lives in the title should use `alt=""`, because an informative `alt` joins the
  * card's accessible name; a consumer that wants a shorter name can supply `aria-label`, which
  * then replaces the content name. `className` supports outer layout only.
+ *
+ * In Pulso, set the register on the document root before first paint. Assert
+ * `data-eg-pulso-glass="bounded"` only over a reviewed dark backdrop. Without that bound the
+ * card stays opaque. The generated cover uses a token-backed gradient; a supplied photo
+ * remains unchanged and its featured tag keeps an opaque backing.
  */
 const meta = {
   title: 'Molecules/ArticleFeature',
@@ -50,6 +55,40 @@ export const Default: Story = {
     description: 'How shared design decisions become practical foundations for products.',
     actionLabel: 'Read article'
   }
+};
+
+/** Compare a certified Pulso glass shell and its featured tag with an opaque peer. */
+export const PulsoGlass: Story = {
+  args: Default.args,
+  parameters: { docs: { story: { inline: false } } },
+  beforeEach: ({ viewMode }) => {
+    if (
+      typeof document === 'undefined' ||
+      viewMode !== 'story' ||
+      !document.location.pathname.endsWith('/iframe.html')
+    ) {
+      return;
+    }
+    const root = document.documentElement;
+    const attribute = 'data-eg-register';
+    const previous = root.getAttribute(attribute);
+    root.setAttribute(attribute, 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, previous);
+      }
+    };
+  },
+  render: (args) => (
+    <div className='grid max-w-3xl items-start gap-8 bg-primitive-neutral-950 p-8 min-[48rem]:grid-cols-2'>
+      <div data-eg-pulso-glass='bounded'>
+        <ArticleFeature {...args} />
+      </div>
+      <ArticleFeature {...args} title='Opaque fallback' />
+    </div>
+  )
 };
 
 /** A router link receives the whole card through Radix Slot and keeps its own semantics. */

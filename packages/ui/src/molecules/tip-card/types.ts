@@ -67,8 +67,9 @@ export type TipCardProps = TipCardNativeProps & {
    */
   focalPoint?: PhotoFrameFocalPoint;
   /**
-   * Caption treatment. Default places the caption below the cover. Overlay backs it with an opaque
-   * Material tone at the lower edge and lets long captions extend below the cover.
+   * Caption treatment. Default places the caption below the cover. Overlay places it at the
+   * lower edge and lets long captions extend below the cover. Pulso uses a local gradient
+   * scrim with an opaque fallback; other registers use the opaque Material tone.
    * Unrecognised values use the default treatment.
    * @default default
    * @control select
@@ -85,13 +86,35 @@ export type TipCardProps = TipCardNativeProps & {
  * (no transform, no transition, flat opaque geometry) also override the legacy coverflow rules on
  * the stable root regardless of inherited --ad/--d host variables. */
 export const tipCardVariants = cva(
-  'eg-tip-card flex min-w-0 flex-col gap-3 transform-none transition-none opacity-100 transform-flat'
+  'eg-tip-card flex min-w-0 flex-col gap-3 transform-none transition-none opacity-100 transform-flat',
+  {
+    variants: {
+      variant: {
+        default: '',
+        overlay: [
+          '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+          '[:root[data-eg-register=pulso]_&]:bg-none',
+          '[:root[data-eg-register=pulso]_&]:border-alpha-red-22',
+          '[:root[data-eg-register=pulso]_&]:shadow-[var(--shadow-pulso-tip-poster)]',
+          'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
+          'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText]',
+          'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:CanvasText]',
+          'forced-colors:[:root[data-eg-register=pulso]_&]:shadow-none'
+        ]
+      }
+    },
+    defaultVariants: { variant: 'default' }
+  }
 );
 
 /** The middle track is shared. The cover sizes the top track; extra caption height grows the bottom track. */
-export const tipCardStageVariants = cva(
-  'isolate grid min-w-0 grid-cols-1 grid-rows-[auto_var(--space-16)_auto] overflow-hidden'
-);
+export const tipCardStageVariants = cva([
+  'isolate grid min-w-0 grid-cols-1 grid-rows-[auto_var(--space-16)_auto] overflow-hidden',
+  '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+  '[:root[data-eg-register=pulso]_&]:border-transparent',
+  '[:root[data-eg-register=pulso]_&]:shadow-none',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]'
+]);
 
 export const tipCardCoverVariants = cva('col-start-1 row-start-1 row-end-3');
 
@@ -102,8 +125,15 @@ export const tipCardCapVariants = cva(
     variants: {
       variant: {
         default: '',
-        overlay:
-          'z-10 col-start-1 row-start-2 row-end-4 self-end flex-row flex-wrap items-center justify-start px-2 py-1 bg-surface-0 forced-colors:bg-[color:Canvas] forced-colors:text-[color:CanvasText]'
+        overlay: [
+          'z-10 col-start-1 row-start-2 row-end-4 self-end flex-row flex-wrap items-center justify-start px-2 py-1 bg-surface-0 forced-colors:bg-[color:Canvas] forced-colors:text-[color:CanvasText]',
+          // The local fade ends where the full-strength backing begins; wrapped text never enters the fade.
+          '[:root[data-eg-register=pulso]_&]:bg-[color:var(--eg-tip-caption-scrim,var(--color-primitive-neutral-950))]',
+          '[:root[data-eg-register=pulso]_&]:before:absolute [:root[data-eg-register=pulso]_&]:before:bottom-full [:root[data-eg-register=pulso]_&]:before:inset-x-0 [:root[data-eg-register=pulso]_&]:before:h-10 [:root[data-eg-register=pulso]_&]:before:pointer-events-none',
+          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]',
+          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:before:bg-[image:linear-gradient(transparent,var(--eg-tip-caption-scrim)_55%)]',
+          'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]'
+        ]
       }
     },
     defaultVariants: { variant: 'default' }

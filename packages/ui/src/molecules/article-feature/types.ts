@@ -162,8 +162,8 @@ export type ArticleFeatureCoverProps = {
    */
   coverMark?: ReactElement | null;
   /**
-   * Featured flag rendered as a solid brand Badge over the cover corner. Whitespace-only renders
-   * no badge.
+   * Featured flag over the cover corner. It uses the solid brand Badge outside Pulso and a soft
+   * tag in Pulso, with an opaque backing over media. Whitespace-only renders no badge.
    * @control text
    */
   badge?: string;
@@ -189,7 +189,13 @@ export const articleFeatureVariants = cva([
   'cursor-pointer hover:border-border-brand hover:[background:var(--gradient-sheen),var(--color-surface-2)]',
   'focus-visible:outline-none focus-visible:shadow-focus',
   'transition-[color,background-color,border-color] duration-(--duration-fast) ease-(--ease-out)',
-  'motion-reduce:transition-none'
+  'motion-reduce:transition-none',
+  '[@media_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&]:hover:border-border-brand',
+  '[:root[data-eg-register=pulso]_&]:focus-visible:outline-solid',
+  '[:root[data-eg-register=pulso]_&]:focus-visible:outline-(length:--focus-width)',
+  '[:root[data-eg-register=pulso]_&]:focus-visible:outline-offset-(--focus-offset)',
+  '[:root[data-eg-register=pulso]_&]:focus-visible:outline-focus-ring',
+  'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:outline-[color:Highlight]'
 ]);
 
 /** Cover region: relative positioning for the overlay badge around the reserved proportion. */
@@ -197,10 +203,22 @@ export const articleFeatureCoverVariants = cva(
   'eg-article-feature__cover relative min-w-0 aspect-auto overflow-visible border-b-0 bg-none'
 );
 
-/** Generative plate layout inside the reserved region; the well recipe supplies the recessed paint. */
-export const articleFeaturePlateVariants = cva('flex h-full items-end min-w-0 overflow-hidden', {
-  variants: { marked: { true: 'gap-2 px-4' } }
-});
+/** Generative plate: a recessed well outside Pulso, and the opaque layered cover in Pulso. */
+export const articleFeaturePlateVariants = cva(
+  [
+    'flex h-full items-end min-w-0 overflow-hidden',
+    '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+    '[:root[data-eg-register=pulso]_&]:shadow-none',
+    '[:root[data-eg-register=pulso]_&]:border-x-0',
+    '[:root[data-eg-register=pulso]_&]:border-t-0',
+    '[:root[data-eg-register=pulso]_&]:border-b-(length:--border-width)',
+    '[:root[data-eg-register=pulso]_&]:border-b-alpha-red-22',
+    '[@media_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:bg-[image:radial-gradient(80%_120%_at_85%_0%,color-mix(in_srgb,var(--color-primitive-red-neon)_35%,transparent),transparent_60%),linear-gradient(160deg,var(--color-primitive-neutral-900),var(--color-primitive-neutral-950)_55%,var(--color-bg-deep)_140%)]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:border-b-[color:CanvasText]'
+  ],
+  { variants: { marked: { true: 'gap-2 px-4' } } }
+);
 
 /** Oversized decorative word; yield space to the mark only when the mark renders. */
 export const articleFeatureWordVariants = cva(
@@ -211,8 +229,25 @@ export const articleFeatureWordVariants = cva(
 /** Keep the decorative art at its supplied size while the word takes the remaining space. */
 export const articleFeatureMarkVariants = cva('shrink-0');
 
-/** Overlay position of the featured badge over the cover corner. */
-export const articleFeatureBadgeVariants = cva('absolute top-4 left-4');
+/** The cover owns this tag paint; a backdrop bound never certifies a supplied photo. */
+export const articleFeatureBadgeVariants = cva(
+  [
+    'absolute top-4 left-4',
+    '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+    '[:root[data-eg-register=pulso]_&]:border-alpha-red-22',
+    '[:root[data-eg-register=pulso]_&]:text-primitive-red-200',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText]',
+    'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:CanvasText]'
+  ],
+  {
+    variants: {
+      generative: {
+        true: '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-alpha-red-12'
+      }
+    }
+  }
+);
 
 /** Internal context row: uppercase display metadata in one line that wraps, never truncates. */
 export const articleFeatureMetaVariants = cva(

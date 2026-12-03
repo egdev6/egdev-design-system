@@ -45,7 +45,8 @@ export function useTipCard({
   }
   const rank: TipCardLevel = [2, 3, 4, 5, 6].includes(level) ? level : 3;
   const badgeText = typeof badge === 'string' && badge.trim().length > 0 ? badge : null;
-  const overlay = variant === 'overlay';
+  const treatment = variant === 'overlay' ? 'overlay' : 'default';
+  const overlay = treatment === 'overlay';
   // Remove protected native semantics even at untyped/JavaScript boundaries; children is stripped
   // because the poster's content is entirely prop-driven (cover, badge, heading).
   const {
@@ -71,7 +72,7 @@ export function useTipCard({
       'data-level': rank,
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }),
-        tipCardVariants(),
+        tipCardVariants({ variant: treatment }),
         className
       )
     },
@@ -86,6 +87,6 @@ export function useTipCard({
       ? { className: cn(surfaceVariants({ tone: 'well', padding: 'none', radius: 'xl' }), tipCardStageVariants()) }
       : undefined,
     coverClassName: overlay ? cn(tipCardCoverVariants()) : undefined,
-    capProps: { className: cn(tipCardCapVariants({ variant: overlay ? 'overlay' : 'default' })) }
+    capProps: { className: cn(tipCardCapVariants({ variant: treatment })) }
   };
 }

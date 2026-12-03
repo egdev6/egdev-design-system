@@ -2,7 +2,7 @@ import * as SlotPrimitive from '@radix-ui/react-slot';
 import { type ComponentPropsWithoutRef, isValidElement, type ReactElement, type ReactNode, useId } from 'react';
 import { PhotoFrame } from '../../atoms/photo-frame';
 import { cn } from '../../lib/cn';
-import { surfaceVariants } from '../../primitives/surface';
+import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import type { ArticleFeatureCoverProps, ArticleFeatureLevel, ArticleFeatureProps } from './types';
 import {
   articleFeatureActionVariants,
@@ -84,6 +84,7 @@ export function useArticleFeature(props: ArticleFeatureProps): UseArticleFeature
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }),
         articleFeatureVariants(),
+        pulsoGlassCardVariants(),
         className
       )
     },
@@ -172,6 +173,6 @@ export function useArticleFeatureCover(props: ArticleFeatureCoverProps): UseArti
     mark,
     markProps: { 'aria-hidden': true, className: cn(articleFeatureMarkVariants()) },
     badge: badgeText,
-    badgeProps: { className: cn(articleFeatureBadgeVariants()) }
+    badgeProps: { className: cn(articleFeatureBadgeVariants({ generative: media === null })) }
   };
 }
