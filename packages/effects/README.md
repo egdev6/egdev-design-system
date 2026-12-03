@@ -1,5 +1,7 @@
 # @egdev/effects
 
+> **Deprecated (3 December 2026).** 0.5.x is the last release. The effects move into egdev-website, their only consumer, and this package will be removed from the design system once the site no longer depends on it. Do not adopt it in new products. See [DECISIONES](../../docs/DECISIONES.md).
+
 Capas de efecto de la web: el fondo de partículas (AmbientBackground), el isotipo 3D (Isotipo3D), la revelación al hacer scroll (ScrollReveal) y la plantilla de la home con coreografía de scroll (HomeTemplate).
 
 Van en un paquete aparte porque usan canvas a pantalla completa y three.js, y ninguna app de producto (Mando, Cadencia, egdev-live…) debería cargarlos.
