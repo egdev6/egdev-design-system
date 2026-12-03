@@ -4,6 +4,33 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.18.0
+
+### Changed
+
+- Default-status editorial `ListItem` rows in Pulso use near-black glass on qualified
+  backdrops. Linked rows show one subtle red hover rim, including in `BlogGrid`. (#688)
+- Pulso `LanguageSwitcher` uses a subdued chip finish for the group and current option
+  instead of a warm gradient.
+- Pulso `ArticleFeature` uses a glass shell and a generated cover with a thin red bottom
+  edge. Its featured tag uses a soft red tint on qualified generated covers.
+- Pulso `TipCard` with `variant="overlay"` has a near-black frame, a subtle red rim, a poster
+  shadow and a caption fade over the image. Its category badge stays solid neon with black text.
+
+### Upgrade notes
+
+- Install this tarball with `@egdev/tokens` 0.12.0 from the same release set. The packed
+  Tokens peer is exact.
+- Glass applies in Pulso only under `data-eg-pulso-glass="bounded"` on reviewed dark backdrops.
+  Without opt-in or blur support, or with reduced transparency, the glass surfaces stay opaque.
+  Forced colors use system paint. Other registers are unchanged.
+- The TipCard caption fade is local to the image and does not require backdrop opt-in. The
+  caption stays opaque when transparency is reduced or color mixing is unsupported.
+
+### Not yet verified
+
+- Contrast on real site backdrops has not been measured.
+
 ## 0.17.0
 
 ### Changed

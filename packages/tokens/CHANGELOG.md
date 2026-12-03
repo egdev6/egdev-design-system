@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.12.0
+
+### Added
+
+- Use `--shadow-pulso-tip-poster` for elevation without glow on Pulso overlay tip posters.
+  The token is scoped to Pulso; default token values are unchanged. (#688)
+
 ## 0.11.0
 
 ### Added

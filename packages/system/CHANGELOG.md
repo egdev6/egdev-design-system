@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.21.0
+
+### Added
+
+- Look up `--shadow-pulso-tip-poster` in the Pulso scope of the artifact and generated reference.
+
+### Changed
+
+- Component entries and the generated reference describe the updated Pulso finishes for
+  `ListItem`, `LanguageSwitcher`, `ArticleFeature` and `TipCard`. The artifact schema is unchanged.
+
 ## 0.20.0
 
 ### Removed
