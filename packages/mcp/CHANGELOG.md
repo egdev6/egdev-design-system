@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.24
+
+- `get_design_system_md` serves the updated Pulso component reference and poster shadow
+  token from `@egdev/system` 0.21.0. Component queries use the same artifact. No tool or
+  schema change.
+
 ## 0.4.23
 
 - `get_design_system_md` and component queries use `@egdev/system` 0.20.0 and no longer include
