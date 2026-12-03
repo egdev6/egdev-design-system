@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { readPackedFile } from '../packages/cli/src/release.mjs';
 import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
+import { emittedFocusShadow, focusShadowDeclaration } from './lib/focus-shadow.mjs';
 import { packReleaseSet, releaseMembers } from './lib/pack-packages.mjs';
 import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
 
@@ -28,6 +29,13 @@ function artifact(name, target) {
   assert.ok(existsSync(path), `Missing exported artifact: ${path}. Run pnpm build before this test.`);
   assert.ok(statSync(path).isFile() && statSync(path).size > 0, `Export must be a nonempty file: ${path}`);
   return path;
+}
+
+function focusShadowFromTheme() {
+  const theme = readFileSync(artifact('tokens', tokens.exports['./theme.css']), 'utf8');
+  const ring = /--shadow-focus:\s*([^;]+);/.exec(theme)?.[1]?.trim();
+  assert.ok(ring, '--shadow-focus must exist in theme.css');
+  return emittedFocusShadow(ring);
 }
 
 test('SectionPanel ships a named native section and its band utilities without private exports (#624)', async () => {
@@ -2747,15 +2755,7 @@ test('Pagination ships every static recipe utility with its token declaration, i
     }
     return found.join('\n');
   };
-  // The focus ring is the system token, resolved inline by the installed utility: derive it from theme.css.
-  const theme = readFileSync(resolve(root, 'packages/tokens/src/theme.css'), 'utf8');
-  const ring = /--shadow-focus:\s*([^;]+);/.exec(theme)?.[1]?.trim();
-  assert.ok(ring, '--shadow-focus must exist in theme.css');
-  const tokenRing = ring
-    .split(/\s*,\s*/)
-    .map((layer) => layer.replace(/(#[0-9A-Fa-f]{3,8})$/, (hex) => `var(--tw-shadow-color, ${hex})`))
-    .join(', ');
-  const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const focus = focusShadowFromTheme();
   const space = (step) => new RegExp(`var\\(--space-${step}[,)]`).source;
   const rows = [
     ['m-0', new RegExp(`margin:\\s*${space('0')}`)],
@@ -2803,9 +2803,9 @@ test('Pagination ships every static recipe utility with its token declaration, i
     ['aria-[current=page]:shadow-[var(--shadow-edge-strong)]', /box-shadow:[^;}]*var\(--tw-shadow\)/],
     ['aria-[current=page]:text-fg-default', /color:\s*var\(--color-fg-default[,)]/],
     ['focus-visible:outline-none', /outline-style:\s*none/],
-    ['focus-visible:shadow-focus', new RegExp(`--tw-shadow:\\s*${escapeRegExp(tokenRing)}`)],
+    ['focus-visible:shadow-focus', focus],
     ['focus-visible:shadow-focus', /box-shadow:[^;}]*var\(--tw-shadow\)/],
-    ['aria-[current=page]:focus-visible:shadow-focus', new RegExp(`--tw-shadow:\\s*${escapeRegExp(tokenRing)}`)],
+    ['aria-[current=page]:focus-visible:shadow-focus', focus],
     ['aria-[current=page]:focus-visible:shadow-focus', /box-shadow:[^;}]*var\(--tw-shadow\)/],
     ['forced-colors:focus-visible:outline-solid', /outline-style:\s*solid/],
     ['forced-colors:focus-visible:outline-(length:--focus-width)', /outline-width:\s*var\(--focus-width\)/],
@@ -5531,13 +5531,7 @@ test('Chip ships its exact token-backed pill, pressed, focus, press and reduced-
   // follows outline-none.
   const escapeClass = (name) => '.' + name.replace(/[^\w-]/g, '\\$&');
   const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const theme = readFileSync(resolve(root, 'packages/tokens/src/theme.css'), 'utf8');
-  const focusRing = /--shadow-focus:\s*([^;]+);/.exec(theme)?.[1]?.trim();
-  assert.ok(focusRing, '--shadow-focus must exist in theme.css');
-  const tokenRing = focusRing
-    .split(/\s*,\s*/)
-    .map((layer) => layer.replace(/(#[0-9A-Fa-f]{3,8})$/, (hex) => `var(--tw-shadow-color, ${hex})`))
-    .join(', ');
+  const expectedFocus = focusShadowFromTheme();
   const block = (selector, within = utilities) => cssBlock(within, new RegExp(`${escapeRegExp(selector)}\\s*\\{`));
   const position = (selector) => {
     const index = css.indexOf(selector);
@@ -5574,7 +5568,7 @@ test('Chip ships its exact token-backed pill, pressed, focus, press and reduced-
       assert.deepEqual([...new Set(suffixes)], [attribute], `${value} ${utility} selectors`);
     }
     const compound = block(named('focus-visible:shadow-focus', `${attribute}:focus-visible`));
-    assert.match(compound, new RegExp(`--tw-shadow:\\s*${escapeRegExp(tokenRing)}`));
+    assert.match(compound, expectedFocus);
     assert.match(compound, /box-shadow:[^;}]*var\(--tw-shadow\)/);
     // Cascade: the plain ring, then the current edge shadow, then the compound ring that restores it on focus.
     const edgeAt = position(named('shadow-[var(--shadow-edge-strong)]'));
@@ -5882,10 +5876,7 @@ test('UI ships Dropzone token geometry, native resets and attribute-driven color
       /background-color:\s*var\(--color-alpha-red-07/
     ],
     [String.raw`.data-\[state\=over\]\:text-fg-default[data-state="over"]`, /color:\s*var\(--color-fg-default/],
-    [
-      String.raw`.focus-visible\:shadow-focus:focus-visible`,
-      /--tw-shadow:\s*0 0 0 2px var\(--tw-shadow-color, #141518\), 0 0 0 4px var\(--tw-shadow-color, #FF0036\)/
-    ],
+    [String.raw`.focus-visible\:shadow-focus:focus-visible`, focusShadowDeclaration],
     [String.raw`.disabled\:opacity-45:disabled`, /opacity:\s*(?:45%|0\.45)/],
     [String.raw`.motion-reduce\:transition-none`, /transition-property:\s*none/]
   ]) {
@@ -7006,10 +6997,7 @@ test('UI ships the Logo heights, token inks and link focus ring over the legacy 
   assert.match(rule(String.raw`.fill-\(--logo-red-shade\)`), /fill:\s*var\(--logo-red-shade\)\s*;/);
   assert.match(rule('.fill-primitive-white'), /fill:\s*var\(--color-primitive-white[,)]/);
   assert.match(rule(String.raw`.focus-visible\:outline-none:focus-visible`), /outline-style:\s*none\s*;/);
-  assert.match(
-    rule(String.raw`.focus-visible\:shadow-focus:focus-visible`),
-    /--tw-shadow:\s*0 0 0 2px var\(--tw-shadow-color, #141518\), 0 0 0 4px var\(--tw-shadow-color, #FF0036\)\s*;/
-  );
+  assert.match(rule(String.raw`.focus-visible\:shadow-focus:focus-visible`), focusShadowDeclaration);
   // The legacy .eg-logo rule stays in the components layer, so the utilities above win.
   const components = cssBlock(css, /@layer components\s*\{/);
   assert.match(components, /\.eg-logo\s*\{[^}]*height:\s*32px/);
@@ -8851,7 +8839,8 @@ test('TerminalCard native CSS preserves default paint and scopes the rim to Puls
       assert.match(grafito.frame.sheen, /^linear-gradient/);
       assert.match(grafito.frame.shadow, /inset/);
       assert.equal(grafito.frame.borderWidth, '1px');
-      assert.deepEqual(pulso.band, { ...grafito.band, fill: bandFill, rim: innerRim });
+      assert.deepEqual([grafito.frame.radius, grafito.band.radius], ['17.6px', '17.6px']);
+      assert.deepEqual(pulso.band, { ...grafito.band, fill: bandFill, rim: innerRim, radius: '22px' });
       for (const result of [grafito, pulso]) {
         assert.equal(result.widths[0], result.widths[1], 'The card fills the track without its own cap');
         assert.equal(result.stacked, width <= 860);
@@ -8870,8 +8859,8 @@ test('TerminalCard native CSS preserves default paint and scopes the rim to Puls
       }
       assert.deepEqual(
         pulso.frame,
-        { ...grafito.frame, fill: frameFill, rim: outerRim },
-        'Only the frame color and outer rim change'
+        { ...grafito.frame, fill: frameFill, rim: outerRim, radius: '22px' },
+        'Only the frame color, outer rim and token radius change'
       );
     }
     await page('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
@@ -9404,8 +9393,8 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
     await t.test('CC4-01: tint and fixed-height band without an inner rule', async () => {
       const rgb = (color) => color.match(/\d+/g).map((channel) => Number(channel) / 255);
       for (const [width, height] of [
-        [767, 76.8],
-        [768, 83.2]
+        [767, 96], // Pulso --space-24
+        [768, 64 + 40] // Pulso --space-16 + --space-10
       ]) {
         const withMark = await load({ width });
         const noMark = await load({ width, mark: false });
@@ -9413,7 +9402,10 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
           assert.deepEqual(card.fills, ['rgb(32, 12, 18)', 'rgb(44, 17, 25)']);
           assert.equal(card.border, '1px');
           assert.equal(card.divider, '0px');
-          assert.ok(Math.abs(card.bandHeight - height) < 0.1);
+          assert.ok(
+            Math.abs(card.bandHeight - height) < 0.1,
+            `${width}px viewport: expected ${height}px, got ${card.bandHeight}px`
+          );
           card.ink.forEach((ink, i) =>
             assert.ok(contrast(rgb(ink), composite('#ffffff', 0.045, rgb(card.fills[i]))) >= 4.5)
           );
@@ -9471,7 +9463,8 @@ test('CommunityCard paints and reflows using its exported native CSS', { skip: !
       assert.ok(wide.titleWidth >= textWidth);
       assert.equal(wide.lines, 1);
       for (const card of [column, wide]) {
-        assert.deepEqual(card.type, ['40px', '48px', 'uppercase']);
+        // At 1440px the section-heading clamp selects 3.6vw; the 1.2 line-height ratio is unchanged.
+        assert.deepEqual(card.type, ['51.84px', '62.208px', 'uppercase']);
         assert.ok(card.named && card.text === name && !card.overflows);
       }
       for (const fixture of [
