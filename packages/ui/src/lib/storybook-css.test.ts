@@ -382,7 +382,7 @@ describe('Storybook preview CSS', () => {
   const communityClasses = () => {
     const html = renderToStaticMarkup(createElement(publicAPI.CommunityCard, { title: 'Gentleman Programming' }));
     return [...html.matchAll(/\bclass="([^"]+)"/g)].flatMap(
-      ([, classes]) => classes?.replaceAll('&amp;', '&').replaceAll('&gt;', '>').split(' ') ?? []
+      ([, classes]) => classes?.replaceAll('&gt;', '>').replaceAll('&amp;', '&').split(' ') ?? []
     );
   };
 

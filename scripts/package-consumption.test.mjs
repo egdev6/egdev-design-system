@@ -6186,7 +6186,7 @@ function assertConsumerRule(css, utility, selector, declaration) {
     .replaceAll('data-eg-pulso-glass="bounded"', 'data-eg-pulso-glass=bounded')
     .replaceAll('data-state=glass', 'data-state="glass"');
   const candidate = '.' + utility.replace(/[^\w-]/g, '\\$&');
-  const exact = selector.replace('&', () => candidate) + ' {';
+  const exact = selector.replaceAll('&', () => candidate) + ' {';
   const offset = compiled.indexOf(exact);
   assert.ok(offset >= 0, `Missing packed selector ${exact}`);
   assert.match(compiled.slice(offset + exact.length, compiled.indexOf('}', offset)), declaration, utility);

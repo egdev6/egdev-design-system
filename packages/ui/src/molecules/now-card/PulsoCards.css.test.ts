@@ -36,7 +36,7 @@ beforeAll(async () => {
 
 function emitted(candidate: string, selector: string, declaration: RegExp) {
   const escaped = `.${candidate.replace(/[^\w-]/g, '\\$&')}`;
-  const fullSelector = selector.replace('&', () => escaped);
+  const fullSelector = selector.replaceAll('&', () => escaped);
   const offset = css.indexOf(`${fullSelector} {`);
   expect(offset, `Missing production rule for ${candidate}`).toBeGreaterThanOrEqual(0);
   const opening = css.indexOf('{', offset);
