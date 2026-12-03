@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.22
+
+- `get_design_system_md` serves the updated Pulso reference from `@egdev/system` 0.19.0. Token
+  and component queries use the same artifact, and README examples and response digests match.
+  No tool or schema change.
+
 ## 0.4.21
 
 - `get_design_system_md` serves the Pulso token and component updates from `@egdev/system`

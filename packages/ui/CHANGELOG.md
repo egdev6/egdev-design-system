@@ -4,6 +4,44 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.17.0
+
+### Changed
+
+- Pulso Glass brings the reference finish to Surface, the TopBar glass state, the SectionNav
+  dock, Chip, SearchTrigger, Badge, BlogGrid rows, NowCard and ProjectCard. The treatment stays
+  opaque without opt-in and keeps fallbacks for forced colors, reduced transparency and
+  unsupported blur. (#667)
+- Pulso primary `Button` is flat at rest and glows on enabled hover.
+- The Pulso tips Carousel supports an edge-to-edge rail. It dims only the decorative backing of
+  side cards, leaving artwork and any embedded text undimmed. (#665)
+- The Pulso `SectionNav` dock follows the reference typography and sizing. `PhotoFrame` adds
+  a caption diamond and a local matte for overlay text; framed photos settle on fine-pointer
+  hover when motion is allowed.
+- Pulso `CommunityCard` uses a single glass plane with copy limited to 44ch. `Closing` uses
+  the reference grid gap, and `TerminalCard` defaults to a maximum width of 420px.
+
+### Fixed
+
+- The focused `WebTemplate` skip link now appears above the fixed `TopBar` in every register.
+
+### Upgrade notes
+
+- Set `data-eg-pulso-glass="bounded"` only on reviewed dark backdrops. Use the document root
+  for fixed TopBar and dock surfaces only if those backdrops qualify throughout the page,
+  including portalled content. Otherwise leave those surfaces on the opaque fallback.
+- Pass `iconPosition="start"` on Closing's CTA buttons for leading icons.
+- Mount the tips `Carousel` outside the content wrapper for a full-bleed rail. The Think
+  section height remains site-owned.
+- Give `PhotoFrame` a reserved `ratio` no wider than 2:1 when using `captionPlacement="overlay"`.
+- The Pulso `WebTemplate` clearance and `LiveBandVod` media-wrapper notes already shipped in
+  0.16.0 and still apply.
+
+### Not yet verified
+
+- Browser contrast on real Pulso backdrops, dock geometry at 519–521px, and wrapping with a
+  third Closing CTA still need site measurements. Refs #666.
+
 ## 0.16.0
 
 ### Fixed

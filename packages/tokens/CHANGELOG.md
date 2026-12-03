@@ -4,6 +4,18 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.11.0
+
+### Added
+
+- Use 29 new Pulso-scoped tokens for glass, the carousel rail, the section dock, photo captions,
+  community cards, Closing layout and TerminalCard width. Grafito token values are unchanged.
+
+### Changed
+
+- Pulso's ambient layer now uses the warm `#060103` base instead of black, without adding
+  grain. (#610)
+
 ## 0.10.0
 
 ### Changed

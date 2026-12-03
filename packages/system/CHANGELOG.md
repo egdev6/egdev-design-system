@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.19.0
+
+### Added
+
+- Look up 29 Pulso-scoped tokens for glass, the carousel rail, the section dock and component
+  layouts in the artifact and generated reference.
+
+### Changed
+
+- The reference reports the warm ambient base and updated Pulso component anatomy, including
+  glass for TopBar and SectionNav and the full-bleed Carousel rail. The artifact schema is
+  unchanged.
+
 ## 0.18.0
 
 ### Added
