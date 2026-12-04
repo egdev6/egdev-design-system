@@ -30,6 +30,7 @@ it('extracts ModuleRail metadata and applies registered Controls without diagnos
     preview,
     'Default'
   );
+  expect(Default.name).toBe('Default (Deprecated)');
   expect(story.argTypes.label?.control).toEqual({ type: 'text' });
   for (const name of ['items', 'product', 'endItems', 'onNavigate', 'onAdd', 'messages'] as const) {
     expect(story.argTypes[name]?.control).toBe(false);

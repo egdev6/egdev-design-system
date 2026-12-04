@@ -492,10 +492,10 @@ catalog[] · docs/catalog.json · @egdev/ui · template · —
     - Layout source: `className={s.bottomClass}` · packages/ui/src/templates/app-shell/AppShell.tsx
     - Layout packages/ui/src/templates/app-shell/AppShell.tsx: s.bottomClass → unresolved
     - Layout source: `{s.bottomNavigation}` · packages/ui/src/templates/app-shell/AppShell.tsx
-  - bottomNavigation: ReactNode; Docked bottom navigation region, such as a TabBar. Shown below the 56rem viewport threshold when sideNavigation is also supplied, and at every width when it is the only navigation. (components[] · packages/ui/src/templates/app-shell/types.ts)
+  - bottomNavigation: ReactNode; Docked bottom navigation region. For narrow windows, compose a TabBar with native link entries to the corresponding destinations; do not make NavList horizontal. Shown below the 56rem viewport threshold when sideNavigation is also supplied, and at every width when it is the only navigation. (components[] · packages/ui/src/templates/app-shell/types.ts)
   - children: ReactNode; Content of the view's single main landmark, without page padding or max-width. It must not contain another main landmark. (components[] · packages/ui/src/templates/app-shell/types.ts)
   - messages: AppShellMessages; Localizable built-in text. Omitted entries fall back to the documented English default. (components[] · packages/ui/src/templates/app-shell/types.ts)
-  - sideNavigation: ReactNode; Docked side navigation region, such as a Sidebar or ModuleRail. Its organism owns width, Material and navigation behavior; the shell owns docking, full-height placement and responsive visibility. (components[] · packages/ui/src/templates/app-shell/types.ts)
+  - sideNavigation: ReactNode; Docked side navigation region, such as a collapsible Sidebar containing a NavList. The region owns width, Material and navigation behavior. The shell owns docking, full-height placement and responsive visibility. (components[] · packages/ui/src/templates/app-shell/types.ts)
 ### SectionShell
 catalog[] · docs/catalog.json · @egdev/ui · template · —
 - SectionShell (components[] · packages/ui/src/templates/section-shell/types.ts)
@@ -973,29 +973,35 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · Popover
 ### Sidebar
 catalog[] · docs/catalog.json · @egdev/ui · organism · ScrollArea
 - Sidebar (components[] · packages/ui/src/organisms/sidebar/types.ts)
-  - Catalog composition / slots: Surface recipe; consumer identity, NavList and footer (catalog[] · docs/catalog.json)
-  - Composes: No public JSX composition statically extracted.
+  - Catalog composition / slots: Surface recipe, IconButton, Icon, Tooltip, VisuallyHidden; consumer identity, NavList and footer (catalog[] · docs/catalog.json)
+  - Composes: Icon (packages/ui/src/organisms/sidebar/Sidebar.tsx), IconButton (packages/ui/src/organisms/sidebar/Sidebar.tsx), Tooltip (packages/ui/src/organisms/sidebar/Sidebar.tsx), VisuallyHidden (packages/ui/src/organisms/sidebar/Sidebar.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - sidebarContentVariants base: px-3 → --spacing-3
     - sidebarContentVariants base: pb-4 → --spacing-4
-    - sidebarContentVariants header=false: pt-4 → --spacing-4
+    - sidebarContentVariants base: group-data-[state=collapsed]/sidebar:px-2 → --spacing-2
     - sidebarFooterVariants base: gap-5 → --spacing-5
     - sidebarFooterVariants base: px-4 → --spacing-4
     - sidebarFooterVariants base: py-3 → --spacing-3
     - sidebarFooterVariants base: font-sans → --font-sans
     - sidebarFooterVariants base: text-label-default → --text-label-default
+    - sidebarFooterVariants base: group-data-[state=collapsed]/sidebar:px-2 → --spacing-2
     - sidebarHeaderVariants base: gap-3 → --spacing-3
     - sidebarHeaderVariants base: px-4 → --spacing-4
     - sidebarHeaderVariants base: pt-5 → --spacing-5
     - sidebarHeaderVariants base: pb-4 → --spacing-4
+    - sidebarHeaderVariants base: group-data-[state=collapsed]/sidebar:px-2 → --spacing-2
     - sidebarNameVariants base: font-display → --font-display
     - sidebarNameVariants base: text-heading-small → --text-heading-small
     - sidebarScrollbarVariants base: p-0.5 → --spacing
     - sidebarThumbVariants base: rounded-full → --radius-full
     - surfaceVariants({ tone: 'surface-0', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
-  - children: ReactNode; In-flow content, including independently labelled NavLists. (components[] · packages/ui/src/organisms/sidebar/types.ts)
-  - footer: ReactNode; Optional pinned utility and metadata content, not navigation. The footer gap clears adjacent md/md targets under default tokens; supply extra clearance for sm/md (gap-6) and sm/sm (gap-7). The footer does not wrap; reserve sufficient space from nearby controls and clipping. See IconButton size for target spacing. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - children: ReactNode; In-flow content, including independently labelled NavLists. They present icons, dots and group dividers in the collapsed panel; other children do not change automatically. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - collapsed: boolean; Controlled icon-rail state. When supplied, it wins over defaultCollapsed. Do not switch control mode while mounted. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - defaultCollapsed: boolean; Initial uncontrolled icon-rail state, read only on mount. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - footer: ReactNode; Optional pinned utility and metadata content, not navigation. The footer gap clears adjacent md/md targets under default tokens; supply extra clearance for sm/md (gap-6) and sm/sm (gap-7). The footer does not wrap; direct items stack in the rail, where consumers must supply content that fits. Reserve clearance from other controls and clipping. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - messages: SidebarMessages; Localized toggle labels. Missing or blank entries fall back independently to the English labels. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - onCollapsedChange: ((collapsed: boolean) => void); Requests the next collapsed state on toggle activation. Incoming prop updates do not emit it. (components[] · packages/ui/src/organisms/sidebar/types.ts)
   - product: ProductIdentity; Optional product name and consumer artwork, optionally linked to its home. Blank names omit the header. (components[] · packages/ui/src/organisms/sidebar/types.ts)
 ### TabBar
 catalog[] · docs/catalog.json · @egdev/ui · organism · — (native navigation)
@@ -1393,6 +1399,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Label + Slot
     - fieldVariants layout=choice: gap-y-1 → --spacing-1
     - fieldVariants layout=choice-trailing: gap-x-4 → --spacing-4
     - fieldVariants layout=choice-trailing: gap-y-1 → --spacing-1
+  - aside: ReactNode; Secondary description content, visible even with an error. Interactive content stays separately focusable after the control; never put the only route to an action here. (components[] · packages/ui/src/molecules/field/types.ts)
   - children: ReactElement<unknown, string \| JSXElementConstructor<any>>; Exactly one Input, Textarea, Select, Slider, Checkbox or Switch element; no Fragment. Slot preserves child-first description ids and explicit child aria-invalid precedence. With an error, omit aria-invalid entirely or supply true/'true'; explicit undefined, null, false and other conflicting values are unsupported. Slider also needs its own label. (components[] · packages/ui/src/molecules/field/types.ts)
   - counter: FieldCounter; Consumer-derived length and limit, shown alone on the stacked bottom row; never invents an error. (components[] · packages/ui/src/molecules/field/types.ts)
   - error: string; Consumer validation message; a non-empty string marks the compatible control invalid. No live announcement or validation logic; an empty string is treated as absent. (components[] · packages/ui/src/molecules/field/types.ts)
@@ -1420,9 +1427,10 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native group and
     - groupRowVariants base: text-body-default → --text-body-default
     - groupValueVariants base: text-body-default → --text-body-default
   - center: ReactNode; Decorative, non-interactive content already represented in the readings. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
-  - items: GaugeGroupItems; Two or three independent ordered readings. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
+  - hideList: boolean; Visually hides the readings list without removing it or its cues from the accessibility tree. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
+  - items: GaugeGroupItems; One to three independent ordered readings. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
   - label: string; Required non-empty collection name. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
-  - size: enum; Diagram preset diameter. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
+  - size: number \| GaugeGroupSize; Preset or finite positive CSS-pixel diameter, including fractions and without a cap. Invalid numeric diameters fall back to the md preset. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
 ### LanguageSwitcher
 catalog[] · docs/catalog.json · @egdev/ui · molecule · None (native anchors; Cluster uses Slot)
 - LanguageSwitcher (components[] · packages/ui/src/molecules/language-switcher/types.ts)
@@ -1599,6 +1607,9 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Collapsible
     - navListCaptionVariants base: font-display → --font-display
     - navListCaptionVariants base: text-nav-group → --text-nav-group
     - navListCaptionVariants base: font-[var(--text-label-eyebrow--font-weight)] → --text-label-eyebrow--font-weight
+    - navListCompactDotVariants base: rounded-full → --radius-full
+    - navListCompactRowVariants base: gap-0 → --spacing-0
+    - navListCompactRowVariants base: p-0 → --spacing-0
     - navListCountVariants base: font-mono → --font-mono
     - navListCountVariants base: text-nav-count → --text-nav-count
     - navListCountVariants base: font-[var(--text-label-default--font-weight)] → --text-label-default--font-weight
@@ -1624,7 +1635,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Collapsible
     - navListTriggerVariants base: focus-visible:shadow-focus → --shadow-focus
     - navListVariants base: font-sans → --font-sans
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/molecules/nav-list/useNavList.ts; see Surface anatomy
-  - items: NavListEntry[]; Ordered destination links, in-view action buttons and one-level groups that can contain both. Empty data renders an empty list. Mark at most one entry current: page for links, true for actions. Link entries accept independent optional native lang and hrefLang with no defaults. (components[] · packages/ui/src/molecules/nav-list/types.ts)
+  - items: NavListEntry[]; Ordered destination links, in-view action buttons and one-level groups that can contain both. Empty data renders an empty list. Mark at most one entry current: page for links, true for actions. Link entries accept independent optional native lang and hrefLang with no defaults. A collapsed Sidebar supplies compact presentation: icon rows with a tooltip and readable metadata, and named groups separated by decorative rules. (components[] · packages/ui/src/molecules/nav-list/types.ts)
   - label: string; Required non-empty accessible name of the navigation landmark. (components[] · packages/ui/src/molecules/nav-list/types.ts)
   - onNavigate: ((item: NavListLink, event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void); Native click notification with the original entry and React event. For client routing, preventDefault only on unmodified primary activations; modifiers and auxclick remain native. (components[] · packages/ui/src/molecules/nav-list/types.ts)
 ### Notice
@@ -2270,9 +2281,9 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
     - fieldMessageVariants base: font-sans → --font-sans
     - fieldMessageVariants base: text-label-default → --text-label-default
     - fieldMessageVariants base: font-[var(--text-body-muted--font-weight)] → --text-body-muted--font-weight
-  - children: string; Consumer-authored message; an empty string renders nothing. (components[] · packages/ui/src/atoms/field-message/types.ts)
+  - children: ReactNode; Plain text works with every tone. An empty string renders nothing. Rich description, such as code, a link or a supplemental button. Null, undefined, booleans and the empty string render nothing. (components[] · packages/ui/src/atoms/field-message/types.ts)
   - icon: enum; Optional decorative glyph override. When omitted, semantic tones derive their status glyph; description has no glyph. No accessible label is added to the icon. (components[] · packages/ui/src/atoms/field-message/types.ts)
-  - tone: enum; Semantic text treatment; does not set control validity or a live-region role. (components[] · packages/ui/src/atoms/field-message/types.ts)
+  - tone: enum; Semantic text treatment; does not set control validity or a live-region role. Rich content is available only in the description tone, including when tone is omitted. (components[] · packages/ui/src/atoms/field-message/types.ts)
 ### Gauge
 catalog[] · docs/catalog.json · @egdev/ui · atom · — (native role=meter)
 - Gauge (components[] · packages/ui/src/atoms/gauge/types.ts)
@@ -3979,6 +3990,8 @@ Not exported:
 - choreography-zone-table: zoneTable; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - clock-initialization-message: initializingText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - close-auto-focus: onCloseAutoFocus; approved; DialogContent, PopoverContent (propNaming[] · skills/_shared/prop-naming.json)
+- collapsed-change: onCollapsedChange; approved; Sidebar (propNaming[] · skills/_shared/prop-naming.json)
+- collapsed-state: collapsed; approved; Sidebar (propNaming[] · skills/_shared/prop-naming.json)
 - collection-filtering: filtering; approved; CommandPalette (propNaming[] · skills/_shared/prop-naming.json)
 - collection-items: items; approved; Breadcrumb, CalendarGrid, Carousel, CommandPalette, FooterNavigation, GaugeGroup, LanguageSwitcher, Menu, MenuSubmenuItem, ModuleRail, NavList, ProjectCardCode, ProjectCardTags, SectionNav, SocialLinks, TabBar, Tabs, TerminalCardList, Timeline, TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - committed-value-change: onValueCommit; approved; Slider (propNaming[] · skills/_shared/prop-naming.json)
@@ -4018,6 +4031,7 @@ Not exported:
 - entry-action-select: onSelect; approved; Menu, NavListAction (propNaming[] · skills/_shared/prop-naming.json)
 - expired-deadline-message: expiredText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - external-links: links; approved; DetailHeader (propNaming[] · skills/_shared/prop-naming.json)
+- field-aside: aside; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
 - field-error: error; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
 - field-guidance-tone: hintTone; proposed; Field (propNaming[] · skills/_shared/prop-naming.json)
 - field-hint: hint; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
@@ -4049,6 +4063,7 @@ Not exported:
 - image-focal-point: focalPoint; approved; PhotoFrame, TipCard (propNaming[] · skills/_shared/prop-naming.json)
 - indicator-count: count; approved; Indicator (propNaming[] · skills/_shared/prop-naming.json)
 - indicator-count-cap: max; approved; Indicator (propNaming[] · skills/_shared/prop-naming.json)
+- initial-uncontrolled-collapsed: defaultCollapsed; approved; Sidebar (propNaming[] · skills/_shared/prop-naming.json)
 - initial-uncontrolled-open: defaultOpen; approved; AlertDialog, Collapsible, CommandPalette, Dialog, Menu, NavList, Popover, SectionNav (propNaming[] · skills/_shared/prop-naming.json)
 - initial-uncontrolled-pressed: defaultPressed; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - initial-uncontrolled-sort: defaultSort; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
@@ -4074,7 +4089,7 @@ Not exported:
 - leading-status-presentation: statusPresentation; approved; NowCard (propNaming[] · skills/_shared/prop-naming.json)
 - line-particle-direction: lineDirection; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - live-presentation: live; approved; SelectTileOption (propNaming[] · skills/_shared/prop-naming.json)
-- localized-messages: messages; approved; AppShell, AttachmentField, CalendarGrid, Carousel, CommandPalette, DetailHeader, MeterRow, ModuleCard, ModuleRail, Pagination, TabBar, Table, Timeline, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
+- localized-messages: messages; approved; AppShell, AttachmentField, CalendarGrid, Carousel, CommandPalette, DetailHeader, MeterRow, ModuleCard, ModuleRail, Pagination, Sidebar, TabBar, Table, Timeline, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - main-axis-distribution: justifyContent; approved; Cluster, Stack (propNaming[] · skills/_shared/prop-naming.json)
 - max-file-bytes: maxFileBytes; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
 - max-file-count: maxFiles; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
@@ -4158,6 +4173,7 @@ Not exported:
 - viewport-max-height: maxHeight; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
 - visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, SectionHeader, SectionPanel, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-label: hideLabel; approved; Field, Table (propNaming[] · skills/_shared/prop-naming.json)
+- visually-hidden-list: hideList; approved; GaugeGroup (propNaming[] · skills/_shared/prop-naming.json)
 - web-section-body-slot: body; approved; WebSection (propNaming[] · skills/_shared/prop-naming.json)
 - zone-change: onZoneChange; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 

@@ -1,0 +1,91 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "owner-choice",
+  "decision": "Approve five bounded naming conventions for Sidebar v0.4, GaugeGroup v0.2 and Field v0.7.",
+  "evidence": {
+    "taskReference": "odd/tasks/quorb-requests-676-677-682.md#log",
+    "userStatements": [
+      {
+        "quote": "Aprobar las propuestas",
+        "provenance": "odd/tasks/quorb-requests-676-677-682.md L2 (2026-12-04)"
+      }
+    ]
+  },
+  "limits": [
+    "Binds only the five naming convention payloads below; not native review, implementation approval or a change to any other convention approval.",
+    "Sidebar messages and GaugeGroup size and items update component usages only. FieldMessage content remains proposed. No migration or additional API is implied."
+  ],
+  "entries": [
+    {
+      "scope": "convention:collapsed-state",
+      "contentHash": "sha256:ffad9ca6faed45f971fc361fd83e4986520d73d136b9678d97bddd8526875d37",
+      "convention": {
+        "id": "collapsed-state",
+        "name": "collapsed",
+        "meaning": "Controlled boolean state of a panel that switches between full presentation and an icon rail while keeping navigation available.",
+        "whenToUse": "A consumer owns the current width presentation, optionally persisting it.",
+        "avoid": "Visibility of disclosed or floating content (use open), viewport thresholds, selection or pressed state.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    },
+    {
+      "scope": "convention:initial-uncontrolled-collapsed",
+      "contentHash": "sha256:69d2388fdccb693683c58254ea0b38c0d7282e8e7b0151f63541fd338a945702",
+      "convention": {
+        "id": "initial-uncontrolled-collapsed",
+        "name": "defaultCollapsed",
+        "meaning": "Initial boolean rail state of an uncontrolled collapsible panel, read once.",
+        "whenToUse": "Set the initial width presentation where the component owns state.",
+        "avoid": "Controlled updates (use collapsed), responsiveness or initial visibility (use defaultOpen).",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    },
+    {
+      "scope": "convention:collapsed-change",
+      "contentHash": "sha256:4bd8328fa16b4fc7603f8d859f37e53f17a500eeb7e9b3e14c0f2f13990ce545",
+      "convention": {
+        "id": "collapsed-change",
+        "name": "onCollapsedChange",
+        "meaning": "Notification requesting the next boolean rail state after toggle activation.",
+        "whenToUse": "A panel requests a width-presentation change that a consumer may acknowledge or persist.",
+        "avoid": "Notifications of initial or incoming prop values, visibility changes (use onOpenChange), or route changes.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    },
+    {
+      "scope": "convention:visually-hidden-list",
+      "contentHash": "sha256:b34df7baba128cbcca7eb90ff88805c3468252b06624601bf9bce48b4f7f5b3b",
+      "convention": {
+        "id": "visually-hidden-list",
+        "name": "hideList",
+        "meaning": "Visually hides a passive reading list while preserving it and its per-reading semantics in the accessibility tree.",
+        "whenToUse": "A visible measurement diagram needs a compact presentation without a visible list of its independent readings.",
+        "avoid": "Removing readings, hiding them from assistive technology or replacing them with an aggregate measurement.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    },
+    {
+      "scope": "convention:field-aside",
+      "contentHash": "sha256:1641ec4d22739ad9cba4201147cc1643c9b91b7a30f33f7c09b053cb292b6392",
+      "convention": {
+        "id": "field-aside",
+        "name": "aside",
+        "meaning": "Consumer-supplied rich secondary description for one form control, independent of validation.",
+        "whenToUse": "Field needs supplemental links, buttons or code that remain associated with the control and visible with a validation error.",
+        "avoid": "Control labels, validation errors, a replacement for the text hint, or the only route to an action.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

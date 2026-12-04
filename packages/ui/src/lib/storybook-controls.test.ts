@@ -350,7 +350,7 @@ const expected: Record<string, Record<string, string | false>> = {
   topbarsearchcompact: { children: false },
   topbarsearchfull: { children: false },
   topbarusermenu: { children: false },
-  gaugegroup: { label: 'text', items: false, size: 'select', center: false },
+  gaugegroup: { label: 'text', items: false, size: false, hideList: 'boolean', center: false },
   articlefeature: {
     title: 'text',
     href: 'text',
@@ -453,12 +453,13 @@ const expected: Record<string, Record<string, string | false>> = {
     hint: 'text',
     hintTone: 'select',
     error: 'text',
+    aside: false,
     counter: false,
     readout: 'text',
     hideLabel: 'boolean',
     layout: 'select'
   },
-  fieldmessage: { children: 'text', tone: 'select', icon: 'select' },
+  fieldmessage: { children: false, tone: 'select', icon: 'select' },
   timeline: {
     label: 'text',
     size: 'select',
@@ -846,7 +847,7 @@ const ownPropCounts: Record<string, number> = {
   topbarsearchcompact: 1,
   topbarsearchfull: 1,
   topbarusermenu: 1,
-  gaugegroup: 4,
+  gaugegroup: 5,
   articlefeature: 10,
   articlefeaturecover: 4,
   terminalcard: 3,
@@ -893,7 +894,7 @@ const ownPropCounts: Record<string, number> = {
   dropzone: 6,
   attachmentfield: 12,
   gauge: 8,
-  field: 9,
+  field: 10,
   fieldmessage: 3,
   icon: 4,
   iconbutton: 6,
@@ -1497,6 +1498,10 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.children?.type?.required).toBe(true);
     expect(argTypes.children?.control).toBe(false);
     expect(argTypes.counter?.control).toBe(false);
+    expect(argTypes.aside?.control).toBe(false);
+    expect(argTypes.aside?.type?.required).not.toBe(true);
+    expect(argTypes.aside?.table?.disable).toBeUndefined();
+    expect(argTypes.aside?.table?.defaultValue).toBeUndefined();
     expect(argTypes.layout?.control).toEqual({ type: 'select' });
     expect(argTypes.layout?.options).toEqual(['stacked', 'choice', 'choice-trailing']);
     expect(argTypes.layout?.table?.defaultValue?.summary).toBe('"stacked"');
@@ -1558,7 +1563,12 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.label?.type).toMatchObject({ name: 'string', required: true });
     expect(argTypes.items?.control).toBe(false);
     expect(argTypes.center?.control).toBe(false);
-    expect(argTypes.size?.control).toEqual({ type: 'select' });
+    expect(argTypes.size?.control).toBe(false);
+    expect(argTypes.size?.table?.disable).toBeUndefined();
+    expect(argTypes.size?.table?.defaultValue?.summary).toBe('md');
+    expect(argTypes.hideList?.control).toEqual({ type: 'boolean' });
+    expect(argTypes.hideList?.type?.required).not.toBe(true);
+    expect(argTypes.hideList?.table?.defaultValue?.summary).toBe('false');
     for (const name of ['id', 'title', 'aria-describedby', 'className']) {
       expect(argTypes[name], name).toBeDefined();
     }
@@ -1990,7 +2000,13 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
     expect(story('Icon').argTypes.size?.table?.defaultValue?.summary).toBe('"md"');
     expect(story('Icon').argTypes.filled?.table?.defaultValue?.summary).toBe('false');
-    expect(story('FieldMessage').argTypes.tone?.table?.defaultValue?.summary).toBe('"description"');
+    const message = story('FieldMessage').argTypes;
+    expect(message.tone?.table?.defaultValue?.summary).toBe('"description"');
+    expect(message.tone?.control).toEqual({ type: 'select' });
+    expect(message.children?.control).toBe(false);
+    expect(message.children?.type?.required).toBe(true);
+    expect(message.children?.table?.disable).toBeUndefined();
+    expect(message.children?.table?.defaultValue).toBeUndefined();
   });
 
   it('retains IconButton required hidden naming, full choices and native button rows', () => {

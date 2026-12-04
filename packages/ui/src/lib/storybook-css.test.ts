@@ -773,6 +773,29 @@ describe('Storybook preview CSS', () => {
     expect(rule('.wrap-anywhere')).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
+  it('emits the Sidebar width transition and NavList rail geometry', () => {
+    const collapsed = classSelector('data-[state=collapsed]:w-19');
+    const flat = css.replaceAll('data-state="collapsed"', 'data-state=collapsed');
+    expect(rule(`${collapsed}[data-state=collapsed]`, flat)).toMatch(/width:\s*calc\(var\(--space-1\)\s*\*\s*19\)/);
+    expect(rule(classSelector('transition-[width]'))).toMatch(/transition-property:\s*width\s*;/);
+    expect(rule(classSelector('duration-[var(--duration-base)]'))).toMatch(
+      /transition-duration:\s*var\(--duration-base\)/
+    );
+    expect(emitted(classSelector('ease-[var(--ease-out)]'))).toMatch(/transition-timing-function:\s*var\(--ease-out\)/);
+    expect(
+      emitted(
+        classSelector('motion-reduce:transition-none'),
+        mediaBlocks('(prefers-reduced-motion: reduce)').join('\n')
+      )
+    ).toMatch(/transition-property:\s*none/);
+    expect(emitted('.size-14')).toMatch(/width:\s*var\(--space-14[,)]/);
+    expect(emitted('.size-14')).toMatch(/height:\s*var\(--space-14[,)]/);
+    expect(emitted('.size-2')).toMatch(/width:\s*var\(--space-2[,)]/);
+    expect(emitted('.w-8')).toMatch(/width:\s*var\(--space-8[,)]/);
+    expect(emitted(classSelector('h-(--border-width)'))).toMatch(/height:\s*var\(--border-width\)/);
+    expect(emitted('.bg-border-hairline')).toMatch(/background-color:\s*var\(--color-border-hairline[,)]/);
+  });
+
   it('emits the NavList typography, Surface and attribute-driven hover/current paint', () => {
     const surfacePadding = css.indexOf('.p-0 {');
     const rowPaddingX = css.indexOf(String.raw`.px-\[calc\(var\(--space-1\)\*2\.5\)\] {`);
@@ -1245,9 +1268,40 @@ describe('Storybook preview CSS', () => {
     expect(css).toMatch(/--eg-gauge-group-slot-inset:\s*var\(--space-0\)/);
     expect(css).toMatch(/--eg-gauge-group-slot-inset:\s*calc\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)/);
     expect(css).toMatch(/--eg-gauge-group-slot-inset:\s*calc\(\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)\s*\*\s*2\)/);
-    for (const inset of [3, 5]) {
+    for (const inset of [1, 3, 5]) {
       expect(css).toContain(`--eg-gauge-group-center-inset: var(--space-${inset})`);
     }
+    expect(rule(classSelector('w-[var(--eg-gauge-group-size)]'))).toContain('width: var(--eg-gauge-group-size)');
+    expect(rule(classSelector('h-[var(--eg-gauge-group-size)]'))).toContain('height: var(--eg-gauge-group-size)');
+    expect(rule(classSelector('[--eg-gauge-stroke:calc(var(--eg-gauge-group-size)/14)]'))).toMatch(
+      /--eg-gauge-stroke:\s*calc\(var\(--eg-gauge-group-size\)\s*\/\s*14\)/
+    );
+    for (const [part, factors] of [
+      ['slot', [2, 4]],
+      ['center', [3, 5]]
+    ] as const) {
+      const inset = `--eg-gauge-group-${part}-inset`;
+      for (const factor of factors) {
+        expect(rule(classSelector(`[${inset}:calc(var(--eg-gauge-stroke)*${factor})]`))).toMatch(
+          new RegExp(`${inset}:\\s*calc\\(var\\(--eg-gauge-stroke\\)\\s*\\*\\s*${factor}\\)`)
+        );
+      }
+    }
+    expect(rule(classSelector('[--eg-gauge-group-center-inset:var(--eg-gauge-stroke)]'))).toContain(
+      '--eg-gauge-group-center-inset: var(--eg-gauge-stroke)'
+    );
+    expect(rule('.sr-only')).toMatch(/position:\s*absolute\s*;/);
+    expect(rule('.sr-only')).toMatch(/clip-path:\s*inset\(50%\)\s*;/);
+  });
+
+  it('emits Field disabled opacity only for disabled descendants outside the aside', () => {
+    const selector = classSelector('group-has-[:is(:disabled,[data-disabled]):not([data-field-aside]_*)]:opacity-45');
+    const header = /:has\(:is\(:disabled,\s*\[data-disabled\]\):not\(\[data-field-aside\]\s+\*\)\)/;
+    const start = css.indexOf(selector);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const opening = css.indexOf('{', start);
+    expect(css.slice(start, opening)).toMatch(header);
+    expect(css.slice(opening, css.indexOf('}', opening))).toMatch(/opacity:\s*(?:0?\.45|45%)\s*;/);
   });
 
   it('no longer compiles retired GaugeDock axis or separator utilities (#220)', () => {

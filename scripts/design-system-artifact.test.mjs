@@ -964,6 +964,10 @@ test('NavList documents mixed native rows without changing the root schema (#605
     /destination links, in-view action buttons and one-level groups that can contain both/
   );
   assert.match(items.description, /lang and hrefLang with no defaults/);
+  assert.match(
+    items.description,
+    /A collapsed Sidebar supplies compact presentation: icon rows with a tooltip and readable metadata/
+  );
   assert.match(nav.props.find(({ name }) => name === 'onNavigate').type, /NavListLink.*MouseEvent<HTMLAnchorElement/);
   const classes = (recipe) =>
     nav.anatomy.find(({ name }) => name === recipe).base.map((id) => artifact.anatomyUtilities[id].className);
@@ -984,6 +988,86 @@ test('NavList documents mixed native rows without changing the root schema (#605
   const catalog = read('docs/catalog.json').find(({ nombre }) => nombre === 'NavList');
   assert.equal(catalog.nivel, 'molecule');
   assert.match(catalog.notas, /top level and in both group kinds.*aria-current="true".*aria-current="page"/);
+  assert.ok(catalog.notas.includes('[v0.5 (#676)](components/nav-list/v0.5/spec.md)'));
+});
+
+test('artifact publishes the Quorb prop contracts and the continued availability of deprecated ModuleRail', () => {
+  const { components, catalog, propNaming } = read('packages/system/design-system.json');
+  const props = (component) => components.find(({ name }) => name === component).props;
+  const rows = (component) => props(component).map(({ name, required, default: value }) => [name, required, value]);
+  assert.deepEqual(rows('Sidebar'), [
+    ['children', true, null],
+    ['collapsed', false, null],
+    ['defaultCollapsed', false, 'false'],
+    ['footer', false, null],
+    ['messages', false, null],
+    ['onCollapsedChange', false, null],
+    ['product', false, null]
+  ]);
+  assert.deepEqual(rows('GaugeGroup'), [
+    ['center', false, null],
+    ['hideList', false, 'false'],
+    ['items', true, null],
+    ['label', true, null],
+    ['size', false, 'md']
+  ]);
+  assert.deepEqual(rows('Field'), [
+    ['aside', false, null],
+    ['children', true, null],
+    ['counter', false, null],
+    ['error', false, null],
+    ['hideLabel', false, 'false'],
+    ['hint', false, null],
+    ['hintTone', false, 'description'],
+    ['label', true, null],
+    ['layout', false, 'stacked'],
+    ['readout', false, null]
+  ]);
+  assert.deepEqual(rows('FieldMessage'), [
+    ['children', true, null],
+    ['icon', false, null],
+    ['tone', false, 'description']
+  ]);
+  for (const [component, prop, type] of [
+    ['Sidebar', 'messages', 'SidebarMessages'],
+    ['Sidebar', 'onCollapsedChange', '((collapsed: boolean) => void)'],
+    ['GaugeGroup', 'size', 'number | GaugeGroupSize'],
+    ['GaugeGroup', 'hideList', 'boolean'],
+    ['Field', 'aside', 'ReactNode'],
+    ['Field', 'hint', 'string'],
+    ['Field', 'error', 'string'],
+    ['FieldMessage', 'children', 'ReactNode']
+  ]) {
+    assert.equal(props(component).find(({ name }) => name === prop).type, type);
+  }
+  for (const [id, name, component, status] of [
+    ['collapsed-state', 'collapsed', 'Sidebar', 'approved'],
+    ['initial-uncontrolled-collapsed', 'defaultCollapsed', 'Sidebar', 'approved'],
+    ['collapsed-change', 'onCollapsedChange', 'Sidebar', 'approved'],
+    ['visually-hidden-list', 'hideList', 'GaugeGroup', 'approved'],
+    ['field-aside', 'aside', 'Field', 'approved'],
+    ['field-message-content', 'children', 'FieldMessage', 'proposed']
+  ]) {
+    assert.deepEqual(
+      propNaming.find((entry) => entry.id === id),
+      { id, name, status, components: [component] }
+    );
+  }
+  assert.ok(propNaming.find(({ id }) => id === 'localized-messages').components.includes('Sidebar'));
+  assert.equal(catalog.find(({ name }) => name === 'ModuleRail').available, true);
+  const docs = read('docs/catalog.json');
+  for (const [name, path] of [
+    ['Sidebar', 'sidebar/v0.4/spec.md'],
+    ['GaugeGroup', 'gauge-group/v0.2/spec.md'],
+    ['Field', 'field/v0.7/spec.md'],
+    ['FieldMessage', 'field-message/v0.3/spec.md']
+  ]) {
+    assert.ok(docs.find(({ nombre }) => nombre === name).notas.includes(`](components/${path})`), path);
+  }
+  assert.match(
+    docs.find(({ nombre }) => nombre === 'ModuleRail').notas,
+    /Deprecated \(#676\): use the collapsible \[Sidebar v0\.4\]\(components\/sidebar\/v0\.4\/spec\.md\)/
+  );
 });
 
 test('WebTemplate composition is derived from used public source imports', () => {
