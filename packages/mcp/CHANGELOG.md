@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.25
+
+- `get_design_system_md` and component queries now describe collapsible `Sidebar` navigation,
+  numeric `GaugeGroup` sizing and rich `Field` descriptions from `@egdev/system` 0.22.0.
+  No tool or schema change.
+
 ## 0.4.24
 
 - `get_design_system_md` serves the updated Pulso component reference and poster shadow
