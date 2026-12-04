@@ -1,7 +1,7 @@
 /*
  * Glyph descriptors for the closed system icon set (data only; not exported from the package).
  *
- * Provenance: 25 Foundation glyphs + 26 Lucide additions + 1 derived glyph = 52.
+ * Provenance: 25 Foundation glyphs + 26 Lucide additions + 1 derived glyph + 2 Quorb panel glyphs = 54.
  * - The 25 Foundation glyphs (github … chevron-down) are copied verbatim from EGDEV Foundation
  *   `components/Icon/preview.html`, the Lucide-family paths used by egdev.es.
  * - The 26 additions are copied verbatim from lucide-react 1.55.0 (ISC): 22 earlier glyphs
@@ -11,6 +11,12 @@
  *   See THIRD_PARTY_NOTICES.md for both notices.
  * - `arrow-left` is a horizontal reflection of the existing Foundation `arrow-right`, not a
  *   separately copied upstream glyph.
+ * - `panel-left-close` and `panel-left-open` are the paths Quorb uses for its sidebar toggle,
+ *   supplied by the owner, who confirmed they are the project's own (S9, L5 and L7 in
+ *   odd/tasks/quorb-requests-676-677-682.md), so no third-party notice applies. They are not
+ *   Lucide's `panel-left-*` glyphs (a rounded 18x18 frame with different chevrons) and share
+ *   one frame-and-divider path; only the chevron differs. Both are physical and never mirror
+ *   in RTL (decided in L7).
  *
  * All glyphs share the 24×24 viewBox; stroke width, caps and joins come from the Icon root.
  */
@@ -306,5 +312,13 @@ export const iconPaths: Readonly<Record<IconName, IconGlyph>> = {
     ['path', { d: 'M21 3v5h-5' }],
     ['path', { d: 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16' }],
     ['path', { d: 'M8 16H3v5' }]
+  ],
+  'panel-left-close': [
+    ['path', { d: 'M3 4h18v16H3zM9 4v16' }],
+    ['path', { d: 'm15 10-2 2 2 2' }]
+  ],
+  'panel-left-open': [
+    ['path', { d: 'M3 4h18v16H3zM9 4v16' }],
+    ['path', { d: 'm13 10 2 2-2 2' }]
   ]
 };

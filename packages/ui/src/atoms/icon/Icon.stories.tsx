@@ -7,7 +7,7 @@ const names = Object.keys(iconPaths) as IconName[];
 
 /**
  * ## Description
- * One inline glyph from the closed 52-name system set: 1.75 stroke, round caps and joins,
+ * One inline glyph from the closed 54-name system set: 1.75 stroke, round caps and joins,
  * and color inherited from the surrounding text (currentColor). The root is unfilled by
  * default; individual glyph details such as the palette dots can carry their own fill.
  *
@@ -17,7 +17,9 @@ const names = Object.keys(iconPaths) as IconName[];
  *
  * ## Usage guidelines
  * Icons are decorative by default: name the containing control instead, or pass `label` when
- * the icon carries meaning without visible text. Never rely on color alone. className supports
+ * the icon carries meaning without visible text. Never rely on color alone. Directional glyphs
+ * (the arrows and the `panel-left-*` pair) are physical and never mirror in RTL: the application
+ * picks the glyph for its own direction. className supports
  * outer layout, `text-*` color tokens and spacing-scale `size-*` overrides for containers that
  * need 14, 15 or 18px glyphs; other appearance overrides are unsupported.
  */
