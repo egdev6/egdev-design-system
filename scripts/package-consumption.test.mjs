@@ -196,6 +196,8 @@ import { ColorSwatchGroup } from '@egdev/ui';
 import type { ColorSwatchGroupOption, ColorSwatchGroupProps } from '@egdev/ui';
 import { LanguageSwitcher } from '@egdev/ui';
 import type { LanguageSwitcherItem, LanguageSwitcherProps } from '@egdev/ui';
+import { ShortcutRecorder } from '@egdev/ui';
+import type { ShortcutModifier, ShortcutRecorderMessages, ShortcutRecorderProps, ShortcutRecorderValue } from '@egdev/ui';
 const colorSwatchOptions: ColorSwatchGroupOption[] = [
   { value: '#Aa00BB', label: 'Purple' },
   { value: '#001122', label: 'Dark', disabled: true },
@@ -1998,6 +2000,38 @@ const interceptedAttachmentPaste: AttachmentFieldProps = { label: 'Attachments',
 const referencedAttachmentField: AttachmentFieldProps = { label: 'Attachments', ref: createRef<HTMLDivElement>() };
 // @ts-expect-error No asChild composition API.
 const composedAttachmentField: AttachmentFieldProps = { label: 'Attachments', asChild: true };
+// ShortcutRecorder stays outside App so the existing focus harness is unchanged.
+const shortcutModifier: ShortcutModifier = 'ctrl';
+const shortcutValue: ShortcutRecorderValue = { modifiers: [shortcutModifier, 'shift'], key: 'k' };
+const shortcutMessages: Partial<ShortcutRecorderMessages> = {
+  clear: 'Remove binding', keyLabel: (key) => key.toUpperCase()
+};
+const shortcutProps: ShortcutRecorderProps = {
+  defaultValue: shortcutValue, onValueChange: (value: ShortcutRecorderValue | null) => { void value; },
+  messages: shortcutMessages, id: 'packed-shortcut', 'aria-describedby': 'shortcut-help', className: 'mt-2'
+};
+export const controlledShortcut: ShortcutRecorderProps = {
+  value: null, error: 'Unavailable.', 'aria-labelledby': 'shortcut-label', 'aria-invalid': true
+};
+export function ShortcutRecorderSample() {
+  return createElement('section', null,
+    createElement('p', { id: 'shortcut-help' }, 'Extra guidance.'),
+    createElement(Field, {
+      label: 'Quick menu shortcut', hint: 'Use an available binding.', aside: 'Escape cancels recording.',
+      children: createElement(ShortcutRecorder, shortcutProps)
+    })
+  );
+}
+// @ts-expect-error A normalized shortcut needs at least one modifier.
+const missingModifiers: ShortcutRecorderValue = { modifiers: [], key: 'k' };
+// @ts-expect-error A public recorder cannot forward a ref.
+const referencedShortcut: ShortcutRecorderProps = { ref: createRef<HTMLButtonElement>() };
+// @ts-expect-error There is no asChild API on the recorder.
+const composedShortcut: ShortcutRecorderProps = { asChild: true };
+// @ts-expect-error The package entry never exports the recorder hook.
+type PrivateShortcutHook = (typeof import('@egdev/ui'))['useShortcutRecorder'];
+// @ts-expect-error The package entry never exports the recorder recipes.
+type PrivateShortcutRecipe = (typeof import('@egdev/ui'))['shortcutRecorderVariants'];
 // Countdown stays outside App: it owns a client clock, and the caller owns the optional action.
 export const countdownExpirations: number[] = [];
 export const countdownUnits: CountdownUnits = ['días', 'horas', 'min', 's'];
@@ -5780,6 +5814,25 @@ function assertAttachmentFieldCSS(css) {
   assert.doesNotMatch(css, /\.eg-attachment-field[^\s]*\s*\{/, 'No AttachmentField stylesheet rules');
 }
 
+// The packed recorder uses the shared utility layer, not a component stylesheet.
+function assertShortcutRecorderCSS(css) {
+  for (const utility of [
+    'flex',
+    'min-w-0',
+    'flex-wrap',
+    'items-start',
+    'gap-4',
+    'flex-col',
+    'gap-2',
+    'items-center',
+    'gap-1',
+    'gap-3'
+  ]) {
+    assert.ok(new RegExp(`\\.${utility}\\s*\\{`).test(css), `Missing ShortcutRecorder utility ${utility}`);
+  }
+  assert.doesNotMatch(css, /\.eg-shortcut-recorder[\w-]*\s*\{/, 'No ShortcutRecorder stylesheet rules');
+}
+
 // Dropzone utilities ship for native CSS consumers without enabling Tailwind preflight.
 function assertDropzoneCSS(css) {
   for (const selector of [
@@ -7525,6 +7578,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'SectionShell',
   'Select',
   'SelectTile',
+  'ShortcutRecorder',
   'Sidebar',
   'Skeleton',
   'Slider',
@@ -7642,6 +7696,8 @@ ${assertCarouselCSS.toString()}
 assertCarouselCSS(shippedStyles);
 assertDropzoneCSS(shippedStyles);
 assertAttachmentFieldCSS(shippedStyles);
+${assertShortcutRecorderCSS.toString()}
+assertShortcutRecorderCSS(shippedStyles);
 assertStatCSS(shippedStyles);
 assertSectionHeaderCSS(shippedStyles);
 ${assertListItemCSS.toString()}
@@ -7942,7 +7998,26 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 import { AspectRatio, Divider, Gauge } from '@egdev/ui';
-import { CommunityCardSamples } from './consumer.ts';
+import { CommunityCardSamples, ShortcutRecorderSample } from './consumer.ts';
+const shortcut = new JSDOM(renderToString(createElement(ShortcutRecorderSample)));
+try {
+  const doc = shortcut.window.document;
+  const root = doc.querySelector('.eg-shortcut-recorder');
+  assert.ok(root.classList.contains('mt-2'));
+  assert.equal(root.getAttribute('data-state'), 'idle');
+  assert.equal(root.hasAttribute('aria-describedby'), false);
+  assert.deepEqual([...root.querySelectorAll('kbd')].map(({ textContent }) => textContent), ['Ctrl', 'Shift', 'K']);
+  const [record, clear] = root.querySelectorAll('button');
+  assert.equal(record.id, 'packed-shortcut');
+  assert.equal(doc.querySelector('label').htmlFor, record.id);
+  assert.equal(doc.querySelector('label').textContent, 'Quick menu shortcut');
+  assert.deepEqual(
+    record.getAttribute('aria-describedby').split(' ').map((id) => doc.getElementById(id).textContent),
+    ['Extra guidance.', 'Use an available binding.', 'Escape cancels recording.', 'Ctrl Shift K']
+  );
+  assert.equal(clear.textContent, 'Remove binding');
+  assert.equal(clear.hasAttribute('aria-describedby'), false);
+} finally { shortcut.window.close(); }
 ${assertCommunityMarkImage.toString()}
 const communityMarkup = new JSDOM(renderToString(createElement(CommunityCardSamples)));
 try { assertCommunityMarkImage(communityMarkup.window.document); }
@@ -13475,6 +13550,8 @@ assertTextareaCSS(emitted);
 assertInputCSS(emitted);
 assertDropzoneCSS(emitted);
 assertAttachmentFieldCSS(emitted);
+${assertShortcutRecorderCSS.toString()}
+assertShortcutRecorderCSS(emitted);
 ${assertPhotoFrameCSS.toString()}
 assertPhotoFrameCSS(emitted);
 ${assertPageHeaderCSS.toString()}
@@ -13710,6 +13787,7 @@ assertTextareaCSS(twCss);
 assertInputCSS(twCss);
 assertDropzoneCSS(twCss);
 assertAttachmentFieldCSS(twCss);
+assertShortcutRecorderCSS(twCss);
 assertButtonGroupCSS(twCss);
 assertPageHeaderCSS(twCss);
 assertCountdownCSS(twCss);

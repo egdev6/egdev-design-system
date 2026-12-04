@@ -14,8 +14,8 @@ Consumer request #686 (Nexo hub; same hand-built control in Quorb `src/settings/
 
 ## Tasks
 
-- T1 — cataloging + spec + implementation (S1–S7) — worker — in progress
-- T2 — integration (registry, shared tests, catalog new row, artifacts) + full Verify — parent — pending
+- T1 — cataloging + spec + implementation (S1–S7) — worker — done (RED → GREEN 79; Field v0.8 doc-only)
+- T2 — integration (registry, shared tests, catalog new row, artifacts) + full Verify — worker + parent — done (5 usages, 9 Field re-pins, catalog 125 rows, Storybook allowlist for 5 inherited props; 21 checks green)
 - T3 — PR, CI, merge, release, close #686, notify Nexo and Quorb — parent — pending
 
 ## Log

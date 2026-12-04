@@ -335,6 +335,16 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/molecules/field/types.ts#FieldProps'
   })),
+  ...[
+    'primary-value',
+    'initial-uncontrolled-value',
+    'interactive-value-change',
+    'field-error',
+    'localized-messages'
+  ].map((conventionId) => ({
+    conventionId,
+    source: 'packages/ui/src/molecules/shortcut-recorder/types.ts#ShortcutRecorderProps'
+  })),
   ...['accessible-name', 'collection-items', 'navigation-intent'].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/nav-list/types.ts#NavListProps'
@@ -1566,6 +1576,33 @@ test('Field trailing choice updates only the approved layout usage and all revie
     assert.equal(usage.status, 'existing');
   }
   assert.equal(registry.find(({ id }) => id === 'field-guidance-tone').status, 'proposed');
+  validate(registry);
+});
+
+test('ShortcutRecorder records only the five reviewed usages under existing conventions', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const path = 'packages/ui/src/molecules/shortcut-recorder/types.ts';
+  const revision = digest(fs.readFileSync(resolve(root, path)));
+  const usages = registry
+    .flatMap(({ id, name, usages }) =>
+      usages
+        .filter((usage) => usage.component === 'ShortcutRecorder' || usage.source.path === path)
+        .map((usage) => [id, name, usage])
+    )
+    .sort(([a], [b]) => a.localeCompare(b));
+  const usage = (type) => ({
+    component: 'ShortcutRecorder',
+    type,
+    status: 'existing',
+    source: { path, symbol: 'ShortcutRecorderProps', revision }
+  });
+  assert.deepEqual(usages, [
+    ['field-error', 'error', usage('string')],
+    ['initial-uncontrolled-value', 'defaultValue', usage('ShortcutRecorderValue | null')],
+    ['interactive-value-change', 'onValueChange', usage('(value: ShortcutRecorderValue | null) => void')],
+    ['localized-messages', 'messages', usage('Partial<ShortcutRecorderMessages>')],
+    ['primary-value', 'value', usage('ShortcutRecorderValue | null')]
+  ]);
   validate(registry);
 });
 

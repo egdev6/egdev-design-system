@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { type ComponentProps, createRef, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { useField } from '@/molecules/field/useField';
-import { Button, Checkbox, Field, Input, Link, Select, Slider, Switch, Textarea } from '../../index';
+import { Button, Checkbox, Field, Input, Link, Select, ShortcutRecorder, Slider, Switch, Textarea } from '../../index';
 
 // Radix measures its Slider thumb; jsdom has no layout observer. Behavior remains real Radix.
 beforeEach(() => {
@@ -34,6 +34,78 @@ function expectUnscopedTypography(control: HTMLElement, name: string, hint: stri
     expect(part?.className).not.toMatch(/(?:^|\s)(?:settings-row|text-row-label|text-row-description)(?=\s|$)/);
   }
 }
+
+describe('Field v0.8 ShortcutRecorder composition', () => {
+  it('labels the record button and wires the hint, replacing error and independent aside without hand wiring', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const view = (error?: string) => (
+      <Field
+        label='Global shortcut'
+        hint='Use a combination that is not already assigned.'
+        error={error}
+        aside={<a href='#shortcut-guide'>Shortcut guide</a>}
+      >
+        <ShortcutRecorder onValueChange={onValueChange} />
+      </Field>
+    );
+    const { rerender } = render(view());
+    const record = screen.getByRole('button', { name: 'Global shortcut' });
+    const label = screen.getByText('Global shortcut');
+    const hint = screen.getByText('Use a combination that is not already assigned.');
+    const hintId = hint.closest('.eg-field-message')?.id;
+    const guide = screen.getByRole('link', { name: 'Shortcut guide' });
+    const asideId = guide.closest('.eg-field-message')?.id;
+    const status = screen.getByRole('status');
+    expect(record.id).toBeTruthy();
+    expect(label).toHaveAttribute('for', record.id);
+    expect(record.closest('.eg-shortcut-recorder')).not.toHaveAttribute('id');
+    expect(record).toHaveAttribute('aria-describedby', `${hintId} ${asideId} ${status.id}`);
+    expect(record).toHaveAccessibleDescription(
+      'Use a combination that is not already assigned. Shortcut guide No shortcut'
+    );
+    expect(record).not.toHaveAttribute('aria-invalid');
+
+    await user.click(label);
+    expect(record).toHaveFocus();
+    expect(status).toHaveTextContent('Press the keys…');
+    await user.keyboard('{Control>}k{/Control}');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ modifiers: ['ctrl'], key: 'k' });
+    expect(status).toHaveTextContent('Shortcut captured.');
+    const clear = screen.getByRole('button', { name: 'Clear shortcut' });
+    expect(clear).not.toHaveAttribute('aria-describedby');
+
+    rerender(view('This shortcut is reserved.'));
+    expect(screen.getByRole('button', { name: 'Global shortcut' })).toBe(record);
+    expect(screen.queryByText('Use a combination that is not already assigned.')).not.toBeInTheDocument();
+    expect(record).toHaveAttribute('aria-describedby', `${hintId} ${asideId} ${status.id}`);
+    expect(record).toHaveAccessibleDescription('This shortcut is reserved. Shortcut guide Ctrl K Shortcut captured.');
+    expect(record).toHaveAttribute('aria-invalid', 'true');
+    expect(clear).not.toHaveAttribute('aria-invalid');
+    expect(rootFor(record)).toHaveAttribute('data-state', 'invalid');
+    await user.tab();
+    expect(clear).toHaveFocus();
+    await user.tab();
+    expect(guide).toHaveFocus();
+  });
+
+  it('preserves a supplied button id and Slot child-first description deduplication', () => {
+    render(
+      <>
+        <p id='existing-shortcut-help'>Opens the quick menu.</p>
+        <Field label='Quick menu shortcut' hideLabel={true} hint='Pick a shortcut.' aside='Device settings'>
+          <ShortcutRecorder id='quick-menu-control' aria-describedby='existing-shortcut-help existing-shortcut-help' />
+        </Field>
+      </>
+    );
+    const record = screen.getByRole('button', { name: 'Quick menu shortcut' });
+    expect(record).toHaveAttribute('id', 'quick-menu-control');
+    expect(screen.getByText('Quick menu shortcut')).toHaveAttribute('for', 'quick-menu-control');
+    expect(record).toHaveAccessibleDescription('Opens the quick menu. Pick a shortcut. Device settings No shortcut');
+    const ids = record.getAttribute('aria-describedby')?.split(' ');
+    expect(ids?.filter((id) => id === 'existing-shortcut-help')).toEqual(['existing-shortcut-help']);
+  });
+});
 
 describe('Field public contract', () => {
   it('derives stacked defaults without optional content', () => {

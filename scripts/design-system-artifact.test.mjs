@@ -836,6 +836,9 @@ test('artifact identifies the design system and its package version set', () => 
   const artifact = read('packages/system/design-system.json');
   assert.equal(artifact.name, 'egdev-design-system');
   assert.equal(artifact.schemaVersion, '1.0.0');
+  assert.equal(artifact.components.length, 194);
+  assert.equal(artifact.catalog.length, 117);
+  assert.equal(artifact.propNaming.length, 211);
   assert.deepEqual(
     artifact.packages,
     ['tokens', 'ui'].map((name) => {
@@ -1060,6 +1063,7 @@ test('artifact publishes the Quorb prop contracts and the continued availability
     ['Sidebar', 'sidebar/v0.4/spec.md'],
     ['GaugeGroup', 'gauge-group/v0.2/spec.md'],
     ['Field', 'field/v0.7/spec.md'],
+    ['Field', 'field/v0.8/spec.md'],
     ['FieldMessage', 'field-message/v0.3/spec.md']
   ]) {
     assert.ok(docs.find(({ nombre }) => nombre === name).notas.includes(`](components/${path})`), path);
@@ -1068,6 +1072,60 @@ test('artifact publishes the Quorb prop contracts and the continued availability
     docs.find(({ nombre }) => nombre === 'ModuleRail').notas,
     /Deprecated \(#676\): use the collapsible \[Sidebar v0\.4\]\(components\/sidebar\/v0\.4\/spec\.md\)/
   );
+});
+
+test('ShortcutRecorder publishes its own prop contract, composition and five naming usages (#686)', () => {
+  const { components, catalog, propNaming } = read('packages/system/design-system.json');
+  const recorder = components.find(({ name }) => name === 'ShortcutRecorder');
+  assert.ok(recorder, 'ShortcutRecorder must be in the public artifact');
+  assert.equal(recorder.package, '@egdev/ui');
+  assert.equal(recorder.source, 'packages/ui/src/molecules/shortcut-recorder/types.ts');
+  assert.deepEqual(
+    recorder.props.map(({ name, type, required, default: value }) => [name, type, required, value]),
+    [
+      ['defaultValue', 'ShortcutRecorderValue | null', false, 'null'],
+      ['error', 'string', false, null],
+      ['messages', 'Partial<ShortcutRecorderMessages>', false, null],
+      ['onValueChange', '((value: ShortcutRecorderValue | null) => void)', false, null],
+      ['value', 'ShortcutRecorderValue | null', false, null]
+    ]
+  );
+  assert.ok(recorder.props.every(({ description }) => description.length > 0));
+  assert.deepEqual(recorder.parts, []);
+  const composition = 'Button, FieldMessage, Icon, IconButton, Kbd, VisuallyHidden';
+  assert.deepEqual(
+    recorder.composedOf,
+    composition.split(', ').map((name) => ({
+      name,
+      source: 'packages/ui/src/molecules/shortcut-recorder/ShortcutRecorder.tsx'
+    }))
+  );
+  assert.deepEqual(
+    catalog.find(({ name }) => name === 'ShortcutRecorder'),
+    {
+      name: 'ShortcutRecorder',
+      level: 'molecule',
+      package: '@egdev/ui',
+      radix: '— (native buttons)',
+      composes: [composition],
+      action: 'nuevo',
+      available: true
+    }
+  );
+  assert.deepEqual(
+    propNaming
+      .filter(({ components }) => components.includes('ShortcutRecorder'))
+      .map(({ id, name, status }) => [id, name, status]),
+    [
+      ['field-error', 'error', 'approved'],
+      ['initial-uncontrolled-value', 'defaultValue', 'approved'],
+      ['interactive-value-change', 'onValueChange', 'approved'],
+      ['localized-messages', 'messages', 'approved'],
+      ['primary-value', 'value', 'approved']
+    ]
+  );
+  const row = read('docs/catalog.json').find(({ nombre }) => nombre === 'ShortcutRecorder');
+  assert.match(row.notas, /\]\(components\/shortcut-recorder\/v0\.1\/spec\.md\)/);
 });
 
 test('WebTemplate composition is derived from used public source imports', () => {

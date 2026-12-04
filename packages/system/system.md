@@ -1400,7 +1400,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Label + Slot
     - fieldVariants layout=choice-trailing: gap-x-4 → --spacing-4
     - fieldVariants layout=choice-trailing: gap-y-1 → --spacing-1
   - aside: ReactNode; Secondary description content, visible even with an error. Interactive content stays separately focusable after the control; never put the only route to an action here. (components[] · packages/ui/src/molecules/field/types.ts)
-  - children: ReactElement<unknown, string \| JSXElementConstructor<any>>; Exactly one Input, Textarea, Select, Slider, Checkbox or Switch element; no Fragment. Slot preserves child-first description ids and explicit child aria-invalid precedence. With an error, omit aria-invalid entirely or supply true/'true'; explicit undefined, null, false and other conflicting values are unsupported. Slider also needs its own label. (components[] · packages/ui/src/molecules/field/types.ts)
+  - children: ReactElement<unknown, string \| JSXElementConstructor<any>>; Exactly one compatible control element; no Fragment. Stacked supports Input, Textarea, Select, Slider, Checkbox, Switch and ShortcutRecorder. Choice layouts are for Checkbox or Switch. Slot preserves child-first description ids and explicit child aria-invalid precedence. With an error, omit aria-invalid entirely or supply true/'true'; explicit undefined, null, false and other conflicting values are unsupported. Slider also needs its own label. (components[] · packages/ui/src/molecules/field/types.ts)
   - counter: FieldCounter; Consumer-derived length and limit, shown alone on the stacked bottom row; never invents an error. (components[] · packages/ui/src/molecules/field/types.ts)
   - error: string; Consumer validation message; a non-empty string marks the compatible control invalid. No live announcement or validation logic; an empty string is treated as absent. (components[] · packages/ui/src/molecules/field/types.ts)
   - hideLabel: boolean; Keep the required label accessible while removing it from visual layout. (components[] · packages/ui/src/molecules/field/types.ts)
@@ -1881,6 +1881,19 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · RadioGroup.Item / Tog
   - type: enum; Single radio choice or independent multiple toggles. (components[] · packages/ui/src/molecules/select-tile/types.ts)
   - value: string \| string[]; Authoritative selection; an empty string clears without an event on prop updates. Authoritative selection in Radix activation order; an empty array clears. (components[] · packages/ui/src/molecules/select-tile/types.ts)
   - variant: enum; Use text-only for media-less radio cards, or default for media cards. Multiple choices default to the media presentation and support no other variant. (components[] · packages/ui/src/molecules/select-tile/types.ts)
+### ShortcutRecorder
+catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native buttons)
+- ShortcutRecorder (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
+  - Visual anatomy (source classes; unresolved is not a guessed value):
+    - shortcutRecorderActionsVariants base: gap-3 → --spacing-3
+    - shortcutRecorderKeysVariants base: gap-1 → --spacing-1
+    - shortcutRecorderStatusVariants base: gap-2 → --spacing-2
+    - shortcutRecorderVariants base: gap-4 → --spacing-4
+  - defaultValue: ShortcutRecorderValue \| null; Initial normalized value when uncontrolled, read once. Ignored in controlled mode. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
+  - error: string; Consumer validation text for the record button; empty or omitted means no local error. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
+  - messages: Partial<ShortcutRecorderMessages>; Optional text and keycap formatter overrides; omitted entries use the English defaults. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
+  - onValueChange: ((value: ShortcutRecorderValue \| null) => void); Receives each successful capture or null on clear, never a prop update or canceled attempt. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
+  - value: ShortcutRecorderValue \| null; Controlled normalized shortcut; null means none. Omit for an uncontrolled recorder. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
 ### SocialLinks
 catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native anchors; atom-owned Slot + AccessibleIcon)
 - SocialLinks (components[] · packages/ui/src/molecules/social-links/types.ts)
@@ -4032,7 +4045,7 @@ Not exported:
 - expired-deadline-message: expiredText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - external-links: links; approved; DetailHeader (propNaming[] · skills/_shared/prop-naming.json)
 - field-aside: aside; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
-- field-error: error; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
+- field-error: error; approved; Field, ShortcutRecorder (propNaming[] · skills/_shared/prop-naming.json)
 - field-guidance-tone: hintTone; proposed; Field (propNaming[] · skills/_shared/prop-naming.json)
 - field-hint: hint; approved; Field (propNaming[] · skills/_shared/prop-naming.json)
 - field-message-content: children; proposed; FieldMessage (propNaming[] · skills/_shared/prop-naming.json)
@@ -4067,7 +4080,7 @@ Not exported:
 - initial-uncontrolled-open: defaultOpen; approved; AlertDialog, Collapsible, CommandPalette, Dialog, Menu, NavList, Popover, SectionNav (propNaming[] · skills/_shared/prop-naming.json)
 - initial-uncontrolled-pressed: defaultPressed; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - initial-uncontrolled-sort: defaultSort; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
-- initial-uncontrolled-value: defaultValue; approved; AttachmentField, Carousel, ChipGroup, RadioGroup, Select, SelectTile, Slider, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
+- initial-uncontrolled-value: defaultValue; approved; AttachmentField, Carousel, ChipGroup, RadioGroup, Select, SelectTile, ShortcutRecorder, Slider, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
 - inline-caption-layout: inline; approved; SocialLinks (propNaming[] · skills/_shared/prop-naming.json)
 - inner-padding: padding; approved; CollapsibleContent, DialogContent, Surface (propNaming[] · skills/_shared/prop-naming.json)
 - interaction-drag-rotate: dragRotate; approved;  (propNaming[] · skills/_shared/prop-naming.json)
@@ -4075,7 +4088,7 @@ Not exported:
 - interaction-interactive-mode: interactive; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - interaction-modality: modal; approved; Popover (propNaming[] · skills/_shared/prop-naming.json)
 - interaction-pose-change: onPoseChange; approved;  (propNaming[] · skills/_shared/prop-naming.json)
-- interactive-value-change: onValueChange; approved; AttachmentField, Carousel, ChipGroup, ColorSwatchGroup, RadioGroup, Select, SelectTile, Slider, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
+- interactive-value-change: onValueChange; approved; AttachmentField, Carousel, ChipGroup, ColorSwatchGroup, RadioGroup, Select, SelectTile, ShortcutRecorder, Slider, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
 - isotipo-placement: isotipoPlacement; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - item-presentation-status: status; approved; CalendarGridEntry, ListItem, ModuleCard (propNaming[] · skills/_shared/prop-naming.json)
 - keyboard-shortcut-hint: shortcut; approved; CommandPaletteItem, MenuEntry, SearchTrigger (propNaming[] · skills/_shared/prop-naming.json)
@@ -4089,7 +4102,7 @@ Not exported:
 - leading-status-presentation: statusPresentation; approved; NowCard (propNaming[] · skills/_shared/prop-naming.json)
 - line-particle-direction: lineDirection; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - live-presentation: live; approved; SelectTileOption (propNaming[] · skills/_shared/prop-naming.json)
-- localized-messages: messages; approved; AppShell, AttachmentField, CalendarGrid, Carousel, CommandPalette, DetailHeader, MeterRow, ModuleCard, ModuleRail, Pagination, Sidebar, TabBar, Table, Timeline, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
+- localized-messages: messages; approved; AppShell, AttachmentField, CalendarGrid, Carousel, CommandPalette, DetailHeader, MeterRow, ModuleCard, ModuleRail, Pagination, ShortcutRecorder, Sidebar, TabBar, Table, Timeline, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - main-axis-distribution: justifyContent; approved; Cluster, Stack (propNaming[] · skills/_shared/prop-naming.json)
 - max-file-bytes: maxFileBytes; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
 - max-file-count: maxFiles; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
@@ -4119,7 +4132,7 @@ Not exported:
 - pressed-change: onPressedChange; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-state: pressed; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - preview-thumbnail: thumb; approved; SelectTileOption (propNaming[] · skills/_shared/prop-naming.json)
-- primary-value: value; approved; AttachmentField, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, Gauge, GaugeGroupRing, MeterRow, Pagination, ProgressBar, RadioGroup, SectionNav, Select, SelectTile, SelectTileOption, Slider, Stat, StepMeter, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
+- primary-value: value; approved; AttachmentField, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, Gauge, GaugeGroupRing, MeterRow, Pagination, ProgressBar, RadioGroup, SectionNav, Select, SelectTile, SelectTileOption, ShortcutRecorder, Slider, Stat, StepMeter, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
 - product-identity: product; approved; ModuleRail, Sidebar (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-source: source; approved; PullQuote (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-text: text; approved; PullQuote (propNaming[] · skills/_shared/prop-naming.json)

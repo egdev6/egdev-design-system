@@ -41,6 +41,7 @@ const components = [
   ['Gauge', 'atoms/gauge'],
   ['Field', 'molecules/field'],
   ['FieldMessage', 'atoms/field-message'],
+  ['ShortcutRecorder', 'molecules/shortcut-recorder'],
   ['Dropzone', 'atoms/dropzone'],
   ['AttachmentField', 'molecules/attachment-field'],
   ['Heading', 'primitives/text'],
@@ -460,6 +461,7 @@ const expected: Record<string, Record<string, string | false>> = {
     layout: 'select'
   },
   fieldmessage: { children: false, tone: 'select', icon: 'select' },
+  shortcutrecorder: { value: false, defaultValue: false, onValueChange: false, error: 'text', messages: false },
   timeline: {
     label: 'text',
     size: 'select',
@@ -896,6 +898,7 @@ const ownPropCounts: Record<string, number> = {
   gauge: 8,
   field: 10,
   fieldmessage: 3,
+  shortcutrecorder: 5,
   icon: 4,
   iconbutton: 6,
   skeleton: 3,
@@ -1656,6 +1659,27 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     for (const composed of [story('TerminalCard'), bar, list]) {
       expect(composed.args).toEqual({});
     }
+  });
+
+  it('retains the ShortcutRecorder relationships and documents structured props without widgets', () => {
+    const { argTypes, args } = story('ShortcutRecorder');
+    const unenhanced = story('ShortcutRecorder', false).argTypes;
+    const native = ['id', 'aria-labelledby', 'aria-describedby', 'aria-invalid', 'className'];
+    expect(Object.keys(argTypes).sort()).toEqual(
+      [...native, 'value', 'defaultValue', 'onValueChange', 'error', 'messages'].sort()
+    );
+    for (const name of native) {
+      expect(unenhanced[name], name).toBeDefined();
+      expect(argTypes[name], name).toEqual(unenhanced[name]);
+    }
+    for (const name of ['value', 'defaultValue', 'onValueChange', 'messages']) {
+      expect(argTypes[name]?.control, name).toBe(false);
+      expect(argTypes[name]?.table?.disable, name).toBeUndefined();
+    }
+    expect(component('ShortcutRecorder').__docgenInfo.props.defaultValue?.defaultValue?.value).toBe('null');
+    // Storybook suppresses null in the rendered default column; the enhancer does not invent a summary.
+    expect(argTypes.defaultValue?.table?.defaultValue).toBeUndefined();
+    expect(args).toEqual({});
   });
 
   it('keeps every controlled and uncontrolled AttachmentField row after real union extraction', () => {

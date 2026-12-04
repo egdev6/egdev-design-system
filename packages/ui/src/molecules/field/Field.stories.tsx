@@ -10,7 +10,8 @@ import { Field } from './Field';
  *
  * ## Dependencies
  * Label and VisuallyHidden provide naming and hidden text. FieldMessage owns message appearance. Radix Slot merges attributes onto
- * Input, Textarea, Select, Slider, Checkbox or Switch without duplicating their recipes.
+ * Input, Textarea, Select, Slider, Checkbox, Switch or a stacked ShortcutRecorder without duplicating their recipes.
+ * ShortcutRecorder forwards these relationships to its record button; see Molecules/ShortcutRecorder/With Field.
  *
  * ## Usage guidelines
  * Validation and value state belong to the consumer. Error replaces hint, without a live region.

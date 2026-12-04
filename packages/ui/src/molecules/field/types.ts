@@ -35,7 +35,8 @@ export type FieldProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
    */
   label: string;
   /**
-   * Exactly one Input, Textarea, Select, Slider, Checkbox or Switch element; no Fragment.
+   * Exactly one compatible control element; no Fragment. Stacked supports Input, Textarea, Select,
+   * Slider, Checkbox, Switch and ShortcutRecorder. Choice layouts are for Checkbox or Switch.
    * Slot preserves child-first description ids and explicit child aria-invalid precedence.
    * With an error, omit aria-invalid entirely or supply true/'true'; explicit undefined,
    * null, false and other conflicting values are unsupported. Slider also needs its own label.
