@@ -134,6 +134,7 @@ export { SectionHeader } from './molecules/section-header';
 export type { SectionPanelLevel, SectionPanelProps, SectionPanelVariant } from './molecules/section-panel';
 export { SectionPanel } from './molecules/section-panel';
 export * from './molecules/select-tile';
+export * from './molecules/shortcut-recorder';
 export * from './molecules/social-links';
 export * from './molecules/table';
 export type { TabsItem, TabsProps, TabsSize, TabsTone, TabsVariant } from './molecules/tabs';

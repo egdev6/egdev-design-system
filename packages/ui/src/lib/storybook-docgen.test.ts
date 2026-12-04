@@ -2364,6 +2364,52 @@ describe('Storybook TypeScript docgen contract', () => {
       'RichDescription'
     ]);
   });
+  it('extracts the ShortcutRecorder contract and only the documented native relationships', {
+    timeout: heavyDocgenTimeoutMs
+  }, () => {
+    const doc = parser
+      .parse(source('molecules/shortcut-recorder/ShortcutRecorder.tsx'))
+      .find(({ displayName }) => displayName === 'ShortcutRecorder');
+    expect(doc).toBeDefined();
+    const props = doc?.props ?? {};
+    const own = {
+      value: ['ShortcutRecorderValue | null', 'false', 'WithField'],
+      defaultValue: ['ShortcutRecorderValue | null', 'false', 'WithShortcut'],
+      onValueChange: ['((value: ShortcutRecorderValue | null) => void)', 'false', 'WithShortcut and WithField'],
+      error: ['string', 'text', ''],
+      messages: ['Partial<ShortcutRecorderMessages>', 'false', 'CustomCopy']
+    };
+    const native = ['id', 'aria-labelledby', 'aria-describedby', 'aria-invalid', 'className'];
+    expect(Object.keys(props).sort()).toEqual([...Object.keys(own), ...native].sort());
+    const file = ast(source('molecules/shortcut-recorder/types.ts'));
+    const declarations = ownProps(file, ['ShortcutRecorderProps']);
+    expect(declarations.map(({ name }) => name.getText(file))).toEqual(Object.keys(own));
+    for (const declaration of declarations) {
+      expect(ts.getJSDocTags(declaration).filter(({ tagName }) => tagName.text === 'control')).toHaveLength(1);
+    }
+    for (const [name, [type, control, example]] of Object.entries(own)) {
+      expect(props[name], name).toMatchObject({
+        type: { name: type },
+        required: false,
+        defaultValue: name === 'defaultValue' ? { value: 'null' } : null,
+        tags: { control }
+      });
+      if (example) {
+        expect(props[name]?.tags, name).toMatchObject({ controlReason: expect.stringContaining(example) });
+      }
+    }
+    for (const name of native) {
+      expect(props[name], name).toMatchObject({
+        required: false,
+        defaultValue: null,
+        parent: { fileName: expect.stringContaining('node_modules') }
+      });
+      expect(props[name]?.tags).not.toHaveProperty('control');
+    }
+    const stories = ast(source('molecules/shortcut-recorder/ShortcutRecorder.stories.tsx'));
+    expect(exportedStoryNames(stories)).toEqual(['Default', 'WithShortcut', 'Unavailable', 'WithField', 'CustomCopy']);
+    expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
+  });
   it('extracts Field required controls, constant defaults, native rows and all own directives', () => {
     const doc = parser.parse(source('molecules/field/Field.tsx')).find((item) => item.displayName === 'Field');
     expect(doc).toBeDefined();
@@ -2418,6 +2464,7 @@ describe('Storybook TypeScript docgen contract', () => {
     for (const name of ['ref', 'asChild', 'size', 'icon', 'fieldVariants']) {
       expect(props[name], name).toBeUndefined();
     }
+    expect(props.children?.description).toMatch(/Stacked supports.*ShortcutRecorder/s);
     expect(ownProps(file, ['FieldCounter'])).toHaveLength(2);
     for (const declaration of ownProps(file, ['FieldCounter'])) {
       expect(ts.getJSDocTags(declaration).find(({ tagName }) => tagName.text === 'control')?.comment).toBe('number');
@@ -2818,6 +2865,7 @@ describe('Storybook TypeScript docgen contract', () => {
       './molecules/section-header',
       './molecules/section-panel',
       './molecules/select-tile',
+      './molecules/shortcut-recorder',
       './molecules/social-links',
       './molecules/table',
       './molecules/tabs',
@@ -2994,6 +3042,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'SectionShell',
       'Select',
       'SelectTile',
+      'ShortcutRecorder',
       'Sidebar',
       'Skeleton',
       'Slider',

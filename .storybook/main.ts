@@ -133,6 +133,7 @@ const documentedNativeProps: Record<string, readonly string[]> = {
   gauge: ['id', 'title', 'aria-describedby', 'className', 'style'],
   field: ['id', 'title', 'aria-describedby', 'className', 'style'],
   fieldMessage: ['id', 'title', 'role', 'aria-live', 'aria-describedby', 'className', 'style'],
+  shortcutRecorder: ['id', 'aria-labelledby', 'aria-describedby', 'aria-invalid', 'className'],
   notice: ['id', 'title', 'role', 'aria-describedby', 'className', 'style'],
   divider: ['id', 'title', 'dir', 'aria-label', 'aria-labelledby', 'className', 'style'],
   aspectRatio: ['id', 'title', 'aria-describedby', 'className', 'style', 'onClick'],

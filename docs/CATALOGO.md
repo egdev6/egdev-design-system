@@ -9,7 +9,7 @@ Se genera con `python scripts/build_catalog.py` a partir de `scripts/catalog_dat
 
 | Acción | Componentes |
 |---|---|
-| nuevo | 37 |
+| nuevo | 38 |
 | mantener | 30 |
 | mover | 26 |
 | extraer | 12 |
@@ -21,7 +21,7 @@ Se genera con `python scripts/build_catalog.py` a partir de `scripts/catalog_dat
 
 | Destino | Componentes |
 |---|---|
-| @egdev/ui | 116 |
+| @egdev/ui | 117 |
 | Mando | 6 |
 | Cadencia | 1 |
 | Web (egdev.es) | 0 |
@@ -91,7 +91,8 @@ Leyenda de acciones: **mantener** (sigue igual), **renombrar**, **separar** (un 
 
 | Componente | Antes | Radix | Compone | Acción | Notas |
 |---|---|---|---|---|---|
-| **Field** | Field (átomo) | Label + Slot | Label, VisuallyHidden, FieldMessage, Input\|Textarea\|Select\|Slider\|Checkbox\|Switch | separar | Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/84): coordinates one control with a required visible/hidden label, FieldMessage hint or replacing error, non-error hintTone, optional counter and Slider readout. Stacked/choice layouts and the opt-in v0.4 `choice-trailing` text-first Switch/Checkbox layout, child-first Slot descriptions, compatible-child invalid semantics and single disabled opacity per owned part. Controls own value, interaction and Material; FieldMessage annotations, no implicit live region, stylesheet, ref or asChild. The [v0.2 amendment](components/field/v0.2/message-amendment.md) preserves existing hint/error inputs. [v0.7 (#682)](components/field/v0.7/spec.md) adds an optional rich `aside` associated with the control independently of string hint/error; supplemental actions remain separately focusable and visible with a validation error. |
+| **Field** | Field (átomo) | Label + Slot | Label, VisuallyHidden, FieldMessage, Input\|Textarea\|Select\|Slider\|Checkbox\|Switch\|ShortcutRecorder | separar | Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/84): coordinates one control with a required visible/hidden label, FieldMessage hint or replacing error, non-error hintTone, optional counter and Slider readout. Stacked/choice layouts and the opt-in v0.4 `choice-trailing` text-first Switch/Checkbox layout, child-first Slot descriptions, compatible-child invalid semantics and single disabled opacity per owned part. Controls own value, interaction and Material; FieldMessage annotations, no implicit live region, stylesheet, ref or asChild. The [v0.2 amendment](components/field/v0.2/message-amendment.md) preserves existing hint/error inputs. [v0.7 (#682)](components/field/v0.7/spec.md) adds an optional rich `aside` associated with the control independently of string hint/error; supplemental actions remain separately focusable and visible with a validation error. [v0.8 (#686)](components/field/v0.8/spec.md) adds ShortcutRecorder to the stacked child contract without changing Field runtime or props. |
+| **ShortcutRecorder** | — | — (native buttons) | Button, FieldMessage, Icon, IconButton, Kbd, VisuallyHidden | nuevo | Implemented React molecule under the [v0.1 contract](components/shortcut-recorder/v0.1/spec.md) for recording or clearing one application-managed shortcut. Controlled or uncontrolled normalized chords, per-key readout, inline feedback and localized copy. Integrates with stacked Field for the record button's label and descriptions. The application owns registration and accelerator conversion. No stylesheet, public ref or asChild. |
 | **Menu** | MenuList (popup) (molécula) | DropdownMenu | Icon, Kbd, Surface recipe | separar | Implemented data-driven action menu under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/89) plus A1/A2: action/link/separator/label entries, one submenu level, optional non-interactive header and controlled/uncontrolled visibility. Radix owns trigger keys, focus, ARIA, portals and collision handling; Escape closes the entire menu. Shared Surface overlay recipe, decorative Icon and display-only Kbd. No stylesheet, native forwarding, ref or public subcomponents; legacy menu styles unchanged. |
 | **ChipGroup** | — | ToggleGroup | Chip (chipVariants recipe) | nuevo | Implemented React molecule under [approved v0.1 + A1](https://github.com/egdev6/egdev-design-system/issues/81): named single/multiple filter pills, Radix-owned selection and horizontal looping roving focus. Reuses chipVariants without nesting Chip; selected labels add a token underline. Unpainted wrapping root; no form API, ref, asChild, stylesheet or extra internal modules. A1 changes Storybook value/defaultValue metadata only. |
 | **ColorSwatchGroup** | — | RadioGroup | Icon; native color input; --gradient-spectrum token | nuevo | Working-tree controlled color choice under the [approved v0.1 contract](components/color-swatch-group/v0.1/spec.md): named preset radios and an optional sibling native picker share one consumer-owned hex value. Only validated six-digit colors paint decorative patches through the bounded static utility; no stylesheet, native form API, ref, asChild or dependency change. v0.2 ([picker look](components/color-swatch-group/v0.2/picker-look-amendment.md)) adopts the Quorb/Nexo accent-picker look: 38.4px circles in 44.8px targets, visually hidden labels, a neutral double selection ring (no check), a distinct offset focus outline and a spectrum custom control. |

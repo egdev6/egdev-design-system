@@ -490,9 +490,20 @@
     "nivel": "molecule",
     "destino": "ui",
     "radix": "Label + Slot",
-    "compone": "Label, VisuallyHidden, FieldMessage, Input|Textarea|Select|Slider|Checkbox|Switch",
+    "compone": "Label, VisuallyHidden, FieldMessage, Input|Textarea|Select|Slider|Checkbox|Switch|ShortcutRecorder",
     "accion": "separar",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/84): coordinates one control with a required visible/hidden label, FieldMessage hint or replacing error, non-error hintTone, optional counter and Slider readout. Stacked/choice layouts and the opt-in v0.4 `choice-trailing` text-first Switch/Checkbox layout, child-first Slot descriptions, compatible-child invalid semantics and single disabled opacity per owned part. Controls own value, interaction and Material; FieldMessage annotations, no implicit live region, stylesheet, ref or asChild. The [v0.2 amendment](components/field/v0.2/message-amendment.md) preserves existing hint/error inputs. [v0.7 (#682)](components/field/v0.7/spec.md) adds an optional rich `aside` associated with the control independently of string hint/error; supplemental actions remain separately focusable and visible with a validation error."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/84): coordinates one control with a required visible/hidden label, FieldMessage hint or replacing error, non-error hintTone, optional counter and Slider readout. Stacked/choice layouts and the opt-in v0.4 `choice-trailing` text-first Switch/Checkbox layout, child-first Slot descriptions, compatible-child invalid semantics and single disabled opacity per owned part. Controls own value, interaction and Material; FieldMessage annotations, no implicit live region, stylesheet, ref or asChild. The [v0.2 amendment](components/field/v0.2/message-amendment.md) preserves existing hint/error inputs. [v0.7 (#682)](components/field/v0.7/spec.md) adds an optional rich `aside` associated with the control independently of string hint/error; supplemental actions remain separately focusable and visible with a validation error. [v0.8 (#686)](components/field/v0.8/spec.md) adds ShortcutRecorder to the stacked child contract without changing Field runtime or props."
+  },
+  {
+    "actual": "—",
+    "nivelActual": "—",
+    "nombre": "ShortcutRecorder",
+    "nivel": "molecule",
+    "destino": "ui",
+    "radix": "— (native buttons)",
+    "compone": "Button, FieldMessage, Icon, IconButton, Kbd, VisuallyHidden",
+    "accion": "nuevo",
+    "notas": "Implemented React molecule under the [v0.1 contract](components/shortcut-recorder/v0.1/spec.md) for recording or clearing one application-managed shortcut. Controlled or uncontrolled normalized chords, per-key readout, inline feedback and localized copy. Integrates with stacked Field for the record button's label and descriptions. The application owns registration and accelerator conversion. No stylesheet, public ref or asChild."
   },
   {
     "actual": "MenuList (popup)",

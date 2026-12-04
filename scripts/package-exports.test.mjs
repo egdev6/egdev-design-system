@@ -6056,6 +6056,82 @@ test('Field public build renders linked descriptions and Slider invalid semantic
   }
 });
 
+test('ShortcutRecorder ships native Field relationships and its scanned layout without exposing private helpers', async () => {
+  const uiModule = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { JSDOM } = await import('jsdom');
+  assert.equal(typeof uiModule.ShortcutRecorder, 'function');
+  for (const name of [
+    'useShortcutRecorder',
+    'shortcutRecorderVariants',
+    'shortcutRecorderStatusVariants',
+    'shortcutRecorderKeysVariants',
+    'shortcutRecorderActionsVariants'
+  ]) {
+    assert.equal(Object.hasOwn(uiModule, name), false, name);
+  }
+  const dom = new JSDOM(
+    renderToString(
+      createElement(uiModule.Field, {
+        label: 'Quick menu shortcut',
+        hint: 'Use an available binding.',
+        error: 'Already reserved.',
+        aside: 'Escape cancels recording.',
+        children: createElement(uiModule.ShortcutRecorder, {
+          id: 'packed-record',
+          defaultValue: { modifiers: ['ctrl', 'shift'], key: 'k' }
+        })
+      })
+    )
+  );
+  try {
+    const document = dom.window.document;
+    const root = document.querySelector('.eg-shortcut-recorder');
+    const [record, clear] = root.querySelectorAll('button');
+    assert.equal(record.id, 'packed-record');
+    assert.equal(document.querySelector('label').htmlFor, record.id);
+    assert.deepEqual([record.type, clear.type], ['button', 'button']);
+    assert.equal(record.getAttribute('aria-invalid'), 'true');
+    assert.equal(clear.textContent, 'Clear shortcut');
+    assert.equal(clear.hasAttribute('aria-describedby'), false);
+    const status = root.querySelector('[role="status"]');
+    assert.equal(status.getAttribute('aria-live'), 'polite');
+    assert.equal(status.getAttribute('aria-atomic'), 'true');
+    assert.deepEqual(
+      [...status.querySelectorAll('kbd')].map(({ textContent }) => textContent),
+      ['Ctrl', 'Shift', 'K']
+    );
+    assert.deepEqual(
+      record
+        .getAttribute('aria-describedby')
+        .split(' ')
+        .map((id) => document.getElementById(id)),
+      [document.querySelector('.eg-field-message'), document.querySelector('[data-field-aside]'), status]
+    );
+    assert.match(document.querySelector('.eg-field-message').textContent, /Already reserved\./);
+    assert.doesNotMatch(document.body.textContent, /Use an available binding\./);
+  } finally {
+    dom.window.close();
+  }
+  const source = readFileSync(resolve(root, 'packages/ui/src/styles/compiled.css'), 'utf8');
+  assert.match(source, /^@source "\.\.\/molecules\/shortcut-recorder\/types\.ts";$/m);
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  for (const [utility, declaration] of [
+    ['flex', /display:\s*flex;/],
+    ['min-w-0', /min-width:\s*var\(--space-0\);/],
+    ['flex-wrap', /flex-wrap:\s*wrap;/],
+    ['items-start', /align-items:\s*flex-start;/],
+    ['flex-col', /flex-direction:\s*column;/],
+    ['items-center', /align-items:\s*center;/],
+    ...[1, 2, 3, 4].map((step) => [`gap-${step}`, new RegExp(`gap:\\s*var\\(--space-${step}\\);`)])
+  ]) {
+    assert.match(cssBlock(utilities, new RegExp(`\\.${utility}\\s*\\{`)), declaration, utility);
+  }
+  assert.doesNotMatch(css, /\.eg-shortcut-recorder[\w-]*\s*\{/, 'No ShortcutRecorder stylesheet rules');
+});
+
 test('UI ships Field layout, description tones and single-opacity disabled selectors', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
@@ -10814,6 +10890,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'SectionShell',
       'Select',
       'SelectTile',
+      'ShortcutRecorder',
       'Sidebar',
       'Skeleton',
       'Slider',
@@ -11392,6 +11469,11 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'SelectTileRatio',
     'SelectTileThumbnail',
     'SelectTileType',
+    'ShortcutModifier',
+    'ShortcutRecorder',
+    'ShortcutRecorderMessages',
+    'ShortcutRecorderProps',
+    'ShortcutRecorderValue',
     'Sidebar',
     'SidebarMessages',
     'SidebarProps',
@@ -11733,6 +11815,11 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'AttachmentItemInfo',
     'AttachmentRejection',
     'AttachmentRejectionReason',
+    'ShortcutModifier',
+    'ShortcutRecorder',
+    'ShortcutRecorderMessages',
+    'ShortcutRecorderProps',
+    'ShortcutRecorderValue',
     'Notice',
     'NoticeProps',
     'NoticeTone',

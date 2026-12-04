@@ -1,0 +1,9 @@
+# ShortcutRecorder v0.1 — implementation plan
+
+**Scope:** [#686](https://github.com/egdev6/egdev-design-system/issues/686), [ODD T1 / S1–S7 / L2](../../../../odd/tasks/shortcut-recorder-686.md#log). Include this plan with the code under the owner's L2 procedure; review remains in the PR. See the [v0.1 spec](spec.md).
+
+1. **RED and preserve.** Exercise the public barrel in `ShortcutRecorder.test.tsx` and the real stacked `Field` in `Field.test.tsx`. Assert keycaps/empty, capture scope, exact feedback, no change on rejection/cancel, clear, app errors, live updates, and controlled/uncontrolled behavior. Keep the existing Field suite.
+2. **API and state.** Declare the normalized value, locale dictionary, native button relationships and static CVA part recipes in `types.ts`. In `useShortcutRecorder.ts` own capture and formatting, a stable status id, focus of the native target and controlled/uncontrolled commit. Do not install a listener at document or window scope.
+3. **Composition.** Render the hook's model in `ShortcutRecorder.tsx` using Kbd, IconButton with Icon, Button, FieldMessage and VisuallyHidden. Keep the shell unpainted; no stylesheet, extra modules, token or dependency changes. Accept the existing Slot-injected relationships on the primary button; update Field's published stacked-control list via [v0.8](../../field/v0.8/spec.md) without a new Field API or runtime branch.
+4. **Public surface.** Add the named component and types from both barrels. Write English autodocs examples in `ShortcutRecorder.stories.tsx` for the default, presets, an app error, copy overrides and controlled composition with Field.
+5. **GREEN.** Run the focused component/Field suites, then `pnpm typecheck` and `pnpm lint`. Record observed evidence separately. The shared registry and source re-pins, catalog/artifact generation, docgen, CSS scan wiring, built and packed consumer verification, and browser review remain with T2.
