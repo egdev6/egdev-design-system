@@ -86,7 +86,7 @@ describe('NavList public metadata', () => {
     for (const name of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className', 'onClick']) {
       expect(doc?.props[name], name).toBeDefined();
     }
-    for (const name of ['role', 'aria-label', 'aria-labelledby', 'children', 'ref', 'asChild', 'onSelect']) {
+    for (const name of ['role', 'aria-label', 'aria-labelledby', 'children', 'ref', 'asChild', 'onSelect', 'compact']) {
       expect(doc?.props[name], name).toBeUndefined();
       expect(story.argTypes, name).not.toHaveProperty(name);
     }
@@ -100,11 +100,14 @@ describe('NavList public metadata', () => {
       'SectionActions',
       'StaticGroups',
       'CollapsibleGroups',
+      'CompactGroups',
+      'CompactRail',
       'ControlledGroups',
       'CountsAndTags',
       'GroupSignals',
       'Warning',
       'LongLabels',
+      'RTL',
       'Empty',
       'LocalizedDestinations'
     ]) {

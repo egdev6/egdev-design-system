@@ -17,15 +17,17 @@ export type AppShellArrangement = 'switching' | 'side' | 'bottom' | 'content';
 /** Responsive application region layout: one docked side region, one bottom region and the view's main content. */
 export type AppShellProps = Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'role' | 'dangerouslySetInnerHTML'> & {
   /**
-   * Docked side navigation region, such as a Sidebar or ModuleRail. Its organism owns width, Material
-   * and navigation behavior; the shell owns docking, full-height placement and responsive visibility.
+   * Docked side navigation region, such as a collapsible Sidebar containing a NavList.
+   * The region owns width, Material and navigation behavior. The shell owns docking, full-height placement
+   * and responsive visibility.
    * @control false
    * @controlReason Composed navigation organism is not serializable; see the SidebarAndTabBar and SideOnly stories.
    */
   sideNavigation?: ReactNode;
   /**
-   * Docked bottom navigation region, such as a TabBar. Shown below the 56rem viewport threshold when
-   * sideNavigation is also supplied, and at every width when it is the only navigation.
+   * Docked bottom navigation region. For narrow windows, compose a TabBar with native link entries to
+   * the corresponding destinations; do not make NavList horizontal. Shown below the 56rem viewport
+   * threshold when sideNavigation is also supplied, and at every width when it is the only navigation.
    * @control false
    * @controlReason Composed navigation organism is not serializable; see the SidebarAndTabBar and BottomOnly stories.
    */

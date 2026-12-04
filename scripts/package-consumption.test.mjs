@@ -1838,18 +1838,24 @@ const checkboxChange: CheckboxProps = { onChange: () => undefined };
 // @ts-expect-error Button type is owned by Radix Checkbox.
 const checkboxType: CheckboxProps = { type: 'submit' };
 const gaugeGroupRing: GaugeGroupRing = { label: 'Session quota', value: 42.5, state: 'warning', stateText: 'Review session' };
-const gaugeGroupItems: GaugeGroupItems = [gaugeGroupRing, { label: 'Weekly quota', value: NaN }];
+const gaugeGroupItems = [gaugeGroupRing, { label: 'Weekly quota', value: NaN }] as const satisfies GaugeGroupItems;
 const gaugeGroupSize: GaugeGroupSize = 'sm';
 export const gaugeGroupProps: GaugeGroupProps = { id: 'gaugeGroup-root', label: 'Packed usage limits', items: gaugeGroupItems, size: gaugeGroupSize };
 export function gaugeGroupSample({ value = 42.5 }: { value?: number } = {}) {
   return createElement(GaugeGroup, { ...gaugeGroupProps, items: [{ ...gaugeGroupRing, value }, gaugeGroupItems[1]] });
 }
+export function gaugeGroupNumericSample() {
+  const items: GaugeGroupItems = [gaugeGroupRing];
+  return createElement(GaugeGroup, { id: 'gaugeGroup-numeric', label: 'Packed compact usage', items, size: 32, hideList: true });
+}
 // @ts-expect-error A non-normal ring requires condition text.
 const gaugeGroupInvalidRing: GaugeGroupRing = { label: 'Session', value: 1, state: 'warning' };
-// @ts-expect-error GaugeGroup requires two or three readings.
-const gaugeGroupInvalidItems: GaugeGroupItems = [gaugeGroupRing];
-// @ts-expect-error GaugeGroup accepts preset sizes only.
-const gaugeGroupInvalidSize: GaugeGroupProps = { label: 'Usage', items: gaugeGroupItems, size: 64 };
+// @ts-expect-error GaugeGroup requires at least one reading.
+const gaugeGroupEmptyItems: GaugeGroupItems = [];
+// @ts-expect-error GaugeGroup permits no more than three readings.
+const gaugeGroupFourItems: GaugeGroupItems = [gaugeGroupRing, gaugeGroupRing, gaugeGroupRing, gaugeGroupRing];
+// @ts-expect-error GaugeGroup accepts presets and numbers, not CSS strings.
+const gaugeGroupInvalidSize: GaugeGroupProps = { label: 'Usage', items: gaugeGroupItems, size: '64px' };
 export const gaugeDefaults: GaugeProps = { label: 'Capacity', value: 42.5 };
 export const gaugeWarning: GaugeProps = {
   label: 'Warning capacity', value: 42.5, state: gaugeState, stateText: 'Review capacity',
@@ -2557,17 +2563,26 @@ type NowCardPrivateHook = (typeof import('@egdev/ui'))['useNowCard'];
 type NowCardPrivateRecipe = (typeof import('@egdev/ui'))['nowCardVariants'];
 export type NowCardPrivateNegatives = [NowCardPrivateHook, NowCardPrivateRecipe];
 export const messageTones: FieldMessageTone[] = ['description', 'info', 'warning', 'success', 'error'];
-export const messageProps: FieldMessageProps = { children: 'Message text', tone: 'description' };
+export const messageProps = { children: 'Message text', tone: 'description' } satisfies FieldMessageProps;
+const richMessageContent = createElement('a', { href: '#setup' }, createElement('code', null, 'config.json'));
+const richMessage: FieldMessageProps = { children: richMessageContent, id: 'rich-description' };
 export function FieldMessageSamples({ tone = 'description' }: { tone?: FieldMessageTone }) {
   return createElement(Fragment, null,
     createElement('input', { id: 'message-control', 'aria-label': 'Message control', 'aria-describedby': 'standalone-message' }),
     createElement(FieldMessage, { ...messageProps, id: 'standalone-message', tone }),
+    createElement(FieldMessage, richMessage),
     createElement(Field, { label: 'Checked name', hint: 'Looks good.', hintTone: 'success', children: createElement(Input, { id: 'message-field-control' }) }));
 }
 // @ts-expect-error Error presentation belongs to the separate Field.error validation path.
 const invalidHintTone: FieldProps = { label: 'Name', children: createElement(Input), hintTone: 'error' };
-// @ts-expect-error An annotation requires text, not a button action.
-const interactiveMessage: FieldMessageProps = { children: createElement('button', null, 'Action') };
+// @ts-expect-error Info requires a string, not an interactive child.
+const richInfo: FieldMessageProps = { children: richMessageContent, tone: 'info' };
+// @ts-expect-error Warning requires a string, not an interactive child.
+const richWarning: FieldMessageProps = { children: richMessageContent, tone: 'warning' };
+// @ts-expect-error Success requires a string, not an interactive child.
+const richSuccess: FieldMessageProps = { children: richMessageContent, tone: 'success' };
+// @ts-expect-error Error requires a string, not an interactive child.
+const richError: FieldMessageProps = { children: richMessageContent, tone: 'error' };
 // @ts-expect-error FieldMessage does not expose ref forwarding.
 const messageRef: FieldMessageProps = { children: 'Text', ref: createRef<HTMLParagraphElement>() };
 
@@ -2578,6 +2593,7 @@ const fieldCounter: FieldCounter = { value: 294, max: 280 };
 export const fieldControlRef = createRef<HTMLInputElement>();
 export const fieldProps: FieldProps = {
   label: 'Post', layout: fieldLayout, hint: 'Keep it short', error: 'Shorten the post',
+  aside: createElement('a', { href: '#posting' }, 'Posting guide'),
   counter: fieldCounter, readout: '294 characters', id: 'post-field', className: 'col-span-full',
   children: createElement(Input, { id: 'post-control', ref: fieldControlRef, 'aria-describedby': 'post-external' })
 };
@@ -2605,6 +2621,10 @@ const horizontalField: FieldProps = { ...fieldProps, layout: 'horizontal' };
 const smallField: FieldProps = { ...fieldProps, size: 'sm' };
 // @ts-expect-error Counter requires both value and max.
 const partialCounterField: FieldProps = { ...fieldProps, counter: { value: 1 } };
+// @ts-expect-error Rich secondary content belongs to aside, not hint.
+const richHintField: FieldProps = { ...fieldProps, hint: richMessageContent };
+// @ts-expect-error Validation messages remain plain strings.
+const richErrorField: FieldProps = { ...fieldProps, error: richMessageContent };
 // Navigation samples stay outside App so its existing button/focus inventories remain unchanged.
 const navTag: NavListTag = { children: 'New', tone: 'brand' };
 const navSignal: NavListSignal = { state: 'live', text: 'Voting live' };
@@ -3833,16 +3853,27 @@ const moduleRailRef: ModuleRailProps = { label: 'Modules', items: [], ref: creat
 const moduleRailAsChild: ModuleRailProps = { label: 'Modules', items: [], asChild: true };
 
 import { Sidebar } from '@egdev/ui';
-import type { SidebarProps, ProductIdentity } from '@egdev/ui';
+import type { SidebarMessages, SidebarProps, ProductIdentity } from '@egdev/ui';
 const sidebarIdentity: ProductIdentity = { name: 'Workspace', node: createElement('span', null, 'W'), href: '/home' };
 const sidebarProps: SidebarProps = { product: sidebarIdentity, children: 'Navigation', footer: 'Account', className: 'w-80' };
 export function sidebarConsumerSample() { return createElement(Sidebar, sidebarProps); }
+const sidebarMessages: SidebarMessages = { collapse: 'Hide navigation labels', expand: 'Show navigation labels' };
+const sidebarCollapsed: SidebarProps = {
+  ...sidebarProps,
+  children: createElement(NavList, navProps),
+  collapsed: true,
+  messages: sidebarMessages,
+  onCollapsedChange: (collapsed: boolean) => { void collapsed; }
+};
+export function sidebarRailSample() { return createElement(Sidebar, { ...sidebarCollapsed, collapsed: undefined, defaultCollapsed: true }); }
 // @ts-expect-error Sidebar does not own navigation semantics.
 const sidebarRole: SidebarProps = { children: 'Body', role: 'navigation' };
 // @ts-expect-error Sidebar does not accept raw HTML.
 const sidebarHTML: SidebarProps = { children: 'Body', dangerouslySetInnerHTML: { __html: 'Body' } };
-// @ts-expect-error Sidebar does not manage collapse.
-const sidebarCollapsed: SidebarProps = { children: 'Body', collapsed: true };
+// @ts-expect-error Sidebar collapse state is a boolean, never a presentation string.
+const sidebarInvalidCollapsed: SidebarProps = { children: 'Body', collapsed: 'collapsed' };
+// @ts-expect-error Compact presentation belongs to the Sidebar, not NavList's root API.
+const navCompact: NavListProps = { ...navProps, compact: true };
 const previewZone: PreviewFrameZone = { id: 'title', label: 'Title area', x: 10, y: 10, width: 80, height: 20 };
 const previewFrameProps: PreviewFrameProps = {
   figureCaption: 'Packed preview',
@@ -5374,8 +5405,7 @@ function assertPageHeaderCSS(css) {
 function assertFieldCSS(css) {
   for (const selector of [
     String.raw`.grid-cols-\[auto_1fr\]`,
-    String.raw`.group-has-\[\:disabled\]\:opacity-45`,
-    String.raw`.group-has-\[\[data-disabled\]\]\:opacity-45`,
+    String.raw`.group-has-\[\:is\(\:disabled\,\[data-disabled\]\)\:not\(\[data-field-aside\]_\*\)\]\:opacity-45`,
     String.raw`.data-\[state\=over\]\:text-status-danger`,
     String.raw`.pointer-coarse\:min-h-14`
   ]) {
@@ -8631,7 +8661,7 @@ try {
   assert.ok(embedWarnings.includes('Embed requires a non-empty label. Nothing was rendered.'));
   assert.ok(embedWarnings.includes('Embed ignored a src that is not an http(s) URL. The fallback state was rendered.'));
 }
-const { gaugeGroupSample } = await import('./consumer.ts');
+const { gaugeGroupSample, gaugeGroupNumericSample, sidebarRailSample } = await import('./consumer.ts');
 const gaugeGroupHTML = renderToString(createElement(gaugeGroupSample));
 writeFileSync(new URL('./gauge-group-hydration.html', import.meta.url), gaugeGroupHTML);
 const gaugeGroupDOM = new JSDOM(gaugeGroupHTML);
@@ -8647,6 +8677,36 @@ try {
   assert.equal(gaugeGroupRoot.querySelectorAll('.eg-gauge-arc').length, 1);
   assert.ok(gaugeGroupRoot.textContent.includes('Data unavailable'));
 } finally { gaugeGroupDOM.window.close(); }
+const numericGroupDOM = new JSDOM(renderToString(createElement(gaugeGroupNumericSample)));
+try {
+  const group = numericGroupDOM.window.document.getElementById('gaugeGroup-numeric');
+  const list = group.querySelector('ol[role="list"]');
+  const frame = group.querySelector('[aria-hidden="true"]');
+  assert.equal(group.getAttribute('aria-label'), 'Packed compact usage');
+  assert.equal(frame.style.getPropertyValue('--eg-gauge-group-size'), '32px');
+  assert.ok(frame.classList.contains('w-[var(--eg-gauge-group-size)]'));
+  assert.ok(frame.classList.contains('h-[var(--eg-gauge-group-size)]'));
+  assert.ok(list.classList.contains('sr-only'));
+  assert.equal(list.hasAttribute('aria-hidden'), false);
+  assert.equal(list.children.length, 1);
+  assert.equal(list.firstElementChild.firstElementChild.textContent, 'Single');
+  assert.equal(list.querySelector('[role="meter"]').getAttribute('aria-label'), 'Session quota');
+} finally { numericGroupDOM.window.close(); }
+const sidebarDOM = new JSDOM(renderToString(createElement(sidebarRailSample)));
+try {
+  const document = sidebarDOM.window.document;
+  const sidebar = document.querySelector('.eg-sidebar');
+  const toggle = sidebar.querySelector('button[aria-controls]');
+  assert.equal(sidebar.getAttribute('data-state'), 'collapsed');
+  assert.equal(toggle.type, 'button');
+  assert.equal(toggle.textContent, 'Show navigation labels');
+  assert.equal(toggle.querySelector('span').hasAttribute('aria-hidden'), false);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  const home = document.getElementById(toggle.getAttribute('aria-controls')).querySelector('a[href="#home"]');
+  assert.equal(home.getAttribute('aria-current'), 'page');
+  assert.ok(home.classList.contains('size-14'));
+  assert.equal(home.textContent, 'Home, New, 0');
+} finally { sidebarDOM.window.close(); }
 const waveHTML = renderToString(createElement(IndicatorConsumerSamples));
 writeFileSync(new URL('./first-wave-hydration.html', import.meta.url), waveHTML);
 const waveDOM = new JSDOM(waveHTML);
@@ -9400,6 +9460,10 @@ for (const tone of ['description', 'info', 'warning', 'success', 'error']) {
     assert.equal(message.textContent, 'Message text');
     assert.ok(message.classList.contains('eg-field-message'));
     assert.equal(message.querySelector('svg') === null, tone === 'description');
+    const rich = document.getElementById('rich-description');
+    assert.equal(rich.tagName, 'DIV');
+    assert.equal(rich.querySelector('a[href="#setup"] > code').textContent, 'config.json');
+    assert.equal(rich.hasAttribute('tabindex'), false);
     assert.equal(document.querySelector('[role="alert"], [role="status"], [aria-live]'), null);
     assert.equal(document.getElementById('message-control').getAttribute('aria-invalid'), null);
     const fieldControl = document.getElementById('message-field-control');
@@ -9419,7 +9483,11 @@ try {
   assert.equal(field.querySelector('label').htmlFor, input.id);
   assert.equal(input.getAttribute('aria-invalid'), 'true');
   const descriptions = input.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent);
-  assert.deepEqual(descriptions, ['External guidance', 'Shorten the post', '294 / 280']);
+  assert.deepEqual(descriptions, ['External guidance', 'Shorten the post', '294 / 280', 'Posting guide']);
+  const aside = field.querySelector('[data-field-aside]');
+  assert.equal(input.getAttribute('aria-describedby').split(' ').at(-1), aside.id);
+  assert.equal(aside.querySelector('a').getAttribute('href'), '#posting');
+  assert.equal(input.compareDocumentPosition(aside), document.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.equal(field.querySelector('output').getAttribute('for'), input.id);
   assert.equal(field.querySelector('[data-state="over"]').textContent, '294 / 280');
   assert.equal(field.querySelector('[aria-live], [role="alert"]'), null);
@@ -11080,6 +11148,7 @@ try {
   const fieldInput = document.getElementById('post-control');
   assert.equal(fieldControlRef.current, fieldInput);
   assert.equal(fieldInput.getAttribute('aria-invalid'), 'true');
+  const fieldAside = document.querySelector('#post-field [data-field-aside]');
   const fieldChoice = document.querySelector('#choice-field [role="checkbox"]');
   await act(async () => document.querySelector('#choice-field label').click());
   assert.equal(fieldChoice.getAttribute('aria-checked'), 'true');
@@ -11093,7 +11162,8 @@ try {
   assert.equal(fieldControlRef.current, fieldInput);
   assert.equal(fieldInput.hasAttribute('aria-invalid'), false);
   const fieldDescriptions = fieldInput.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent);
-  assert.deepEqual(fieldDescriptions, ['External guidance', 'Keep it short', '294 / 280']);
+  assert.deepEqual(fieldDescriptions, ['External guidance', 'Keep it short', '294 / 280', 'Posting guide']);
+  assert.equal(document.getElementById(fieldInput.getAttribute('aria-describedby').split(' ').at(-1)), fieldAside);
   assert.equal(document.querySelector('#slider-field [role="slider"]').getAttribute('aria-invalid'), 'true');
   await act(async () => root.render(null));
   assert.equal(fieldControlRef.current, null);

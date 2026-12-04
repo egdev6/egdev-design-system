@@ -1362,7 +1362,7 @@ test('Hero ships only the direct heading cap and copy alignment under the Pulso 
 
 // Match escaped emitted selectors, not unescaped CVA class names; allow only complete approved utilities.
 const unapprovedTransitionUtility =
-  /\.transition-(?!(?:none|colors|opacity|transform|shadow|\\\[color\\,background-color\\,border-color\\\]|\\\[background-color\\,border-color\\\]|\\\[border-color\\,box-shadow\\\]|\\\[border-color\\,color\\\]|\\\[translate\\\]|\\\[translate\\,background-color\\\]|\\\[opacity\\,translate\\\]|\\\[color\\,background-color\\,border-color\\,box-shadow\\,scale\\\]|\\\[opacity\\,transform\\\]|\\\[width\\,margin\\,opacity\\,transform\\\]|\\\[color\\,transform\\\])(?=\s*\{))[\w\\]/;
+  /\.transition-(?!(?:none|colors|opacity|transform|shadow|\\\[color\\,background-color\\,border-color\\\]|\\\[background-color\\,border-color\\\]|\\\[border-color\\,box-shadow\\\]|\\\[border-color\\,color\\\]|\\\[translate\\\]|\\\[translate\\,background-color\\\]|\\\[opacity\\,translate\\\]|\\\[color\\,background-color\\,border-color\\,box-shadow\\,scale\\\]|\\\[opacity\\,transform\\\]|\\\[width\\,margin\\,opacity\\,transform\\\]|\\\[color\\,transform\\\]|\\\[width\\\])(?=\s*\{))[\w\\]/;
 
 const footerMottoUtility =
   '[:root[data-eg-register=pulso]_&>.eg-text]:[max-inline-size:min(100%,var(--container-footer-motto,100%))]';
@@ -4721,14 +4721,77 @@ test('sidebar exports its component and static CSS without private helpers', asy
   assert.match(html, /href="\/home"/);
   assert.match(html, /Body/);
   assert.match(html, /Account/);
+  assert.match(html, /data-state="expanded"/);
+  const { JSDOM } = await import('jsdom');
+  const { within } = await import('@testing-library/dom');
+  const expanded = new JSDOM(html);
+  try {
+    const document = expanded.window.document;
+    const toggle = within(document.body).getByRole('button', { name: 'Collapse sidebar' });
+    assert.equal(toggle.type, 'button');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(document.getElementById(toggle.getAttribute('aria-controls')));
+  } finally {
+    expanded.window.close();
+  }
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   for (const selector of ['.w-75', '.min-h-0', '.overflow-hidden']) {
     assert.ok(css.includes(selector), selector);
   }
   assert.match(css, /\.w-75\s*\{[^}]*width:\s*calc\(var\(--space-1\)\s*\*\s*75\)/);
+  const collapsedWidth = cssBlock(css, /\.data-\\\[state\\=collapsed\\\]\\:w-19\[data-state="collapsed"\]\s*\{/);
+  assert.match(collapsedWidth, /width:\s*calc\(var\(--space-1\)\s*\*\s*19\)/);
+  assert.match(cssBlock(css, /\.transition-\\\[width\\\]\s*\{/), /transition-property:\s*width\s*;/);
+  const reduce = cssBlock(
+    css,
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{(?=[^@]*\.motion-reduce\\:transition-none)/
+  );
+  assert.match(cssBlock(reduce, /\.motion-reduce\\:transition-none\s*\{/), /transition-property:\s*none\s*;/);
   const overridden = renderToString(createElement(exported.Sidebar, { className: 'w-80', children: 'Body' }));
   assert.match(overridden, /eg-sidebar[^\"]*\bw-80\b/);
   assert.doesNotMatch(overridden, /\bw-75\b/);
+  const collapsed = new JSDOM(
+    renderToString(
+      createElement(exported.Sidebar, {
+        collapsed: true,
+        defaultCollapsed: false,
+        messages: { expand: 'Show navigation labels' },
+        children: createElement(exported.NavList, {
+          label: 'Workspace',
+          items: [
+            {
+              id: 'providers',
+              kind: 'group',
+              label: 'Providers',
+              items: [{ id: 'pending', href: '#pending', label: 'Pending', count: 3 }]
+            }
+          ]
+        })
+      })
+    )
+  );
+  try {
+    const document = collapsed.window.document;
+    const sidebar = document.querySelector('.eg-sidebar');
+    assert.equal(sidebar.getAttribute('data-state'), 'collapsed');
+    assert.ok(sidebar.classList.contains('data-[state=collapsed]:w-19'));
+    const toggle = within(sidebar).getByRole('button', { name: 'Show navigation labels' });
+    assert.equal(toggle.type, 'button');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    const body = document.getElementById(toggle.getAttribute('aria-controls'));
+    const group = body.querySelector('[data-nav-group]');
+    assert.ok(group.querySelector('.bg-border-hairline[aria-hidden="true"]'));
+    assert.equal(
+      document.getElementById(group.querySelector('ul').getAttribute('aria-labelledby')).textContent,
+      'Providers'
+    );
+    const link = group.querySelector('a[href="#pending"]');
+    assert.equal(link.getAttribute('data-state'), 'closed', 'The link is a Tooltip trigger');
+    assert.equal(link.textContent, 'Pending, 3');
+    assert.ok(link.querySelector('.size-2.bg-fg-secondary[aria-hidden="true"]'));
+  } finally {
+    collapsed.window.close();
+  }
 });
 
 test('preview-frame exports its passive figure and keeps recipes internal', async () => {
@@ -5446,6 +5509,7 @@ test('transition utility guard accepts only the exact approved emitted selectors
     String.raw`.transition-\[translate\]`,
     String.raw`.transition-\[opacity\,translate\]`,
     String.raw`.transition-\[color\,background-color\,border-color\,box-shadow\,scale\]`,
+    String.raw`.transition-\[width\]`,
     String.raw`.motion-reduce\:transition-none`
   ]) {
     assert.doesNotMatch(`${selector} { transition-property: none; }`, unapprovedTransitionUtility, selector);
@@ -5462,7 +5526,8 @@ test('transition utility guard rejects unrelated named and arbitrary transitions
     '.transition-transform-extra',
     '.transition-shadow-extra',
     String.raw`.transition-\[all\]`,
-    String.raw`.transition-\[width\]`,
+    String.raw`.transition-\[width\,opacity\]`,
+    String.raw`.transition-\[width\]extra`,
     String.raw`.transition-\[background-color\,border-color\,opacity\]`,
     String.raw`.transition-\[border-color\,box-shadow\,opacity\]`,
     String.raw`.transition-\[translate\,background-color\,width\]`,
@@ -5943,6 +6008,7 @@ test('Field public build renders linked descriptions and Slider invalid semantic
       error: 'Shorten the post',
       counter: { value: 294, max: 280 },
       readout: '294 characters',
+      aside: createElement('a', { href: '#posting' }, 'Posting guide'),
       children: createElement(Input, { id: 'post', 'aria-describedby': 'external external' })
     })
   );
@@ -5961,8 +6027,12 @@ test('Field public build renders linked descriptions and Slider invalid semantic
         .getAttribute('aria-describedby')
         .split(' ')
         .map((id) => document.getElementById(id).textContent),
-      ['External guidance', 'Shorten the post', '294 / 280']
+      ['External guidance', 'Shorten the post', '294 / 280', 'Posting guide']
     );
+    const aside = field.querySelector('[data-field-aside]');
+    assert.equal(input.getAttribute('aria-describedby').split(' ').at(-1), aside.id);
+    assert.equal(aside.querySelector('a').getAttribute('href'), '#posting');
+    assert.equal(input.compareDocumentPosition(aside), document.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
     assert.equal(field.querySelector('[aria-live], [role="alert"]'), null);
   } finally {
     dom.window.close();
@@ -5993,14 +6063,12 @@ test('UI ships Field layout, description tones and single-opacity disabled selec
     cssBlock(utilities, new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^\\{]*\\{`));
   assert.match(rule(String.raw`.grid-cols-\[auto_1fr\]`), /grid-template-columns:\s*auto 1fr/);
   assert.match(rule('.gap-1\\.5'), /gap:\s*calc\(var\(--space-1\)\s*\*\s*1\.5\)/);
-  for (const selector of [
-    String.raw`.group-has-\[\:disabled\]\:opacity-45`,
-    String.raw`.group-has-\[\[data-disabled\]\]\:opacity-45`
-  ]) {
-    const body = rule(selector);
-    assert.match(body, /:has\(/);
-    assert.match(body, /opacity:\s*(?:\.45|45%)/);
-  }
+  const fieldDisabled = 'group-has-[:is(:disabled,[data-disabled]):not([data-field-aside]_*)]:opacity-45';
+  const selector = '.' + fieldDisabled.replace(/[^\w-]/g, '\\$&');
+  const disabled = rule(
+    selector + ':is(:where(.group):has(:is(:is(:disabled, [data-disabled]):not([data-field-aside] *))) *)'
+  );
+  assert.match(disabled, /opacity:\s*(?:0?\.45|45%)\s*;/);
   assert.match(rule(String.raw`.data-\[state\=over\]\:text-status-danger`), /color:\s*var\(--color-status-danger[,)]/);
   assert.match(
     rule(String.raw`.font-\[var\(--text-body-muted--font-weight\)\]`),
@@ -6871,6 +6939,30 @@ test('UI ships GaugeGroup slot and center geometry and static insets', async () 
   assert.match(css, /--eg-gauge-group-slot-inset:\s*var\(--space-0\)/);
   assert.match(css, /--eg-gauge-group-slot-inset:\s*calc\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)/);
   assert.match(css, /--eg-gauge-group-slot-inset:\s*calc\(\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)\s*\*\s*2\)/);
+  assert.match(
+    cssBlock(css, /\.w-\\\[var\\\(--eg-gauge-group-size\\\)\\\]\s*\{/),
+    /width:\s*var\(--eg-gauge-group-size\)/
+  );
+  assert.match(
+    cssBlock(css, /\.h-\\\[var\\\(--eg-gauge-group-size\\\)\\\]\s*\{/),
+    /height:\s*var\(--eg-gauge-group-size\)/
+  );
+  assert.match(css, /--eg-gauge-stroke:\s*calc\(var\(--eg-gauge-group-size\)\s*\/\s*14\)/);
+  assert.match(css, /--eg-gauge-group-center-inset:\s*var\(--eg-gauge-stroke\)/);
+  for (const [part, factors] of [
+    ['slot', [2, 4]],
+    ['center', [3, 5]]
+  ]) {
+    for (const factor of factors) {
+      assert.match(
+        css,
+        new RegExp(`--eg-gauge-group-${part}-inset:\\s*calc\\(var\\(--eg-gauge-stroke\\)\\s*\\*\\s*${factor}\\)`)
+      );
+    }
+  }
+  const hidden = cssBlock(css, /\.sr-only\s*\{/);
+  assert.match(hidden, /position:\s*absolute\s*;/);
+  assert.match(hidden, /clip-path:\s*inset\(50%\)\s*;/);
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
@@ -6886,6 +6978,34 @@ test('UI ships GaugeGroup slot and center geometry and static insets', async () 
   assert.match(html, /role="group"/);
   assert.match(html, /role="meter"/);
   assert.match(html, /Data unavailable/);
+  const { JSDOM } = await import('jsdom');
+  const numeric = new JSDOM(
+    renderToString(
+      createElement(exported.GaugeGroup, {
+        label: 'Packed compact usage',
+        items: [{ label: 'Session', value: 42.5 }],
+        size: 32.5,
+        hideList: true
+      })
+    )
+  );
+  try {
+    const document = numeric.window.document;
+    const group = document.querySelector('[role="group"]');
+    const frame = group.querySelector('[aria-hidden="true"]');
+    const list = group.querySelector('ol[role="list"]');
+    assert.equal(group.getAttribute('aria-label'), 'Packed compact usage');
+    assert.equal(frame.style.getPropertyValue('--eg-gauge-group-size'), '32.5px');
+    assert.ok(frame.classList.contains('w-[var(--eg-gauge-group-size)]'));
+    assert.ok(frame.classList.contains('h-[var(--eg-gauge-group-size)]'));
+    assert.ok(list.classList.contains('sr-only'));
+    assert.equal(list.hasAttribute('aria-hidden'), false);
+    assert.equal(list.children.length, 1);
+    assert.equal(list.firstElementChild.firstElementChild.textContent, 'Single');
+    assert.equal(list.querySelector('[role="meter"]').getAttribute('aria-label'), 'Session');
+  } finally {
+    numeric.window.close();
+  }
 });
 
 test('UI ships functional static Gauge utilities without an application Tailwind compiler', () => {
@@ -7007,6 +7127,7 @@ test('UI ships the approved Skeleton silhouette utilities with the canonical v0.
   // PullQuote #98 adds no transition or animation utility.
   // #221 selected check cues: SelectTile [opacity,transform] and ChipGroup [width,margin,opacity,transform].
   // TabBar #125 adds only its contracted [color,transform] link color and press feedback.
+  // Sidebar #676 adds the exact [width] transition for the collapsible rail.
   assert.doesNotMatch(
     utilityLayer,
     /\.animate-(?!pulse\b|spin\b|none\b)\w/,
@@ -11272,6 +11393,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'SelectTileThumbnail',
     'SelectTileType',
     'Sidebar',
+    'SidebarMessages',
     'SidebarProps',
     'Skeleton',
     'SkeletonProps',
@@ -13201,6 +13323,26 @@ test('FieldMessage public build preserves independent tone, glyph and announceme
   const { renderToString } = await import('react-dom/server');
   const { JSDOM } = await import('jsdom');
   assert.equal(renderToString(createElement(FieldMessage, { children: '', tone: 'error', role: 'alert' })), '');
+  const rich = new JSDOM(
+    renderToString(
+      createElement(FieldMessage, {
+        id: 'rich-guidance',
+        children: createElement('a', { href: '#guide' }, createElement('code', null, 'config.json'))
+      })
+    )
+  );
+  try {
+    const root = rich.window.document.getElementById('rich-guidance');
+    assert.equal(root.tagName, 'DIV');
+    assert.ok(root.classList.contains('eg-field-message') && root.classList.contains('text-fg-muted'));
+    assert.equal(root.querySelector(':scope > div > a[href="#guide"] > code').textContent, 'config.json');
+    assert.equal(root.querySelector('svg'), null);
+    assert.equal(root.getAttribute('role'), null);
+    assert.equal(root.getAttribute('aria-live'), null);
+    assert.equal(root.getAttribute('tabindex'), null);
+  } finally {
+    rich.window.close();
+  }
   for (const [tone, color, hasIcon] of [
     ['description', 'text-fg-muted', false],
     ['info', 'text-status-info', true],

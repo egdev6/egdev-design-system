@@ -44,6 +44,7 @@ export const Field: FC<FieldProps> = (props) => {
         </div>
       ) : null}
       {field.trailing ? <SlotPrimitive.Root {...field.controlProps}>{field.children}</SlotPrimitive.Root> : null}
+      {field.asideProps ? <FieldMessage {...field.asideProps} tone='description' data-field-aside='' /> : null}
     </div>
   );
 };

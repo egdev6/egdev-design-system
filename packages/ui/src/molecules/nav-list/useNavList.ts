@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react';
-import { useId } from 'react';
+import { createContext, useContext, useId } from 'react';
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
 import type { NavListEntry, NavListItem, NavListProps, NavListSignal } from './types';
@@ -8,8 +8,11 @@ import {
   navListActionVariants,
   navListCaptionVariants,
   navListChevronVariants,
+  navListCompactDotVariants,
+  navListCompactRowVariants,
   navListCountVariants,
   navListCurrentVariants,
+  navListDividerVariants,
   navListIconVariants,
   navListLabelVariants,
   navListLinkVariants,
@@ -21,7 +24,12 @@ import {
   navListWarningVariants
 } from './types';
 
-type RowContent = Pick<NavListItem, 'id' | 'label' | 'icon' | 'count' | 'tag' | 'warning'>;
+/** Internal presentation channel; only Sidebar supplies it. */
+export const NavListCompactContext = createContext(false);
+
+type RowContent = Pick<NavListItem, 'id' | 'label' | 'icon' | 'count' | 'tag' | 'warning'> & {
+  compact?: { name: string; dotClassName?: string };
+};
 
 type RowModel = RowContent &
   (
@@ -36,12 +44,14 @@ type GroupModel = {
   count: number | undefined;
   signal: NavListSignal | undefined;
   captionId: string;
+  compactName: string | undefined;
   items: RowModel[];
   disclosureProps: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void };
 };
 
 export type UseNavListResult = {
   rootProps: ComponentPropsWithoutRef<'nav'>;
+  compact: boolean;
   entries: (RowModel | GroupModel)[];
   listClassName: string;
   labelClassName: string;
@@ -53,7 +63,11 @@ export type UseNavListResult = {
   triggerClassName: string;
   chevronClassName: string;
   warningClassName: string;
+  dividerClassName: string;
 };
+
+const compactName = (...parts: (string | number | undefined)[]) =>
+  parts.filter((part) => part !== undefined).join(', ');
 
 const countText = (count: number | undefined) =>
   count !== undefined && Number.isFinite(count) && Number.isInteger(count) && count >= 0 ? count : undefined;
@@ -61,6 +75,7 @@ const countText = (count: number | undefined) =>
 /** Normalize optional metadata, adapt navigation callbacks and compose existing Material/atom recipes. */
 export function useNavList(props: NavListProps): UseNavListResult {
   const instanceId = useId();
+  const compact = useContext(NavListCompactContext);
   const {
     label,
     items,
@@ -80,13 +95,25 @@ export function useNavList(props: NavListProps): UseNavListResult {
   };
 
   const row = (item: NavListItem): RowModel => {
+    const count = countText(item.count);
+    const tag = item.tag?.children.trim() ? item.tag : undefined;
+    const warning = item.warning?.trim() ? item.warning : undefined;
     const content: RowContent = {
       id: item.id,
       label: item.label,
-      icon: item.icon,
-      count: countText(item.count),
-      tag: item.tag?.children.trim() ? item.tag : undefined,
-      warning: item.warning?.trim() ? item.warning : undefined
+      icon: item.icon ?? (compact ? 'compass' : undefined),
+      count,
+      tag,
+      warning,
+      compact: compact
+        ? {
+            name: compactName(item.label, tag?.children, count, warning),
+            dotClassName:
+              count !== undefined || warning !== undefined
+                ? cn(navListCompactDotVariants({ warning: warning !== undefined }))
+                : undefined
+          }
+        : undefined
     };
     const isAction = item.kind === 'action';
     const current = item['aria-current'] === (isAction ? 'true' : 'page');
@@ -95,7 +122,8 @@ export function useNavList(props: NavListProps): UseNavListResult {
       navListLinkVariants(),
       current && navListCurrentVariants(),
       isAction && navListActionVariants(),
-      isAction && !current && navListActionRestVariants()
+      isAction && !current && navListActionRestVariants(),
+      compact && navListCompactRowVariants()
     );
     return isAction
       ? {
@@ -121,13 +149,16 @@ export function useNavList(props: NavListProps): UseNavListResult {
     if (item.kind !== 'group' && item.kind !== 'collapsible-group') {
       return row(item);
     }
+    const count = countText(item.count);
+    const signal = item.signal?.text.trim() ? item.signal : undefined;
     return {
       kind: item.kind,
       id: item.id,
       label: item.label,
-      count: countText(item.count),
-      signal: item.signal?.text.trim() ? item.signal : undefined,
+      count,
+      signal,
       captionId: `${instanceId}-caption-${index}`,
+      compactName: compact ? compactName(item.label, signal?.text, count) : undefined,
       items: item.items.map(row),
       disclosureProps:
         item.kind === 'collapsible-group'
@@ -138,6 +169,7 @@ export function useNavList(props: NavListProps): UseNavListResult {
 
   return {
     rootProps: { ...rest, 'aria-label': label, className: cn(navListVariants(), className) },
+    compact,
     entries: items.map(entry),
     listClassName: cn(navListListVariants()),
     labelClassName: cn(navListLabelVariants()),
@@ -148,6 +180,7 @@ export function useNavList(props: NavListProps): UseNavListResult {
     captionClassName: cn(navListCaptionVariants()),
     triggerClassName: cn(navListTriggerVariants()),
     chevronClassName: cn(navListChevronVariants()),
-    warningClassName: cn(navListWarningVariants())
+    warningClassName: cn(navListWarningVariants()),
+    dividerClassName: cn(navListDividerVariants())
   };
 }

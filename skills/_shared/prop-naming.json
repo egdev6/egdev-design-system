@@ -337,7 +337,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -783,12 +783,12 @@
       },
       {
         "component": "GaugeGroup",
-        "type": "GaugeGroupSize ('sm' | 'md' | 'lg')",
+        "type": "GaugeGroupSize | number",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -1463,7 +1463,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListTag",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -1583,7 +1583,7 @@
         "source": {
           "path": "packages/ui/src/atoms/field-message/types.ts",
           "symbol": "FieldMessageProps",
-          "revision": "sha256:e5c3ba8c39dbd45a5aa7e4701ddf65b82e9c85284b15bd0a8d09a211da6f93fe"
+          "revision": "sha256:6799c86b9ce4de8ed03752e308f768d8a31327c1391b4bda55bb50ba5d7662f1"
         }
       },
       {
@@ -1798,7 +1798,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -1808,7 +1808,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -1828,7 +1828,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -1838,7 +1838,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListAction",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -2098,7 +2098,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       },
       {
@@ -2325,7 +2325,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -2382,7 +2382,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -2419,7 +2419,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -2486,7 +2486,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -2523,7 +2523,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -2738,7 +2738,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListLink",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -2748,7 +2748,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListAction",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -2878,7 +2878,7 @@
         "source": {
           "path": "packages/ui/src/atoms/field-message/types.ts",
           "symbol": "FieldMessageProps",
-          "revision": "sha256:e5c3ba8c39dbd45a5aa7e4701ddf65b82e9c85284b15bd0a8d09a211da6f93fe"
+          "revision": "sha256:6799c86b9ce4de8ed03752e308f768d8a31327c1391b4bda55bb50ba5d7662f1"
         }
       },
       {
@@ -4115,12 +4115,12 @@
       },
       {
         "component": "GaugeGroup",
-        "type": "GaugeGroupItems (readonly tuple of two or three readings)",
+        "type": "GaugeGroupItems (readonly tuple of one, two or three readings)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:a7cb32f082fd1cf5f46a173656ad1e36f4636e14626501ee6648b4c9f4086dc9"
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
         }
       },
       {
@@ -4130,7 +4130,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -4407,7 +4407,7 @@
         "source": {
           "path": "packages/ui/src/templates/app-shell/types.ts",
           "symbol": "AppShellProps",
-          "revision": "sha256:a38077de08175a76725986fd36f873de673304cb800d1134b90b18d80251aed4"
+          "revision": "sha256:9049476b86ce6c4d5c73920f61d767defe814a9a2d2280eccff02f6846e3ad02"
         }
       },
       {
@@ -4438,6 +4438,16 @@
           "path": "packages/ui/src/molecules/pagination/types.ts",
           "symbol": "PaginationProps",
           "revision": "sha256:b947a96ee6a78f085ea7f97f1737d09cc77fc6efe0ab9cd832c89554a8edfde8"
+        }
+      },
+      {
+        "component": "Sidebar",
+        "type": "SidebarMessages (optional collapse and expand labels)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/sidebar/types.ts",
+          "symbol": "SidebarProps.messages",
+          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
         }
       }
     ]
@@ -4690,7 +4700,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       }
     ]
@@ -4717,7 +4727,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       }
     ]
@@ -4744,7 +4754,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       }
     ]
@@ -4771,7 +4781,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       }
     ]
@@ -4798,7 +4808,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       },
       {
@@ -4835,7 +4845,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       }
     ]
@@ -4939,7 +4949,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -5036,7 +5046,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -5133,7 +5143,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -5237,7 +5247,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListEntry",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -5284,7 +5294,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListAction",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -5378,7 +5388,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:27a98e806a1375c856eaca501f733a597e3643cb58a1e34eb85f1ab999ade92b"
+          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
         }
       },
       {
@@ -6064,7 +6074,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps",
-          "revision": "sha256:80a3f250f00ba2e2b6cd250e2892d05412ceed441c9f4111fbc4a3959042dbf0"
+          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
         }
       },
       {
@@ -7861,7 +7871,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps",
-          "revision": "sha256:80a3f250f00ba2e2b6cd250e2892d05412ceed441c9f4111fbc4a3959042dbf0"
+          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
         }
       },
       {
@@ -8065,12 +8075,12 @@
     "usages": [
       {
         "component": "AppShell",
-        "type": "ReactNode (docked Sidebar or ModuleRail)",
+        "type": "ReactNode (docked collapsible Sidebar)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/templates/app-shell/types.ts",
           "symbol": "AppShellProps",
-          "revision": "sha256:a38077de08175a76725986fd36f873de673304cb800d1134b90b18d80251aed4"
+          "revision": "sha256:9049476b86ce6c4d5c73920f61d767defe814a9a2d2280eccff02f6846e3ad02"
         }
       }
     ]
@@ -8097,7 +8107,7 @@
         "source": {
           "path": "packages/ui/src/templates/app-shell/types.ts",
           "symbol": "AppShellProps",
-          "revision": "sha256:a38077de08175a76725986fd36f873de673304cb800d1134b90b18d80251aed4"
+          "revision": "sha256:9049476b86ce6c4d5c73920f61d767defe814a9a2d2280eccff02f6846e3ad02"
         }
       }
     ]
@@ -8153,9 +8163,9 @@
   {
     "id": "field-message-content",
     "name": "children",
-    "meaning": "Consumer-authored plain text shown as one form-control annotation, without interactive or rich content.",
+    "meaning": "Consumer-authored content shown as one form-control annotation: ReactNode for description, plain text for semantic tones.",
     "whenToUse": "A dedicated FieldMessage displays descriptive guidance or a semantic condition for a control; the parent owns labeling, relationships and validation.",
-    "avoid": "General React children, notification summaries, control labels, validation functions or interactive message actions.",
+    "avoid": "General React children, notification summaries, control labels, validation functions or actions available only in the description.",
     "status": "proposed",
     "approval": null,
     "aliases": [],
@@ -8163,12 +8173,12 @@
     "usages": [
       {
         "component": "FieldMessage",
-        "type": "string (required; empty string omits the message)",
+        "type": "ReactNode (description, including omitted tone); string (info, warning, success, error); required",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/atoms/field-message/types.ts",
           "symbol": "FieldMessageProps",
-          "revision": "sha256:e5c3ba8c39dbd45a5aa7e4701ddf65b82e9c85284b15bd0a8d09a211da6f93fe"
+          "revision": "sha256:6799c86b9ce4de8ed03752e308f768d8a31327c1391b4bda55bb50ba5d7662f1"
         }
       }
     ]
@@ -8218,7 +8228,7 @@
         "source": {
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
-          "revision": "sha256:0ce990e29295759d780e9fb1712ccd25d08fff067c13b28d0eaa1ff2e52c540a"
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       }
     ]
@@ -9775,6 +9785,141 @@
           "path": "packages/ui/src/organisms/live-band/types.ts",
           "symbol": "LiveBandVodProps",
           "revision": "sha256:5ab7abc78bdf04b81a94279c841e9ca70f66a6e414270960dfead5fc3169f1a3"
+        }
+      }
+    ]
+  },
+  {
+    "id": "collapsed-state",
+    "name": "collapsed",
+    "meaning": "Controlled boolean state of a panel that switches between full presentation and an icon rail while keeping navigation available.",
+    "whenToUse": "A consumer owns the current width presentation, optionally persisting it.",
+    "avoid": "Visibility of disclosed or floating content (use open), viewport thresholds, selection or pressed state.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/decisions/prop-naming-quorb-requests-approval.json",
+      "scope": "convention:collapsed-state",
+      "contentHash": "sha256:ffad9ca6faed45f971fc361fd83e4986520d73d136b9678d97bddd8526875d37"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Sidebar",
+        "type": "boolean (optional; controlled)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/sidebar/types.ts",
+          "symbol": "SidebarProps.collapsed",
+          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+        }
+      }
+    ]
+  },
+  {
+    "id": "initial-uncontrolled-collapsed",
+    "name": "defaultCollapsed",
+    "meaning": "Initial boolean rail state of an uncontrolled collapsible panel, read once.",
+    "whenToUse": "Set the initial width presentation where the component owns state.",
+    "avoid": "Controlled updates (use collapsed), responsiveness or initial visibility (use defaultOpen).",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/decisions/prop-naming-quorb-requests-approval.json",
+      "scope": "convention:initial-uncontrolled-collapsed",
+      "contentHash": "sha256:69d2388fdccb693683c58254ea0b38c0d7282e8e7b0151f63541fd338a945702"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Sidebar",
+        "type": "boolean (optional; default false)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/sidebar/types.ts",
+          "symbol": "SidebarProps.defaultCollapsed",
+          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+        }
+      }
+    ]
+  },
+  {
+    "id": "collapsed-change",
+    "name": "onCollapsedChange",
+    "meaning": "Notification requesting the next boolean rail state after toggle activation.",
+    "whenToUse": "A panel requests a width-presentation change that a consumer may acknowledge or persist.",
+    "avoid": "Notifications of initial or incoming prop values, visibility changes (use onOpenChange), or route changes.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/decisions/prop-naming-quorb-requests-approval.json",
+      "scope": "convention:collapsed-change",
+      "contentHash": "sha256:4bd8328fa16b4fc7603f8d859f37e53f17a500eeb7e9b3e14c0f2f13990ce545"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Sidebar",
+        "type": "(collapsed: boolean) => void (optional)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/organisms/sidebar/types.ts",
+          "symbol": "SidebarProps.onCollapsedChange",
+          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+        }
+      }
+    ]
+  },
+  {
+    "id": "visually-hidden-list",
+    "name": "hideList",
+    "meaning": "Visually hides a passive reading list while preserving it and its per-reading semantics in the accessibility tree.",
+    "whenToUse": "A visible measurement diagram needs a compact presentation without a visible list of its independent readings.",
+    "avoid": "Removing readings, hiding them from assistive technology or replacing them with an aggregate measurement.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/decisions/prop-naming-quorb-requests-approval.json",
+      "scope": "convention:visually-hidden-list",
+      "contentHash": "sha256:b34df7baba128cbcca7eb90ff88805c3468252b06624601bf9bce48b4f7f5b3b"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "GaugeGroup",
+        "type": "boolean",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/gauge-group/types.ts",
+          "symbol": "GaugeGroupProps",
+          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+        }
+      }
+    ]
+  },
+  {
+    "id": "field-aside",
+    "name": "aside",
+    "meaning": "Consumer-supplied rich secondary description for one form control, independent of validation.",
+    "whenToUse": "Field needs supplemental links, buttons or code that remain associated with the control and visible with a validation error.",
+    "avoid": "Control labels, validation errors, a replacement for the text hint, or the only route to an action.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/decisions/prop-naming-quorb-requests-approval.json",
+      "scope": "convention:field-aside",
+      "contentHash": "sha256:1641ec4d22739ad9cba4201147cc1643c9b91b7a30f33f7c09b053cb292b6392"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Field",
+        "type": "ReactNode",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/field/types.ts",
+          "symbol": "FieldProps",
+          "revision": "sha256:924f4a6d7980b4fbfa264b6fcb7e0eea81b4b1e8896a3e3bd2f736f3d08cd227"
         }
       }
     ]

@@ -142,6 +142,7 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/organisms/sidebar/types.ts#SidebarProps'
   })),
+  { conventionId: 'localized-messages', source: 'packages/ui/src/organisms/sidebar/types.ts#SidebarProps.messages' },
   ...[
     'accessible-name',
     'collection-items',
@@ -234,7 +235,13 @@ const postReceiptUsages = [
     conventionId,
     source: 'packages/ui/src/molecules/table/types.ts#TableProps'
   })),
-  ...['accessible-name', 'collection-items', 'preset-dimensions', 'decorative-center-content'].map((conventionId) => ({
+  ...[
+    'accessible-name',
+    'collection-items',
+    'preset-dimensions',
+    'decorative-center-content',
+    'visually-hidden-list'
+  ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/gauge-group/types.ts#GaugeGroupProps'
   })),
@@ -989,7 +996,13 @@ const postReceiptProposals = [
   // SectionShell v0.2 adds height under its own receipt; it is not part of the v0.1 approval.
   'section-height',
   // NavList v0.4 adds the independently approved entry callback after the frozen receipts.
-  'entry-action-select'
+  'entry-action-select',
+  // The Quorb changes have one separate owner receipt for five new naming conventions (S8, L2).
+  'collapsed-state',
+  'initial-uncontrolled-collapsed',
+  'collapsed-change',
+  'visually-hidden-list',
+  'field-aside'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -1540,6 +1553,7 @@ test('Field trailing choice updates only the approved layout usage and all revie
   assert.deepEqual(usages.map(({ id }) => id).sort(), [
     'accessible-name',
     'character-counter',
+    'field-aside',
     'field-error',
     'field-guidance-tone',
     'field-hint',
@@ -2244,6 +2258,104 @@ test('NavList v0.4 binds the owner-approved action callback and preserves unregi
   const own = registry.flatMap((entry) => entry.usages.filter((usage) => usage.source.path === source.path));
   assert.equal(own.length, 12);
   assert.ok(own.every((usage) => usage.source.revision === source.revision));
+});
+
+test('Quorb naming conventions bind their L2 approval and reviewed component usages (#676, #677, #682)', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/decisions/prop-naming-quorb-requests-approval.json';
+  const sidebar = 'packages/ui/src/organisms/sidebar/types.ts';
+  const gaugeGroup = 'packages/ui/src/molecules/gauge-group/types.ts';
+  const field = 'packages/ui/src/molecules/field/types.ts';
+  const usage = (component, type, path, symbol) => ({
+    component,
+    type,
+    status: 'existing',
+    source: { path, symbol, revision: digest(fs.readFileSync(resolve(root, path))) }
+  });
+  const approved = [
+    [
+      'collapsed-state',
+      'collapsed',
+      'ffad9ca6faed45f971fc361fd83e4986520d73d136b9678d97bddd8526875d37',
+      usage('Sidebar', 'boolean (optional; controlled)', sidebar, 'SidebarProps.collapsed')
+    ],
+    [
+      'initial-uncontrolled-collapsed',
+      'defaultCollapsed',
+      '69d2388fdccb693683c58254ea0b38c0d7282e8e7b0151f63541fd338a945702',
+      usage('Sidebar', 'boolean (optional; default false)', sidebar, 'SidebarProps.defaultCollapsed')
+    ],
+    [
+      'collapsed-change',
+      'onCollapsedChange',
+      '4bd8328fa16b4fc7603f8d859f37e53f17a500eeb7e9b3e14c0f2f13990ce545',
+      usage('Sidebar', '(collapsed: boolean) => void (optional)', sidebar, 'SidebarProps.onCollapsedChange')
+    ],
+    [
+      'visually-hidden-list',
+      'hideList',
+      'b34df7baba128cbcca7eb90ff88805c3468252b06624601bf9bce48b4f7f5b3b',
+      usage('GaugeGroup', 'boolean', gaugeGroup, 'GaugeGroupProps')
+    ],
+    [
+      'field-aside',
+      'aside',
+      '1641ec4d22739ad9cba4201147cc1643c9b91b7a30f33f7c09b053cb292b6392',
+      usage('Field', 'ReactNode', field, 'FieldProps')
+    ]
+  ];
+  const entries = approved.map(([id, name, hash, observation]) => {
+    const entry = registry.find((item) => item.id === id);
+    assert.ok(entry, `Missing approved convention: ${id}`);
+    const { approval, usages, ...convention } = entry;
+    const scope = `convention:${id}`;
+    const contentHash = `sha256:${hash}`;
+    assert.equal(convention.name, name);
+    assert.equal(convention.status, 'approved');
+    assert.equal(props.conventionHash(convention), contentHash);
+    assert.deepEqual(approval, { reference, scope, contentHash });
+    assert.deepEqual(usages, [observation]);
+    return { scope, contentHash, convention };
+  });
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  assert.equal(receipt.kind, 'human-approval-record');
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.authority, 'owner-choice');
+  assert.deepEqual(receipt.evidence.userStatements, [
+    {
+      quote: 'Aprobar las propuestas',
+      provenance: 'odd/tasks/quorb-requests-676-677-682.md L2 (2026-12-04)'
+    }
+  ]);
+  assert.deepEqual(receipt.entries, entries);
+  for (const [id, observation] of [
+    [
+      'localized-messages',
+      usage('Sidebar', 'SidebarMessages (optional collapse and expand labels)', sidebar, 'SidebarProps.messages')
+    ],
+    ['preset-dimensions', usage('GaugeGroup', 'GaugeGroupSize | number', gaugeGroup, 'GaugeGroupProps')],
+    [
+      'collection-items',
+      usage(
+        'GaugeGroup',
+        'GaugeGroupItems (readonly tuple of one, two or three readings)',
+        gaugeGroup,
+        'GaugeGroupProps'
+      )
+    ]
+  ]) {
+    const entry = registry.find((item) => item.id === id);
+    assert.deepEqual(
+      entry.usages.filter(({ component }) => component === observation.component),
+      [observation]
+    );
+  }
+  const compact = registry.find(({ name }) => name === 'compact');
+  assert.deepEqual(
+    compact.usages.map(({ component }) => component),
+    ['SearchTrigger']
+  );
+  validate(registry);
 });
 
 test('DetailHeader binds its scoped owner approval for three new conventions, reuses six approved ones and binds every reviewed source revision (#572)', () => {
@@ -3922,8 +4034,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // ArticleFeatureCover v0.3 adds one approved decorative-mark convention.
   // SectionShell v0.2 adds one approved sizing policy.
   // NavList v0.4 adds one approved entry-action callback convention.
-  assert.equal(actual.length, 206);
-  assert.equal(beforeIndicatorConventions(actual).length, 203);
+  // Quorb adds five approved Sidebar, GaugeGroup and Field naming conventions.
+  assert.equal(actual.length, 211);
+  assert.equal(beforeIndicatorConventions(actual).length, 208);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
@@ -6635,6 +6748,15 @@ test('FieldMessage registers reviewed usage without promoting proposed content/g
     assert.equal(entry.usages.length, 1);
     assert.equal(entry.usages[0].status, 'existing');
   }
+  const content = actual.find(({ id }) => id === 'field-message-content');
+  assert.equal(
+    content.meaning,
+    'Consumer-authored content shown as one form-control annotation: ReactNode for description, plain text for semantic tones.'
+  );
+  assert.equal(
+    content.usages[0].type,
+    'ReactNode (description, including omitted tone); string (info, warning, success, error); required'
+  );
   for (const id of ['surface-material-tone', 'leading-icon']) {
     const entry = actual.find((entry) => entry.id === id);
     assert.equal(entry.usages.filter((usage) => usage.component === 'FieldMessage').length, 1);

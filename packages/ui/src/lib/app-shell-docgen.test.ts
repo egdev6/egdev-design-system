@@ -8,7 +8,9 @@ import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
 import type { AppShellProps } from '../templates/app-shell';
 import { AppShell } from '../templates/app-shell';
-import meta, { SidebarAndTabBar } from '../templates/app-shell/AppShell.stories';
+import * as stories from '../templates/app-shell/AppShell.stories';
+
+const { default: meta, SidebarAndTabBar } = stories;
 
 it('extracts AppShell metadata and applies registered Controls without diagnostics', { timeout: 20_000 }, () => {
   const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', import.meta.url)), {
@@ -40,4 +42,20 @@ it('extracts AppShell metadata and applies registered Controls without diagnosti
   expect(argTypes.role).toBeUndefined();
   expect(argTypes.asChild).toBeUndefined();
   expect(argTypes.ref).toBeUndefined();
+  expect(
+    Object.keys(stories)
+      .filter((name) => name !== 'default')
+      .sort()
+  ).toEqual([
+    'BottomOnly',
+    'CollapsedSidebarAndTabBar',
+    'ContentOnly',
+    'Localized',
+    'LongContent',
+    'NarrowViewport',
+    'RTL',
+    'SideOnly',
+    'SidebarAndTabBar',
+    'SkipLink'
+  ]);
 });

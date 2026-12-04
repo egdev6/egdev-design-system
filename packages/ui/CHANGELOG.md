@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Deprecated
+
+- `ModuleRail` is deprecated. Use the collapsible `Sidebar` with `NavList` for icon-rail
+  navigation. `ModuleRail` remains available until the next minor after Sidebar v0.4 ships. (#676)
+
 ## 0.18.0
 
 ### Changed

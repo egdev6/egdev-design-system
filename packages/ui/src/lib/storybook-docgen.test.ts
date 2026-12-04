@@ -1621,7 +1621,34 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(doc?.props.label).toMatchObject({ required: true, tags: { control: 'text' } });
     expect(doc?.props.items).toMatchObject({ required: true, tags: { control: 'false' } });
     expect(doc?.props.center).toMatchObject({ tags: { control: 'false' } });
-    expect(doc?.props.size).toMatchObject({ tags: { control: 'select' }, defaultValue: { value: 'md' } });
+    expect(doc?.props.size).toMatchObject({
+      required: false,
+      tags: { control: 'false', controlReason: 'Mixed preset and numeric diameter union; see Sizes and NumericSizes.' },
+      defaultValue: { value: 'md' }
+    });
+    expect(doc?.props.hideList).toMatchObject({
+      required: false,
+      tags: { control: 'boolean' },
+      defaultValue: { value: 'false' }
+    });
+    expect(exportedStoryNames(ast(source('molecules/gauge-group/GaugeGroup.stories.tsx')))).toEqual([
+      'Default',
+      'SingleRing',
+      'ThreeRings',
+      'ValueLimits',
+      'DecimalValue',
+      'Conditions',
+      'MixedUnavailable',
+      'AllUnavailable',
+      'Sizes',
+      'NumericSizes',
+      'DiagramOnly',
+      'CenterContent',
+      'TransparentHosts',
+      'IndependentReadings',
+      'Narrow',
+      'LongLabels'
+    ]);
     expect(publicAPI.GaugeGroup).toBeDefined();
   });
   it('extracts PageHeader own controls, semantic rank, native rows and bounded exports', () => {
@@ -2274,14 +2301,23 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(stories.getText()).toMatch(/title: 'Molecules\/EmptyState'/);
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
   });
-  it('extracts FieldMessage plain content, five tones and native-only opt-in announcements', () => {
+  it('extracts FieldMessage description content, five tones and native-only opt-in announcements', () => {
     const doc = parser
       .parse(source('atoms/field-message/FieldMessage.tsx'))
       .find((item) => item.displayName === 'FieldMessage');
     expect(doc).toBeDefined();
     const props = doc?.props ?? {};
-    expect(props.children).toMatchObject({ required: true, defaultValue: null, tags: { control: 'text' } });
-    expect(props.tone).toMatchObject({ defaultValue: { value: 'description' }, tags: { control: 'select' } });
+    expect(props.children).toMatchObject({ required: true, defaultValue: null });
+    const childrenTags = props.children?.tags as Record<string, string> | undefined;
+    expect(new Set(childrenTags?.control?.split('\n'))).toEqual(new Set(['false']));
+    expect(new Set(childrenTags?.controlReason?.split('\n'))).toEqual(
+      new Set([
+        'The description tone also accepts ReactNode, which a text input cannot represent; see RichDescription.'
+      ])
+    );
+    expect(props.tone).toMatchObject({ defaultValue: { value: 'description' } });
+    const toneTags = props.tone?.tags as Record<string, string> | undefined;
+    expect(new Set(toneTags?.control?.split('\n'))).toEqual(new Set(['select']));
     expect(props.tone?.type.value.map(({ value }: { value: string }) => normalize(value))).toEqual([
       'description',
       'info',
@@ -2306,9 +2342,15 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     const file = ast(source('atoms/field-message/types.ts'));
     const own = ownProps(file, ['FieldMessageProps']);
-    expect(own).toHaveLength(3);
+    expect(own.map((prop) => prop.name.getText(file))).toEqual(['icon', 'children', 'tone', 'children', 'tone']);
     for (const prop of own) {
-      expect(ts.getJSDocTags(prop).filter(({ tagName }) => tagName.text === 'control')).toHaveLength(1);
+      const expectedControl = prop.name.getText(file) === 'children' ? 'false' : 'select';
+      expect(
+        ts
+          .getJSDocTags(prop)
+          .filter(({ tagName }) => tagName.text === 'control')
+          .map(({ comment }) => comment)
+      ).toEqual([expectedControl]);
     }
     expect(exportedStoryNames(ast(source('atoms/field-message/FieldMessage.stories.tsx')))).toEqual([
       'Default',
@@ -2318,7 +2360,8 @@ describe('Storybook TypeScript docgen contract', () => {
       'ErrorMessage',
       'IconOverride',
       'Wrapping',
-      'Announcement'
+      'Announcement',
+      'RichDescription'
     ]);
   });
   it('extracts Field required controls, constant defaults, native rows and all own directives', () => {
@@ -2331,6 +2374,7 @@ describe('Storybook TypeScript docgen contract', () => {
       hint: 'text',
       hintTone: 'select',
       error: 'text',
+      aside: 'false',
       counter: 'false',
       readout: 'text',
       hideLabel: 'boolean',
@@ -2338,14 +2382,16 @@ describe('Storybook TypeScript docgen contract', () => {
     };
     const file = ast(source('molecules/field/types.ts'));
     const declarations = ownProps(file, ['FieldProps']);
-    expect(declarations).toHaveLength(9);
+    expect(declarations.map((declaration) => declaration.name.getText(file))).toEqual(Object.keys(controls));
     for (const declaration of declarations) {
       const name = declaration.name.getText(file);
       expect(ts.getJSDocTags(declaration).filter(({ tagName }) => tagName.text === 'control')).toHaveLength(1);
       const tags = props[name]?.tags as Record<string, string> | undefined;
       expect(tags?.control, name).toBe(controls[name]);
       expect(props[name]?.required, name).toBe(name === 'label' || name === 'children');
-      if (controls[name] === 'false') {
+      if (name === 'aside') {
+        expect(tags?.controlReason).toBe('ReactNode cannot be represented by a scalar control; see WithAside.');
+      } else if (controls[name] === 'false') {
         expect(tags?.controlReason).toMatch(/ReactElement|FieldCounter/);
       }
       if (name !== 'hideLabel' && name !== 'layout' && name !== 'hintTone') {
@@ -2380,6 +2426,7 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(exportedStoryNames(stories)).toEqual(
       expect.arrayContaining([
         'WithInput',
+        'WithAside',
         'TrailingSwitch',
         'TrailingCheckbox',
         'TrailingDisabled',

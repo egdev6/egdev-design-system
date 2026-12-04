@@ -1,6 +1,14 @@
-import { type ComponentPropsWithoutRef, Fragment, isValidElement, type ReactElement, useId } from 'react';
+import {
+  type ComponentPropsWithoutRef,
+  Fragment,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  useId
+} from 'react';
 import { cn } from '@/lib/cn';
 import type { FieldMessageTone } from '../../atoms/field-message';
+import { hasFieldMessageContent } from '../../atoms/field-message/useFieldMessage';
 import type { LabelProps } from '../../primitives/label';
 import {
   type FieldProps,
@@ -28,6 +36,7 @@ export type UseFieldResult = {
   message: string | undefined;
   messageProps: { id: string; tone: FieldMessageTone };
   messageWrapperProps: { className: string };
+  asideProps: { id: string; children: ReactNode; className: string } | undefined;
   footerRowProps: { className: string };
   counter: FieldProps['counter'];
   counterProps: { id: string; className: string; 'data-state': 'over' | undefined };
@@ -42,6 +51,7 @@ export function useField({
   hint,
   hintTone = 'description',
   error,
+  aside,
   counter,
   readout,
   hideLabel = false,
@@ -52,6 +62,7 @@ export function useField({
   const generatedId = useId();
   const messageId = useId();
   const counterId = useId();
+  const asideId = useId();
   if (!isValidElement(children) || children.type === Fragment) {
     throw new Error('Field requires a single compatible control element, not a Fragment or other content.');
   }
@@ -61,8 +72,11 @@ export function useField({
   const trailing = layout === 'choice-trailing';
   const choice = layout === 'choice' || trailing;
   const visibleCounter = choice ? undefined : counter;
+  const visibleAside = hasFieldMessageContent(aside);
   const description =
-    [message ? messageId : undefined, visibleCounter ? counterId : undefined].filter(Boolean).join(' ') || undefined;
+    [message ? messageId : undefined, visibleCounter ? counterId : undefined, visibleAside ? asideId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined;
   return {
     rootProps: {
       ...rest,
@@ -84,6 +98,9 @@ export function useField({
     message,
     messageProps: { id: messageId, tone: invalid ? 'error' : hintTone },
     messageWrapperProps: { className: cn(fieldMessageVariants({ layout })) },
+    asideProps: visibleAside
+      ? { id: asideId, children: aside, className: cn(fieldMessageVariants({ layout, dim: false })) }
+      : undefined,
     footerRowProps: { className: cn(fieldFooterRowVariants()) },
     counter: visibleCounter,
     counterProps: {

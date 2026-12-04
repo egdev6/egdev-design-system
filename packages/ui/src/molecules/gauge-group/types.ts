@@ -48,6 +48,7 @@ export type GaugeGroupRing = {
 );
 
 export type GaugeGroupItems =
+  | readonly [GaugeGroupRing]
   | readonly [GaugeGroupRing, GaugeGroupRing]
   | readonly [GaugeGroupRing, GaugeGroupRing, GaugeGroupRing];
 
@@ -78,16 +79,23 @@ export type GaugeGroupProps = Omit<
    * @control text
    */
   label: string;
-  /** Two or three independent ordered readings.
+  /** One to three independent ordered readings.
    * @control false
-   * @controlReason Tuple data is not representable by a single control; see Default and ThreeRings.
+   * @controlReason Tuple data is not representable by a single control; see SingleRing, Default and ThreeRings.
    */
   items: GaugeGroupItems;
-  /** Diagram preset diameter.
-   * @control select
+  /** Preset or finite positive CSS-pixel diameter, including fractions and without a cap.
+   * Invalid numeric diameters fall back to the md preset.
+   * @control false
+   * @controlReason Mixed preset and numeric diameter union; see Sizes and NumericSizes.
    * @default md
    */
-  size?: GaugeGroupSize;
+  size?: GaugeGroupSize | number;
+  /** Visually hides the readings list without removing it or its cues from the accessibility tree.
+   * @control boolean
+   * @default false
+   */
+  hideList?: boolean;
   /** Decorative, non-interactive content already represented in the readings.
    * @control false
    * @controlReason Non-serializable ReactNode; see CenterContent.
@@ -103,7 +111,9 @@ export const groupFrameVariants = cva(
       size: {
         sm: 'w-[var(--space-14)] h-[var(--space-14)]',
         md: 'w-[var(--space-20)] h-[var(--space-20)]',
-        lg: 'w-[var(--space-24)] h-[var(--space-24)]'
+        lg: 'w-[var(--space-24)] h-[var(--space-24)]',
+        custom:
+          'w-[var(--eg-gauge-group-size)] h-[var(--eg-gauge-group-size)] [--eg-gauge-stroke:calc(var(--eg-gauge-group-size)/14)]'
       }
     },
     defaultVariants: { size: 'md' }
@@ -115,18 +125,32 @@ export const groupSlotVariants = cva('eg-gauge-group-slot', {
       0: '[--eg-gauge-group-slot-inset:var(--space-0)]',
       1: '[--eg-gauge-group-slot-inset:calc(var(--space-1)+var(--space-1))]',
       2: '[--eg-gauge-group-slot-inset:calc((var(--space-1)+var(--space-1))*2)]'
-    }
-  }
+    },
+    scaled: { true: null }
+  },
+  compoundVariants: [
+    { index: 1, scaled: true, class: '[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*2)]' },
+    { index: 2, scaled: true, class: '[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*4)]' }
+  ]
 });
 export const groupCenterVariants = cva('eg-gauge-group-center text-label-default font-sans', {
   variants: {
     count: {
+      1: '[--eg-gauge-group-center-inset:var(--space-1)]',
       2: '[--eg-gauge-group-center-inset:var(--space-3)]',
       3: '[--eg-gauge-group-center-inset:var(--space-5)]'
-    }
-  }
+    },
+    scaled: { true: null }
+  },
+  compoundVariants: [
+    { count: 1, scaled: true, class: '[--eg-gauge-group-center-inset:var(--eg-gauge-stroke)]' },
+    { count: 2, scaled: true, class: '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*3)]' },
+    { count: 3, scaled: true, class: '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*5)]' }
+  ]
 });
-export const groupListVariants = cva('m-0 list-none p-0 flex min-w-0 flex-col gap-2');
+export const groupListVariants = cva('m-0 list-none p-0 flex min-w-0 flex-col gap-2', {
+  variants: { hideList: { true: 'sr-only' } }
+});
 export const groupRowVariants = cva('flex flex-wrap items-baseline gap-2 text-body-default');
 export const groupPositionVariants = cva('text-label-default');
 export const groupValueVariants = cva('text-body-default');

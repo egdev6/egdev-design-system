@@ -47,7 +47,7 @@ export type NavListLink = Pick<ComponentPropsWithoutRef<'a'>, 'lang' | 'hrefLang
    */
   id: string;
   /**
-   * Required non-empty visible destination name; truncation preserves its accessible text.
+   * Required non-empty destination name. It stays accessible when truncated or hidden in the Sidebar rail.
    * @control text
    */
   label: string;
@@ -57,7 +57,7 @@ export type NavListLink = Pick<ComponentPropsWithoutRef<'a'>, 'lang' | 'hrefLang
    */
   href: string;
   /**
-   * Optional decorative leading system glyph.
+   * Optional decorative leading system glyph. The Sidebar rail uses a compass when omitted.
    * @control select
    */
   icon?: IconName;
@@ -68,17 +68,18 @@ export type NavListLink = Pick<ComponentPropsWithoutRef<'a'>, 'lang' | 'hrefLang
   'aria-current'?: 'page';
   /**
    * Raw finite non-negative integer quantity, including zero. Invalid counts are omitted.
+   * In the Sidebar rail a dot replaces the visible number, and the number remains readable to assistive technology.
    * @control number
    */
   count?: number;
   /**
-   * Optional readable Badge metadata.
+   * Optional readable Badge metadata, visually hidden in the Sidebar rail.
    * @control false
    * @controlReason Structured Badge data is not a scalar control; see CountsAndTags.
    */
   tag?: NavListTag;
   /**
-   * Readable warning equivalent next to a decorative alert glyph; blank text is omitted.
+   * Readable warning equivalent for the alert glyph, or warning dot in the Sidebar rail. Blank text is omitted.
    * @control text
    */
   warning?: string;
@@ -97,7 +98,7 @@ export type NavListAction = {
    */
   id: string;
   /**
-   * Required non-empty visible action name; truncation preserves its accessible text.
+   * Required non-empty action name. It stays accessible when truncated or hidden in the Sidebar rail.
    * @control text
    */
   label: string;
@@ -108,7 +109,7 @@ export type NavListAction = {
    */
   onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
   /**
-   * Optional decorative leading system glyph.
+   * Optional decorative leading system glyph. The Sidebar rail uses a compass when omitted.
    * @control select
    */
   icon?: IconName;
@@ -119,17 +120,18 @@ export type NavListAction = {
   'aria-current'?: 'true';
   /**
    * Raw finite non-negative integer quantity, including zero. Invalid counts are omitted.
+   * In the Sidebar rail a dot replaces the visible number, and the number remains readable to assistive technology.
    * @control number
    */
   count?: number;
   /**
-   * Optional readable Badge metadata.
+   * Optional readable Badge metadata, visually hidden in the Sidebar rail.
    * @control false
    * @controlReason Structured Badge data is not a scalar control; see CountsAndTags.
    */
   tag?: NavListTag;
   /**
-   * Readable warning equivalent next to a decorative alert glyph; blank text is omitted.
+   * Readable warning equivalent for the alert glyph, or warning dot in the Sidebar rail. Blank text is omitted.
    * @control text
    */
   warning?: string;
@@ -146,7 +148,7 @@ export type NavListGroupBase = {
    */
   id: string;
   /**
-   * Required non-empty visible group name.
+   * Required non-empty group name. In the Sidebar rail a divider replaces the caption visually.
    * @control text
    */
   label: string;
@@ -178,7 +180,10 @@ export type NavListStaticGroup = NavListGroupBase & {
   kind: 'group';
 };
 
-/** Independent Radix disclosure; do not switch controlled mode while mounted. */
+/**
+ * Independent Radix disclosure in expanded navigation; do not switch controlled mode while mounted.
+ * In the Sidebar rail all group items are shown without a trigger, and the disclosure state is retained.
+ */
 export type NavListCollapsibleGroup = NavListGroupBase & {
   /**
    * Independent disclosure entry role.
@@ -207,7 +212,9 @@ export type NavListCollapsibleGroup = NavListGroupBase & {
 /** Ordered in-flow navigation entry schema, not menu or tree data. */
 export type NavListEntry = NavListItem | NavListStaticGroup | NavListCollapsibleGroup;
 
-/** Named navigation landmark. className supports outer width, margin, placement and alignment only. No ref or asChild.
+/**
+ * Named navigation landmark. Composing it in a collapsed Sidebar presents the same entries as an icon rail.
+ * className supports outer width, margin, placement and alignment only. No ref or asChild.
  * @classNameAllows width min-width max-width inline-size min-inline-size max-inline-size
  */
 export type NavListProps = Omit<
@@ -223,6 +230,8 @@ export type NavListProps = Omit<
    * Ordered destination links, in-view action buttons and one-level groups that can contain both.
    * Empty data renders an empty list. Mark at most one entry current: page for links, true for actions.
    * Link entries accept independent optional native lang and hrefLang with no defaults.
+   * A collapsed Sidebar supplies compact presentation: icon rows with a tooltip and readable metadata,
+   * and named groups separated by decorative rules.
    * @control false
    * @controlReason Structured entry data is not a scalar control; see StaticGroups, CollapsibleGroups and SectionActions.
    */
@@ -288,3 +297,9 @@ export const navListChevronVariants = cva([
   'motion-reduce:transform-none motion-reduce:transition-none'
 ]);
 export const navListWarningVariants = cva('size-4 text-status-warning');
+
+export const navListCompactRowVariants = cva('mx-auto size-14 min-w-0 justify-center gap-0 p-0');
+export const navListCompactDotVariants = cva('pointer-events-none absolute end-2 bottom-2 size-2 rounded-full', {
+  variants: { warning: { true: 'bg-status-warning', false: 'bg-fg-secondary' } }
+});
+export const navListDividerVariants = cva('mx-auto my-1.5 h-(--border-width) w-8 shrink-0 bg-border-hairline');

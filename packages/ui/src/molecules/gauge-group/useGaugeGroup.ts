@@ -15,6 +15,8 @@ import {
   groupValueVariants
 } from './types';
 
+type GroupFrameStyle = CSSProperties & { '--eg-gauge-group-size': string };
+
 function validateText(value: unknown, name: string, required: boolean): void {
   if (value === undefined && !required) {
     return;
@@ -24,13 +26,13 @@ function validateText(value: unknown, name: string, required: boolean): void {
   }
 }
 
-function validate(label: string, items: GaugeGroupProps['items'], size: GaugeGroupProps['size']): void {
+function validate(label: string, items: GaugeGroupProps['items'], size: NonNullable<GaugeGroupProps['size']>): void {
   validateText(label, 'label', true);
-  if (!Array.isArray(items) || (items.length !== 2 && items.length !== 3)) {
-    throw new TypeError('GaugeGroup: items must contain exactly two or three readings');
+  if (!Array.isArray(items) || items.length < 1 || items.length > 3) {
+    throw new TypeError('GaugeGroup: items must contain one to three readings');
   }
-  if (size !== undefined && size !== 'sm' && size !== 'md' && size !== 'lg') {
-    throw new TypeError('GaugeGroup: size must be sm, md or lg');
+  if (typeof size !== 'number' && size !== 'sm' && size !== 'md' && size !== 'lg') {
+    throw new TypeError('GaugeGroup: size must be sm, md, lg or a number');
   }
   Array.from(items).forEach((item: GaugeGroupRing, index: number) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
@@ -53,6 +55,7 @@ export function useGaugeGroup({
   label,
   items,
   size = 'md',
+  hideList = false,
   center,
   className,
   'aria-describedby': describedBy,
@@ -60,6 +63,10 @@ export function useGaugeGroup({
 }: GaugeGroupProps) {
   const id = useId();
   validate(label, items, size);
+  const count = items.length;
+  const customSize = typeof size === 'number' && Number.isFinite(size) && size > 0;
+  const preset = typeof size === 'number' ? 'md' : size;
+  const frameStyle: GroupFrameStyle | undefined = customSize ? { '--eg-gauge-group-size': `${size}px` } : undefined;
   const rows = items.map((item, index) => {
     const model = normalizeGaugeMeasurement(item);
     const state = item.state ?? 'normal';
@@ -69,8 +76,8 @@ export function useGaugeGroup({
       ...model,
       state,
       cueId,
-      position: index === 0 ? 'Outer' : index === items.length - 1 ? 'Inner' : 'Middle',
-      slotClassName: cn(groupSlotVariants({ index: index as 0 | 1 | 2 })),
+      position: count === 1 ? 'Single' : index === 0 ? 'Outer' : index === count - 1 ? 'Inner' : 'Middle',
+      slotClassName: cn(groupSlotVariants({ index: index as 0 | 1 | 2, scaled: customSize })),
       rowClassName: cn(groupRowVariants()),
       arcClassName: cn(gaugeArcVariants()),
       arcStyle: { '--eg-gauge-value': model.normalized } as CSSProperties,
@@ -101,9 +108,10 @@ export function useGaugeGroup({
       style: undefined,
       className: cn(groupRootVariants(), className)
     },
-    frameClassName: cn(groupFrameVariants({ size })),
-    centerClassName: cn(groupCenterVariants({ count: items.length as 2 | 3 })),
-    listClassName: cn(groupListVariants()),
+    frameClassName: cn(groupFrameVariants({ size: customSize ? 'custom' : preset })),
+    frameStyle,
+    centerClassName: cn(groupCenterVariants({ count, scaled: customSize })),
+    listClassName: cn(groupListVariants({ hideList })),
     positionClassName: cn(groupPositionVariants()),
     valueClassName: cn(groupValueVariants()),
     cueClassName: cn(gaugeCueVariants()),

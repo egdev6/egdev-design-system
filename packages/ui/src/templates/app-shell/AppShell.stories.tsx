@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../atoms/button';
 import { Logo } from '../../atoms/logo';
 import { NavList } from '../../molecules/nav-list';
-import { ModuleRail } from '../../organisms/module-rail';
 import { Sidebar } from '../../organisms/sidebar';
 import { TabBar } from '../../organisms/tab-bar';
 import { Heading, Text } from '../../primitives/text';
@@ -25,40 +24,19 @@ const longContent = (
   </div>
 );
 
-const sidebar = (
-  <Sidebar product={{ name: 'Workspace', node: <Logo variant='mark' /> }}>
-    <NavList
-      label='Primary'
-      items={[
-        { id: 'home', label: 'Home', href: '#home', 'aria-current': 'page' },
-        { id: 'activity', label: 'Activity', href: '#activity' },
-        { id: 'settings', label: 'Settings', href: '#settings' }
-      ]}
-    />
+const destinations = [
+  { id: 'home', label: 'Home', href: '#home', icon: 'compass', 'aria-current': 'page' },
+  { id: 'activity', label: 'Activity', href: '#activity', icon: 'radio' },
+  { id: 'settings', label: 'Settings', href: '#settings', icon: 'settings' }
+] as const;
+
+const sidebar = (defaultCollapsed?: boolean) => (
+  <Sidebar defaultCollapsed={defaultCollapsed} product={{ name: 'Workspace', node: <Logo variant='mark' /> }}>
+    <NavList label='Primary' items={[...destinations]} />
   </Sidebar>
 );
 
-const moduleRail = (
-  <ModuleRail
-    label='Modules'
-    product={{ name: 'Workspace', node: <Logo variant='mark' />, href: '#home' }}
-    items={[
-      { id: 'home', label: 'Home', href: '#home', icon: 'compass', 'aria-current': 'page' },
-      { id: 'tools', label: 'Tools', href: '#tools', icon: 'hammer' }
-    ]}
-  />
-);
-
-const tabBar = (
-  <TabBar
-    label='Primary'
-    items={[
-      { id: 'home', label: 'Home', href: '#home', icon: 'compass', 'aria-current': 'page' },
-      { id: 'activity', label: 'Activity', href: '#activity', icon: 'radio' },
-      { id: 'settings', label: 'Settings', href: '#settings', icon: 'settings' }
-    ]}
-  />
-);
+const tabBar = <TabBar label='Primary' items={[...destinations]} />;
 
 /**
  * ## Description
@@ -67,13 +45,14 @@ const tabBar = (
  *
  * ## Dependencies
  * Composes the supplied navigation organisms and the Button atom; it imports no navigation data
- * and no routing. The table below uses real Sidebar, ModuleRail and TabBar instances.
+ * and no routing. The examples compose a collapsible Sidebar and a TabBar with native link entries.
  *
  * ## Usage guidelines
  * Each story is the full-viewport host: the shell root fills the story viewport, so the iframe
  * scrollport is the document scrollport and docking stays realistic. Supply one view and one
  * `main` per AppShell, mark the current page in both navigations, and keep their destinations
- * equivalent. `className` supports outer sizing and margins only.
+ * equivalent. Use the same bottom link navigation whether Sidebar is expanded or collapsed;
+ * do not add a narrow-width mode to NavList. `className` supports outer sizing and margins only.
  */
 const meta: Meta<typeof AppShell> = {
   title: 'Templates/AppShell',
@@ -81,7 +60,7 @@ const meta: Meta<typeof AppShell> = {
   tags: ['autodocs'],
   // A full-viewport template: the global padded layout would offset the docked regions.
   parameters: { layout: 'fullscreen' },
-  args: { children: pageContent, sideNavigation: sidebar, bottomNavigation: tabBar }
+  args: { children: pageContent, sideNavigation: sidebar(), bottomNavigation: tabBar }
 };
 export default meta;
 type Story = StoryObj<typeof AppShell>;
@@ -89,8 +68,8 @@ type Story = StoryObj<typeof AppShell>;
 /** Both navigation slots: the side region at 56rem and above, the bottom region below it. */
 export const SidebarAndTabBar: Story = {};
 
-/** A compact rail as the wide-viewport region with the same bottom bar on narrow viewports. */
-export const ModuleRailAndTabBar: Story = { args: { sideNavigation: moduleRail } };
+/** The same Sidebar can start collapsed on wide viewports without changing narrow link navigation. */
+export const CollapsedSidebarAndTabBar: Story = { args: { sideNavigation: sidebar(true) } };
 
 /** A single side region is visible at every width and keeps the skip link. */
 export const SideOnly: Story = { args: { bottomNavigation: undefined } };

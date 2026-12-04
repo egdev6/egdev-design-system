@@ -8,7 +8,10 @@ import { VisuallyHidden } from '../../primitives/visually-hidden';
 import type { ModuleRailLink, ModuleRailProps } from './types';
 import { useModuleRail } from './useModuleRail';
 
-/** Compact navigation with native links and consumer-owned selection. */
+/**
+ * Compact navigation with native links and consumer-owned selection.
+ * @deprecated Use Sidebar with NavList and the built-in collapse control instead.
+ */
 export const ModuleRail: FC<ModuleRailProps> = (props) => {
   const rail = useModuleRail(props);
   const list = (items: ModuleRailLink[]) => (

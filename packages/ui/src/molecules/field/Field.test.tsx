@@ -1,9 +1,9 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps, createRef, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { useField } from '@/molecules/field/useField';
-import { Checkbox, Field, Input, Select, Slider, Switch, Textarea } from '../../index';
+import { Button, Checkbox, Field, Input, Link, Select, Slider, Switch, Textarea } from '../../index';
 
 // Radix measures its Slider thumb; jsdom has no layout observer. Behavior remains real Radix.
 beforeEach(() => {
@@ -19,6 +19,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const rootFor = (control: HTMLElement) => control.closest('.eg-field');
+const primaryDisabledOpacity = 'group-has-[:is(:disabled,[data-disabled]):not([data-field-aside]_*)]:opacity-45';
 
 // AC-03: pin v0.4's unscoped recipes alongside the placement tests for each layout.
 function expectUnscopedTypography(control: HTMLElement, name: string, hint: string, choice = false) {
@@ -301,7 +302,7 @@ describe('Field public contract', () => {
       screen.getByText('Unavailable').closest('.eg-field-message')?.parentElement,
       screen.getByText('0 / 10')
     ]) {
-      expect(part).toHaveClass('group-has-[:disabled]:opacity-45', 'group-has-[[data-disabled]]:opacity-45');
+      expect(part).toHaveClass(primaryDisabledOpacity);
     }
     for (const part of [
       rootFor(input),
@@ -642,8 +643,8 @@ describe('Field choice-trailing amendment', () => {
     const message = screen.getByText('Unavailable').closest('.eg-field-message');
     expect(control.className).toBe(originalClasses);
     for (const part of [label.parentElement, message?.parentElement]) {
-      expect(part).toHaveClass('group-has-[:disabled]:opacity-45', 'group-has-[[data-disabled]]:opacity-45');
-      expect(Array.from(part?.classList ?? []).filter((name) => name.includes('opacity-45'))).toHaveLength(2);
+      expect(part).toHaveClass(primaryDisabledOpacity);
+      expect(Array.from(part?.classList ?? []).filter((name) => name.includes('opacity-45'))).toHaveLength(1);
     }
     for (const part of [rootFor(control), label, message]) {
       expect(part?.className).not.toContain('opacity-45');
@@ -723,4 +724,114 @@ describe('FieldMessage composition', () => {
     expect(control).not.toHaveAttribute('aria-invalid');
     expect(container.querySelector('.eg-field-message')).toHaveClass('text-status-success');
   });
+});
+
+describe('Field secondary description', () => {
+  it('appends a stable aside description after the child ids, message and counter, including during an error', () => {
+    const aside = (
+      <>
+        Default: <code>~/.config/quorb</code>
+      </>
+    );
+    const view = (describedBy: string, error?: string, includeAside = true) => (
+      <>
+        <p id='external-guidance'>External guidance</p>
+        <Field
+          label='Settings path'
+          hint='Use an absolute path'
+          error={error}
+          counter={{ value: 3, max: 10 }}
+          aside={includeAside ? aside : undefined}
+        >
+          <Input aria-describedby={describedBy} />
+        </Field>
+      </>
+    );
+    const { container, rerender } = render(view('external-guidance external-guidance'));
+    const control = screen.getByRole('textbox', { name: 'Settings path' });
+    const hint = screen.getByText('Use an absolute path');
+    const hintId = hint.closest('.eg-field-message')?.id;
+    const counterId = screen.getByText('3 / 10').id;
+    const path = screen.getByText('~/.config/quorb');
+    const description = path.closest('.eg-field-message');
+    expect(hint).toBeVisible();
+    expect(path).toBeVisible();
+    expect(description?.id).toBeTruthy();
+    expect(description?.id).not.toBe(hintId);
+    expect(description?.id).not.toBe(counterId);
+    expect(description).toHaveClass('text-fg-muted');
+    expect(description).not.toHaveClass(primaryDisabledOpacity);
+    expect(rootFor(control)).not.toHaveAttribute('aside');
+    expect(control).toHaveAttribute('aria-describedby', `external-guidance ${hintId} ${counterId} ${description?.id}`);
+    expect(control).toHaveAccessibleDescription(
+      'External guidance Use an absolute path 3 / 10 Default: ~/.config/quorb'
+    );
+    expect(control).not.toHaveAttribute('aria-invalid');
+    expect(container.querySelector('[aria-live], [role="alert"]')).toBeNull();
+
+    rerender(view(`external-guidance ${hintId} external-guidance`, 'Path not found'));
+    const error = screen.getByText('Path not found');
+    expect(error).toBeVisible();
+    expect(error.closest('.eg-field-message')).toHaveClass('text-status-danger');
+    expect(screen.queryByText('Use an absolute path')).not.toBeInTheDocument();
+    expect(description).toBeVisible();
+    expect(screen.getByText('~/.config/quorb').closest('.eg-field-message')).toBe(description);
+    expect(control).toHaveAttribute('aria-describedby', `external-guidance ${hintId} ${counterId} ${description?.id}`);
+    expect(control).toHaveAccessibleDescription('External guidance Path not found 3 / 10 Default: ~/.config/quorb');
+    expect(control).toHaveAttribute('aria-invalid', 'true');
+    expect(container.querySelector('[aria-live], [role="alert"]')).toBeNull();
+
+    rerender(view('external-guidance', '', false));
+    expect(description).not.toBeInTheDocument();
+    expect(control).toHaveAttribute('aria-describedby', `external-guidance ${hintId} ${counterId}`);
+    expect(control).toHaveAccessibleDescription('External guidance Use an absolute path 3 / 10');
+    expect(control).not.toHaveAttribute('aria-invalid');
+    expectTypeOf<ComponentProps<typeof Field>['hint']>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<ComponentProps<typeof Field>['error']>().toEqualTypeOf<string | undefined>();
+  });
+
+  it.each([
+    ['stacked', 'textbox', Input],
+    ['choice', 'checkbox', Checkbox],
+    ['choice-trailing', 'switch', Switch]
+  ] as const)(
+    'keeps the aside link and button separately focusable after a %s control',
+    async (layout, role, Control) => {
+      const user = userEvent.setup();
+      const reset = vi.fn();
+      render(
+        <form>
+          <Field
+            label='Settings'
+            layout={layout}
+            aside={
+              <>
+                <Link href='#settings-guide' arrow={false}>
+                  Settings guide
+                </Link>{' '}
+                <Button type='button' onClick={reset}>
+                  Reset to default
+                </Button>
+              </>
+            }
+          >
+            <Control />
+          </Field>
+        </form>
+      );
+      const control = screen.getByRole(role, { name: 'Settings' });
+      const link = screen.getByRole('link', { name: 'Settings guide' });
+      const button = screen.getByRole('button', { name: 'Reset to default' });
+      expect(control).toHaveAttribute('aria-describedby', link.closest('.eg-field-message')?.id);
+      expect(control).toHaveAccessibleDescription('Settings guide Reset to default');
+      await user.tab();
+      expect(control).toHaveFocus();
+      await user.tab();
+      expect(link).toHaveFocus();
+      await user.tab();
+      expect(button).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(reset).toHaveBeenCalledOnce();
+    }
+  );
 });

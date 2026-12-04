@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { GaugeGroup } from './GaugeGroup';
 import type { GaugeGroupItems } from './types';
 
-/** Independent measurements share only a decorative diagram, not a total or condition. */
+/**
+ * ## Description
+ * One to three independent measurements share a decorative concentric diagram, not a total or condition.
+ *
+ * ## Usage guidelines
+ * Use hideList for a diagram-only layout; the list, meters and condition text remain accessible.
+ * Keep center content decorative. Provide a visible non-color cue elsewhere when condition matters without the list.
+ */
 const meta: Meta<typeof GaugeGroup> = {
   title: 'Molecules/GaugeGroup',
   component: GaugeGroup,
@@ -23,6 +30,8 @@ const three: GaugeGroupItems = [
 
 /** Required inputs only; all optional defaults remain untouched. */
 export const Default: Story = { args: { label: 'Usage limits', items: pair } };
+/** One measurement occupies the outermost slot and is labelled Single in the readings. */
+export const SingleRing: Story = { args: { label: 'Usage limits', items: [pair[0]] } };
 /** Three independent slots keep outer-to-inner reading order. */
 export const ThreeRings: Story = { args: { label: 'Usage limits', items: three } };
 /** Finite endpoints and overflow clamp independently. */
@@ -73,6 +82,26 @@ export const Sizes: Story = {
       <GaugeGroup {...args} size='lg' />
     </div>
   )
+};
+/** Numeric CSS-pixel diameters scale the stroke and radial gap, including at 32 px and at fractional sizes. */
+export const NumericSizes: Story = {
+  args: { label: 'Usage limits', items: three },
+  render: (args) => (
+    <div className='flex flex-wrap gap-4'>
+      <GaugeGroup {...args} size={32} />
+      <GaugeGroup {...args} size={64.5} />
+      <GaugeGroup {...args} size={80} />
+    </div>
+  )
+};
+/** A compact orb leaves each provider reading and its condition in the accessibility tree. */
+export const DiagramOnly: Story = {
+  args: {
+    label: 'Provider limits',
+    items: [{ ...three[0], state: 'warning', stateText: 'Review session quota' }, three[1], three[2]],
+    size: 32,
+    hideList: true
+  }
 };
 /** Center content is decorative and has an equivalent in the readings. */
 export const CenterContent: Story = { args: { label: 'Usage limits', items: pair, center: '42.5' } };
