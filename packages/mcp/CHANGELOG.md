@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.29
+
+- `get_design_system_md` now lists four new Pulso tokens. It and `get_component` describe Pulso
+  glass that applies by default, the flat Pulso outline `IconButton` and the updated Pulso
+  `PhotoFrame`, `TopBar`, `LanguageSwitcher` and `SectionNav` finishes from `@egdev/system`
+  0.26.0, and every response's `designSystem` identity reports `@egdev/tokens` 0.13.0 and
+  `@egdev/ui` 0.23.0. No tool or schema change. Refs #698.
+
 ## 0.4.28
 
 - `get_component` and `get_design_system_md` now describe the `Sidebar` bottom toggle row and

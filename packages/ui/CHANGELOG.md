@@ -4,7 +4,7 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.23.0
 
 ### Fixed
 
@@ -33,21 +33,29 @@ a local tarball from `pnpm release:pack`.
 
 ### Upgrade notes
 
-- Install this release with the `@egdev/tokens` release that adds four Pulso tokens (see its
-  changelog). The packed Tokens peer is exact.
+- Install this tarball with `@egdev/tokens` 0.13.0 from the same release set. It reads four new
+  Pulso tokens, and the packed Tokens peer is exact.
+- Rebuild a consumer app from a clean build cache after upgrading, for example by deleting
+  `.next`. An incremental Next build was seen reusing stale `@egdev/ui` CSS.
 - Glass still needs the reviewed opt-in, `data-eg-pulso-glass="bounded"`. In browsers without
-  `prefers-reduced-transparency`, the glass surfaces that stayed opaque are now translucent over
-  that backdrop, so check contrast in Firefox.
+  `prefers-reduced-transparency`, such as Firefox, the glass surfaces that stayed opaque are now
+  translucent over that backdrop, so check contrast there.
 - `styles.css` is larger: about 49 kB (10%) uncompressed and about 1.7 kB (3%) gzipped, because
   each glass recipe now ships its reduced-transparency and forced-colors overrides as separate
   rules.
-- Rebuild a consumer app from a clean output directory after upgrading, for example by deleting
-  `.next`. An incremental Next build was seen reusing stale `@egdev/ui` CSS.
+- The Pulso outline `IconButton` finish applies to every outline `IconButton` in a Pulso
+  document, not only in `SocialLinks`. `ShortcutRecorder` and `AttachmentField` render outline
+  icon buttons, so theirs take the flat finish too. Check them in Pulso pages.
+- Pulso `SectionNav` dock rows are 41px on fine pointers and stay 56px on touch. Update layouts
+  or tests that expect 56px rows on fine pointers.
 
 ### Not yet verified
 
 - Conformity to the Pulso reference captures for the five parity items is not evaluated. The
   Firefox 159 comparison was a scratch browser run, not a committed test.
+- Safari has not been checked for these changes.
+- The 41px `SectionNav` dock rows for fine pointers were measured only in a scratch Chrome run,
+  not in other browsers.
 
 ## 0.22.0
 
