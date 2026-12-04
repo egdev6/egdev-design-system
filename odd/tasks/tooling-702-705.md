@@ -11,12 +11,13 @@ Owner request 2026-12-04: "si, vamos con ellas" (the four open tooling issues). 
 
 ## Tasks
 
-- T1 — S1 MCP proposal (docs only) — worker — in progress
-- T2 — S2–S4 CLI proposals (docs only) — worker — in progress
-- T3 — owner approval batch — parent — pending
+- T1 — S1 MCP proposal (docs only) — worker — done (14 decisions)
+- T2 — S2–S4 CLI proposals (docs only) — worker — done (13 + 10 + 14 decisions)
+- T3 — owner approval batch — parent — in progress
 - T4 — implementation (MCP; CLI) — workers — pending
 - T5 — integration, Verify, PR, release, close issues — parent — pending
 
 ## Log
 
 - L1: Owner 2026-12-04: "si, vamos con ellas" (after being offered #702, #703, #704, #705).
+- L2: Parent ran #705 step 0 with real npm 11.19.1: root-relative file: override fails (ENOENT app/app/…); app-relative file:./vendor/egdev/<file> works incl. a transitive dependency; recorded in the 705 proposal. The #604 doctor npm override rule accepts the failing form — revisit in T4.
