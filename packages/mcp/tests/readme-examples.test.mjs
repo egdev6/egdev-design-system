@@ -6,7 +6,10 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { draftConsumerRequest } from '../dist/tools/draft-consumer-request.js';
+import { createFindCapability } from '../dist/tools/find-capability.js';
 import { readClientConfig } from './readme-configs.mjs';
+import { draftConsumerRequestEntry, findCapabilityEntry } from './tool-contracts.mjs';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const require = createRequire(new URL('../package.json', import.meta.url));
@@ -16,14 +19,49 @@ const systemMd = readFileSync(new URL('system.md', systemDirectory), 'utf8');
 const mcpVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const systemVersion = JSON.parse(readFileSync(new URL('package.json', systemDirectory), 'utf8')).version;
 const designSystem = { name: artifact.name, schemaVersion: artifact.schemaVersion, packages: artifact.packages };
-const expectedToolInputs = new Map([
+// The five original tools take bare optional strings, which the check below can express.
+const originalToolInputs = new Map([
   ['get_component', { fields: ['name'], required: ['name'] }],
   ['get_design_system_md', { fields: [], required: [] }],
   ['get_material_recipe', { fields: ['id'], required: [] }],
   ['get_tokens', { fields: ['group', 'prefix'], required: [] }],
   ['list_components', { fields: ['level', 'package'], required: [] }]
 ]);
-const expectedIds = [...expectedToolInputs.keys(), 'get_component_unknown'].sort();
+// #702: the two new tools carry descriptions, lengths and a boolean that a bare-string check cannot express, so
+// their emitted schema is compared with the approved contract (tests/tool-contracts.mjs).
+const contracts = new Map([
+  [findCapabilityEntry.name, findCapabilityEntry],
+  [draftConsumerRequestEntry.name, draftConsumerRequestEntry]
+]);
+const expectedToolInputs = new Map([
+  ...originalToolInputs,
+  ...[...contracts].map(([name, entry]) => [
+    name,
+    { fields: Object.keys(entry.inputSchema.properties).sort(), required: entry.inputSchema.required ?? [] }
+  ])
+]);
+// An explicit example-id to tool map: a tool can have several examples, and an error is an example too.
+const exampleTools = new Map([
+  ['draft_consumer_request', 'draft_consumer_request'],
+  ['draft_consumer_request_invalid', 'draft_consumer_request'],
+  ['find_capability', 'find_capability'],
+  ['find_capability_claim', 'find_capability'],
+  ['find_capability_not_found', 'find_capability'],
+  ['find_capability_register', 'find_capability'],
+  ['get_component', 'get_component'],
+  ['get_component_unknown', 'get_component'],
+  ['get_design_system_md', 'get_design_system_md'],
+  ['get_material_recipe', 'get_material_recipe'],
+  ['get_tokens', 'get_tokens'],
+  ['list_components', 'list_components']
+]);
+const expectedIds = [...exampleTools.keys()].sort();
+const toolNames = [...new Set(exampleTools.values())].sort();
+// An example without a digest is a fixed, plain-text isError response: this is the text each one must return.
+const plainTextErrors = new Map([
+  ['get_component_unknown', 'Unknown component: absent'],
+  ['draft_consumer_request_invalid', 'Invalid consumer request: consumerApp is required']
+]);
 
 function parseExamples(markdown) {
   const blocks = [...markdown.matchAll(/<!-- mcp-example:([a-z_]+) -->\n([\s\S]*?)\n<!-- \/mcp-example:\1 -->/g)];
@@ -39,7 +77,7 @@ function parseExamples(markdown) {
     const digests = [...body.matchAll(/<!-- mcp-response-sha256: ([a-f0-9]{64}) -->/g)];
     assert.equal(requests.length, 1, `${id}: exactly one request`);
     assert.equal(responses.length, 1, `${id}: exactly one response`);
-    assert.equal(digests.length, id === 'get_component_unknown' ? 0 : 1, `${id}: success digest`);
+    assert.equal(digests.length, plainTextErrors.has(id) ? 0 : 1, `${id}: success digest`);
     return {
       id,
       request: JSON.parse(requests[0][1]),
@@ -51,7 +89,14 @@ function parseExamples(markdown) {
 }
 
 function checkSchema(tool) {
-  const definition = expectedToolInputs.get(tool.name);
+  const contract = contracts.get(tool.name);
+  if (contract) {
+    assert.deepEqual(tool.inputSchema, contract.inputSchema, `${tool.name}: input schema`);
+    assert.equal(tool.description, contract.description, `${tool.name}: description`);
+    assert.deepEqual(tool.annotations, contract.annotations, `${tool.name}: annotations`);
+    return;
+  }
+  const definition = originalToolInputs.get(tool.name);
   assert.ok(definition, `${tool.name}: unexpected tool`);
   assert.deepEqual(
     tool.inputSchema,
@@ -68,7 +113,7 @@ function checkSchema(tool) {
 function checkRequest(example, tools) {
   const { id, request } = example;
   assert.deepEqual(Object.keys(request).sort(), ['arguments', 'name'], `${id}: SDK call shape`);
-  assert.equal(request.name, id === 'get_component_unknown' ? 'get_component' : id);
+  assert.equal(request.name, exampleTools.get(id), `${id}: documented tool`);
   assert.ok(request.arguments && typeof request.arguments === 'object' && !Array.isArray(request.arguments));
   const schema = tools.find((tool) => tool.name === request.name)?.inputSchema;
   assert.ok(schema, `${id}: tool is registered`);
@@ -80,10 +125,28 @@ function checkRequest(example, tools) {
     assert.ok(Object.hasOwn(schema.properties, name), `${id}: unknown argument ${name}`);
     assert.equal(typeof value, schema.properties[name].type, `${id}: invalid type for ${name}`);
   }
-  const fields = expectedToolInputs.get(request.name).fields;
-  assert.deepEqual(Object.keys(request.arguments).sort(), fields, `${id}: documented filter coverage`);
+  if (originalToolInputs.has(request.name)) {
+    const fields = originalToolInputs.get(request.name).fields;
+    assert.deepEqual(Object.keys(request.arguments).sort(), fields, `${id}: documented filter coverage`);
+  }
   if (id === 'get_component_unknown') {
     assert.equal(request.arguments.name, 'absent');
+  }
+}
+
+// Every field of a tool must be demonstrated by at least one of its examples.
+function checkCoverage(examples) {
+  for (const [name, { fields }] of expectedToolInputs) {
+    const used = new Set(
+      examples
+        .filter((example) => example.request.name === name)
+        .flatMap((example) => Object.keys(example.request.arguments))
+    );
+    assert.deepEqual(
+      fields.filter((field) => !used.has(field)),
+      [],
+      `${name}: every field appears in at least one example`
+    );
   }
 }
 
@@ -114,6 +177,17 @@ function golden(request) {
     }
     case 'get_design_system_md':
       return { designSystem, systemMd };
+    // Documentation freshness only: semantics are covered by the unit tests, so this is not an independent oracle.
+    case 'find_capability': {
+      const outcome = createFindCapability(artifact)(args);
+      assert.equal(outcome.ok, true, 'the documented find_capability call succeeds');
+      return outcome.value;
+    }
+    case 'draft_consumer_request': {
+      const outcome = draftConsumerRequest(artifact, args);
+      assert.equal(outcome.ok, true, 'the documented draft_consumer_request call succeeds');
+      return outcome.value;
+    }
     default:
       assert.fail(`unexpected example: ${request.name}`);
   }
@@ -131,11 +205,11 @@ function checkResponse(example, actual) {
   assert.equal(response.content[0].type, 'text');
   const text = actual.content[0].text;
   assert.equal(typeof text, 'string');
-  if (id === 'get_component_unknown') {
+  if (plainTextErrors.has(id)) {
     assert.equal(excerpt, false);
     assert.equal(actual.isError, true);
     assert.deepEqual(actual, response);
-    assert.equal(text, 'Unknown component: absent');
+    assert.equal(text, plainTextErrors.get(id));
     assert.throws(() => JSON.parse(text), SyntaxError);
     return;
   }
@@ -202,13 +276,11 @@ test('README requests and responses track the real stdio tools and installed art
   try {
     assert.deepEqual(client.getServerVersion(), { name: '@egdev/mcp', version: mcpVersion });
     const { tools } = await client.listTools();
-    assert.deepEqual(
-      tools.map((tool) => tool.name).sort(),
-      expectedIds.filter((id) => id !== 'get_component_unknown')
-    );
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), toolNames);
     for (const tool of tools) {
       checkSchema(tool);
     }
+    checkCoverage(examples);
     const results = new Map();
     for (const example of examples) {
       checkRequest(example, tools);
@@ -236,6 +308,33 @@ test('README requests and responses track the real stdio tools and installed art
     const badSchema = structuredClone(tools.find((tool) => tool.name === 'get_material_recipe'));
     badSchema.inputSchema.properties.id.maxLength = 1;
     assert.throws(() => checkSchema(badSchema), assert.AssertionError);
+
+    // The same tamper checks for the #702 examples: a changed response, digest, error text, argument type,
+    // schema or missing field demonstration must each be detected.
+    const capability = structuredClone(examples.find((item) => item.id === 'find_capability'));
+    capability.response.content[0].text = capability.response.content[0].text.replace('ProgressBar', 'Changed');
+    assert.throws(() => checkResponse(capability, results.get(capability.id)), assert.AssertionError);
+    const badCapabilityDigest = structuredClone(examples.find((item) => item.id === 'find_capability_claim'));
+    badCapabilityDigest.digest = '0'.repeat(64);
+    assert.throws(() => checkResponse(badCapabilityDigest, results.get(badCapabilityDigest.id)), assert.AssertionError);
+    const badDraftError = structuredClone(examples.find((item) => item.id === 'draft_consumer_request_invalid'));
+    badDraftError.response.content[0].text = 'Invalid consumer request';
+    assert.throws(() => checkResponse(badDraftError, results.get(badDraftError.id)), assert.AssertionError);
+    const badBoolean = structuredClone(examples.find((item) => item.id === 'draft_consumer_request'));
+    badBoolean.request.arguments.duplicateSearchDone = 'yes';
+    assert.throws(() => checkRequest(badBoolean, tools), assert.AssertionError);
+    const badContract = structuredClone(tools.find((tool) => tool.name === 'find_capability'));
+    badContract.inputSchema.properties.need.maxLength = 1;
+    assert.throws(() => checkSchema(badContract), assert.AssertionError);
+    assert.throws(
+      () => checkSchema({ ...badContract, inputSchema: { ...badContract.inputSchema, required: ['need'] } }),
+      assert.AssertionError
+    );
+    assert.throws(
+      () => checkCoverage(examples.filter((item) => item.id !== 'find_capability_register')),
+      assert.AssertionError,
+      'register is only demonstrated by its own example'
+    );
   } finally {
     await client.close();
   }

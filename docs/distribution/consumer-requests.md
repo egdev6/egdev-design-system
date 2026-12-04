@@ -31,6 +31,13 @@ form:
   answer is "it already exists, use X".
 - Only the DS-dependent part waits. The rest of the consumer PR continues.
 
+Agents that have the `@egdev/mcp` server can check first and draft the issue without leaving the session:
+[`find_capability`](../../packages/mcp/README.md#find-a-capability) reports whether the installed DS already offers a
+component, prop, variant or token for the need (or a documented composition), and
+[`draft_consumer_request`](../../packages/mcp/README.md#draft-a-consumer-request) returns the issue title and body in
+the form's exact shape. Both are read-only. The agent shows the draft to the user and files it only with their
+approval.
+
 Never edit the vendored tarballs, `egdev-ds.json` or the `@egdev/*` lockfile entries in a consumer
 to work around a missing piece.
 
@@ -75,7 +82,8 @@ styles are not yet covered. See the [guard reference](../../packages/cli/README.
 **Not allowed**
 
 - Copying or forking a DS component into the consumer.
-- Hand-written colors, spacing, fonts, shadows or gradients.
+- Hand-written colors, spacing, fonts, shadows or gradients. `egdev-ds doctor` now reports hand-written colors, type
+  and spacing values in app CSS as a warning (DS053); an allowlist entry for one follows the placeholders rule below.
 - Editing `vendor/` or the vendored packages.
 
 **Placeholders.** Before the DS issue exists, the guard accepts a pending placeholder:
@@ -85,7 +93,9 @@ issue, belongs to the consumer. `doctor` reports it as DS043 (warning). Replace 
 merging. Consumer CI runs `egdev-ds doctor <project> --fail-on-pending` as the merge check; for example,
 `npx egdev-ds doctor . --fail-on-pending` from the project, after installing its dependencies (before the install,
 npx would look `egdev-ds` up on the registry instead of the vendored `@egdev/cli`). Pending placeholders then cause DS043 to fail with exit 1.
-The local `ds:doctor` script stays warning-only for placeholders, so drafts may hold them.
+The local `ds:doctor` script stays warning-only for placeholders, so drafts may hold them. The same command belongs in
+the app's `pre-push` hook, so the merge check does not depend on GitHub Actions being available: see
+[Run the doctor before every push](install.md#run-the-doctor-before-every-push).
 
 **DS-internal gaps without app CSS.** Sometimes the gap sits inside a DS component, and the app writes no CSS that
 `doctor` reports. For example, an internal action gap leaves two adjacent IconButton targets too close together. In

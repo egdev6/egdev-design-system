@@ -340,13 +340,13 @@ Values are trimmed and CRLF becomes LF; internal newlines are kept.
 | `pendingPlaceholder` | `{slug, codeMarker, allowlistIssue}` for the mitigation step. |
 | `nextSteps` | Six fixed sentences: show the draft and file only with approval; open `formUrl` and paste each section; the two sentences of the form's note, verbatim; use the placeholder until the issue exists; keep private or confidential details out of text posted in `egdev6/egdev-design-system`. |
 
-The body, byte for byte for single-line values, with no trailing newline:
+The body, byte for byte for single-line values, ending with one newline (corrected in T4 step 0, below):
 
 ```markdown
 ### Pre-flight checks
 
-- [X] I searched existing issues and found no duplicate.
-- [X] I understand that the design system decides the solution using [CATALOGACION.md](https://github.com/egdev6/egdev-design-system/blob/main/docs/CATALOGACION.md).
+- [x] I searched existing issues and found no duplicate.
+- [x] I understand that the design system decides the solution using [CATALOGACION.md](https://github.com/egdev6/egdev-design-system/blob/main/docs/CATALOGACION.md).
 
 ### Consumer app
 
@@ -365,7 +365,7 @@ The body, byte for byte for single-line values, with no trailing newline:
 {mitigation, or _No response_}
 ```
 
-An unticked box renders `- [ ]` with the same label. Headings and labels are the form's, copied from the YAML. **Known** about GitHub issue forms: each element renders as `### <label>`, a blank line and the value; checked boxes as `- [X]`; an empty optional field as `_No response_`. **To confirm before T4 starts:** compare with one real form-created issue (for example `gh issue view 556 --repo egdev6/egdev-design-system --json body --jq .body`). If the shape differs, only the golden strings change.
+An unticked box renders `- [ ]` with the same label. Headings and labels are the form's, copied from the YAML. **Confirmed in T4 step 0 (2026-12-04).** `gh issue view 556 --repo egdev6/egdev-design-system --json body --jq .body`, and the same for #557 to #559, show each element rendered as `### <label>`, a blank line and the value, and a body that ends with one newline after the last (textarea) value. They differ from the first draft in one respect: a ticked box is `- [x]` (lowercase), not `- [X]`. The unticked box `- [ ]` and `_No response_` for an empty optional field are confirmed on form-created issues of other repositories (pnpm/pnpm and vitejs/vite show both next to lowercase `- [x]`); none of the 62 form-shaped issues among the latest 100 issues of this repository has an empty optional field or an unticked box, so they show neither. Only the golden strings changed.
 
 A complete draft, with a fictional app and issue so the example cannot be mistaken for a real request:
 
@@ -373,7 +373,7 @@ A complete draft, with a fictional app and issue so the example cannot be mistak
 {
   "designSystem": { "name": "egdev-design-system", "schemaVersion": "1.0.0", "packages": [{ "name": "@egdev/tokens", "version": "0.13.0" }, { "name": "@egdev/ui", "version": "0.23.1" }] },
   "title": "Consumer request: show numbered progress across three steps",
-  "body": "### Pre-flight checks\n\n- [X] I searched existing issues and found no duplicate.\n- [X] I understand that the design system decides the solution using [CATALOGACION.md](https://github.com/egdev6/egdev-design-system/blob/main/docs/CATALOGACION.md).\n\n### Consumer app\n\nExample app\n\n### Interface outcome\n\nThe settings page shows numbered progress across three steps and exposes the current step to assistive technology.\n\n### Consumer issue link\n\nhttps://github.com/example-org/example-app/issues/12\n\n### Current mitigation\n\n_No response_",
+  "body": "### Pre-flight checks\n\n- [x] I searched existing issues and found no duplicate.\n- [x] I understand that the design system decides the solution using [CATALOGACION.md](https://github.com/egdev6/egdev-design-system/blob/main/docs/CATALOGACION.md).\n\n### Consumer app\n\nExample app\n\n### Interface outcome\n\nThe settings page shows numbered progress across three steps and exposes the current step to assistive technology.\n\n### Consumer issue link\n\nhttps://github.com/example-org/example-app/issues/12\n\n### Current mitigation\n\n_No response_\n",
   "labels": ["enhancement"],
   "formUrl": "https://github.com/egdev6/egdev-design-system/issues/new?template=consumer_request.yml",
   "complete": true,
@@ -783,7 +783,7 @@ The parent owns the manifest bump, `pnpm mcp:readme`, `pnpm release:pack`, the P
 - **Skipped lookup.** Nothing forces `find_capability` before `draft_consumer_request`. The order lives in the descriptions, and optionally in the agent block (D14).
 - **Synonym table.** At most 40 hand-written entries, kept honest by the validity test and the `partial` cap; the registry's `aliases` field (empty today) would be the better home later.
 - **Heuristic warnings.** English-only, tuned on a small corpus. They warn and never block, so a false positive costs one ignored warning and a false negative costs a maintainer's triage. Outcomes written in Spanish are not covered.
-- **Body shape.** The Markdown mirrors GitHub's rendering of issue forms, which is known but not captured in the repository; compare one real issue before T4 starts (see Output).
+- **Body shape.** The Markdown mirrors GitHub's rendering of issue forms, which is known but not captured in the repository; T4 step 0 compared it with real issues and corrected two details (see Output).
 - **Harness churn.** The README test pins the five existing examples and assumes string inputs; the edits are listed, and the five existing examples must stay green and unchanged.
 - **Catalog vocabulary.** The classification reads `level: recipe` and the Spanish action values `componer` and `absorber`; a vocabulary change would reclassify rows silently. Invariant 2 catches it for today's rows.
 - **Retired components stay opaque.** `not_exported` cannot name the replacement (`HoverCard` → Popover) until the artifact carries it (D12); a consumer has no `docs/CATALOGO.md`, so the guidance gives the URL, which can be newer than the installed release.
@@ -805,3 +805,29 @@ The parent owns the manifest bump, `pnpm mcp:readme`, `pnpm release:pack`, the P
 - **D12 — Enrich the artifact?** Recommended: not in #702. Open a separate `@egdev/system` issue for enum value lists, one-line component summaries, catalog status, replacement, legacy name and spec path, and registry aliases. v1 degrades to `unverifiable` and `not_exported`. Budget today: 45,724 B of headroom under the 768 KiB test.
 - **D13 — Describe the five existing tools?** Recommended: yes, in the same release and as a separate commit: the one-line descriptions above plus `idempotentHint` and `openWorldHint: false`. `tools/list` changes; no result does.
 - **D14 — Mention the tools in the agent block?** Recommended: not as a CLI change of its own. `init` never rewrites an existing block and a change needs a CLI minor bump; if the [#703 proposal's](703-doctor-hand-written-values.md) agent-block edit for new scaffolds is approved, fold one bullet naming the two tools into that same change; otherwise rely on the tool descriptions.
+
+## T4 implementation notes (2026-12-04)
+
+Recorded when the code was written, so the approved text and the code can be compared. Nothing below changes a decision, a tool name, an input or an output field.
+
+**Step 0 result.** Two corrections to the draft body, both in [Output](#output): a ticked box is `- [x]`, and the body ends with one newline. Every golden, the README example and the tests use the corrected shape.
+
+**Where the approved text left a detail open, and what T4 chose.**
+
+| Topic | Choice |
+| --- | --- |
+| Exactness | `exact` when the need's words, before the stop list is applied, or its searched terms equal the identifier's words (so `ListItem row variant` is exact for the need "ListItem row variant" although `variant` is a stop word). |
+| Weak tier threshold | A description-only hit needs `min(2, terms)` distinct term hits: two for a need of two or more words, one for a single-word need. It reproduces the published `omitted: 1` for "toast" (the `ToastProvider.children` description). |
+| Synonym matching | A query word reaches an entry's synonyms by equality or plural folding; every target phrase must hit the identifier; `kinds` limits an entry to some match kinds (`error` reaches tokens only); a hit on a word that another term already matched still counts, which is why "modal dialog" is `partial` for `Dialog`. |
+| Claim without a `prop` hint | `variant` is looked up on every axis of the component and its parts (`found`, else `unverifiable` when a prop of that component is an enum with no published values, else `not_found`); with no component it is searched on every axis (`found_elsewhere` or `not_found`). |
+| Claim statuses | `found_elsewhere` gives `candidates`; a hint that cannot be looked up because the component is not an export (composition, absorbed, not exported, not found) gives `unverifiable` for `prop` and `variant`, and the component's own result decides the status. `not_applicable` passes the conjunction, as approved. A family is looked up through its exports, and a prop found on one is reported `on ToastProvider`. |
+| `NON_COMPONENT_EXPORT` | Raised when the rank-1 match, or the `component` hint, is a hook, helper or utility; a hook further down the list (`useToast` after the `Toast` family) raises nothing. |
+| Other matches in a claim | Same-value variants on other components and props found without a component are `partial` matches; at most four of each. |
+| `excerpt` | The first sentence without its closing period, as in the published claim example. |
+| `convention` | Present on a prop match whenever `propNaming[]` has a row for that name that lists the component; the published claim example omitted it for `Button.variant`, which the artifact does cover (`visual-treatment`, approved). |
+| Derived title | Verb-first is advice, not enforced: the first sentence of the outcome, Markdown marks stripped, first letter lowercased unless the first word has two or more capitals (an acronym or an identifier such as `IconButton`), cut at a word boundary within 80 characters; `interface outcome` when nothing is left. |
+| Slug | NFKD, combining marks stripped, so `café` gives `cafe`; apostrophes of both kinds removed; cut at the last `-` within 40 characters (kept whole when the 41st character is a `-`), hard cut when there is none. |
+| `nextSteps` order | As in the published complete draft: approval, `formUrl`, the first note sentence, the placeholder, the second note sentence, confidentiality. |
+| Messages | Caveat, warning and check `detail` texts are templated strings chosen in T4; the codes, fields and statuses are the approved ones. |
+
+**Surfaces the parent still owns** (outside the T4 writer's edit surfaces): the YAML comment above `body:` in `.github/ISSUE_TEMPLATE/consumer_request.yml`, the paragraph under step 1 of `docs/distribution/consumer-requests.md`, the packed-install cases of `scripts/mcp-packed.test.mjs`, `packages/mcp/CHANGELOG.md` and the manifest bump.

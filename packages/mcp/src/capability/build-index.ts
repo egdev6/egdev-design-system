@@ -1,0 +1,383 @@
+import { type Artifact, type Component, versionBlock } from '../artifact.js';
+import { compareCodeUnits, createFolder, type Folder, wordKey, words } from './normalize.js';
+import type { ExportKind, Searched } from './types.js';
+
+// The searchable view of the installed artifact. It is built once per server instance, on the first call, from
+// the `Artifact` object the server already holds: no file, network or clock is read. Rows of the artifact that
+// are typed `unknown` are narrowed here through type guards, so a malformed row is skipped instead of crashing.
+export type PropEntry = {
+  component: string;
+  package: string;
+  name: string;
+  type: string;
+  description: string;
+  deprecated: boolean;
+  words: string[];
+  descriptionWords: ReadonlySet<string>;
+  // The values the artifact publishes for the prop: the anatomy axis of the same name, or true and false for a
+  // boolean. `undefined` when none are published (79 of the 171 enum props on @egdev/system 0.26.1).
+  values: string[] | undefined;
+};
+
+export type ExportEntry = {
+  name: string;
+  kind: ExportKind;
+  package: string;
+  source: string;
+  level: string | undefined;
+  words: string[];
+  key: string;
+  props: PropEntry[];
+  parts: string[];
+  axes: Map<string, string[]>;
+  registerValues: string[];
+};
+
+// `available: false` has four meanings in the catalog; each row is classified instead of being trusted.
+export type CatalogClass = 'family' | 'composition' | 'absorbed' | 'not_exported';
+export type CatalogRow = {
+  name: string;
+  level: string;
+  class: CatalogClass;
+  words: string[];
+  key: string;
+  composes: string[];
+  exports: string[];
+};
+export type RecipeEntry = { id: string; guidance: string; components: string[]; words: string[]; key: string };
+export type TokenEntry = { name: string; value: string; group: string; words: string[] };
+export type VariantEntry = { component: string; package: string; axis: string; value: string; words: string[] };
+export type Convention = { id: string; status: string };
+
+export type CapabilityIndex = {
+  designSystem: ReturnType<typeof versionBlock>;
+  uiVersion: string | undefined;
+  exports: ExportEntry[];
+  exportsByKey: Map<string, ExportEntry>;
+  exportsByName: Map<string, ExportEntry>;
+  partParents: Map<string, string[]>;
+  catalogRows: CatalogRow[];
+  catalogRowsByKey: Map<string, CatalogRow>;
+  catalogNameWords: string[][];
+  recipes: RecipeEntry[];
+  recipesByKey: Map<string, RecipeEntry>;
+  tokens: TokenEntry[];
+  props: PropEntry[];
+  variants: VariantEntry[];
+  conventions: Map<string, Convention>;
+  registers: { names: string[]; keys: Set<string>; scopes: Map<string, Map<string, string>> };
+  vocabulary: ReadonlySet<string>;
+  fold: Folder;
+  searched: Searched;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const asString = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+const stringsOf = (value: unknown): string[] =>
+  asArray(value).filter((item): item is string => typeof item === 'string');
+
+const KIND_ORDER: readonly ExportKind[] = ['component', 'part', 'hook', 'recipe-helper', 'utility'];
+
+function classifyExport(name: string, partNames: ReadonlySet<string>): ExportKind {
+  if (/^use[A-Z]/.test(name)) {
+    return 'hook';
+  }
+  if (/^[a-z].*Variants$/.test(name)) {
+    return 'recipe-helper';
+  }
+  if (partNames.has(name)) {
+    return 'part';
+  }
+  return /^[A-Z]/.test(name) ? 'component' : 'utility';
+}
+
+function readPartNames(component: Component): string[] {
+  const names: string[] = [];
+  for (const part of asArray(component.parts)) {
+    const name = isRecord(part) ? asString(part.name) : undefined;
+    if (name !== undefined) {
+      names.push(name);
+    }
+  }
+  return names;
+}
+
+// Anatomy axes are the only place the artifact publishes variant values: { variant: { primary: [...] } }.
+function readAxes(component: Component): Map<string, string[]> {
+  const axes = new Map<string, string[]>();
+  for (const entry of asArray(component.anatomy)) {
+    if (!isRecord(entry) || !isRecord(entry.variants)) {
+      continue;
+    }
+    for (const [axis, values] of Object.entries(entry.variants)) {
+      if (!isRecord(values)) {
+        continue;
+      }
+      const known = axes.get(axis) ?? [];
+      for (const value of Object.keys(values)) {
+        if (!known.includes(value)) {
+          known.push(value);
+        }
+      }
+      axes.set(axis, known);
+    }
+  }
+  return axes;
+}
+
+function readProps(component: Component, axes: ReadonlyMap<string, string[]>): PropEntry[] {
+  const entries: PropEntry[] = [];
+  for (const row of component.props) {
+    if (!isRecord(row) || typeof row.name !== 'string' || typeof row.type !== 'string') {
+      continue;
+    }
+    const axis = axes.get(row.name);
+    let values: string[] | undefined;
+    if (row.type === 'enum') {
+      values = axis !== undefined && axis.length > 0 ? axis : undefined;
+    } else if (row.type === 'boolean') {
+      values = ['true', 'false'];
+    }
+    const description = asString(row.description) ?? '';
+    entries.push({
+      component: component.name,
+      package: component.package,
+      name: row.name,
+      type: row.type,
+      description,
+      deprecated: row.deprecated === true,
+      words: words(row.name),
+      descriptionWords: new Set(words(description)),
+      values
+    });
+  }
+  return entries;
+}
+
+// `Toast` is not exported, but `ToastProvider` and `useToast` are: a family, not a missing component.
+function familyExports(name: string, exportNames: readonly string[]): string[] {
+  return exportNames.filter(
+    (candidate) =>
+      candidate === `use${name}` ||
+      (candidate.length > name.length && candidate.startsWith(name) && /^[A-Z]/.test(candidate.slice(name.length)))
+  );
+}
+
+function classifyCatalogRow(row: Record<string, unknown>, family: string[]): CatalogClass {
+  if (family.length > 0) {
+    return 'family';
+  }
+  if (row.level === 'recipe' || row.action === 'componer') {
+    return 'composition';
+  }
+  return row.action === 'absorber' ? 'absorbed' : 'not_exported';
+}
+
+function registerOf(selector: string): string | undefined {
+  return /data-eg-register="([^"]+)"/.exec(selector)?.[1];
+}
+
+export function buildIndex(data: Artifact): CapabilityIndex {
+  const partNames = new Set<string>();
+  const levels = new Map<string, string>();
+  for (const component of data.components) {
+    for (const part of readPartNames(component)) {
+      partNames.add(part);
+    }
+  }
+  for (const row of data.catalog) {
+    if (row.available && !levels.has(row.name)) {
+      levels.set(row.name, row.level);
+    }
+  }
+
+  const exportEntries: ExportEntry[] = data.components.map((component) => {
+    const axes = readAxes(component);
+    return {
+      name: component.name,
+      kind: classifyExport(component.name, partNames),
+      package: component.package,
+      source: component.source,
+      level: levels.get(component.name),
+      words: words(component.name),
+      key: wordKey(component.name),
+      props: readProps(component, axes),
+      parts: readPartNames(component),
+      axes,
+      registerValues: axes.get('register') ?? []
+    };
+  });
+  exportEntries.sort((a, b) => compareCodeUnits(a.name, b.name));
+  const exportNames = exportEntries.map((entry) => entry.name);
+
+  const exportsByKey = new Map<string, ExportEntry>();
+  const preferred = [...exportEntries].sort(
+    (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || compareCodeUnits(a.name, b.name)
+  );
+  for (const entry of preferred) {
+    if (!exportsByKey.has(entry.key)) {
+      exportsByKey.set(entry.key, entry);
+    }
+  }
+  const exportsByName = new Map(exportEntries.map((entry) => [entry.name, entry]));
+  const partParents = new Map<string, string[]>();
+  for (const entry of exportEntries) {
+    for (const part of entry.parts) {
+      partParents.set(part, [...(partParents.get(part) ?? []), entry.name]);
+    }
+  }
+
+  const catalogRows: CatalogRow[] = [];
+  const catalogRowsByKey = new Map<string, CatalogRow>();
+  const catalogNameWords: string[][] = [];
+  const seenNames = new Set<string>();
+  for (const row of [...data.catalog].sort((a, b) => compareCodeUnits(a.name, b.name))) {
+    if (seenNames.has(row.name)) {
+      continue;
+    }
+    seenNames.add(row.name);
+    catalogNameWords.push(words(row.name));
+    if (row.available) {
+      continue;
+    }
+    const family = familyExports(row.name, exportNames);
+    const entry: CatalogRow = {
+      name: row.name,
+      level: row.level,
+      class: classifyCatalogRow(row, family),
+      words: words(row.name),
+      key: wordKey(row.name),
+      composes: stringsOf(row.composes),
+      exports: family
+    };
+    catalogRows.push(entry);
+    catalogRowsByKey.set(entry.key, entry);
+  }
+
+  const recipes: RecipeEntry[] = [...(data.compositionRecipes ?? [])]
+    .sort((a, b) => compareCodeUnits(a.id, b.id))
+    .map((recipe) => ({
+      id: recipe.id,
+      guidance: recipe.guidance,
+      components: [...recipe.components],
+      words: words(recipe.id),
+      key: wordKey(recipe.id)
+    }));
+  const recipesByKey = new Map(recipes.map((recipe) => [recipe.key, recipe]));
+
+  const tokens: TokenEntry[] = data.tokens
+    .map((entry) => ({ name: entry.name, value: entry.value, group: entry.group, words: words(entry.name) }))
+    .sort((a, b) => compareCodeUnits(a.name, b.name));
+
+  const props = exportEntries.flatMap((entry) => entry.props);
+  const variants: VariantEntry[] = exportEntries.flatMap((entry) =>
+    [...entry.axes].flatMap(([axis, values]) =>
+      values.map((value) => ({
+        component: entry.name,
+        package: entry.package,
+        axis,
+        value,
+        words: words(value)
+      }))
+    )
+  );
+
+  const conventions = new Map<string, Convention>();
+  for (const row of data.propNaming) {
+    if (!isRecord(row) || typeof row.id !== 'string' || typeof row.name !== 'string') {
+      continue;
+    }
+    const status = asString(row.status);
+    if (status === undefined) {
+      continue;
+    }
+    for (const component of stringsOf(row.components)) {
+      const key = `${component}\u0000${row.name}`;
+      const known = conventions.get(key);
+      if (known === undefined || compareCodeUnits(row.id, known.id) < 0) {
+        conventions.set(key, { id: row.id, status });
+      }
+    }
+  }
+
+  const scopes = new Map<string, Map<string, string>>();
+  const registerNames = new Map<string, string>();
+  for (const scope of data.tokenScopes ?? []) {
+    const register = registerOf(scope.selector);
+    if (register === undefined) {
+      continue;
+    }
+    registerNames.set(wordKey(register), register);
+    const overrides = scopes.get(wordKey(register)) ?? new Map<string, string>();
+    for (const override of scope.overrides) {
+      overrides.set(override.name, override.value);
+    }
+    scopes.set(wordKey(register), overrides);
+  }
+  for (const entry of exportEntries) {
+    for (const value of entry.registerValues) {
+      registerNames.set(wordKey(value), value);
+    }
+  }
+
+  const vocabulary = new Set<string>();
+  const remember = (list: readonly string[]) => {
+    for (const word of list) {
+      vocabulary.add(word);
+    }
+  };
+  for (const entry of exportEntries) {
+    remember(entry.words);
+  }
+  for (const list of catalogNameWords) {
+    remember(list);
+  }
+  for (const recipe of recipes) {
+    remember(recipe.words);
+  }
+  for (const entry of tokens) {
+    remember(entry.words);
+  }
+  for (const entry of variants) {
+    remember(entry.words);
+  }
+  for (const entry of props) {
+    remember(entry.words);
+    remember([...entry.descriptionWords]);
+  }
+
+  return {
+    designSystem: versionBlock(data),
+    uiVersion: data.packages.find((entry) => entry.name === '@egdev/ui')?.version,
+    exports: exportEntries,
+    exportsByKey,
+    exportsByName,
+    partParents,
+    catalogRows,
+    catalogRowsByKey,
+    catalogNameWords,
+    recipes,
+    recipesByKey,
+    tokens,
+    props,
+    variants,
+    conventions,
+    registers: {
+      names: [...registerNames.values()].sort(compareCodeUnits),
+      keys: new Set(registerNames.keys()),
+      scopes
+    },
+    vocabulary,
+    fold: createFolder(vocabulary),
+    searched: {
+      exports: data.components.length,
+      props: props.length,
+      variantValues: variants.length,
+      catalogRows: data.catalog.length,
+      recipes: recipes.length,
+      tokens: data.tokens.length
+    }
+  };
+}

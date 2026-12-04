@@ -37,6 +37,32 @@ test('optional token scope rows load without altering defaults; invalid rows fai
   }
 });
 
+test('optional composition recipe rows load without altering defaults; invalid rows fail closed', () => {
+  const old = { ...data };
+  delete old.compositionRecipes;
+  const read = (value) => () => JSON.stringify(value);
+  assert.deepEqual(loadArtifact(path, read(old)), old);
+  assert.ok(Array.isArray(data.compositionRecipes), 'the installed artifact carries composition recipes');
+  assert.deepEqual(loadArtifact(path, read(data)), data);
+  const compositionRecipes = [
+    { id: 'Session preview', guidance: 'Compose.', components: ['Surface', 'Badge'], sources: ['docs/MATERIAL.md'] }
+  ];
+  assert.deepEqual(loadArtifact(path, read({ ...old, compositionRecipes })), { ...old, compositionRecipes });
+  for (const invalid of [
+    null,
+    {},
+    [null],
+    [{ ...compositionRecipes[0], id: 1 }],
+    [{ ...compositionRecipes[0], guidance: undefined }],
+    [{ ...compositionRecipes[0], components: 'Surface' }],
+    [{ ...compositionRecipes[0], components: ['Surface', 1] }]
+  ]) {
+    assert.throws(() => loadArtifact('recipes.json', read({ ...old, compositionRecipes: invalid })), {
+      message: 'recipes.json: missing or invalid compositionRecipes'
+    });
+  }
+});
+
 test('startup fails closed with exact diagnostics for missing, malformed and incomplete artifacts', () => {
   const directory = mkdtempSync(join(tmpdir(), 'egdev-mcp-startup-'));
   try {

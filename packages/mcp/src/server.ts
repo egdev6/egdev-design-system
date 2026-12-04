@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { type Artifact, versionBlock } from './artifact.js';
+import {
+  draftConsumerRequest,
+  draftConsumerRequestDescription,
+  draftConsumerRequestInput
+} from './tools/draft-consumer-request.js';
+import { createFindCapability, findCapabilityDescription, findCapabilityInput } from './tools/find-capability.js';
 import { getDesignSystemMd } from './tools/get-design-system-md.js';
+import type { ToolOutcome } from './tools/outcome.js';
 
 // The server reports the version of the installed package (package.json always ships in the tarball).
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
@@ -89,6 +96,19 @@ export function createServer(data: Artifact) {
       annotations
     },
     () => result({ designSystem, systemMd: getDesignSystemMd(data) })
+  );
+  // #702: both tools are pure functions of the artifact (and the arguments): no file, network, clock or model.
+  const outcome = (value: ToolOutcome) => (value.ok ? result(value.value) : unknown(value.message));
+  const findCapability = createFindCapability(data);
+  server.registerTool(
+    'find_capability',
+    { description: findCapabilityDescription, inputSchema: findCapabilityInput, annotations },
+    (args) => outcome(findCapability(args))
+  );
+  server.registerTool(
+    'draft_consumer_request',
+    { description: draftConsumerRequestDescription, inputSchema: draftConsumerRequestInput, annotations },
+    (args) => outcome(draftConsumerRequest(data, args))
   );
   return server;
 }

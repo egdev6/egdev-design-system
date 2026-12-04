@@ -19,6 +19,11 @@ test('offline packed install answers all tools with its installed artifact', { t
   assert.equal(storeResult.status, 0, `${storeResult.stdout}\n${storeResult.stderr}`);
   const store = storeResult.stdout.trim();
   assert.ok(store, 'pnpm store path must not be empty');
+  // The store path comes from the pnpm this repository pins. The temp consumer sits outside the repository, so without
+  // a pin Corepack would run its default pnpm, and another major lays the store out differently (11 appends /v11):
+  // the offline install would miss every package. Pin the consumer to the repository's version.
+  const { packageManager } = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
+  assert.match(packageManager, /^pnpm@\d/, 'the repository must pin pnpm in packageManager');
   const clean = mkdtempSync(join(tmpdir(), 'egdev-mcp-consumer-'));
   try {
     const version = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8')).version;
@@ -27,6 +32,7 @@ test('offline packed install answers all tools with its installed artifact', { t
       join(clean, 'package.json'),
       JSON.stringify({
         private: true,
+        packageManager,
         dependencies: { '@egdev/mcp': tarball('mcp'), '@egdev/system': tarball('system') }
       })
     );
@@ -80,6 +86,27 @@ test('offline packed install answers all tools with its installed artifact', { t
       assert.deepEqual(await call('get_design_system_md'), { designSystem, systemMd });
       assert.ok(systemMd.includes('## Pulso token scope'));
       assert.deepEqual(await call('get_tokens', { prefix: '--shadow-pulso' }), { designSystem, tokens: [], total: 0 });
+      // #702: the two read-only tools answer from the installed artifact too, offline.
+      const exported = artifact.components.find((item) => /^[A-Z]/.test(item.name));
+      const lookup = await call('find_capability', { component: exported.name });
+      assert.deepEqual(lookup.designSystem, designSystem);
+      assert.equal(lookup.status, 'found');
+      assert.equal(lookup.matches[0].component, exported.name);
+      assert.equal(lookup.matches[0].source, exported.source);
+      const absent = await call('find_capability', { need: 'quantum flux capacitor' });
+      assert.equal(absent.status, 'not_found');
+      assert.deepEqual(absent.matches, []);
+      const drafted = await call('draft_consumer_request', {
+        consumerApp: 'Example app',
+        outcome: 'People can pick one of three plans and see which plan is currently selected.',
+        consumerIssue: 'example-org/example-app#12',
+        summary: 'show the selected plan'
+      });
+      assert.deepEqual(drafted.designSystem, designSystem);
+      assert.equal(drafted.title, 'Consumer request: show the selected plan');
+      assert.ok(
+        drafted.body.includes('### Consumer issue link\n\nhttps://github.com/example-org/example-app/issues/12\n')
+      );
     } finally {
       await client.close();
     }
