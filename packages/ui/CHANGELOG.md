@@ -4,6 +4,38 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## 0.20.0
+
+### Added
+
+- Let users set or clear a keyboard shortcut with `ShortcutRecorder`. It shows the current
+  binding as `Kbd` keycaps or “No shortcut”. Activating the record button shows “Press the keys…”;
+  Escape or moving focus away cancels without changing the binding. Recording requires at least
+  one modifier (Ctrl, Alt, Shift or Meta/Win/Super) plus a non-modifier key. Modifier-only or
+  modifier-less input shows inline feedback without changing the saved binding. Pass `error` to
+  show when a binding is unavailable. The labelled record button supports keyboard activation,
+  and a live status region exposes state changes to assistive technology. (#686)
+
+### Changed
+
+- Place one `ShortcutRecorder` in a stacked `Field` to wire the label, hint or error, and optional
+  `aside` to its record button. Field v0.8 documents the existing Slot integration without
+  changing Field's runtime.
+
+### Upgrade notes
+
+- Install this tarball with `@egdev/tokens` 0.12.0 from the same release set. The packed Tokens
+  peer is exact.
+- Use `value` to control the binding or `defaultValue` to initialize an uncontrolled binding.
+  `onValueChange` receives `{ modifiers, key } | null`: a normalized combination on capture or
+  `null` on clear. Use `messages` to customize the built-in copy and key labels.
+- Convert the normalized value to a Tauri or Electron accelerator in your app. OS- or
+  browser-reserved chords may not reach the control.
+
+### Not yet verified
+
+- Screen-reader output has not been evaluated in a browser.
+
 ## 0.19.0
 
 ### Added
