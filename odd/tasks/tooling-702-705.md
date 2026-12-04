@@ -1,0 +1,22 @@
+# Tooling follow-ups: #702, #703, #704, #705
+
+Owner request 2026-12-04: "si, vamos con ellas" (the four open tooling issues). Each needs a spec before implementation; #705 also needs an owner-approved amendment of the CLI contract §9.3.
+
+## Specs
+
+- S1 (#702): `@egdev/mcp` gains "A capability lookup tool: "is there a component, variant or prop for X?", returning the DS option or an explicit "not available"" and "`draft_consumer_request`: produce the issue text in the Consumer request form's shape, so an app agent follows the flow without leaving its session." Read-only and offline like the current server (get_component, get_design_system_md, get_material_recipe).
+- S2 (#703): `egdev-ds doctor` "Warn when app CSS uses hand-written values (colors, `px`, font weights, `z-index`) instead of `@egdev/tokens` variables. Start as a warning; make it an error later. Findings resolve by using tokens or by an allowlist entry tied to an issue, like the other guard checks." Scope to decide: which properties, `themeDirectory` exemption, false-positive policy.
+- S3 (#704): "Recommend running `ds:doctor --fail-on-pending` in each consumer app's `pre-push` hook as well as in CI, so enforcement does not depend on GitHub Actions being available." Candidate surfaces: `egdev-ds init` scaffolding, init/upgrade next steps, docs/distribution.
+- S4 (#705): "Let `init` and `upgrade` run for an app that is one package of a pnpm or npm workspace: write the `@egdev/*` overrides where the package manager requires them (root `pnpm-workspace.yaml` for pnpm, root `package.json` `overrides` for npm), with paths relative to that root; keep vendored tarballs under the app (`<app>/vendor/egdev`); run the install from the workspace root and update the root lockfile." Conflicts with §9.3 ("every write target resolves inside `<project>`"): needs an owner-approved amendment.
+
+## Tasks
+
+- T1 — S1 MCP proposal (docs only) — worker — in progress
+- T2 — S2–S4 CLI proposals (docs only) — worker — in progress
+- T3 — owner approval batch — parent — pending
+- T4 — implementation (MCP; CLI) — workers — pending
+- T5 — integration, Verify, PR, release, close issues — parent — pending
+
+## Log
+
+- L1: Owner 2026-12-04: "si, vamos con ellas" (after being offered #702, #703, #704, #705).
