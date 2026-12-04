@@ -4717,22 +4717,46 @@ test('sidebar exports its component and static CSS without private helpers', asy
   const { JSDOM } = await import('jsdom');
   const { within } = await import('@testing-library/dom');
   const expanded = new JSDOM(html);
+  let footerClasses;
   try {
     const document = expanded.window.document;
     const toggle = within(document.body).getByRole('button', { name: 'Collapse sidebar' });
     assert.equal(toggle.type, 'button');
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
     assert.ok(document.getElementById(toggle.getAttribute('aria-controls')));
+    footerClasses = [...within(document.body).getByText('Account').classList];
   } finally {
     expanded.window.close();
   }
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const escapeClass = (name) => '.' + name.replace(/[^\w-]/g, '\\$&');
+  const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // The markup carries each utility and the shipped stylesheet compiles it with the declaration the recipe names.
+  const assertCompiled = (classes, token, declaration) => {
+    assert.ok(classes.includes(token), `Missing rendered class ${token}`);
+    assert.match(
+      css,
+      new RegExp(`${escapeRegExp(escapeClass(token))}\\s*\\{[^}]*${declaration.source}`),
+      `Missing packed rule ${token}`
+    );
+  };
   for (const selector of ['.w-75', '.min-h-0', '.overflow-hidden']) {
     assert.ok(css.includes(selector), selector);
   }
   assert.match(css, /\.w-75\s*\{[^}]*width:\s*calc\(var\(--space-1\)\s*\*\s*75\)/);
-  const collapsedWidth = cssBlock(css, /\.data-\\\[state\\=collapsed\\\]\\:w-19\[data-state="collapsed"\]\s*\{/);
-  assert.match(collapsedWidth, /width:\s*calc\(var\(--space-1\)\s*\*\s*19\)/);
+  // The rail is 16 spacing steps plus the two root borders; collapsing changes only the width.
+  const railWidth = 'data-[state=collapsed]:w-[calc(var(--space-16)_+_var(--border-width)*2)]';
+  const collapsedWidth = cssBlock(
+    css,
+    new RegExp(`${escapeRegExp(escapeClass(railWidth))}\\[data-state="collapsed"\\]\\s*\\{`)
+  );
+  assert.match(collapsedWidth, /width:\s*calc\(var\(--space-16\)\s*\+\s*var\(--border-width\)\s*\*\s*2\)/);
+  // The footer's inline padding is the 3-step column start minus its own border.
+  assertCompiled(
+    footerClasses,
+    'px-[calc(var(--space-3)_-_var(--border-width))]',
+    /padding-inline:\s*calc\(var\(--space-3\)\s*-\s*var\(--border-width\)\)/
+  );
   assert.match(cssBlock(css, /\.transition-\\\[width\\\]\s*\{/), /transition-property:\s*width\s*;/);
   const reduce = cssBlock(
     css,
@@ -4766,13 +4790,14 @@ test('sidebar exports its component and static CSS without private helpers', asy
     const document = collapsed.window.document;
     const sidebar = document.querySelector('.eg-sidebar');
     assert.equal(sidebar.getAttribute('data-state'), 'collapsed');
-    assert.ok(sidebar.classList.contains('data-[state=collapsed]:w-19'));
+    assert.ok(sidebar.classList.contains(railWidth));
     const toggle = within(sidebar).getByRole('button', { name: 'Show navigation labels' });
     assert.equal(toggle.type, 'button');
     assert.equal(toggle.getAttribute('aria-expanded'), 'false');
     const body = document.getElementById(toggle.getAttribute('aria-controls'));
     const group = body.querySelector('[data-nav-group]');
-    assert.ok(group.querySelector('.bg-border-hairline[aria-hidden="true"]'));
+    const divider = group.querySelector('.bg-border-hairline[aria-hidden="true"]');
+    assert.ok(divider);
     assert.equal(
       document.getElementById(group.querySelector('ul').getAttribute('aria-labelledby')).textContent,
       'Providers'
@@ -4780,7 +4805,43 @@ test('sidebar exports its component and static CSS without private helpers', asy
     const link = group.querySelector('a[href="#pending"]');
     assert.equal(link.getAttribute('data-state'), 'closed', 'The link is a Tooltip trigger');
     assert.equal(link.textContent, 'Pending, 3');
-    assert.ok(link.querySelector('.size-2.bg-fg-secondary[aria-hidden="true"]'));
+    const dot = link.querySelector('.size-2.bg-fg-secondary[aria-hidden="true"]');
+    assert.ok(dot);
+    // Entries are one step apart; the divider is a hairline centered in a caption-high block; the dot sits one step
+    // from the chip edges; a compact row keeps the expanded row's minimum height. None of v0.5's rail utilities remain.
+    const list = group.querySelector('ul');
+    for (const [element, token, declaration] of [
+      [list, 'gap-1', /gap:\s*var\(--space-1\)/],
+      [divider, 'bg-clip-content', /background-clip:\s*content-box/],
+      [
+        divider,
+        'h-[calc(var(--text-nav-group)*var(--text-nav-group--line-height))]',
+        /height:\s*calc\(var\(--text-nav-group\)\s*\*\s*var\(--text-nav-group--line-height\)\)/
+      ],
+      [
+        divider,
+        'py-[calc((var(--text-nav-group)*var(--text-nav-group--line-height)_-_var(--border-width))_/_2)]',
+        /padding-block:\s*calc\(\(var\(--text-nav-group\)\s*\*\s*var\(--text-nav-group--line-height\)\s*-\s*var\(--border-width\)\)\s*\/\s*2\)/
+      ],
+      [
+        link,
+        'min-h-[calc(var(--space-1)*4.375_+_var(--text-nav-row)*var(--text-label-default--line-height))]',
+        /min-height:\s*calc\(var\(--space-1\)\s*\*\s*4\.375\s*\+\s*var\(--text-nav-row\)\s*\*\s*var\(--text-label-default--line-height\)\)/
+      ],
+      [dot, 'end-1', /inset-inline-end:\s*var\(--space-1\)/],
+      [dot, 'bottom-1', /bottom:\s*var\(--space-1\)/]
+    ]) {
+      assertCompiled([...element.classList], token, declaration);
+    }
+    for (const [element, tokens] of [
+      [divider, ['w-8', 'mx-auto', 'my-1.5']],
+      [link, ['size-14', 'mx-auto']],
+      [dot, ['end-2', 'bottom-2']]
+    ]) {
+      for (const token of tokens) {
+        assert.equal(element.classList.contains(token), false, token);
+      }
+    }
   } finally {
     collapsed.window.close();
   }
@@ -5308,6 +5369,12 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
       for (const name of node.text.split(/\s+/)) {
         classes.add(name);
       }
+    } else if (ts.isPropertyAssignment(node)) {
+      // A variant name, an option name and a defaultVariants entry select a variant and are never classes; only the
+      // values (the class strings) are scanned.
+      if (node.name.getText(source) !== 'defaultVariants') {
+        collect(node.initializer);
+      }
     } else {
       ts.forEachChild(node, collect);
     }
@@ -5323,6 +5390,9 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
   }
   visit(source);
   assert.ok(classes.size > 45, 'Scan every NavList part recipe');
+  // The v0.6 divider recipe has quoted variant names; they must not be mistaken for classes.
+  assert.ok(!classes.has('collapsible-group'));
+  assert.ok(classes.has('bg-clip-content'));
   for (const name of classes) {
     if (name === 'eg-nav-list' || name.startsWith('group/')) {
       continue;

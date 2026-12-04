@@ -50,7 +50,10 @@ function ControlledExample(props: NavListProps) {
  * is focused requires application-owned focus restoration before hiding it.
  * A collapsed Sidebar supplies compact presentation without a NavList prop: group captions
  * become decorative divider lines, groups keep their accessible names, and all their rows are shown.
- * Expanding the Sidebar restores the original disclosures.
+ * Compact rows keep the expanded row's padding and alignment, so each icon stays on the same inline-start
+ * column when the Sidebar collapses. Entries are one spacing step apart in both widths, so hover fills never
+ * touch, and a compact divider takes the block size of the caption it replaces, so entries keep their
+ * vertical position. Expanding the Sidebar restores the original disclosures.
  */
 const meta: Meta<typeof NavList> = {
   title: 'Molecules/NavList',
@@ -161,7 +164,7 @@ export const CompactGroups: Story = {
   }
 };
 
-/** Both group captions become divider lines in the rail; focus or hover an icon to read its label. */
+/** Both group captions become divider lines in the rail; focus or hover an icon to read its label. Icons keep their expanded position, and each divider keeps its caption's block size. */
 export const CompactRail: Story = {
   decorators: [
     (Story) => (

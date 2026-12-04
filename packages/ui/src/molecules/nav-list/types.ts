@@ -247,7 +247,12 @@ export type NavListProps = Omit<
 
 /** Public root recipe; the host, not NavList, owns the panel. */
 export const navListVariants = cva('eg-nav-list min-w-0 font-sans');
-export const navListListVariants = cva('m-0 p-0 list-none flex flex-col gap-0');
+/**
+ * One spacing step between entries, in the outer list and every nested list and in both Sidebar widths, so
+ * neighboring hover fills never touch. Focus rings sit inside the rows (a negative outline offset) or within
+ * the group margins, and nothing here clips or pulls an entry outward.
+ */
+export const navListListVariants = cva('m-0 p-0 list-none flex flex-col gap-1');
 export const navListLinkVariants = cva([
   'group/nav-link relative isolate box-border flex items-center rounded-md',
   'min-w-[calc(var(--space-1)*7.5)]',
@@ -298,8 +303,58 @@ export const navListChevronVariants = cva([
 ]);
 export const navListWarningVariants = cva('size-4 text-status-warning');
 
-export const navListCompactRowVariants = cva('mx-auto size-14 min-w-0 justify-center gap-0 p-0');
-export const navListCompactDotVariants = cva('pointer-events-none absolute end-2 bottom-2 size-2 rounded-full', {
+/**
+ * Compact rows keep the expanded row's padding, width and alignment, so an icon sits on the same inline-start
+ * column in both Sidebar widths; only the gap resets, because the name and the dot are out of flow. The row
+ * is the 5-step icon plus 2.5 steps of padding on each side: a 10-step chip (32px under default tokens).
+ * Its minimum height is the expanded row's: two 2.1875-step paddings plus the label line box (the row font
+ * size times its line height, which is taller than the icon), plus the border box of a current row. Without
+ * it every compact row would be a fraction of a pixel shorter and the entries below would drift.
+ */
+export const navListCompactRowVariants = cva('gap-0', {
+  variants: {
+    current: {
+      false: 'min-h-[calc(var(--space-1)*4.375_+_var(--text-nav-row)*var(--text-label-default--line-height))]',
+      true: 'min-h-[calc(var(--space-1)*4.375_+_var(--text-nav-row)*var(--text-label-default--line-height)_+_var(--border-width)*2)]'
+    }
+  },
+  defaultVariants: { current: false }
+});
+/**
+ * Count and warning dot at the logical end-bottom corner of the icon. Offset 1 step from the chip edges, it
+ * lies in the end padding and overlaps the icon's own box by half a step at most, which is the blank margin of
+ * the system glyphs, so it sits next to the glyph rather than over it.
+ */
+export const navListCompactDotVariants = cva('pointer-events-none absolute end-1 bottom-1 size-2 rounded-full', {
   variants: { warning: { true: 'bg-status-warning', false: 'bg-fg-secondary' } }
 });
-export const navListDividerVariants = cva('mx-auto my-1.5 h-(--border-width) w-8 shrink-0 bg-border-hairline');
+/**
+ * Group divider on the row column: no centering margins and no fixed width, so it spans the same chip width.
+ * It occupies exactly the block of the caption or trigger it replaces, so no entry moves vertically when the
+ * Sidebar collapses or expands. It reuses the caption's margin utilities (including the first-group margin) and
+ * takes the caption's height: the caption line box (font size times line height) for a static group, plus the
+ * trigger's two 1.5625-step paddings for a disclosure. Equal padding above and below, with the background
+ * clipped to the content box, paints one hairline centered in that height.
+ */
+export const navListDividerVariants = cva(
+  [
+    'box-border shrink-0 bg-border-hairline bg-clip-content',
+    'mt-[calc(var(--space-1)*5.625)] mb-[calc(var(--space-1)*1.875)]',
+    'group-[:nth-child(1_of_[data-nav-group])]/nav-group:mt-[calc(var(--space-1)*1.25)]'
+  ],
+  {
+    variants: {
+      kind: {
+        group: [
+          'h-[calc(var(--text-nav-group)*var(--text-nav-group--line-height))]',
+          'py-[calc((var(--text-nav-group)*var(--text-nav-group--line-height)_-_var(--border-width))_/_2)]'
+        ],
+        'collapsible-group': [
+          'h-[calc(var(--text-nav-group)*var(--text-nav-group--line-height)_+_var(--space-1)*3.125)]',
+          'py-[calc((var(--text-nav-group)*var(--text-nav-group--line-height)_+_var(--space-1)*3.125_-_var(--border-width))_/_2)]'
+        ]
+      }
+    },
+    defaultVariants: { kind: 'group' }
+  }
+);

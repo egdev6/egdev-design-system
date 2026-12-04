@@ -11,7 +11,7 @@ import {
   sidebarNameVariants,
   sidebarScrollbarVariants,
   sidebarThumbVariants,
-  sidebarToggleVariants,
+  sidebarToggleRowVariants,
   sidebarVariants,
   sidebarViewportVariants
 } from './types';
@@ -33,7 +33,7 @@ export function useSidebar({
   const bodyId = useId();
   const message = isCollapsed ? messages?.expand : messages?.collapse;
   const toggleLabel = message?.trim() ? message : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
-  const toggleIcon: IconName = isCollapsed ? 'plus' : 'minus';
+  const toggleIcon: IconName = isCollapsed ? 'panel-left-open' : 'panel-left-close';
   const toggle = () => {
     const next = !isCollapsed;
     if (collapsed === undefined) {
@@ -67,7 +67,6 @@ export function useSidebar({
       label: toggleLabel,
       'aria-expanded': !isCollapsed,
       'aria-controls': bodyId,
-      className: cn(sidebarToggleVariants()),
       onClick: toggle
     },
     rootProps: {
@@ -83,7 +82,8 @@ export function useSidebar({
     nameClass: cn(sidebarNameVariants()),
     bodyClass: cn(sidebarBodyVariants()),
     viewportClass: cn(sidebarViewportVariants()),
-    contentClass: cn(sidebarContentVariants()),
+    contentClass: cn(sidebarContentVariants({ header: validProduct !== undefined })),
+    toggleRowClass: cn(sidebarToggleRowVariants()),
     scrollbarClass: cn(sidebarScrollbarVariants()),
     thumbClass: cn(sidebarThumbVariants()),
     footerClass: cn(

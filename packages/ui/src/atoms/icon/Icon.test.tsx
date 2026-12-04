@@ -11,6 +11,8 @@ import type { IconName, IconSize } from './types';
 import { useIcon } from './useIcon';
 
 const sectionGlyphNames = ['layout-grid', 'palette', 'keyboard', 'refresh-cw'] as const;
+const panelGlyphNames = ['panel-left-close', 'panel-left-open'] as const;
+const passiveGlyphNames = [...sectionGlyphNames, ...panelGlyphNames] as const;
 const expectedNames = [
   'github',
   'youtube',
@@ -60,7 +62,8 @@ const expectedNames = [
   'info',
   'download',
   'external-link',
-  ...sectionGlyphNames
+  ...sectionGlyphNames,
+  ...panelGlyphNames
 ] as const satisfies readonly PublicIconName[];
 const names = Object.keys(iconPaths) as IconName[];
 const sizes: [IconSize, string][] = [
@@ -87,6 +90,12 @@ const newGlyphs = [
   }
 ] as const;
 
+// The exact strings S9/L5 quotes for the icon Quorb uses: a shared frame-and-divider path, then the chevron.
+const panelGlyphs = [
+  { name: 'panel-left-close', paths: ['M3 4h18v16H3zM9 4v16', 'm15 10-2 2 2 2'] },
+  { name: 'panel-left-open', paths: ['M3 4h18v16H3zM9 4v16', 'm13 10 2 2-2 2'] }
+] as const;
+
 const svgOf = (container: HTMLElement) => {
   const svg = container.querySelector('svg.eg-icon');
   if (!svg) {
@@ -100,11 +109,11 @@ const serializeGlyph = (glyph: IconGlyph | undefined) =>
   glyph?.map(([tag, attrs]) => JSON.stringify([tag, Object.fromEntries(Object.entries(attrs).sort())])).join('\n');
 
 describe('Icon glyph set', () => {
-  it('ships exactly the prior 48 names plus four section glyphs through the public type and glyph set', () => {
-    expect(expectedNames).toHaveLength(52);
-    expect(new Set(expectedNames).size).toBe(52);
-    expect(names).toHaveLength(52);
-    expect(new Set(names).size).toBe(52);
+  it('ships exactly the prior 52 names plus two panel glyphs through the public type and glyph set', () => {
+    expect(expectedNames).toHaveLength(54);
+    expect(new Set(expectedNames).size).toBe(54);
+    expect(names).toHaveLength(54);
+    expect(new Set(names).size).toBe(54);
     expect([...names].sort()).toEqual([...expectedNames].sort());
     expect(names).not.toContain('external');
     expectTypeOf<PublicIconName>().toEqualTypeOf<(typeof expectedNames)[number]>();
@@ -230,7 +239,7 @@ describe('Icon glyph set', () => {
     `);
   });
 
-  it.each(sectionGlyphNames)('keeps %s passive across labels, presets and fills', (name) => {
+  it.each(passiveGlyphNames)('keeps %s passive across labels, presets and fills', (name) => {
     expect(names).toContain(name);
     const { container, rerender } = render(<Icon name={name} />);
     const svg = svgOf(container);
@@ -257,6 +266,55 @@ describe('Icon glyph set', () => {
     expect(labelled).toHaveAttribute('focusable', 'false');
     expect(labelled).toHaveClass('fill-current', 'size-7', 'stroke-current');
     expect(labelled).not.toHaveClass('fill-none');
+  });
+
+  it.each(panelGlyphs)('draws $name from the Quorb paths quoted by S9, as stroked paths only', ({ name, paths }) => {
+    const { container } = render(<Icon name={name} />);
+    const svg = svgOf(container);
+    expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
+    expect([...svg.children].map((child) => [child.tagName, child.getAttribute('d')])).toEqual(
+      paths.map((path) => ['path', path])
+    );
+    for (const child of svg.children) {
+      expect([...child.attributes].map((attribute) => attribute.name)).toEqual(['d']);
+    }
+    expect(svg).toHaveClass('fill-none', 'stroke-current', 'size-(--icon-size)');
+    expect(svg).not.toHaveAttribute('transform');
+  });
+
+  it('swaps the panel glyphs on the same svg root, changing only the chevron', () => {
+    const { container, rerender } = render(<Icon name='panel-left-close' />);
+    const svg = svgOf(container);
+    const paths = () => [...svg.querySelectorAll('path')].map((path) => path.getAttribute('d'));
+    expect(paths()).toEqual(panelGlyphs[0].paths);
+    rerender(<Icon name='panel-left-open' />);
+    expect(svgOf(container)).toBe(svg);
+    expect(paths()).toEqual(panelGlyphs[1].paths);
+    expect(panelGlyphs[0].paths[0]).toBe(panelGlyphs[1].paths[0]);
+    expect(panelGlyphs[0].paths[1]).not.toBe(panelGlyphs[1].paths[1]);
+    rerender(<Icon name='panel-left-close' />);
+    expect(svgOf(container)).toBe(svg);
+    expect(paths()).toEqual(panelGlyphs[0].paths);
+  });
+
+  it.each(['ltr', 'rtl'] as const)('keeps the panel glyphs physical and untransformed in %s', (dir) => {
+    const { container } = render(
+      <div dir={dir}>
+        <Icon name='panel-left-close' />
+        <Icon name='panel-left-open' />
+      </div>
+    );
+    const icons = [...container.querySelectorAll('svg.eg-icon')];
+    expect(icons.map((svg) => [...svg.querySelectorAll('path')].map((path) => path.getAttribute('d')))).toEqual(
+      panelGlyphs.map(({ paths }) => [...paths])
+    );
+    for (const svg of icons) {
+      expect(svg).not.toHaveAttribute('transform');
+      expect(svg).not.toHaveAttribute('style');
+      for (const child of svg.children) {
+        expect(child).not.toHaveAttribute('transform');
+      }
+    }
   });
 
   it('swaps search and palette on the same unfilled svg and preserves the four child fills', () => {
@@ -343,7 +401,7 @@ describe('Icon glyph set', () => {
     }
     const content = Gallery.render({ name: 'search' }, {} as Parameters<typeof Gallery.render>[1]);
     const { container } = render(<>{content}</>);
-    expect(container.querySelectorAll('svg.eg-icon')).toHaveLength(52);
+    expect(container.querySelectorAll('svg.eg-icon')).toHaveLength(54);
     for (const name of expectedNames) {
       const card = screen.getByText(name).parentElement;
       expect(card?.querySelector('svg.eg-icon')).toBeInTheDocument();
@@ -613,6 +671,7 @@ describe('Icon file contract', () => {
     const paths = readFileSync(resolve(import.meta.dirname, 'icon-paths.ts'), 'utf8');
     expect(paths).toMatch(/Lucide/);
     expect(paths).toMatch(/ISC/);
+    expect(paths).toMatch(/Quorb/);
     expect(paths).not.toMatch(/from 'react'|<[a-z]+[\s/>]/);
     const barrel = readFileSync(resolve(import.meta.dirname, 'index.ts'), 'utf8');
     expect(barrel).not.toMatch(/icon-paths|iconPaths|iconVariants/);

@@ -957,31 +957,32 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · ScrollArea
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - sidebarContentVariants base: px-3 → --spacing-3
     - sidebarContentVariants base: pb-4 → --spacing-4
-    - sidebarContentVariants base: group-data-[state=collapsed]/sidebar:px-2 → --spacing-2
+    - sidebarContentVariants header=false: pt-4 → --spacing-4
     - sidebarFooterVariants base: gap-5 → --spacing-5
-    - sidebarFooterVariants base: px-4 → --spacing-4
+    - sidebarFooterVariants base: px-[calc(var(--space-3)_-_var(--border-width))] → --space-3, --border-width
     - sidebarFooterVariants base: py-3 → --spacing-3
     - sidebarFooterVariants base: font-sans → --font-sans
     - sidebarFooterVariants base: text-label-default → --text-label-default
-    - sidebarFooterVariants base: group-data-[state=collapsed]/sidebar:px-2 → --spacing-2
     - sidebarHeaderVariants base: gap-3 → --spacing-3
-    - sidebarHeaderVariants base: px-4 → --spacing-4
+    - sidebarHeaderVariants base: px-3 → --spacing-3
     - sidebarHeaderVariants base: pt-5 → --spacing-5
     - sidebarHeaderVariants base: pb-4 → --spacing-4
-    - sidebarHeaderVariants base: group-data-[state=collapsed]/sidebar:px-2 → --spacing-2
     - sidebarNameVariants base: font-display → --font-display
     - sidebarNameVariants base: text-heading-small → --text-heading-small
     - sidebarScrollbarVariants base: p-0.5 → --spacing
     - sidebarThumbVariants base: rounded-full → --radius-full
+    - sidebarToggleRowVariants base: px-2 → --spacing-2
+    - sidebarToggleRowVariants base: pt-2 → --spacing-2
+    - sidebarToggleRowVariants base: pb-4 → --spacing-4
     - surfaceVariants({ tone: 'surface-0', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
   - children: ReactNode; In-flow content, including independently labelled NavLists. They present icons, dots and group dividers in the collapsed panel; other children do not change automatically. (components[] · packages/ui/src/organisms/sidebar/types.ts)
   - collapsed: boolean; Controlled icon-rail state. When supplied, it wins over defaultCollapsed. Do not switch control mode while mounted. (components[] · packages/ui/src/organisms/sidebar/types.ts)
   - defaultCollapsed: boolean; Initial uncontrolled icon-rail state, read only on mount. (components[] · packages/ui/src/organisms/sidebar/types.ts)
-  - footer: ReactNode; Optional pinned utility and metadata content, not navigation. The footer gap clears adjacent md/md targets under default tokens; supply extra clearance for sm/md (gap-6) and sm/sm (gap-7). The footer does not wrap; direct items stack in the rail, where consumers must supply content that fits. Reserve clearance from other controls and clipping. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - footer: ReactNode; Optional pinned utility and metadata content, not navigation. It sits below the built-in toggle row. The footer gap clears adjacent md/md targets under default tokens; supply extra clearance for sm/md (gap-6) and sm/sm (gap-7). The footer does not wrap; direct items stack at the inline start in the rail, on the navigation icon column, where consumers must supply content that fits (an md control is centered). Reserve clearance from other controls and clipping. (components[] · packages/ui/src/organisms/sidebar/types.ts)
   - messages: SidebarMessages; Localized toggle labels. Missing or blank entries fall back independently to the English labels. (components[] · packages/ui/src/organisms/sidebar/types.ts)
   - onCollapsedChange: ((collapsed: boolean) => void); Requests the next collapsed state on toggle activation. Incoming prop updates do not emit it. (components[] · packages/ui/src/organisms/sidebar/types.ts)
-  - product: ProductIdentity; Optional product name and consumer artwork, optionally linked to its home. Blank names omit the header. (components[] · packages/ui/src/organisms/sidebar/types.ts)
+  - product: ProductIdentity; Optional product name and consumer artwork, optionally linked to its home. Blank names omit the header. The artwork starts at the same inline edge in both widths; a 10-step (32px) mark is centered in the rail. (components[] · packages/ui/src/organisms/sidebar/types.ts)
 ### TabBar
 catalog[] · docs/catalog.json · @egdev/ui · organism · — (native navigation)
 - TabBar (components[] · packages/ui/src/organisms/tab-bar/types.ts)
@@ -1588,10 +1589,11 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Collapsible
     - navListCaptionVariants base: font-[var(--text-label-eyebrow--font-weight)] → --text-label-eyebrow--font-weight
     - navListCompactDotVariants base: rounded-full → --radius-full
     - navListCompactRowVariants base: gap-0 → --spacing-0
-    - navListCompactRowVariants base: p-0 → --spacing-0
     - navListCountVariants base: font-mono → --font-mono
     - navListCountVariants base: text-nav-count → --text-nav-count
     - navListCountVariants base: font-[var(--text-label-default--font-weight)] → --text-label-default--font-weight
+    - navListDividerVariants kind=group: py-[calc((var(--text-nav-group)*var(--text-nav-group--line-height)_-_var(--border-width))_/_2)] → --text-nav-group, --text-nav-group--line-height, --border-width
+    - navListDividerVariants kind=collapsible-group: py-[calc((var(--text-nav-group)*var(--text-nav-group--line-height)_+_var(--space-1)*3.125_-_var(--border-width))_/_2)] → --text-nav-group, --text-nav-group--line-height, --space-1, --border-width
     - navListLinkVariants base: rounded-md → --radius-md
     - navListLinkVariants base: gap-[calc(var(--space-1)*3.125)] → --space-1
     - navListLinkVariants base: px-[calc(var(--space-1)*2.5)] → --space-1
@@ -1600,7 +1602,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Collapsible
     - navListLinkVariants base: text-nav-row → --text-nav-row
     - navListLinkVariants base: font-[var(--text-body-muted--font-weight)] → --text-body-muted--font-weight
     - navListListVariants base: p-0 → --spacing-0
-    - navListListVariants base: gap-0 → --spacing-0
+    - navListListVariants base: gap-1 → --spacing-1
     - navListMarkerVariants base: rounded-md → --radius-md
     - navListMetadataVariants base: gap-2 → --spacing-2
     - navListTriggerVariants base: gap-2 → --spacing-2
@@ -2310,7 +2312,7 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · AccessibleIcon
     - No statically extracted anatomy.
   - filled: boolean; Fills the glyph with currentColor in addition to its stroke, e.g. a solid play triangle. (components[] · packages/ui/src/atoms/icon/types.ts)
   - label: string; Accessible name for an informative icon, exposed through Radix AccessibleIcon. When omitted or empty, the icon is decorative and hidden from assistive technology. (components[] · packages/ui/src/atoms/icon/types.ts)
-  - name: enum; Glyph to draw from the closed 52-name system icon set. (components[] · packages/ui/src/atoms/icon/types.ts)
+  - name: enum; Glyph to draw from the closed 54-name system icon set. (components[] · packages/ui/src/atoms/icon/types.ts)
   - size: enum; Preset square size: sm 12.8px (size-4), md 16px (--icon-size), lg 22.4px (size-7). Containers needing other sizes pass a spacing-scale size-* utility in className, which wins over the preset. (components[] · packages/ui/src/atoms/icon/types.ts)
 ### IconButton
 catalog[] · docs/catalog.json · @egdev/ui · atom · Slot + AccessibleIcon

@@ -13,29 +13,24 @@ export const Sidebar: FC<SidebarProps> = (props) => {
   const s = useSidebar(props);
   return (
     <div {...s.rootProps}>
-      <div className={s.headerClass}>
-        {s.product && (
-          <>
-            {s.product.href ? (
-              <a href={s.product.href} aria-label={s.product.name}>
-                <span aria-hidden='true'>{s.product.node}</span>
-              </a>
-            ) : (
+      {s.product && (
+        <div className={s.headerClass}>
+          {s.product.href ? (
+            <a href={s.product.href} aria-label={s.product.name}>
               <span aria-hidden='true'>{s.product.node}</span>
-            )}
-            {s.collapsed ? (
-              !s.product.href && <VisuallyHidden>{s.product.name}</VisuallyHidden>
-            ) : (
-              <span className={s.nameClass} aria-hidden={s.product.href ? true : undefined}>
-                {s.product.name}
-              </span>
-            )}
-          </>
-        )}
-        <Tooltip content={s.toggleProps.label}>
-          <IconButton {...s.toggleProps} size='lg' icon={<Icon name={s.toggleIcon} />} />
-        </Tooltip>
-      </div>
+            </a>
+          ) : (
+            <span aria-hidden='true'>{s.product.node}</span>
+          )}
+          {s.collapsed ? (
+            !s.product.href && <VisuallyHidden>{s.product.name}</VisuallyHidden>
+          ) : (
+            <span className={s.nameClass} aria-hidden={s.product.href ? true : undefined}>
+              {s.product.name}
+            </span>
+          )}
+        </div>
+      )}
       <ScrollArea.Root id={s.bodyId} className={s.bodyClass} type='auto' dir={s.scrollDirection}>
         <ScrollArea.Viewport className={s.viewportClass}>
           <div className={s.contentClass}>
@@ -46,6 +41,11 @@ export const Sidebar: FC<SidebarProps> = (props) => {
           <ScrollArea.Thumb className={s.thumbClass} />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
+      <div className={s.toggleRowClass}>
+        <Tooltip content={s.toggleProps.label} side='right'>
+          <IconButton {...s.toggleProps} size='lg' icon={<Icon name={s.toggleIcon} />} />
+        </Tooltip>
+      </div>
       {s.footer != null && <div className={s.footerClass}>{s.footer}</div>}
     </div>
   );

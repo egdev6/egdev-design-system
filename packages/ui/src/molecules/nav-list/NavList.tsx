@@ -78,9 +78,9 @@ const GroupLabel = ({ item, view }: ItemProps<GroupModel>) => (
   </>
 );
 
-const GroupDivider = ({ item, view }: ItemProps<GroupModel>) => (
+const GroupDivider = ({ item }: ItemProps<GroupModel>) => (
   <>
-    <div aria-hidden='true' className={view.dividerClassName} />
+    <div aria-hidden='true' className={item.dividerClassName} />
     <VisuallyHidden id={item.captionId}>{item.compactName}</VisuallyHidden>
   </>
 );
