@@ -33,6 +33,27 @@ a local tarball from `pnpm release:pack`.
   the icon. Compact dividers take the block size of the caption or trigger they replace, so
   entries no longer move vertically when the rail collapses or expands. (#676)
 
+## 0.21.0
+
+### Removed
+
+- Imports of `ModuleRail` now fail: `@egdev/ui` no longer exports it, `moduleRailVariants` or the
+  `ModuleRailEntry`, `ModuleRailLink`, `ModuleRailMessages`, `ModuleRailProps` and
+  `ModuleRailState` types. It was deprecated in 0.19.0. The collapsible `Sidebar` with `NavList`
+  replaces it. Refs #676, #695.
+
+### Upgrade notes
+
+- Replace `ModuleRail` with `Sidebar` and `NavList` for an icon rail. Pass `defaultCollapsed` to
+  start collapsed, or control it with `collapsed` and `onCollapsedChange`. The built-in toggle
+  switches between the rail and the full navigation, and `NavList` turns compact on its own inside
+  a collapsed `Sidebar`.
+- Move separator-delimited `ModuleRail` entries into named `NavList` groups. In the rail, group
+  names become divider lines and stay available to assistive technology.
+- Copies of the legacy `bundle.css` are unaffected: its `ModuleRail` rules are unchanged.
+- Install this tarball with `@egdev/tokens` 0.12.0 from the same release set. The packed Tokens
+  peer is exact.
+
 ## 0.20.0
 
 ### Added

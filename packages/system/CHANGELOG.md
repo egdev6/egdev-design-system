@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.24.0
+
+### Removed
+
+- `design-system.json` and the generated reference no longer describe `ModuleRail` or
+  `moduleRailVariants`: their component entries are gone, `AppShell` composes only `Sidebar` and
+  `TabBar`, and the prop-naming conventions no longer cite them. The catalog still lists
+  `ModuleRail`, marked as not exported. Look up `Sidebar` and compact `NavList` for icon-rail
+  navigation. The artifact schema is unchanged. Refs #676, #695.
+
 ## 0.23.0
 
 ### Added
