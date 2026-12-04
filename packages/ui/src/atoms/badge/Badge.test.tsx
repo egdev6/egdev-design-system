@@ -28,7 +28,9 @@ function colors(tone: BadgeTone, variant: BadgeVariant): string[] {
 
 describe('Pulso NowCard tag', () => {
   const slot = String.raw`[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&]`;
-  const bounded = String.raw`[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]`;
+  // #698 S1: the tint applies by default inside the support and bound gates; no preference wrapper.
+  const bounded = String.raw`[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-now-card\_\_badge_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]`;
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
 
   it('uses the bounded brand tag and flat opaque/system fallback on the passive label', () => {
     render(<NowCard title='Field notes' statusBadge={<Badge tone='brand'>In progress</Badge>} />);
@@ -47,6 +49,13 @@ describe('Pulso NowCard tag', () => {
       `forced-colors:${slot}:text-[color:CanvasText]`,
       'text-primitive-red-200'
     );
+    // Reduced transparency restores the opaque fill; forced colors, alone or with it, restore system paint.
+    expect(badge).toHaveClass(
+      `${reduced}:${bounded}:bg-primitive-neutral-950`,
+      `forced-colors:${bounded}:bg-[color:Canvas]`,
+      `forced-colors:${reduced}:${bounded}:bg-[color:Canvas]`
+    );
+    expect(badge.className).not.toContain('not_(prefers-reduced-transparency');
   });
 
   it('preserves the solid brand and other soft tones even in the status slot', () => {

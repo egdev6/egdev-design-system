@@ -47,7 +47,12 @@ export const searchTriggerVariants = cva(
     '[:root[data-eg-register=pulso]_.eg-topbar_&]:enabled:hover:border-border-brand',
     '[:root[data-eg-register=pulso]_.eg-topbar_&]:enabled:hover:text-fg-secondary',
     '[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:shadow-focus',
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]:bg-[color:var(--color-bg-pulso-search)]',
+    // Glass applies by default inside these gates (see Surface). Reduced transparency and forced colors
+    // override on the same chain, so they share its specificity and are emitted later. Never negate the preference.
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]:bg-[color:var(--color-bg-pulso-search)]',
+    '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]:bg-primitive-neutral-950',
+    'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]:bg-[color:ButtonFace]',
+    'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]:bg-[color:ButtonFace]',
     'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-[color:ButtonFace]',
     'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:text-[color:ButtonText]',
     'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:border-[color:ButtonText]',

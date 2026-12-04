@@ -197,11 +197,20 @@ export const photoFrameLabelVariants = cva('eg-photo__label block min-w-0 font-d
       overlay: [
         'before:content-none px-3 py-1.5 wrap-anywhere',
         '[:root[data-eg-register=pulso]_&]:flex [:root[data-eg-register=pulso]_&]:items-center [:root[data-eg-register=pulso]_&]:gap-2.5',
-        '[:root[data-eg-register=pulso]_&]:before:content-[""] [:root[data-eg-register=pulso]_&]:before:size-2 [:root[data-eg-register=pulso]_&]:before:shrink-0 [:root[data-eg-register=pulso]_&]:before:rotate-45 [:root[data-eg-register=pulso]_&]:before:bg-fg-brand-default',
+        // The legacy bundle still turns this pseudo-element with `transform: rotate(45deg)`, and rotate-45 composes
+        // with it (90 degrees, a square). Neutralize the legacy transform so the utility is the single diamond turn.
+        '[:root[data-eg-register=pulso]_&]:before:content-[""] [:root[data-eg-register=pulso]_&]:before:size-2 [:root[data-eg-register=pulso]_&]:before:shrink-0 [:root[data-eg-register=pulso]_&]:before:transform-none [:root[data-eg-register=pulso]_&]:before:rotate-45 [:root[data-eg-register=pulso]_&]:before:bg-fg-brand-default',
         // Explicit alpha-support and preference guards leave the existing opaque Surface plate intact otherwise.
-        '[@media_not_(forced-colors:active)]:[@media_not_(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:[background:var(--color-bg-pulso-photo-caption,var(--color-surface-2))]',
-        '[@media_not_(forced-colors:active)]:[@media_not_(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:border-0',
-        '[@media_not_(forced-colors:active)]:[@media_not_(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:shadow-none',
+        // Glass applies by default inside these gates (see Surface). Reduced transparency and forced colors
+        // override on the same chain, so they share its specificity and are emitted later. Never negate the preference.
+        '[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:[background:var(--color-bg-pulso-photo-caption,var(--color-surface-2))]',
+        '[@media(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:[background:var(--gradient-sheen)_var(--color-surface-2)]',
+        'forced-colors:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:[background:Canvas]',
+        'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:[background:Canvas]',
+        '[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:border-0',
+        '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:border',
+        '[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:shadow-none',
+        '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports(background-color:rgba(0,0,0,.62))]:[:root[data-eg-register=pulso]_&]:shadow-edge',
         'forced-colors:[:root[data-eg-register=pulso]_&]:[background:Canvas] forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText] forced-colors:[:root[data-eg-register=pulso]_&]:before:hidden'
       ]
     }

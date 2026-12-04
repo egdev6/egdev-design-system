@@ -8,8 +8,11 @@ import { TipCard, type TipCardProps } from '../../index';
 const pulso = ':root[data-eg-register=pulso]';
 const gate = {
   base: '',
-  scrim:
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:',
+  // #698 S1: the scrim applies by default behind its color-mix support gate; no preference wrapper.
+  scrim: '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:',
+  // Reduced transparency and forced colors both restore the plain opaque caption.
+  opaque:
+    '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:',
   system: 'forced-colors:'
 };
 let css: string;
@@ -66,13 +69,15 @@ function expectPaint(
     .map((rule) => rule[0].slice(0, -1).replace(/\s/g, '').toLowerCase());
   expect(guards.sort()).toEqual(
     condition === 'scrim'
-      ? [
-          '@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))',
-          '@supports(color:color-mix(insrgb,currentcolor,transparent))'
-        ]
-      : condition === 'system'
-        ? ['@media(forced-colors:active)']
-        : []
+      ? ['@supports(color:color-mix(insrgb,currentcolor,transparent))']
+      : condition === 'opaque'
+        ? [
+            '@media(prefers-reduced-transparency:reduce),(forced-colors:active)',
+            '@supports(color:color-mix(insrgb,currentcolor,transparent))'
+          ]
+        : condition === 'system'
+          ? ['@media(forced-colors:active)']
+          : []
   );
   expect(css.slice(opening + 1, closingBrace(opening))).toMatch(declaration);
 }
@@ -144,6 +149,10 @@ describe('TipCard production Pulso paint', () => {
       /background-image:\s*linear-gradient\(transparent,\s*var\(--eg-tip-caption-scrim\) 55%\)/,
       'scrim'
     );
+    // Reduced transparency or forced colors: the caption falls back to the plain near-black backing and no fade.
+    expectPaint(caption, '[--eg-tip-caption-scrim:initial]', /--eg-tip-caption-scrim:\s*initial/, 'opaque');
+    expectPaint(caption, 'before:bg-none', /background-image:\s*none/, 'opaque');
+    expect(caption?.className).not.toContain('not_(prefers-reduced-transparency');
   });
 
   it('uses system colors with no poster shadow in forced colors (TC3-02)', () => {

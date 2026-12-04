@@ -6,9 +6,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const pulso = '[:root[data-eg-register=pulso]_&]';
 const backdrop = '[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
-const preferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
 const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
-const glass = `${preferences}:${support}:${backdrop}`;
+// #698 S1: glass applies by default inside the support and bound gates; preference overrides mirror this chain.
+const glass = `${support}:${backdrop}`;
+const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+const reducedOrForced = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
 let css: string;
 
 beforeAll(async () => {
@@ -86,7 +88,7 @@ describe('Pulso Glass card stylesheet', () => {
     }
   });
 
-  it('gates translucent fill, blur and both shadows by support, preferences and a certified Pulso host', () => {
+  it('gates translucent fill, blur and both shadows by support and a certified Pulso host, with no preference wrapper', () => {
     for (const [utility, declaration] of [
       ['bg-bg-glass', /background-color:\s*var\(--color-bg-glass[,)]/],
       ['backdrop-blur-[var(--blur-glass)]', /blur\(var\(--blur-glass\)\)/],
@@ -98,7 +100,8 @@ describe('Pulso Glass card stylesheet', () => {
       expect(rule.selector).toMatch(
         /^:root\[data-eg-register=pulso\] &:is\(\[data-eg-pulso-glass=bounded\],\s*\[data-eg-pulso-glass=bounded\] \*\)/
       );
-      expect(conditions).toContain('@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))');
+      expect(conditions).not.toContain('prefers-reduced-transparency');
+      expect(conditions).not.toContain('forced-colors');
       expect(conditions).toContain('@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))');
       expect(rule.declarations).toMatch(declaration);
       if (utility.startsWith('hover:')) {
@@ -109,6 +112,44 @@ describe('Pulso Glass card stylesheet', () => {
     expect(emitted(`${pulso}:hover:border-border-brand`).declarations).toMatch(
       /border-color:\s*var\(--color-border-brand[,)]/
     );
+  });
+
+  it('restores the opaque fill, no filter and no glow under reduced transparency, on the glass selector', () => {
+    for (const [override, glassUtility, declaration] of [
+      [
+        `${reduced}:${glass}:bg-primitive-neutral-950`,
+        'bg-bg-glass',
+        /background-color:\s*var\(--color-primitive-neutral-950[,)]/
+      ],
+      [
+        `${reducedOrForced}:${glass}:backdrop-filter-none`,
+        'backdrop-blur-[var(--blur-glass)]',
+        /backdrop-filter:\s*none/
+      ],
+      [`${reducedOrForced}:${glass}:shadow-none`, 'shadow-[var(--shadow-card)]', /--tw-shadow:\s*0 0 #0000/],
+      [
+        `${reducedOrForced}:${glass}:hover:shadow-none`,
+        'hover:shadow-[var(--shadow-glow-active)]',
+        /--tw-shadow:\s*0 0 #0000/
+      ]
+    ] as const) {
+      const rule = emitted(override);
+      expect(rule.selector).toBe(emitted(`${glass}:${glassUtility}`).selector);
+      expect(rule.conditions.replace(/\s/g, '')).toContain('@media(prefers-reduced-transparency:reduce)');
+      expect(rule.declarations).toMatch(declaration);
+    }
+  });
+
+  it('restores system paint on the glass selector in forced colors, including with reduced transparency', () => {
+    for (const [override, declaration] of [
+      [`forced-colors:${glass}:bg-[color:Canvas]`, /background-color:\s*Canvas/i],
+      [`forced-colors:${reduced}:${glass}:bg-[color:Canvas]`, /background-color:\s*Canvas/i]
+    ] as const) {
+      const rule = emitted(override);
+      expect(rule.selector).toBe(emitted(`${glass}:bg-bg-glass`).selector);
+      expect(rule.conditions).toContain('@media (forced-colors: active)');
+      expect(rule.declarations).toMatch(declaration);
+    }
   });
 
   it('emits independent system paint in forced colors', () => {

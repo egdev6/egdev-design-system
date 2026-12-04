@@ -21,7 +21,6 @@ import {
   sectionNavProgressClipVariants,
   sectionNavRootVariants,
   sectionNavRowNameVariants,
-  sectionNavRowNumberVariants,
   sectionNavSeparatorVariants,
   sectionNavTriggerVariants
 } from './types';
@@ -155,7 +154,7 @@ export function useSectionNav(props: SectionNavProps) {
     separatorClass: cn(sectionNavSeparatorVariants()),
     fallbackClass: cn(dockLabel, sectionNavFallbackVariants()),
     grafitoDetailClass: cn(sectionNavGrafitoDetailVariants()),
-    rowNumberClass: cn(sectionNavNumberVariants(), sectionNavRowNumberVariants()),
+    rowNumberClass: cn(sectionNavNumberVariants()),
     rowNameClass: cn(sectionNavLabelVariants(), sectionNavRowNameVariants()),
     progressClipClass: cn(sectionNavProgressClipVariants())
   };

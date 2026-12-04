@@ -382,7 +382,9 @@ describe('Button contract', () => {
 describe('Pulso CTA paint', () => {
   const pulso = '[:root[data-eg-register=pulso]_&]';
   const bounded = '[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
-  const accessible = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  // #698 S1: no preference wrapper; reduced transparency and forced colors override on the same chain.
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+  const preferences = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
   const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
   const enabled = '[&:not([aria-disabled=true]):not(:disabled):not(:active)]';
   const glow = '[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]';
@@ -396,9 +398,11 @@ describe('Pulso CTA paint', () => {
       `${pulso}:bg-none`,
       `${pulso}:[box-shadow:none]`,
       `${pulso}:${enabled}:hover:bg-action-primary-solid-bg-hover`,
-      `${accessible}:${pulso}:${glow}:hover:[box-shadow:var(--shadow-cta-hover)]`,
+      `${pulso}:${glow}:hover:[box-shadow:var(--shadow-cta-hover)]`,
+      `${preferences}:${pulso}:${glow}:hover:[box-shadow:none]`,
       `${pulso}:focus-visible:[box-shadow:var(--shadow-focus)]`
     );
+    expect(button.className).not.toContain('not_(prefers-reduced-transparency');
     expect(button).toHaveClass('text-action-primary-solid-fg');
     expect(button.className.split(/\s+/).filter((value) => value.includes('--shadow-cta-hover'))).toHaveLength(1);
   });
@@ -420,17 +424,34 @@ describe('Pulso CTA paint', () => {
       </Button>
     );
     const link = screen.getByRole('link', { name: 'Details' });
-    const glass = `${accessible}:${support}:${bounded}`;
+    const glass = `${support}:${bounded}`;
     expect(link).toHaveAttribute('href', '#details');
     expect(link).toHaveClass(
       `${pulso}:bg-primitive-neutral-950`,
       `${pulso}:border-border-brand`,
       'text-action-primary-fg',
       `${glass}:bg-alpha-red-12`,
+      `${glass}:[&:not([aria-disabled=true]):active]:bg-alpha-red-15`,
       `${glass}:${enabled}:hover:bg-alpha-red-22`,
-      `${accessible}:${pulso}:${enabled}:hover:border-primitive-red-neon`,
+      `${pulso}:${enabled}:hover:border-primitive-red-neon`,
       `${glass}:${glow}:hover:[box-shadow:var(--shadow-glow-base)]`
     );
+    // Reduced transparency restores the opaque fill and drops the glow; forced colors restore system paint,
+    // and both at once keep system paint. Hover border neon is unchanged by reduced transparency.
+    expect(link).toHaveClass(
+      `${reduced}:${glass}:bg-primitive-neutral-950`,
+      `forced-colors:${glass}:bg-[color:ButtonFace]`,
+      `forced-colors:${reduced}:${glass}:bg-[color:ButtonFace]`,
+      `${reduced}:${glass}:[&:not([aria-disabled=true]):active]:bg-primitive-neutral-950`,
+      `forced-colors:${glass}:[&:not([aria-disabled=true]):active]:bg-[color:ButtonFace]`,
+      `forced-colors:${reduced}:${glass}:[&:not([aria-disabled=true]):active]:bg-[color:ButtonFace]`,
+      `${reduced}:${glass}:${enabled}:hover:bg-primitive-neutral-950`,
+      `forced-colors:${glass}:${enabled}:hover:bg-[color:ButtonFace]`,
+      `forced-colors:${reduced}:${glass}:${enabled}:hover:bg-[color:ButtonFace]`,
+      `forced-colors:${pulso}:${enabled}:hover:border-[color:ButtonText]`,
+      `${preferences}:${glass}:${glow}:hover:[box-shadow:none]`
+    );
+    expect(link.className).not.toContain('not_(prefers-reduced-transparency');
     expect(link.className).not.toContain(':backdrop-');
   });
 

@@ -61,7 +61,7 @@ export const SectionNav: FC<SectionNavProps> = (props) => {
                     onClick={row.onClick}
                     onAuxClick={row.onAuxClick}
                   >
-                    <Pixel state={row.state} className={nav.grafitoDetailClass} />
+                    <Pixel state={row.state} />
                     <span className={nav.rowNumberClass}>{row.number}</span>{' '}
                     <span className={nav.rowNameClass}>{row.item.label}</span>
                   </a>

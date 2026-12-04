@@ -26,8 +26,9 @@ const illustratedLinks = [
  * Supply two real localized URLs and full language names. Use lang for the visible label and
  * hrefLang only when the linked resource differs. Decorative artwork is optional.
  * Mark at most one current locale. The component does not change the page language or own routing.
- * In Pulso, the group and current link use scoped chip paint with an opaque fallback outside a
- * certified backdrop, with reduced transparency, or without filter support. The chip adds no blur.
+ * In Pulso, the group uses scoped chip paint and the current link reads as the secondary style (red .12
+ * fill, red .45 border, white text), each with an opaque fallback outside a certified backdrop, with reduced
+ * transparency, or without filter support. The other option keeps the chip finish and nothing adds blur.
  * className supports outer placement only. In a compact TopBar sheet, use the End slot, not Account.
  */
 const meta: Meta<typeof LanguageSwitcher> = {
@@ -77,7 +78,10 @@ export const InTopBar: Story = {
   )
 };
 
-/** Select Pulso for the chip paint, and Tab through both links to distinguish focus from current. */
+/**
+ * Select Pulso to compare the chip group with the secondary-style current link in a certified and an opaque
+ * host, and Tab through both links to distinguish focus from current.
+ */
 export const PulsoChipPaint: Story = {
   args: DistinctLabelAndTargetLanguage.args,
   parameters: { docs: { story: { inline: false } } },

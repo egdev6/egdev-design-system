@@ -11,12 +11,30 @@ const bound = ':is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded] *
 const switcher = `${pulso} &`;
 const localeLink = `${pulso} .eg-language-switcher &`;
 const current = `${localeLink}[aria-current=true]`;
+// #698 S1: glass applies by default inside the support gate (no preference wrapper). Reduced transparency
+// restores the opaque value on the same selector; forced colors restore system paint, alone or with it.
+const supports = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:';
+const reducedMedia = '[@media(prefers-reduced-transparency:reduce)]:';
 const gate = {
   base: '',
-  glass:
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:',
+  glass: supports,
+  reduced: `${reducedMedia}${supports}`,
+  either: `[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:${supports}`,
+  systemGlass: `forced-colors:${supports}`,
+  systemBoth: `forced-colors:${reducedMedia}${supports}`,
   normal: '[@media_(not_(forced-colors:active))]:',
   system: 'forced-colors:'
+};
+const supportGuard = '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))';
+const guardsFor: Record<keyof typeof gate, string[]> = {
+  base: [],
+  glass: [supportGuard],
+  reduced: ['@media(prefers-reduced-transparency:reduce)', supportGuard],
+  either: ['@media(prefers-reduced-transparency:reduce),(forced-colors:active)', supportGuard],
+  systemGlass: ['@media(forced-colors:active)', supportGuard],
+  systemBoth: ['@media(forced-colors:active)', '@media(prefers-reduced-transparency:reduce)', supportGuard],
+  normal: ['@media(not(forced-colors:active))'],
+  system: ['@media(forced-colors:active)']
 };
 let css: string;
 
@@ -77,28 +95,14 @@ function expectPaint(
   const guards = [...css.slice(0, start).matchAll(/^[\t ]*(@(?:media|supports)[^{}]+)\{/gm)]
     .filter((rule) => closingBrace(rule.index + rule[0].length - 1) > opening)
     .map((rule) => rule[1]?.replace(/\s/g, ''));
-  if (condition === 'glass') {
-    expect(guards).toEqual(
-      expect.arrayContaining([
-        '@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))',
-        '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))'
-      ])
-    );
-  } else {
-    expect(guards).toEqual(
-      condition === 'system'
-        ? ['@media(forced-colors:active)']
-        : condition === 'normal'
-          ? ['@media(not(forced-colors:active))']
-          : []
-    );
-  }
+  expect(guards).toEqual(guardsFor[condition]);
 }
 
 const solid = /background-color:\s*var\(--color-primitive-neutral-950[,)]/;
 const subtle = /border-color:\s*var\(--color-border-subtle[,)]/;
 const noShadow = /--tw-shadow:\s*0 0 #0000/;
 const chipFill = /background-color:\s*var\(--color-bg-pulso-chip[,)]/;
+const redFill = /background-color:\s*var\(--color-alpha-red-12[,)]/;
 const pair = [
   { href: '#english', label: 'English', lang: 'en', 'aria-current': 'true' },
   { href: '#french', label: 'French', lang: 'en', hrefLang: 'fr' }
@@ -149,7 +153,18 @@ describe('#688 production Pulso paint', () => {
           new RegExp(`^\\s*${property}: blur\\(var\\(--blur-glass\\)\\)`, 'm'),
           'glass'
         );
+        expectPaint(
+          row,
+          `${editorial}${bound}`,
+          `[${property}:none]`,
+          new RegExp(`^\\s*${property}: none`, 'm'),
+          'either'
+        );
       }
+      // Reduced transparency restores the opaque fill; forced colors, alone or with it, restore system paint.
+      expectPaint(row, `${editorial}${bound}`, 'bg-primitive-neutral-950', solid, 'reduced');
+      expectPaint(row, `${editorial}${bound}`, 'bg-[color:Canvas]', /background-color:\s*Canvas/i, 'systemGlass');
+      expectPaint(row, `${editorial}${bound}`, 'bg-[color:Canvas]', /background-color:\s*Canvas/i, 'systemBoth');
     }
     expectPaint(
       link,
@@ -164,6 +179,10 @@ describe('#688 production Pulso paint', () => {
       /background-color:\s*var\(--color-surface-pulso-row-hover\)/,
       'glass'
     );
+    const hover = `${editorial}${bound}:is(a):hover`;
+    expectPaint(link, hover, 'bg-primitive-neutral-950', solid, 'reduced');
+    expectPaint(link, hover, 'bg-[color:Canvas]', /background-color:\s*Canvas/i, 'systemGlass');
+    expectPaint(link, hover, 'bg-[color:Canvas]', /background-color:\s*Canvas/i, 'systemBoth');
   });
 
   it('S6: uses opaque, no-filter editorial fallback and independent system focus', () => {
@@ -188,13 +207,24 @@ describe('#688 production Pulso paint', () => {
     expectPaint(link, focus, 'outline-[color:Highlight]', /outline-color:\s*Highlight/i, 'system');
   });
 
-  it('S5: replaces the warm well and current gradient with the qualified chip tint and subtle rims', () => {
+  it('S5: replaces the warm well and current gradient with the qualified chip group tint, the red .12 current fill and subtle rims', () => {
     const { group, active, other } = renderPair();
     expect(active).toHaveAttribute('aria-current', 'true');
     expect(other).not.toHaveAttribute('aria-current');
     expect(active.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expectPaint(group, `${switcher}${bound}`, 'bg-[color:var(--color-bg-pulso-chip)]', chipFill, 'glass');
-    expectPaint(active, `${current}${bound}`, 'bg-[color:var(--color-bg-pulso-chip)]', chipFill, 'glass');
+    // #698 S5: the current language reads as the Pulso secondary style, so its fill is red .12, not the chip tint.
+    expectPaint(active, `${current}${bound}`, 'bg-alpha-red-12', redFill, 'glass');
+    expect(active.className).not.toContain('--color-bg-pulso-chip');
+    // Reduced transparency restores the opaque fill; forced colors, alone or with it, restore system paint.
+    for (const [element, scope] of [
+      [group, `${switcher}${bound}`],
+      [active, `${current}${bound}`]
+    ] as const) {
+      expectPaint(element, scope, 'bg-primitive-neutral-950', solid, 'reduced');
+      expectPaint(element, scope, 'bg-[color:Canvas]', /background-color:\s*Canvas/i, 'systemGlass');
+      expectPaint(element, scope, 'bg-[color:Canvas]', /background-color:\s*Canvas/i, 'systemBoth');
+    }
     expectPaint(group, switcher, 'border-border-subtle', subtle);
     expectPaint(active, localeLink, 'border-border-subtle', subtle);
     for (const link of [active, other]) {

@@ -20,6 +20,8 @@ export type IconButtonProps = Omit<ComponentPropsWithoutRef<'button'>, 'children
   /**
    * Visual treatment. Outline is the round treatment; it is the web social-row treatment used at lg.
    * Every other treatment uses radius-md. Secondary alone retains the approved alpha-red-15 pressed background.
+   * In the Pulso register outline is flat: a white line, no sheen or shadow, and a translucent fill inside
+   * bounded glass (near-black elsewhere); hover takes a red line and, inside bounded glass, a red tint.
    * @control select
    * @default ghost
    */
@@ -69,6 +71,39 @@ export const iconButtonVariants = cva(
       },
       size: { sm: 'size-8', md: 'size-10', lg: 'size-12' }
     },
+    // Pulso `.hs` social treatment (pulso.html:669-673, #698 S2). Everything below is scoped to the Pulso document
+    // root, so Grafito resolves exactly as before. Each state restates its rule above the Grafito state rule it
+    // replaces (higher specificity, never source order); press paint and the focus ring stay standing.
+    compoundVariants: [
+      {
+        variant: 'outline',
+        class: [
+          // Rest: white .07 line, no sheen, no shadow; the fill is opaque near-black unless the glass rows below apply.
+          '[:root[data-eg-register=pulso]_&]:border-border-subtle',
+          '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
+          '[:root[data-eg-register=pulso]_&]:bg-none',
+          '[:root[data-eg-register=pulso]_&]:[box-shadow:none]',
+          // The resting "no shadow" must not remove the visible focus ring.
+          '[:root[data-eg-register=pulso]_&]:focus-visible:[box-shadow:var(--shadow-focus)]',
+          // Hover: red .45 line, no glow, flat fill. Pressed keeps the Material press shadow over the same flat fill.
+          '[:root[data-eg-register=pulso]_&:not([data-disabled]):hover]:border-border-brand',
+          '[:root[data-eg-register=pulso]_&:not([data-disabled]):hover:not(:active)]:bg-primitive-neutral-950',
+          '[:root[data-eg-register=pulso]_&:not([data-disabled]):hover:not(:focus-visible):not(:active)]:[box-shadow:none]',
+          '[:root[data-eg-register=pulso]_&:not([data-disabled]):active]:bg-primitive-neutral-950',
+          // Glass inside a bounded backdrop: white .03 at rest, red .10 on hover. Glass applies by default inside these
+          // gates (see Surface). Reduced transparency and forced colors override on the same chain, so they share its
+          // specificity and are emitted later. Never negate the preference.
+          '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-icon-button)]',
+          '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-primitive-neutral-950',
+          'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:ButtonFace]',
+          'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:ButtonFace]',
+          '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*):not([data-disabled]):hover:not(:active)]:bg-bg-brand-subtle',
+          '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*):not([data-disabled]):hover:not(:active)]:bg-primitive-neutral-950',
+          'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*):not([data-disabled]):hover:not(:active)]:bg-[color:ButtonFace]',
+          'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*):not([data-disabled]):hover:not(:active)]:bg-[color:ButtonFace]'
+        ]
+      }
+    ],
     defaultVariants: { variant: 'ghost', size: 'md' }
   }
 );

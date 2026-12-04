@@ -35,8 +35,10 @@ const archive = (
 describe('BlogGrid', () => {
   const child = ':root[data-eg-register=pulso]_&>a[data-variant=editorial][data-state=default]';
   const bound = ':is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)';
-  const glass =
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+  // #698 S1: the row paint applies by default inside the support and bound gates; no preference wrapper.
+  const glass = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+  const preferences = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
 
   it('keeps the qualified row paint, opaque/system fallback and independent focus on the editorial anchor', () => {
     render(
@@ -62,10 +64,25 @@ describe('BlogGrid', () => {
       `${glass}:[${child}${bound}]:bg-[color:var(--color-surface-pulso-row)]`,
       `${glass}:[${child}${bound}:hover]:bg-[color:var(--color-surface-pulso-row-hover)]`,
       `${glass}:[${child}${bound}]:[backdrop-filter:blur(var(--blur-glass))]`,
+      `${glass}:[${child}${bound}]:[-webkit-backdrop-filter:blur(var(--blur-glass))]`,
       `[${child}:hover]:border-border-brand`,
       `[${child}:focus-visible]:shadow-focus`,
       `forced-colors:[${child}:focus-visible]:outline-[color:Highlight]`
     );
+    // Reduced transparency restores the opaque fill and no filter; forced colors, alone or with it, restore
+    // system paint on the same bounded selector, for both the resting and the hover fill.
+    for (const state of ['', ':hover']) {
+      expect(wrapper).toHaveClass(
+        `${reduced}:${glass}:[${child}${bound}${state}]:bg-primitive-neutral-950`,
+        `forced-colors:${glass}:[${child}${bound}${state}]:bg-[color:Canvas]`,
+        `forced-colors:${reduced}:${glass}:[${child}${bound}${state}]:bg-[color:Canvas]`
+      );
+    }
+    expect(wrapper).toHaveClass(
+      `${preferences}:${glass}:[${child}${bound}]:[backdrop-filter:none]`,
+      `${preferences}:${glass}:[${child}${bound}]:[-webkit-backdrop-filter:none]`
+    );
+    expect(wrapper.className).not.toContain('not_(prefers-reduced-transparency');
     expect(wrapper).not.toHaveClass('bg-primitive-neutral-950', 'shadow-none');
     expect(screen.getByRole('link', { name: /Featured article/ }).parentElement?.className).not.toContain('pulso-row');
     expect(screen.getByRole('link', { name: 'Archive' }).parentElement?.className).not.toContain('pulso-row');

@@ -130,8 +130,12 @@ export const tipCardCapVariants = cva(
           // The local fade ends where the full-strength backing begins; wrapped text never enters the fade.
           '[:root[data-eg-register=pulso]_&]:bg-[color:var(--eg-tip-caption-scrim,var(--color-primitive-neutral-950))]',
           '[:root[data-eg-register=pulso]_&]:before:absolute [:root[data-eg-register=pulso]_&]:before:bottom-full [:root[data-eg-register=pulso]_&]:before:inset-x-0 [:root[data-eg-register=pulso]_&]:before:h-10 [:root[data-eg-register=pulso]_&]:before:pointer-events-none',
-          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]',
-          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:before:bg-[image:linear-gradient(transparent,var(--eg-tip-caption-scrim)_55%)]',
+          // Glass applies by default inside these gates (see Surface). Reduced transparency and forced colors
+          // override on the same chain, so they share its specificity and are emitted later. Never negate the preference.
+          '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]',
+          '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:[--eg-tip-caption-scrim:initial]',
+          '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:before:bg-[image:linear-gradient(transparent,var(--eg-tip-caption-scrim)_55%)]',
+          '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:[:root[data-eg-register=pulso]_&]:before:bg-none',
           'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]'
         ]
       }

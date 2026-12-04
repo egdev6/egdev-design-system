@@ -7,8 +7,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 const pulso = '[:root[data-eg-register=pulso]_&]';
 const regular = '[@media_(not_(forced-colors:active))]';
 const mix = '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]';
+// #698 S1: glass applies by default inside the support and bound gates; overrides mirror this chain.
 const glass =
-  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
+  '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
+const reduced = '[@media(prefers-reduced-transparency:reduce)]';
 let css: string;
 
 beforeAll(async () => {
@@ -107,8 +109,23 @@ describe('ArticleFeature production CSS', () => {
   it('emits gated soft tag paint and independent system colors (AF4-03)', () => {
     const tint = emitted(`${glass}:bg-alpha-red-12`, /background-color:\s*var\(--color-alpha-red-12[,)]/);
     expect(tint.selector).toMatch(/&:is\(\[data-eg-pulso-glass=bounded\],\s*\[data-eg-pulso-glass=bounded\] \*\)/);
-    expect(tint.conditions).toContain('@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))');
+    expect(tint.conditions).not.toContain('prefers-reduced-transparency');
+    expect(tint.conditions).not.toContain('forced-colors');
     expect(tint.conditions).toContain('@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))');
+    const opaque = emitted(
+      `${reduced}:${glass}:bg-primitive-neutral-950`,
+      /background-color:\s*var\(--color-primitive-neutral-950[,)]/
+    );
+    expect(opaque.selector).toBe(tint.selector);
+    expect(opaque.conditions).toContain('@media(prefers-reduced-transparency:reduce)');
+    for (const override of [
+      `forced-colors:${glass}:bg-[color:Canvas]`,
+      `forced-colors:${reduced}:${glass}:bg-[color:Canvas]`
+    ]) {
+      const system = emitted(override, /background-color:\s*Canvas/i);
+      expect(system.selector).toBe(tint.selector);
+      expect(system.conditions).toContain('@media(forced-colors:active)');
+    }
     emitted(`${pulso}:border-alpha-red-22`, /border-color:\s*var\(--color-alpha-red-22[,)]/);
     emitted(`${pulso}:text-primitive-red-200`, /color:\s*var\(--color-primitive-red-200[,)]/);
     for (const [utility, declaration] of [

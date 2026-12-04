@@ -502,10 +502,11 @@ describe('SectionNav Pulso host content', () => {
   const pulso = '[:root[data-eg-register=pulso]_&]';
   const pillScope = '[:root[data-eg-register=pulso]_.eg-section-nav_&]';
   const panelScope = '[:root[data-eg-register=pulso]_&.eg-popover]';
-  const preferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  // #698 S1: glass applies by default inside the support and bound gates; overrides mirror the same chain.
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+  const preferences = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
   const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
-  const qualified = (part: string) =>
-    `${preferences}:${support}:${part.replace('=pulso]', '=pulso][data-eg-pulso-glass=bounded]')}`;
+  const qualified = (part: string) => `${support}:${part.replace('=pulso]', '=pulso][data-eg-pulso-glass=bounded]')}`;
   const pillGlass = qualified(pillScope);
   const panelGlass = qualified(panelScope);
   const compact = `[@media(width<=520px)]:${pulso}`;
@@ -528,6 +529,22 @@ describe('SectionNav Pulso host content', () => {
       `${pillScope}:${hoveredOrOpen}:border-border-brand`,
       `forced-colors:${pillScope}:shadow-none`
     );
+    // Reduced transparency restores the opaque fill, no filter and the plain elevation without the glow;
+    // forced colors, alone or with it, restore system paint on the qualified selector.
+    expect(pill).toHaveClass(
+      `${reduced}:${pillGlass}:bg-primitive-neutral-950`,
+      `forced-colors:${pillGlass}:bg-[color:Canvas]`,
+      `forced-colors:${reduced}:${pillGlass}:bg-[color:Canvas]`,
+      `${preferences}:${pillGlass}:[backdrop-filter:none]`,
+      `${preferences}:${pillGlass}:[-webkit-backdrop-filter:none]`,
+      `${reduced}:${pillGlass}:shadow-[var(--shadow-pulso-dock-elevation)]`,
+      `forced-colors:${pillGlass}:shadow-none`,
+      `forced-colors:${reduced}:${pillGlass}:shadow-none`,
+      `${reduced}:${pillGlass}:${hoveredOrOpen}:shadow-[var(--shadow-pulso-dock-elevation)]`,
+      `forced-colors:${pillGlass}:${hoveredOrOpen}:shadow-none`,
+      `forced-colors:${reduced}:${pillGlass}:${hoveredOrOpen}:shadow-none`
+    );
+    expect(pill?.className).not.toContain('not_(prefers-reduced-transparency');
     await user.hover(trigger);
     expect(trigger).toHaveAttribute('data-state', 'closed');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -555,6 +572,14 @@ describe('SectionNav Pulso host content', () => {
       `${panelScope}:p-2`,
       `forced-colors:${panelScope}:bg-[color:Canvas]`
     );
+    expect(dialog).toHaveClass(
+      `${reduced}:${panelGlass}:bg-primitive-neutral-950`,
+      `forced-colors:${panelGlass}:bg-[color:Canvas]`,
+      `forced-colors:${reduced}:${panelGlass}:bg-[color:Canvas]`,
+      `${preferences}:${panelGlass}:[backdrop-filter:none]`,
+      `${preferences}:${panelGlass}:[-webkit-backdrop-filter:none]`
+    );
+    expect(dialog.className).not.toContain('not_(prefers-reduced-transparency');
     expect(dialog.className).toContain('--size-pulso-dock-list-min');
     expect(dialog.className).toContain('--radix-popover-content-available-width');
     expect(dialog.className).toContain('safe-area-inset-left');
@@ -718,5 +743,118 @@ describe('SectionNav number contrast on the solid fallbacks', () => {
     expect(ink.toLowerCase()).toBe('#ff0036');
     expect(contrast(ink, resolveToken('--color-surface-2')).toFixed(2)).toBe('3.92');
     expect(contrast(ink, resolveToken('--color-surface-3')).toFixed(2)).toBe('3.42');
+  });
+});
+
+// #698 S6: the Pulso index shows the Pixel and the zone number with the Pulso row finish. Every new utility is
+// scoped to the Pulso register, so the unscoped (Grafito) classes of each part are pinned exactly.
+describe('SectionNav Pulso index rows (#698 S6)', () => {
+  const pulso = '[:root[data-eg-register=pulso]_&]';
+  const scoped = (utility: string) => utility.includes('data-eg-register=pulso');
+  const unscoped = (element: Element) => [...element.classList].filter((utility) => !scoped(utility)).sort();
+  const grafitoRow = [
+    'flex',
+    'items-center',
+    'gap-3',
+    'min-h-14',
+    'text-fg-default',
+    'no-underline',
+    'focus-visible:shadow-[var(--shadow-focus)]',
+    'aria-[current=location]:underline',
+    'motion-reduce:transition-none'
+  ];
+
+  it('SN5-04 shows the Pixel and the zone number of every row, and still hides only the disclosure chevron', async () => {
+    const { dialog } = await openIndex(<SectionNav {...props} />);
+    const rows = within(dialog).getAllByRole('link');
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      const pixel = row.querySelector('.eg-pixel');
+      const number = within(row).getByText(/^\d+$/);
+      expect(pixel).toHaveAttribute('aria-hidden', 'true');
+      expect([...(pixel?.classList ?? [])].filter(scoped)).toEqual([]);
+      expect(number).not.toHaveClass(`${pulso}:sr-only`);
+      expect([...number.classList].filter((utility) => scoped(utility) && /sr-only|hidden/.test(utility))).toEqual([]);
+    }
+    const chevron = screen.getByRole('button', { name: props.disclosureLabel }).querySelector('svg');
+    expect(chevron).toHaveClass(`${pulso}:hidden`);
+  });
+
+  it('SN5-04 keeps the accessible name and the Pixel states of the rows', async () => {
+    const { dialog } = await openIndex(<SectionNav {...props} />);
+    const rows = within(dialog).getAllByRole('link');
+    expect(rows.map((row) => row.textContent)).toEqual(['01 Alpha', '02 Beta', '03 Gamma']);
+    expect(rows.map((row) => row.querySelector('.eg-pixel')?.getAttribute('data-state'))).toEqual([
+      'past',
+      'active',
+      'idle'
+    ]);
+    expect(within(dialog).getByRole('link', { name: '02 Beta' })).toHaveAttribute('aria-current', 'location');
+  });
+
+  it('SN5-04 gives each row the Pulso radius, inset and ink, with a white current row and the existing tint', async () => {
+    const { dialog } = await openIndex(<SectionNav {...props} />);
+    const rows = within(dialog).getAllByRole('link');
+    for (const row of rows) {
+      expect(row).toHaveClass(
+        `${pulso}:rounded-md`,
+        `${pulso}:px-3`,
+        `${pulso}:py-2`,
+        `${pulso}:text-fg-secondary`,
+        `${pulso}:aria-[current=location]:text-fg-default`,
+        `forced-colors:${pulso}:aria-[current=location]:text-[color:LinkText]`,
+        `${pulso}:aria-[current=location]:bg-alpha-red-12`,
+        'aria-[current=location]:underline'
+      );
+    }
+    const selected = within(dialog).getByRole('link', { name: '02 Beta' });
+    expect(within(selected).getByText('Beta')).toHaveClass(`${pulso}:text-[length:var(--text-row-label)]`);
+  });
+
+  it('SN5-04 removes the 0.08em tracking from the row name and leaves the number and the dock recipes alone', async () => {
+    const { dialog } = await openIndex(<SectionNav {...props} />);
+    const trigger = screen.getByRole('button', { name: props.disclosureLabel });
+    const row = within(dialog).getByRole('link', { name: '02 Beta' });
+    expect(within(row).getByText('Beta')).toHaveClass(`${pulso}:tracking-(--text-label-default--letter-spacing)`);
+    for (const part of [within(trigger).getByText('02'), within(trigger).getByText('Beta')]) {
+      expect(part.className).not.toContain('--text-label-default--letter-spacing');
+    }
+    expect(within(trigger).getByText('Beta')).toHaveClass(`${pulso}:tracking-(--text-meta--letter-spacing)`);
+    expect(within(trigger).getByText('02')).toHaveClass(`${pulso}:tracking-(--text-pulso-dock-number--letter-spacing)`);
+  });
+
+  it('SN5-05 adds the 41px Pulso row minimum for fine pointers only and keeps the 56px minimum for touch', async () => {
+    const { dialog } = await openIndex(<SectionNav {...props} />);
+    for (const row of within(dialog).getAllByRole('link')) {
+      // The row insets live inside the minimum: without a reset the content box would add them to 41px and 56px.
+      expect(row).toHaveClass(
+        'min-h-14',
+        `${pulso}:box-border`,
+        `${pulso}:pointer-fine:min-h-(--size-pulso-dock-row-min)`
+      );
+    }
+  });
+
+  it('SN5-04 leaves the Grafito classes of the row, its number, its name and its Pixel exactly as they were', async () => {
+    const { dialog } = await openIndex(<SectionNav {...props} />);
+    const row = within(dialog).getByRole('link', { name: '02 Beta' });
+    expect(unscoped(row)).toEqual([...grafitoRow].sort());
+    expect(unscoped(within(row).getByText('02'))).toEqual(
+      ['font-display', 'text-meta', 'tabular-nums', 'text-fg-brand-raised'].sort()
+    );
+    expect(unscoped(within(row).getByText('Beta'))).toEqual(['font-display', 'text-meta', 'uppercase'].sort());
+    expect(unscoped(row.querySelector('.eg-pixel') as Element)).toEqual(
+      [
+        'eg-pixel',
+        'inline-block',
+        'flex-none',
+        'w-2',
+        'h-3',
+        '[clip-path:polygon(0_0,100%_33.8%,100%_100%,0_66.2%)]',
+        'filter-none',
+        'transition-none',
+        'bg-fg-brand-default'
+      ].sort()
+    );
   });
 });
