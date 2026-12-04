@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.28
+
+- `get_component` and `get_design_system_md` now describe the `Sidebar` bottom toggle row and
+  start-anchored icon rail, spaced `NavList` entries and the 54-name `Icon` set from
+  `@egdev/system` 0.25.0, and every response's `designSystem` identity reports `@egdev/ui`
+  0.22.0. No tool or schema change. Refs #676, #697.
+
 ## 0.4.27
 
 - `get_component` no longer returns `ModuleRail`, and `list_components` reports it as unavailable,

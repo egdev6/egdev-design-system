@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.0
+
+### Changed
+
+- Look up the `Sidebar` bottom toggle row and start-anchored icon rail, `NavList` entry spacing
+  and rail divider sizing, and the 54-name `Icon` set in `design-system.json` and the generated
+  reference. The artifact now reports `@egdev/ui` 0.22.0, and in the `Sidebar` entry
+  `sidebarToggleRowVariants` replaces `sidebarToggleVariants`. The artifact schema is unchanged.
+  Refs #676, #697.
+
 ## 0.24.0
 
 ### Removed

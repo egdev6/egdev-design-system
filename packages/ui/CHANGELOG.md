@@ -4,34 +4,58 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.22.0
 
 ### Added
 
 - Draw a panel with a left divider and an inward or outward chevron with the new `Icon` names
   `panel-left-close` and `panel-left-open`. Both are physical glyphs and never mirror in RTL.
-  `IconName` grows from 52 to 54 names, so code that keeps an exhaustive `Record<IconName, …>`
-  must add both. (#676)
+  `IconName` grows from 52 to 54 names.
 
 ### Changed
 
-- Move the `Sidebar` collapse toggle from beside the product name to its own icon-only row at the
-  bottom, always above the footer with spacing. It shows `panel-left-close` while expanded and
-  `panel-left-open` while collapsed instead of `minus` and `plus`, and keeps its tooltip and
-  accessible name in both states. A `Sidebar` without a `product` no longer renders a header. (#676)
-- Keep every rail part of the collapsed `Sidebar` at the same inline-start position as when it is
-  expanded, so collapsing only narrows the width: the product mark, navigation icons, count dots,
-  toggle and footer items no longer re-center or shift sideways. The rail is `--space-16` plus the
-  panel borders wide, and its footer items stack and start-align. The expanded header and footer
-  inline padding are 3.2px and 4.2px smaller under default tokens. (#676)
-- Change the `Sidebar` tab order: the toggle now follows the navigation body and precedes the
-  footer controls, instead of coming right after the product link. (#676)
-- Separate `NavList` entries by one spacing step in both presentations, so neighboring hover fills
-  no longer touch. A group that follows another entry now starts one step lower. (#676)
-- Compact `NavList` rows in the collapsed `Sidebar` keep the expanded row's padding and height, so
-  they are 32px-wide chips instead of 44.8px squares, and the count or warning dot sits closer to
-  the icon. Compact dividers take the block size of the caption or trigger they replace, so
-  entries no longer move vertically when the rail collapses or expands. (#676)
+- Reduce the visual jump when `Sidebar` collapses: the toggle moves from beside the product name
+  to its own icon-only row at the bottom, always above the footer with spacing. It shows
+  `panel-left-close` while expanded and `panel-left-open` while collapsed instead of `minus` and
+  `plus`, keeps its tooltip and accessible name in both states, and now comes after the
+  navigation in the tab order. A `Sidebar` without a `product` no longer renders a header.
+- Collapse `Sidebar` by changing only its width: the product mark, navigation icons, count dots,
+  toggle and footer items keep the inline-start position they have when expanded, so nothing
+  re-centers or shifts sideways. The collapsed rail is `--space-16` plus the panel borders wide
+  (53.2px under default tokens, down from 60.8px), and its footer items stack and start-align.
+- Keep neighboring `NavList` hover fills apart: entries are one spacing step apart in both
+  presentations, so a group that follows another entry starts one step lower.
+- Keep entries in place when the rail collapses or expands: compact `NavList` rows take the
+  expanded row's padding and height, with the count or warning dot closer to the icon, and
+  compact dividers take the block size of the caption or trigger they replace. Entries below a
+  closed disclosure or a row with a tag badge still move, because those differ between the two
+  presentations.
+
+### Upgrade notes
+
+- Add `panel-left-close` and `panel-left-open` to exhaustive `IconName` switches and
+  `Record<IconName, …>` maps, or TypeScript reports the missing names.
+- Update tests and focus handling that treat the `Sidebar` toggle as an early tab stop. Tab now
+  reaches the product link, then the navigation, then the toggle, then the footer controls.
+  Shift+Tab reverses that order.
+- Check expanded `Sidebar` layouts for small shifts. Under default tokens the header's inline
+  padding is 3.2px smaller and the footer's is 4.2px smaller, so the product mark and the footer
+  items start that much closer to the inline-start edge, and `NavList` entries are one spacing
+  step further apart.
+- Expect compact rail entries to be 32 × 30.2px chips under default tokens, down from 44.8px
+  squares. Adjust any layout or test that assumed the old square.
+- Keep the footer the same height in both states if the toggle must not move. A footer with
+  several items stacks in the rail, so it is taller there and the toggle sits higher.
+- Install this tarball with `@egdev/tokens` 0.12.0 from the same release set. The packed Tokens
+  peer is exact.
+
+### Not yet verified
+
+- Rail pixel measurements (collapsed width, chip sizes, header and footer offsets, divider and
+  entry spacing) come from the recipes under default tokens and have not been measured in a
+  consumer browser.
+
+Refs #676, #697.
 
 ## 0.21.0
 
