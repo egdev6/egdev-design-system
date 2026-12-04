@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.0
+
+### Added
+
+- Look up `ShortcutRecorder` and its value, error and message conventions in `design-system.json`
+  and the generated reference.
+
+### Changed
+
+- The `Field` entry documents `ShortcutRecorder` as a supported child in stacked layout. The
+  artifact schema is unchanged.
+
 ## 0.22.0
 
 ### Added

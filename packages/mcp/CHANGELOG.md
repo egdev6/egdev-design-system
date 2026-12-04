@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.26
+
+- Look up `ShortcutRecorder` and its `Field` integration with component queries and
+  `get_design_system_md`, now backed by `@egdev/system` 0.23.0. No tool or schema change.
+
 ## 0.4.25
 
 - `get_design_system_md` and component queries now describe collapsible `Sidebar` navigation,
