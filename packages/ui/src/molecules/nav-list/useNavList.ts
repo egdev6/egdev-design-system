@@ -45,6 +45,8 @@ type GroupModel = {
   signal: NavListSignal | undefined;
   captionId: string;
   compactName: string | undefined;
+  /** Compact divider recipe, sized to this group's caption or trigger; absent outside the Sidebar rail. */
+  dividerClassName: string | undefined;
   items: RowModel[];
   disclosureProps: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void };
 };
@@ -63,7 +65,6 @@ export type UseNavListResult = {
   triggerClassName: string;
   chevronClassName: string;
   warningClassName: string;
-  dividerClassName: string;
 };
 
 const compactName = (...parts: (string | number | undefined)[]) =>
@@ -123,7 +124,7 @@ export function useNavList(props: NavListProps): UseNavListResult {
       current && navListCurrentVariants(),
       isAction && navListActionVariants(),
       isAction && !current && navListActionRestVariants(),
-      compact && navListCompactRowVariants()
+      compact && navListCompactRowVariants({ current })
     );
     return isAction
       ? {
@@ -159,6 +160,7 @@ export function useNavList(props: NavListProps): UseNavListResult {
       signal,
       captionId: `${instanceId}-caption-${index}`,
       compactName: compact ? compactName(item.label, signal?.text, count) : undefined,
+      dividerClassName: compact ? cn(navListDividerVariants({ kind: item.kind })) : undefined,
       items: item.items.map(row),
       disclosureProps:
         item.kind === 'collapsible-group'
@@ -180,7 +182,6 @@ export function useNavList(props: NavListProps): UseNavListResult {
     captionClassName: cn(navListCaptionVariants()),
     triggerClassName: cn(navListTriggerVariants()),
     chevronClassName: cn(navListChevronVariants()),
-    warningClassName: cn(navListWarningVariants()),
-    dividerClassName: cn(navListDividerVariants())
+    warningClassName: cn(navListWarningVariants())
   };
 }

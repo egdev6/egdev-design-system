@@ -19,6 +19,9 @@ class ResizeObserverMock {
 }
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 
+/** 16 spacing steps plus the two 1px Surface borders; derived in the Sidebar v0.5 spec. */
+const RAIL_WIDTH = 'data-[state=collapsed]:w-[calc(var(--space-16)_+_var(--border-width)*2)]';
+
 describe('Sidebar', () => {
   it('composes labelled navigation, consumer identity and footer without its own landmark or route logic', () => {
     const { container } = render(
@@ -68,6 +71,8 @@ describe('Sidebar', () => {
     expect(onCollapsedChange).not.toHaveBeenCalled();
 
     await user.tab();
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus();
+    await user.tab();
     expect(toggle).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBe(toggle);
@@ -107,7 +112,7 @@ describe('Sidebar', () => {
     expect(root).toHaveAttribute('data-state', 'collapsed');
     expect(root).toHaveClass(
       'w-80',
-      'data-[state=collapsed]:w-19',
+      RAIL_WIDTH,
       'transition-[width]',
       'duration-[var(--duration-base)]',
       'motion-reduce:transition-none'
@@ -228,7 +233,7 @@ describe('Sidebar', () => {
     warn.mockRestore();
   });
 
-  it('keeps a decorative consumer image out of the home link name and orders the footer after scrolling content', () => {
+  it('keeps a decorative consumer image out of the home link name and orders the toggle row and footer after scrolling content', () => {
     const { container } = render(
       <Sidebar
         product={{ name: 'Workspace', href: '/home', node: <img src='/logo.svg' alt='Extra artwork' /> }}
@@ -242,10 +247,12 @@ describe('Sidebar', () => {
     expect(screen.queryByRole('img')).toBeNull();
     expect(container.textContent?.match(/Workspace/g)).toHaveLength(1);
     const root = container.firstElementChild as HTMLElement;
-    expect(root.children).toHaveLength(3);
+    expect(root.children).toHaveLength(4);
+    expect(root.children[0]).toContainElement(link);
     expect(root.children[1]).toHaveClass('relative', 'min-h-0', 'flex-1', 'overflow-hidden');
     expect(root.children[1]).toContainElement(screen.getByRole('link', { name: 'Body' }));
-    expect(root.children[2]).toContainElement(screen.getByRole('button', { name: 'Account' }));
+    expect(root.children[2]).toContainElement(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(root.children[3]).toContainElement(screen.getByRole('button', { name: 'Account' }));
   });
 
   it('renders a passive product name once without creating a home link', () => {
@@ -308,5 +315,306 @@ describe('Sidebar', () => {
     const viewport = container.querySelector('[data-radix-scroll-area-viewport]');
     expect(viewport).toBeInTheDocument();
     expect(viewport).not.toHaveAttribute('tabindex');
+  });
+});
+
+describe('Sidebar v0.5 bottom toggle (S9, L5)', () => {
+  const identity = { name: 'Workspace', node: <span>W</span>, href: '/home' };
+  const navigation = (
+    <NavList
+      label='Primary'
+      items={[
+        { id: 'home', label: 'Home', href: '#home' },
+        { id: 'tools', label: 'Tools', href: '#tools' }
+      ]}
+    />
+  );
+  const glyphPaths = (toggle: HTMLElement) =>
+    [...toggle.querySelectorAll('svg path')].map((path) => path.getAttribute('d'));
+  const follows = (first: Node, second: Node) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it.each([false, true])(
+    'places the toggle after the navigation body and before the footer, outside the header (collapsed: %s)',
+    (collapsed) => {
+      const { container } = render(
+        <Sidebar
+          defaultCollapsed={collapsed}
+          product={identity}
+          footer={<button type='button'>Account</button>}
+          messages={{ collapse: 'Collapse', expand: 'Expand' }}
+        >
+          {navigation}
+        </Sidebar>
+      );
+      const root = container.firstElementChild as HTMLElement;
+      const toggle = screen.getByRole('button', { name: collapsed ? 'Expand' : 'Collapse' });
+      const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+      const product = screen.getByRole('link', { name: 'Workspace' });
+      const home = screen.getByRole('link', { name: 'Home' });
+      const tools = screen.getByRole('link', { name: 'Tools' });
+      const account = screen.getByRole('button', { name: 'Account' });
+      expect(root.firstElementChild).toContainElement(product);
+      expect(root.firstElementChild).not.toContainElement(toggle);
+      expect(body).not.toContainElement(toggle);
+      expect(body).toContainElement(home);
+      expect(follows(product, home)).toBe(true);
+      expect(follows(tools, toggle)).toBe(true);
+      expect(follows(toggle, account)).toBe(true);
+      expect(toggle.parentElement?.nextElementSibling).toBe(account.parentElement);
+      expect(body?.nextElementSibling).toBe(toggle.parentElement);
+    }
+  );
+
+  it('rests at the bottom of the panel when there is no footer, and omits the empty header', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* suppress the expected blank-name warning */
+    });
+    const { container, rerender } = render(<Sidebar>{navigation}</Sidebar>);
+    const root = container.firstElementChild as HTMLElement;
+    const toggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    const content = screen.getByRole('navigation', { name: 'Primary' }).parentElement as HTMLElement;
+    expect(root.children).toHaveLength(2);
+    expect(root.lastElementChild).toContainElement(toggle);
+    expect(root.firstElementChild).not.toContainElement(toggle);
+    expect(content).toHaveClass('pt-4');
+
+    rerender(<Sidebar product={{ name: ' ', node: <span>W</span> }}>{navigation}</Sidebar>);
+    expect(root.children).toHaveLength(2);
+    expect(screen.getByRole('navigation', { name: 'Primary' }).parentElement).toHaveClass('pt-4');
+
+    rerender(<Sidebar product={identity}>{navigation}</Sidebar>);
+    expect(root.children).toHaveLength(3);
+    expect(root.firstElementChild).toContainElement(screen.getByRole('link', { name: 'Workspace' }));
+    expect(screen.getByRole('navigation', { name: 'Primary' }).parentElement).not.toHaveClass('pt-4');
+    warn.mockRestore();
+  });
+
+  it('keeps a token-spaced row between the toggle and the footer without adding a visible label', () => {
+    render(
+      <Sidebar footer={<button type='button'>Account</button>}>
+        <a href='#content'>Content</a>
+      </Sidebar>
+    );
+    const toggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    const row = toggle.parentElement as HTMLElement;
+    const footer = screen.getByRole('button', { name: 'Account' }).parentElement;
+    expect(row.nextElementSibling).toBe(footer);
+    expect(row).toHaveClass('pb-4');
+    expect(row.children).toHaveLength(1);
+    expect(row.children[0]).toBe(toggle);
+  });
+
+  it('draws panel-left-close when expanded and panel-left-open when collapsed, with the name visually hidden', () => {
+    const sidebar = (collapsed: boolean) => <Sidebar collapsed={collapsed}>Body</Sidebar>;
+    const { rerender } = render(sidebar(false));
+    const toggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(glyphPaths(toggle)).toEqual(['M3 4h18v16H3zM9 4v16', 'm15 10-2 2 2 2']);
+    expect(toggle.querySelectorAll('svg')).toHaveLength(1);
+    expect(toggle.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(toggle).getByText('Collapse sidebar')).toHaveStyle({ clip: 'rect(0px, 0px, 0px, 0px)' });
+    expect(screen.queryByText('Expand sidebar')).not.toBeInTheDocument();
+
+    rerender(sidebar(true));
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBe(toggle);
+    expect(glyphPaths(toggle)).toEqual(['M3 4h18v16H3zM9 4v16', 'm13 10 2 2-2 2']);
+    expect(toggle.querySelectorAll('svg')).toHaveLength(1);
+    expect(within(toggle).getByText('Expand sidebar')).toHaveStyle({ clip: 'rect(0px, 0px, 0px, 0px)' });
+    expect(screen.queryByText('Collapse sidebar')).not.toBeInTheDocument();
+  });
+
+  it('shows the localized name as a Tooltip description from the bottom toggle in both states', async () => {
+    const user = userEvent.setup();
+    const messages = { collapse: 'Shrink navigation', expand: 'Widen navigation' };
+    const { rerender } = render(
+      <Sidebar collapsed={false} messages={messages}>
+        Body
+      </Sidebar>
+    );
+    await user.tab();
+    const toggle = screen.getByRole('button', { name: 'Shrink navigation' });
+    expect(toggle).toHaveFocus();
+    expect(await screen.findByRole('tooltip', { name: 'Shrink navigation' })).toBeInTheDocument();
+    expect(toggle).toHaveAccessibleDescription('Shrink navigation');
+    expect(toggle).toHaveAccessibleName('Shrink navigation');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+
+    rerender(
+      <Sidebar collapsed={true} messages={messages}>
+        Body
+      </Sidebar>
+    );
+    await user.tab({ shift: true });
+    await user.tab();
+    expect(toggle).toHaveFocus();
+    expect(await screen.findByRole('tooltip', { name: 'Widen navigation' })).toBeInTheDocument();
+    expect(toggle).toHaveAccessibleDescription('Widen navigation');
+    expect(toggle).toHaveAccessibleName('Widen navigation');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('moves focus through product, navigation, toggle and footer in reading order, and back', async () => {
+    const user = userEvent.setup();
+    render(
+      <Sidebar product={identity} footer={<button type='button'>Account</button>}>
+        {navigation}
+      </Sidebar>
+    );
+    const order = [
+      screen.getByRole('link', { name: 'Workspace' }),
+      screen.getByRole('link', { name: 'Home' }),
+      screen.getByRole('link', { name: 'Tools' }),
+      screen.getByRole('button', { name: 'Collapse sidebar' }),
+      screen.getByRole('button', { name: 'Account' })
+    ];
+    for (const element of order) {
+      await user.tab();
+      expect(element).toHaveFocus();
+    }
+    for (const element of order.slice(0, -1).reverse()) {
+      await user.tab({ shift: true });
+      expect(element).toHaveFocus();
+    }
+  });
+});
+
+describe('Sidebar v0.5 start-anchored rail (S9, L6)', () => {
+  const collapsedPrefix = 'group-data-[state=collapsed]/sidebar:';
+  /** --icon-size is 5 spacing steps in both registers (16px at 3.2px, 20px at 4px). */
+  const iconSteps = 5;
+  const plainPadding = /(?:^|\s)px-(\d+(?:\.\d+)?)(?:\s|$)/;
+  const rowPadding = /px-\[calc\(var\(--space-1\)\*(\d+(?:\.\d+)?)\)\]/;
+  const buttonSize = /(?:^|\s)size-(\d+)(?:\s|$)/;
+  const physical =
+    /(?:^|\s|:)(?:-?m[lr]|p[lr]|left|right|inset-[lr]|text-(?:left|right)|float-(?:left|right)|rounded-[lr]|border-[lr])(?:-|\s|$)/;
+  const identity = { name: 'Workspace', node: <span>W</span>, href: '/home' };
+  const navigation = (
+    <NavList
+      label='Primary'
+      items={[
+        { id: 'home', label: 'Home', href: '#home', 'aria-current': 'page' },
+        { id: 'tools', label: 'Tools', href: '#tools', count: 2 }
+      ]}
+    />
+  );
+  const sidebar = (collapsed: boolean, dir?: 'rtl') => (
+    <Sidebar dir={dir} collapsed={collapsed} product={identity} footer={<button type='button'>Account</button>}>
+      {navigation}
+    </Sidebar>
+  );
+  const parts = (container: HTMLElement) => {
+    const root = container.firstElementChild as HTMLElement;
+    const toggle = screen.getByRole('button', { name: /^(?:Collapse|Expand) sidebar$/ });
+    return {
+      root,
+      toggle,
+      header: root.children[0] as HTMLElement,
+      content: screen.getByRole('navigation', { name: 'Primary' }).parentElement as HTMLElement,
+      toggleRow: toggle.parentElement as HTMLElement,
+      footer: screen.getByRole('button', { name: 'Account' }).parentElement as HTMLElement
+    };
+  };
+  const steps = (element: Element, pattern: RegExp) => {
+    const value = pattern.exec(element.className)?.[1];
+    if (value === undefined) {
+      throw new Error(`${pattern} does not match "${element.className}"`);
+    }
+    return Number(value);
+  };
+  const collapsedVariants = (element: Element) =>
+    element.className
+      .split(/\s+/)
+      .filter((name) => name.startsWith(collapsedPrefix))
+      .sort();
+
+  it('gives the header, content, toggle row and footer one recipe in both states', () => {
+    const { container, rerender } = render(sidebar(false));
+    const recipes = () => {
+      const { header, content, toggleRow, footer } = parts(container);
+      return [header, content, toggleRow, footer].map((part) => part.className);
+    };
+    const expanded = recipes();
+    rerender(sidebar(true));
+    expect(recipes()).toEqual(expanded);
+  });
+
+  it('lets the collapsed state restack the footer only, never re-pad, re-center or re-align another part', () => {
+    const { container } = render(sidebar(true));
+    const { header, content, toggleRow, footer } = parts(container);
+    expect(collapsedVariants(header)).toEqual([]);
+    expect(collapsedVariants(content)).toEqual([]);
+    expect(collapsedVariants(toggleRow)).toEqual([]);
+    expect(collapsedVariants(footer)).toEqual([`${collapsedPrefix}flex-col`, `${collapsedPrefix}items-start`]);
+    expect(footer).toHaveClass('items-center');
+  });
+
+  it('starts the header, content, footer and toggle on one column, 3 spacing steps from the inner edge', () => {
+    const { container } = render(sidebar(true));
+    const { header, content, footer, toggle, toggleRow } = parts(container);
+    const column = steps(content, plainPadding);
+    const link = screen.getByRole('link', { name: 'Home' });
+    expect(column).toBe(3);
+    expect(steps(header, plainPadding)).toBe(column);
+    // The footer is a bordered Surface: it gives its own 1px border back so its items start on the column.
+    expect(steps(footer, /px-\[calc\(var\(--space-(\d+)\)_-_var\(--border-width\)\)\]/)).toBe(column);
+    expect(footer.className).not.toMatch(/(?:^|\s)px-\d/);
+    // The large IconButton is 12 steps wide with a centered 5-step glyph: px-2 lands that glyph on the NavList icon column.
+    const buttonSteps = steps(toggle, buttonSize);
+    expect(buttonSteps).toBe(12);
+    expect(steps(toggleRow, plainPadding) + (buttonSteps - iconSteps) / 2).toBe(column + steps(link, rowPadding));
+  });
+
+  it('sizes the collapsed rail so the icon column has equal insets on both sides', () => {
+    const { container } = render(sidebar(true));
+    const { root, content, toggle, toggleRow } = parts(container);
+    const iconInset = steps(content, plainPadding) + steps(screen.getByRole('link', { name: 'Home' }), rowPadding);
+    const rail = steps(root, /data-\[state=collapsed\]:w-\[calc\(var\(--space-(\d+)\)_\+_var\(--border-width\)\*2\)\]/);
+    expect(root).toHaveClass(RAIL_WIDTH);
+    expect(root).not.toHaveClass('data-[state=collapsed]:w-19');
+    expect(rail).toBe(2 * iconInset + iconSteps);
+    expect(rail - iconInset - iconSteps).toBe(iconInset);
+    const toggleInset = steps(toggleRow, plainPadding);
+    expect(rail - toggleInset - steps(toggle, buttonSize)).toBe(toggleInset);
+  });
+
+  it('keeps the expanded layouts unchanged apart from the shared column inset', () => {
+    const { container } = render(sidebar(false));
+    const { root, header, content, toggleRow, footer } = parts(container);
+    expect(root).toHaveClass('eg-sidebar', 'box-border', 'flex', 'h-full', 'w-75', 'min-h-0', 'flex-col');
+    expect(header).toHaveClass('flex', 'shrink-0', 'items-center', 'gap-3', 'pt-5', 'pb-4');
+    expect(header).not.toHaveClass('px-4');
+    expect(content).toHaveClass('pb-4');
+    expect(toggleRow).toHaveClass('flex', 'shrink-0', 'pt-2', 'pb-4');
+    expect(footer).toHaveClass(
+      'eg-surface',
+      'flex',
+      'items-center',
+      'gap-5',
+      'py-3',
+      'font-sans',
+      'text-label-default',
+      'text-fg-muted'
+    );
+    expect(footer).not.toHaveClass('px-4');
+  });
+
+  it('uses logical or symmetric properties only, so RTL mirrors the rail without overrides', () => {
+    const { container } = render(sidebar(true, 'rtl'));
+    const { root, header, content, toggleRow, footer } = parts(container);
+    expect(root).toHaveAttribute('dir', 'rtl');
+    for (const part of [root, header, content, toggleRow, footer]) {
+      expect(part.className).not.toMatch(physical);
+    }
+  });
+
+  it('adds no motion to the rail parts and keeps the reduced-motion width transition on the root', () => {
+    const { container } = render(sidebar(true));
+    const { root, header, content, toggleRow, footer } = parts(container);
+    for (const part of [header, content, toggleRow, footer]) {
+      expect(part.className).not.toMatch(/transition|animate|duration|ease-/);
+    }
+    expect(root).toHaveClass('transition-[width]', 'motion-reduce:transition-none');
   });
 });

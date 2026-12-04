@@ -472,7 +472,7 @@ describe('NavList public contract v0.3', () => {
     expect(trigger.querySelector('svg')).toHaveClass('motion-reduce:transform-none', 'motion-reduce:transition-none');
   });
 
-  it('removes inter-row gaps from both the outer list and nested lists', () => {
+  it('puts a one-step gap between entries in both the outer list and nested lists', () => {
     render(
       <NavList
         label='Workspace'
@@ -480,8 +480,8 @@ describe('NavList public contract v0.3', () => {
       />
     );
     for (const list of screen.getAllByRole('list')) {
-      expect(list).toHaveClass('gap-0');
-      expect(list).not.toHaveClass('gap-0.5');
+      expect(list).toHaveClass('gap-1');
+      expect(list).not.toHaveClass('gap-0', 'gap-0.5');
     }
   });
 
@@ -822,7 +822,8 @@ describe('NavList v0.5 in the Sidebar rail', () => {
       [providers, 'Providers, 3'],
       [shortcuts, 'Shortcuts, 5, Needs attention']
     ] as const) {
-      expect(row).toHaveClass('size-14');
+      expect(row).toHaveClass('px-[calc(var(--space-1)*2.5)]', 'py-[calc(var(--space-1)*2.1875)]');
+      expect(row.className).not.toMatch(/(?:^|\s)(?:size-14|mx-auto|justify-center)(?:\s|$)/);
       expect(within(row).getByText(name)).toHaveStyle({ clip: 'rect(0px, 0px, 0px, 0px)' });
       expect(row.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
       expect(row.querySelector('.rounded-full')).toHaveAttribute('aria-hidden', 'true');
@@ -832,8 +833,6 @@ describe('NavList v0.5 in the Sidebar rail', () => {
     expect(shortcuts.querySelector('.rounded-full')).toHaveClass('bg-status-warning');
     expect(within(nav).getByRole('link', { name: 'Untracked' }).querySelector('.rounded-full')).toBeNull();
 
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveFocus();
     await user.tab();
     expect(link).toHaveFocus();
     const linkTooltip = await screen.findByRole('tooltip', { name: 'Home' });
@@ -894,7 +893,8 @@ describe('NavList v0.5 in the Sidebar rail', () => {
       ['Archive, Queue ready, 0', 'Saved']
     ] as const) {
       const list = nav.getByRole('list', { name });
-      expect(list.closest('li')?.querySelector(divider)).toHaveClass('w-8', 'h-(--border-width)', 'my-1.5');
+      expect(list.closest('li')?.querySelector(divider)).toHaveClass('shrink-0', 'bg-clip-content');
+      expect(list.closest('li')?.querySelector(divider)).not.toHaveClass('w-8', 'mx-auto');
       expect(nav.getByText(name)).toHaveStyle({ clip: 'rect(0px, 0px, 0px, 0px)' });
       expect(within(list).getByRole('link', { name: child })).toBeInTheDocument();
     }
@@ -903,7 +903,6 @@ describe('NavList v0.5 in the Sidebar rail', () => {
     expect(within(screen.getByRole('navigation', { name: 'Standalone' })).getByText('Home')).not.toHaveStyle({
       clip: 'rect(0px, 0px, 0px, 0px)'
     });
-    await user.tab();
     await user.tab();
     expect(nav.getByRole('link', { name: 'Home' })).toHaveFocus();
 
@@ -939,5 +938,307 @@ describe('NavList v0.3 link text', () => {
       />
     );
     expect(screen.getByRole('link').textContent).toBe('DocsNew3Stale');
+  });
+});
+
+describe('NavList v0.6 start-anchored rail (S9, L6)', () => {
+  const entries: NavListEntry[] = [
+    { ...home, 'aria-current': 'page' },
+    { id: 'docs', label: 'Docs', href: '#docs', icon: 'compass', count: 3 },
+    { kind: 'action', id: 'run', label: 'Run', icon: 'play', count: 1, warning: 'Failed', onSelect: vi.fn() },
+    { kind: 'action', id: 'now', label: 'Now', icon: 'play', 'aria-current': 'true', onSelect: vi.fn() },
+    {
+      kind: 'group',
+      id: 'tools',
+      label: 'Tools',
+      items: [{ id: 'saved', label: 'Saved', href: '#saved', icon: 'compass' }]
+    }
+  ];
+  /** --icon-size is 5 spacing steps in both registers (16px at 3.2px, 20px at 4px). */
+  const iconSteps = 5;
+  const rowPadding = /px-\[calc\(var\(--space-1\)\*(\d+(?:\.\d+)?)\)\]/;
+  const physical =
+    /(?:^|\s|:)(?:-?m[lr]|p[lr]|left|right|inset-[lr]|text-(?:left|right)|float-(?:left|right)|rounded-[lr]|border-[lr])(?:-|\s|$)/;
+  const inlineGeometry = (element: Element) =>
+    element.className
+      .split(/\s+/)
+      .filter((name) => /^(?:-?[pm][xyse]?-|justify-|w-|size-|min-w-)/.test(name))
+      .sort();
+  const rail = () =>
+    render(
+      <Sidebar defaultCollapsed={true}>
+        <NavList label='Settings' items={entries} />
+      </Sidebar>
+    );
+  const steps = (element: Element, pattern: RegExp) => {
+    const value = pattern.exec(element.className)?.[1];
+    if (value === undefined) {
+      throw new Error(`${pattern} does not match "${element.className}"`);
+    }
+    return Number(value);
+  };
+
+  it('keeps the inline geometry of every expanded row in the rail, so an icon never moves when the Sidebar collapses', () => {
+    const rows = (view: ReturnType<typeof render>) => [
+      ...(view.container.querySelector('nav.eg-nav-list')?.querySelectorAll('a, button') ?? [])
+    ];
+    const expandedRows = rows(render(<NavList label='Settings' items={entries} />));
+    const compactRows = rows(rail());
+    expect(expandedRows).toHaveLength(5);
+    expect(compactRows).toHaveLength(5);
+    compactRows.forEach((row, index) => {
+      expect(inlineGeometry(row), row.textContent ?? '').toEqual(inlineGeometry(expandedRows[index] as Element));
+      expect(row.className).not.toMatch(/(?:^|\s)(?:mx-auto|justify-center|size-14)(?:\s|$)/);
+    });
+  });
+
+  it('draws the group divider on the row column, without centering margins or a fixed width', () => {
+    rail();
+    const divider = document.querySelector('.bg-border-hairline[aria-hidden="true"]');
+    expect(divider).toHaveClass('shrink-0', 'bg-clip-content');
+    expect(divider?.className).not.toMatch(/(?:^|\s)(?:w-|m[xlrse]-)/);
+  });
+
+  it('anchors the count and warning dot to the logical end-bottom corner of the icon, inside the row', () => {
+    rail();
+    const dots = [...document.querySelectorAll('a .rounded-full, button .rounded-full')];
+    expect(dots).toHaveLength(2);
+    const link = screen.getByRole('link', { name: 'Docs, 3' });
+    const chip = 2 * steps(link, rowPadding) + iconSteps;
+    for (const dot of dots) {
+      expect(dot).toHaveClass('pointer-events-none', 'absolute', 'end-1', 'bottom-1', 'size-2');
+      expect(dot).not.toHaveClass('end-2', 'bottom-2');
+      const start = chip - steps(dot, /(?:^|\s)end-(\d+(?:\.\d+)?)(?:\s|$)/) - steps(dot, /(?:^|\s)size-(\d+)(?:\s|$)/);
+      expect(start + steps(dot, /(?:^|\s)size-(\d+)(?:\s|$)/)).toBeLessThanOrEqual(chip);
+      expect(steps(link, rowPadding) + iconSteps - start).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('uses logical or symmetric properties only in the rail rows, divider and dots', () => {
+    const { container } = rail();
+    const nav = container.querySelector('nav.eg-nav-list');
+    const parts = [
+      ...(nav?.querySelectorAll(
+        'a, button, .bg-border-hairline[aria-hidden="true"], .rounded-full[aria-hidden="true"]'
+      ) ?? [])
+    ];
+    // Five rows, one divider and two dots; the Sidebar's own toggle is outside the NavList recipe.
+    expect(parts).toHaveLength(8);
+    for (const part of parts) {
+      expect(part.className).not.toMatch(physical);
+    }
+  });
+});
+
+describe('NavList v0.6 vertical rhythm (S9, L8)', () => {
+  /** Default-token values of the variables the nav recipes read; the test evaluates their calc() arithmetic. */
+  const tokens = {
+    '--space-1': 3.2,
+    '--text-nav-group': 14,
+    '--text-nav-group--line-height': 1,
+    '--text-nav-row': 13.5,
+    '--text-label-default--line-height': 1.2,
+    '--border-width': 1,
+    '--icon-size': 16
+  } as const;
+  const captionLine = tokens['--text-nav-group'] * tokens['--text-nav-group--line-height'];
+  const rowLine = tokens['--text-nav-row'] * tokens['--text-label-default--line-height'];
+  const iconSize = tokens['--icon-size'];
+  /** Evaluates the calc() of an arbitrary-value utility: numbers, var(--token), + - * / and parentheses. */
+  const evaluate = (expression: string): number => {
+    const text = expression
+      .replaceAll('_', '')
+      .replaceAll('calc', '')
+      .replace(/var\((--[\w-]+)\)/g, (_match, name: string) => {
+        const value = (tokens as Record<string, number | undefined>)[name];
+        if (value === undefined) {
+          throw new Error(`Unknown token ${name}`);
+        }
+        return String(value);
+      });
+    let index = 0;
+    const number = () => {
+      const match = /^\d+(?:\.\d+)?/.exec(text.slice(index));
+      if (!match) {
+        throw new Error(`Expected a number at ${index} in ${text}`);
+      }
+      index += match[0].length;
+      return Number(match[0]);
+    };
+    const primary = (): number => {
+      if (text[index] !== '(') {
+        return number();
+      }
+      index += 1;
+      const value = sum();
+      index += 1;
+      return value;
+    };
+    const product = (): number => {
+      let value = primary();
+      while (text[index] === '*' || text[index] === '/') {
+        const operator = text[index++];
+        const right = primary();
+        value = operator === '*' ? value * right : value / right;
+      }
+      return value;
+    };
+    const sum = (): number => {
+      let value = product();
+      while (text[index] === '+' || text[index] === '-') {
+        const operator = text[index++];
+        const right = product();
+        value = operator === '+' ? value + right : value - right;
+      }
+      return value;
+    };
+    const result = sum();
+    if (index !== text.length) {
+      throw new Error(`Unparsed input at ${index} in ${text}`);
+    }
+    return result;
+  };
+  const arbitrary = (element: Element, utility: string, prefix = '') => {
+    const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const lead = prefix ? escapeRegExp(prefix) : '(?:^|\\s)';
+    const match = new RegExp(`${lead}${escapeRegExp(utility)}-\\[(\\S+?)\\](?=\\s|$)`).exec(element.className);
+    if (!match?.[1]) {
+      throw new Error(`${prefix}${utility}-[…] not found in "${element.className}"`);
+    }
+    return evaluate(match[1]);
+  };
+  const firstGroup = 'group-[:nth-child(1_of_[data-nav-group])]/nav-group:';
+  const marginClasses = (element: Element) =>
+    element.className
+      .split(/\s+/)
+      .filter((name) => /^(?:group-\[.*\]\/nav-group:)?m[tb]-/.test(name))
+      .sort();
+  const rhythmEntries: NavListEntry[] = [
+    {
+      kind: 'group',
+      id: 'alpha',
+      label: 'Alpha',
+      items: [
+        { id: 'a1', label: 'A1', href: '#a1', icon: 'compass' },
+        { id: 'a2', label: 'A2', href: '#a2', icon: 'compass' }
+      ]
+    },
+    {
+      kind: 'collapsible-group',
+      id: 'beta',
+      label: 'Beta',
+      defaultOpen: true,
+      items: [{ id: 'b1', label: 'B1', href: '#b1', icon: 'compass' }]
+    },
+    {
+      kind: 'group',
+      id: 'gamma',
+      label: 'Gamma',
+      items: [{ id: 'c1', label: 'C1', href: '#c1', icon: 'compass' }]
+    }
+  ];
+  const expandedView = () => render(<NavList label='Rhythm' items={rhythmEntries} />);
+  const railView = (items: NavListEntry[] = rhythmEntries) =>
+    render(
+      <Sidebar defaultCollapsed={true}>
+        <NavList label='Rhythm' items={items} />
+      </Sidebar>
+    );
+  const heads = (view: ReturnType<typeof render>) => [
+    ...view.container.querySelectorAll('li[data-nav-group] > :first-child')
+  ];
+
+  it('puts a one-step gap in every list of both states, with the focus rings left inside the rows', () => {
+    for (const view of [expandedView(), railView()]) {
+      const lists = [...view.container.querySelectorAll('ul')];
+      expect(lists).toHaveLength(4);
+      for (const list of lists) {
+        expect(list).toHaveClass('flex', 'flex-col', 'gap-1');
+        expect(list.className).not.toMatch(/gap-0|overflow-|(?:^|\s)-m/);
+      }
+      for (const row of view.container.querySelectorAll('a')) {
+        expect(row).toHaveClass('focus-visible:outline-offset-[calc(var(--focus-width)*-1)]');
+        expect(row.className).not.toMatch(/overflow-/);
+      }
+    }
+  });
+
+  it('gives each divider the block size of the caption or trigger it replaces, first group included', () => {
+    const expandedHeads = heads(expandedView());
+    const compactHeads = heads(railView());
+    expect(expandedHeads).toHaveLength(3);
+    expect(compactHeads).toHaveLength(3);
+    expandedHeads.forEach((caption, index) => {
+      const divider = compactHeads[index] as Element;
+      const first = index === 0;
+      const isTrigger = caption.tagName === 'BUTTON';
+      expect(divider.getAttribute('aria-hidden')).toBe('true');
+      // The same margin utilities, including the first-group variant, so the space around it is the caption's.
+      expect(marginClasses(divider), caption.className).toEqual(marginClasses(caption));
+      const top = first ? arbitrary(caption, 'mt', firstGroup) : arbitrary(caption, 'mt');
+      const bottom = arbitrary(caption, 'mb');
+      const captionHeight = isTrigger ? captionLine + 2 * arbitrary(caption, 'py') : captionLine;
+      const height = arbitrary(divider, 'h');
+      // Padding centers a hairline-thick painted band (background-clip: content-box) in that height.
+      expect(divider).toHaveClass('box-border', 'bg-clip-content', 'bg-border-hairline');
+      expect(height - 2 * arbitrary(divider, 'py')).toBeCloseTo(tokens['--border-width'], 6);
+      expect(height).toBeCloseTo(captionHeight, 6);
+      expect(
+        (first ? arbitrary(divider, 'mt', firstGroup) : arbitrary(divider, 'mt')) + height + arbitrary(divider, 'mb')
+      ).toBeCloseTo(top + captionHeight + bottom, 6);
+    });
+  });
+
+  it('keeps each compact row as tall as its expanded row, including the current-row border', () => {
+    const items: NavListEntry[] = [
+      { id: 'plain', label: 'Plain', href: '#plain', icon: 'compass' },
+      { id: 'page', label: 'Page', href: '#page', icon: 'compass', 'aria-current': 'page' },
+      { kind: 'action', id: 'act', label: 'Act', icon: 'play', onSelect: vi.fn() },
+      { kind: 'action', id: 'now', label: 'Now', icon: 'play', 'aria-current': 'true', onSelect: vi.fn() }
+    ];
+    const rows = (view: ReturnType<typeof render>) => [
+      ...view.container.querySelectorAll('nav.eg-nav-list a, nav.eg-nav-list button')
+    ];
+    const expandedRows = rows(render(<NavList label='Rows' items={items} />));
+    const compactRows = rows(railView(items));
+    expect(compactRows).toHaveLength(4);
+    compactRows.forEach((compact, index) => {
+      const expanded = expandedRows[index] as Element;
+      const border = expanded.hasAttribute('aria-current') ? 2 * tokens['--border-width'] : 0;
+      const expandedHeight = 2 * arbitrary(expanded, 'py') + Math.max(rowLine, iconSize) + border;
+      const compactHeight = Math.max(arbitrary(compact, 'min-h'), 2 * arbitrary(compact, 'py') + iconSize + border);
+      expect(compactHeight, compact.textContent ?? '').toBeCloseTo(expandedHeight, 6);
+      expect(expanded.className).not.toMatch(/(?:^|\s)min-h-/);
+    });
+  });
+
+  it('leaves the expanded caption, trigger and row recipes as they were', () => {
+    expandedView();
+    const caption = document.getElementById(
+      screen.getByRole('list', { name: 'Alpha' }).getAttribute('aria-labelledby') ?? ''
+    );
+    expect(caption).toHaveClass(
+      'flex',
+      'items-center',
+      'gap-2',
+      'mx-0',
+      'px-[calc(var(--space-1)*2.5)]',
+      'mt-[calc(var(--space-1)*5.625)]',
+      'mb-[calc(var(--space-1)*1.875)]',
+      'text-nav-group',
+      'uppercase'
+    );
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveClass(
+      'flex',
+      'w-full',
+      'py-[calc(var(--space-1)*1.5625)]',
+      'mt-[calc(var(--space-1)*5.625)]',
+      'mb-[calc(var(--space-1)*1.875)]'
+    );
+    expect(screen.getByRole('link', { name: 'A1' })).toHaveClass(
+      'px-[calc(var(--space-1)*2.5)]',
+      'py-[calc(var(--space-1)*2.1875)]'
+    );
+    expect(screen.getByRole('link', { name: 'A1' }).className).not.toMatch(/(?:^|\s)min-h-/);
   });
 });

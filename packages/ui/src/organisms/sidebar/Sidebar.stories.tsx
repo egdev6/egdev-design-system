@@ -42,16 +42,25 @@ const footer = (
 
 /**
  * ## Description
- * A host-sized navigation panel with an integrated IconButton that switches between the panel and an icon rail.
+ * A host-sized navigation panel with an integrated icon-only IconButton, in its own bottom row above the footer,
+ * that switches between the panel and an icon rail.
  *
  * ## Dependencies
- * ScrollArea keeps the body scrollable between the header and footer. Descendant NavLists own their landmarks
- * and display named groups as divider lines in the rail; expanding restores their disclosures.
+ * ScrollArea keeps the body scrollable between the optional product header and the toggle row. Descendant
+ * NavLists own their landmarks and display named groups as divider lines in the rail; expanding restores
+ * their disclosures.
  *
  * ## Usage guidelines
  * The host owns routing, persistence and responsive visibility. For narrow viewports, compose Sidebar with
- * a link TabBar in AppShell's bottomNavigation slot. The footer does not wrap and stacks its direct items
- * in the rail. Reserve clearance for adjacent icon targets and use content that fits at both widths.
+ * a link TabBar in AppShell's bottomNavigation slot. Collapsing only narrows the panel: the product mark,
+ * navigation icons, toggle and footer items keep their inline-start position, and the rail is sized so the
+ * navigation icons sit centered. The toggle draws panel-left-close when expanded and panel-left-open when
+ * collapsed, and follows the navigation in focus order. A 32px product mark or footer control is centered in
+ * the rail; other sizes start at the same edge. The footer does not wrap and stacks its direct items at the
+ * inline start in the rail. Entries keep their vertical position as well: a rail divider takes the block size
+ * of the caption it replaces. A closed disclosure shows its rows in the rail and a row with a tag badge is
+ * taller expanded, so entries below those move. Reserve clearance for adjacent icon targets and use content
+ * that fits at both widths.
  */
 const meta: Meta<typeof Sidebar> = {
   title: 'Organisms/Sidebar',
@@ -69,10 +78,10 @@ const meta: Meta<typeof Sidebar> = {
 export default meta;
 type Story = StoryObj<typeof Sidebar>;
 
-/** Expanded by default, with a built-in collapse control and an independent group disclosure. */
+/** Expanded by default. The icon-only collapse control rests at the bottom of the panel; a group disclosure is independent. */
 export const Default: Story = {};
 
-/** Starts as an icon rail with count dots and a hairline for each named group, including closed disclosures. */
+/** Starts as an icon rail with count dots and a hairline for each named group. Every part sits where it does in the expanded panel; only the width differs. */
 export const CollapsedRail: Story = { args: { defaultCollapsed: true, footer } };
 
 /** The consumer acknowledges toggle requests; it can persist the same boolean outside Sidebar. */
@@ -100,9 +109,9 @@ export const LocalizedToggle: Story = {
 /** Product artwork links home under the supplied accessible product name. */
 export const LinkedProduct: Story = { args: { product: { ...product, href: '#home' } } };
 
-/** The optional footer stays outside the scrolling navigation body. */
+/** The optional footer stays outside the scrolling navigation body, below the toggle row. */
 export const WithFooter: Story = { args: { footer, product: { name: 'Community', node: <Avatar /> } } };
-/** The body scrolls independently while the product and footer remain pinned. */
+/** The body scrolls independently while the product, toggle row and footer remain pinned. */
 export const Overflow: Story = {
   args: {
     footer,
@@ -118,7 +127,7 @@ export const Overflow: Story = {
     )
   }
 };
-/** Omitting product identity keeps the toggle and scrolling navigation. */
+/** Omitting product identity omits the header; the scrolling navigation and the toggle row remain. */
 export const WithoutProduct: Story = { args: { product: undefined } };
 
 /** Long product names truncate without changing the supplied name. */
@@ -126,5 +135,5 @@ export const LongProductName: Story = {
   args: { product: { ...product, name: 'A very long product name that exceeds the available space' } }
 };
 
-/** The host direction reaches the navigation and its logical current marker. */
+/** The host direction reaches the navigation and its logical current marker. The rail anchors every part at the logical start edge; the panel glyphs stay physical by decision and are not mirrored. */
 export const RTL: Story = { args: { dir: 'rtl' } };
