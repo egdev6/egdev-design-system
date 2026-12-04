@@ -102,6 +102,8 @@ export const buttonVariants = cva(
 );
 
 // This exception paints Button itself, not other components that use buttonVariants for structure.
+// Glass applies by default inside these gates (see Surface). Reduced transparency and forced colors
+// override on the same chain, so they share its specificity and are emitted later. Never negate the preference.
 export const pulsoCtaVariants = cva('', {
   variants: {
     variant: {
@@ -109,17 +111,29 @@ export const pulsoCtaVariants = cva('', {
         '[:root[data-eg-register=pulso]_&]:bg-action-primary-solid-bg',
         '[:root[data-eg-register=pulso]_&]:border-transparent',
         '[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-action-primary-solid-bg-hover',
-        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-cta-hover)]'
+        '[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-cta-hover)]',
+        '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:none]'
       ],
       secondary: [
         '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
         '[:root[data-eg-register=pulso]_&]:border-border-brand',
         '[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):active]:bg-primitive-neutral-950',
-        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:border-primitive-red-neon',
-        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-alpha-red-12',
-        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):active]:bg-alpha-red-15',
-        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-alpha-red-22',
-        '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-glow-base)]'
+        '[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:border-primitive-red-neon',
+        'forced-colors:[:root[data-eg-register=pulso]_&]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:border-[color:ButtonText]',
+        '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-alpha-red-12',
+        '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-primitive-neutral-950',
+        'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:ButtonFace]',
+        'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:ButtonFace]',
+        '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):active]:bg-alpha-red-15',
+        '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):active]:bg-primitive-neutral-950',
+        'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):active]:bg-[color:ButtonFace]',
+        'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):active]:bg-[color:ButtonFace]',
+        '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-alpha-red-22',
+        '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-primitive-neutral-950',
+        'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-[color:ButtonFace]',
+        'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active)]:hover:bg-[color:ButtonFace]',
+        '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:var(--shadow-glow-base)]',
+        '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:[&:not([aria-disabled=true]):not(:disabled):not(:active):not(:focus-visible)]:hover:[box-shadow:none]'
       ],
       neutral: '',
       dark: ''

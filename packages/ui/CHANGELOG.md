@@ -4,6 +4,51 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Fixed
+
+- Pulso glass now applies in Firefox and other browsers without `prefers-reduced-transparency`.
+  Every glass recipe was gated by a negated media query that is false there, so the opaque
+  fallback always won. Glass now applies by default inside the existing
+  `data-eg-pulso-glass="bounded"` and `backdrop-filter` support gates. Reduced transparency still
+  restores the opaque fill without a filter, and forced colors still use system paint. Grafito,
+  unbounded Pulso hosts and the no-filter fallback are unchanged. (#698)
+
+### Changed
+
+- Pulso outline `IconButton`, for example in `SocialLinks`, follows the reference social control:
+  a flat white .03 fill inside bounded glass (near-black elsewhere), a white .07 line, no sheen
+  and no shadow. Hover takes the red line and, inside bounded glass, a red tint. Press and focus
+  feedback are unchanged, and so are the other treatments and registers. (#698)
+- Pulso `PhotoFrame` overlay captions show a diamond marker instead of a square, and the
+  neutral caption plate now applies in Firefox. (#698)
+- Pulso `TopBar` navigation links are 15px at weight 600, like the reference, instead of 20px at
+  weight 500. (#698)
+- Pulso `LanguageSwitcher` shows the current language in the secondary style: a red .12 fill, a
+  red .45 border and white text. (#698)
+- Pulso `SectionNav` dock list rows show each section's Pixel and zone number, with the
+  reference row finish: a 12px radius, `#CCC` ink (white on the current row) and untracked names.
+  Rows are 41px tall for fine pointers; touch keeps the 56px minimum. (#698)
+
+### Upgrade notes
+
+- Install this release with the `@egdev/tokens` release that adds four Pulso tokens (see its
+  changelog). The packed Tokens peer is exact.
+- Glass still needs the reviewed opt-in, `data-eg-pulso-glass="bounded"`. In browsers without
+  `prefers-reduced-transparency`, the glass surfaces that stayed opaque are now translucent over
+  that backdrop, so check contrast in Firefox.
+- `styles.css` is larger: about 49 kB (10%) uncompressed and about 1.7 kB (3%) gzipped, because
+  each glass recipe now ships its reduced-transparency and forced-colors overrides as separate
+  rules.
+- Rebuild a consumer app from a clean output directory after upgrading, for example by deleting
+  `.next`. An incremental Next build was seen reusing stale `@egdev/ui` CSS.
+
+### Not yet verified
+
+- Conformity to the Pulso reference captures for the five parity items is not evaluated. The
+  Firefox 159 comparison was a scratch browser run, not a committed test.
+
 ## 0.22.0
 
 ### Added

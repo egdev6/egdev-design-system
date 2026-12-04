@@ -44,3 +44,7 @@ VIS-01: bounded About column at 1440×900 CSS px @2x at rest, then stacked/narro
 | TC3-01 | Pulso resting glass/fallback on the frame and only the separator on the bar. | Public group/bar and emitted CSS; `PulsoAboutColumn`. |
 | TC3-02 | 420px or available width by default, ordinary host overrides keep precedence, Grafito stays uncapped. | Public class merge and production selector/expression; packed browser geometry pending. |
 | TC3-03 | Naming, ordered definitions, optional shell, caret and wrapping are unchanged. | Existing public suite, `Widths`, `LongValues` and `ReducedMotion`. |
+
+## Amendment (#698 S1, 4 December 2026)
+
+This component's own API, classes and recipes are unchanged. It composes the Surface Pulso Glass card recipe, whose gate changed: glass now applies by default inside the existing bound and support gates instead of behind `(not (prefers-reduced-transparency: reduce)) and (not (forced-colors: active))`, which is false in browsers without the feature (Firefox) ([#698](https://github.com/egdev6/egdev-design-system/issues/698) item 1). `(prefers-reduced-transparency: reduce)` restores the near-black fill with no filter or glow, `(forced-colors: active)` restores system paint, and both together keep system paint; A scratch real-browser comparison (Chromium 159 and Firefox 159) found no resolved-style difference in Chromium and Firefox 159 without the media feature resolving like Chromium. See the [Surface amendment](../../surface/v0.2/spec.md). This is an amendment, not a new snapshot.

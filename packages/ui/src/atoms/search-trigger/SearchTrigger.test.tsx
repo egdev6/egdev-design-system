@@ -19,8 +19,10 @@ afterEach(() => {
 
 describe('SearchTrigger v0.3 Pulso TopBar paint', () => {
   const launcher = '[:root[data-eg-register=pulso]_.eg-topbar_&]';
+  // #698 S1: the fill applies by default inside the support and bound gates; no preference wrapper.
   const bounded =
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]';
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_.eg-topbar_&]';
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
 
   it('uses the TopBar-only qualified fill, opaque fallback and named hover ink on the full launcher', () => {
     render(
@@ -43,6 +45,13 @@ describe('SearchTrigger v0.3 Pulso TopBar paint', () => {
       `${launcher}:enabled:hover:border-border-brand`,
       `${launcher}:enabled:hover:text-fg-secondary`
     );
+    // Reduced transparency restores the opaque fill; forced colors, alone or with it, restore ButtonFace.
+    expect(button).toHaveClass(
+      `${reduced}:${bounded}:bg-primitive-neutral-950`,
+      `forced-colors:${bounded}:bg-[color:ButtonFace]`,
+      `forced-colors:${reduced}:${bounded}:bg-[color:ButtonFace]`
+    );
+    expect(button.className).not.toContain('not_(prefers-reduced-transparency');
   });
 
   it('keeps the compact name and focus independent of the well-shadow reset', () => {

@@ -102,9 +102,16 @@ export const topBarVariants = cva(
     '[:root[data-eg-register=pulso]_&]:data-[state=glass]:[backdrop-filter:none]',
     '[:root[data-eg-register=pulso]_&]:data-[state=glass]:[-webkit-backdrop-filter:none]',
     // A fixed surface may only take the bounded path when the document root attests to it.
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:bg-[color:var(--color-surface-pulso-topbar)]',
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]',
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[-webkit-backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]',
+    // Glass applies by default inside these gates (see Surface). Reduced transparency and forced colors
+    // override on the same chain, so they share its specificity and are emitted later. Never negate the preference.
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:bg-[color:var(--color-surface-pulso-topbar)]',
+    '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:bg-primitive-neutral-950',
+    'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:bg-[color:Canvas]',
+    'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:bg-[color:Canvas]',
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]',
+    '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[backdrop-filter:none]',
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[-webkit-backdrop-filter:blur(var(--blur-glass))_saturate(var(--saturation-pulso-topbar))]',
+    '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:[-webkit-backdrop-filter:none]',
     'forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=glass]:bg-[color:Canvas]',
     'forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=glass]:text-[color:CanvasText]',
     'forced-colors:[:root[data-eg-register=pulso]_&]:data-[state=glass]:border-b-[color:CanvasText]'
@@ -155,6 +162,9 @@ export const topBarListVariants = cva('m-0 flex h-full list-none items-stretch g
 export const topBarItemVariants = cva('h-full');
 export const topBarLinkVariants = cva([
   'relative inline-flex h-full min-h-14 items-center font-sans text-body-large text-fg-secondary no-underline hover:text-fg-default aria-[current=page]:text-fg-default aria-[current=page]:font-[var(--text-label-default--font-weight)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring after:absolute after:-bottom-px after:h-[calc(var(--space-1)*0.625)] after:w-full after:bg-transparent after:transition-colors motion-reduce:after:transition-none aria-[current=page]:after:bg-bg-flood',
+  // Pulso nav metrics (pulso.html:96): 15px / 600 from the Pulso-scoped nav-link token pair.
+  '[:root[data-eg-register=pulso]_&]:text-[length:var(--text-pulso-nav-link)]',
+  '[:root[data-eg-register=pulso]_&]:[font-weight:var(--text-pulso-nav-link--font-weight)]',
   'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:LinkText]',
   'forced-colors:[:root[data-eg-register=pulso]_&]:aria-[current=page]:underline',
   'forced-colors:[:root[data-eg-register=pulso]_&]:focus-visible:outline-[color:Highlight]'

@@ -243,7 +243,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       }
     ]
@@ -327,7 +327,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       },
       {
@@ -868,7 +868,7 @@
         "source": {
           "path": "packages/ui/src/atoms/button/types.ts",
           "symbol": "ButtonProps",
-          "revision": "sha256:6d3580bbffe6d541870eeb188ede9155d9d0fb8c719686397281293cb605aa05"
+          "revision": "sha256:a6565c8ed58b132e8612557c55f806183a7576120b1b7dc135cb9d3e7c981cb5"
         }
       },
       {
@@ -968,7 +968,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon-button/types.ts",
           "symbol": "IconButtonProps",
-          "revision": "sha256:11b1a70ea498b7a07347252e7e78278271d8d0c8a7481a3f505abdbf6b8365d2"
+          "revision": "sha256:345426edd8315b23c82b11cc3285f35ae862693828d457fbf2d88c94074431c5"
         }
       },
       {
@@ -1028,7 +1028,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
+          "revision": "sha256:4872b877f354d74d880814f0479d31af08862c29b7499c9bff91256b4ab62e0e"
         }
       },
       {
@@ -1105,7 +1105,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:4cfaa6b028c6b7102eed0a3416093b101a4019d62710313478356ddfcd251125"
+          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
         }
       },
       {
@@ -1155,7 +1155,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
+          "revision": "sha256:4872b877f354d74d880814f0479d31af08862c29b7499c9bff91256b4ab62e0e"
         }
       },
       {
@@ -1175,7 +1175,7 @@
         "source": {
           "path": "packages/ui/src/atoms/button/types.ts",
           "symbol": "ButtonProps",
-          "revision": "sha256:6d3580bbffe6d541870eeb188ede9155d9d0fb8c719686397281293cb605aa05"
+          "revision": "sha256:a6565c8ed58b132e8612557c55f806183a7576120b1b7dc135cb9d3e7c981cb5"
         }
       },
       {
@@ -1195,7 +1195,7 @@
         "source": {
           "path": "packages/ui/src/atoms/badge/types.ts",
           "symbol": "BadgeProps",
-          "revision": "sha256:39714704c108a8d50b6b3719164dc6ad38281ef2790be47249e67fe2681cd60e"
+          "revision": "sha256:8508228fde61763d9449ff9663a48b68fa948dc9c64b02db98b6c4565221cc63"
         }
       },
       {
@@ -1275,7 +1275,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon-button/types.ts",
           "symbol": "IconButtonProps",
-          "revision": "sha256:11b1a70ea498b7a07347252e7e78278271d8d0c8a7481a3f505abdbf6b8365d2"
+          "revision": "sha256:345426edd8315b23c82b11cc3285f35ae862693828d457fbf2d88c94074431c5"
         }
       },
       {
@@ -1405,7 +1405,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
+          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
         }
       },
       {
@@ -1543,7 +1543,7 @@
         "source": {
           "path": "packages/ui/src/atoms/badge/types.ts",
           "symbol": "BadgeProps",
-          "revision": "sha256:39714704c108a8d50b6b3719164dc6ad38281ef2790be47249e67fe2681cd60e"
+          "revision": "sha256:8508228fde61763d9449ff9663a48b68fa948dc9c64b02db98b6c4565221cc63"
         }
       },
       {
@@ -1573,7 +1573,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:6e77f4c18645efa3514306db3115ace2c992e4bb21cd1d1ab25978a485db5565"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       },
       {
@@ -1690,7 +1690,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:6e77f4c18645efa3514306db3115ace2c992e4bb21cd1d1ab25978a485db5565"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       }
     ]
@@ -1778,7 +1778,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       },
       {
@@ -1878,7 +1878,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherProps.label",
-          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
+          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
         }
       },
       {
@@ -1888,7 +1888,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherItem.label",
-          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
+          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
         }
       },
       {
@@ -2078,7 +2078,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon-button/types.ts",
           "symbol": "IconButtonProps",
-          "revision": "sha256:11b1a70ea498b7a07347252e7e78278271d8d0c8a7481a3f505abdbf6b8365d2"
+          "revision": "sha256:345426edd8315b23c82b11cc3285f35ae862693828d457fbf2d88c94074431c5"
         }
       },
       {
@@ -2098,7 +2098,7 @@
         "source": {
           "path": "packages/ui/src/atoms/search-trigger/types.ts",
           "symbol": "SearchTriggerProps",
-          "revision": "sha256:37ef349f9a62b1672a23eeccce91e9089582f155e8938783c55c57679559386b"
+          "revision": "sha256:cd2f993a209d38a211594190ad75b8498380a5553dbca4b80636eb861e076a01"
         }
       },
       {
@@ -2248,7 +2248,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       },
       {
@@ -2258,7 +2258,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       },
       {
@@ -2778,7 +2778,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherItem.icon",
-          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
+          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
         }
       },
       {
@@ -2838,7 +2838,7 @@
         "source": {
           "path": "packages/ui/src/atoms/button/types.ts",
           "symbol": "ButtonProps",
-          "revision": "sha256:6d3580bbffe6d541870eeb188ede9155d9d0fb8c719686397281293cb605aa05"
+          "revision": "sha256:a6565c8ed58b132e8612557c55f806183a7576120b1b7dc135cb9d3e7c981cb5"
         }
       },
       {
@@ -2848,7 +2848,7 @@
         "source": {
           "path": "packages/ui/src/atoms/badge/types.ts",
           "symbol": "BadgeProps",
-          "revision": "sha256:39714704c108a8d50b6b3719164dc6ad38281ef2790be47249e67fe2681cd60e"
+          "revision": "sha256:8508228fde61763d9449ff9663a48b68fa948dc9c64b02db98b6c4565221cc63"
         }
       },
       {
@@ -2868,7 +2868,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon-button/types.ts",
           "symbol": "IconButtonProps",
-          "revision": "sha256:11b1a70ea498b7a07347252e7e78278271d8d0c8a7481a3f505abdbf6b8365d2"
+          "revision": "sha256:345426edd8315b23c82b11cc3285f35ae862693828d457fbf2d88c94074431c5"
         }
       },
       {
@@ -2888,7 +2888,7 @@
         "source": {
           "path": "packages/ui/src/atoms/chip/types.ts",
           "symbol": "ChipProps",
-          "revision": "sha256:4da80c7735cb91715ee0e1103f128cb1f510b2945b2bc991f73f76aa028378d1"
+          "revision": "sha256:c76986d5865bda83cd4c39ee7ff4d1667e6a02540f86efcc8cbadb96a4d21688"
         }
       },
       {
@@ -2935,7 +2935,7 @@
         "source": {
           "path": "packages/ui/src/atoms/button/types.ts",
           "symbol": "ButtonProps",
-          "revision": "sha256:6d3580bbffe6d541870eeb188ede9155d9d0fb8c719686397281293cb605aa05"
+          "revision": "sha256:a6565c8ed58b132e8612557c55f806183a7576120b1b7dc135cb9d3e7c981cb5"
         }
       }
     ]
@@ -2962,7 +2962,7 @@
         "source": {
           "path": "packages/ui/src/atoms/button/types.ts",
           "symbol": "ButtonProps",
-          "revision": "sha256:6d3580bbffe6d541870eeb188ede9155d9d0fb8c719686397281293cb605aa05"
+          "revision": "sha256:a6565c8ed58b132e8612557c55f806183a7576120b1b7dc135cb9d3e7c981cb5"
         }
       },
       {
@@ -3049,7 +3049,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
+          "revision": "sha256:4872b877f354d74d880814f0479d31af08862c29b7499c9bff91256b4ab62e0e"
         }
       },
       {
@@ -3059,7 +3059,7 @@
         "source": {
           "path": "packages/ui/src/atoms/button/types.ts",
           "symbol": "ButtonProps",
-          "revision": "sha256:6d3580bbffe6d541870eeb188ede9155d9d0fb8c719686397281293cb605aa05"
+          "revision": "sha256:a6565c8ed58b132e8612557c55f806183a7576120b1b7dc135cb9d3e7c981cb5"
         }
       },
       {
@@ -3109,7 +3109,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:6e77f4c18645efa3514306db3115ace2c992e4bb21cd1d1ab25978a485db5565"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       },
       {
@@ -3129,7 +3129,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon-button/types.ts",
           "symbol": "IconButtonProps",
-          "revision": "sha256:11b1a70ea498b7a07347252e7e78278271d8d0c8a7481a3f505abdbf6b8365d2"
+          "revision": "sha256:345426edd8315b23c82b11cc3285f35ae862693828d457fbf2d88c94074431c5"
         }
       },
       {
@@ -3159,7 +3159,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       },
       {
@@ -3253,7 +3253,7 @@
         "source": {
           "path": "packages/ui/src/atoms/chip/types.ts",
           "symbol": "ChipProps",
-          "revision": "sha256:4da80c7735cb91715ee0e1103f128cb1f510b2945b2bc991f73f76aa028378d1"
+          "revision": "sha256:c76986d5865bda83cd4c39ee7ff4d1667e6a02540f86efcc8cbadb96a4d21688"
         }
       }
     ]
@@ -3290,7 +3290,7 @@
         "source": {
           "path": "packages/ui/src/atoms/chip/types.ts",
           "symbol": "ChipProps",
-          "revision": "sha256:4da80c7735cb91715ee0e1103f128cb1f510b2945b2bc991f73f76aa028378d1"
+          "revision": "sha256:c76986d5865bda83cd4c39ee7ff4d1667e6a02540f86efcc8cbadb96a4d21688"
         }
       }
     ]
@@ -3327,7 +3327,7 @@
         "source": {
           "path": "packages/ui/src/atoms/chip/types.ts",
           "symbol": "ChipProps",
-          "revision": "sha256:4da80c7735cb91715ee0e1103f128cb1f510b2945b2bc991f73f76aa028378d1"
+          "revision": "sha256:c76986d5865bda83cd4c39ee7ff4d1667e6a02540f86efcc8cbadb96a4d21688"
         }
       }
     ]
@@ -3482,7 +3482,7 @@
         "source": {
           "path": "packages/ui/src/atoms/chip/types.ts",
           "symbol": "ChipProps",
-          "revision": "sha256:4da80c7735cb91715ee0e1103f128cb1f510b2945b2bc991f73f76aa028378d1"
+          "revision": "sha256:c76986d5865bda83cd4c39ee7ff4d1667e6a02540f86efcc8cbadb96a4d21688"
         }
       }
     ]
@@ -3529,7 +3529,7 @@
         "source": {
           "path": "packages/ui/src/atoms/chip/types.ts",
           "symbol": "ChipProps",
-          "revision": "sha256:4da80c7735cb91715ee0e1103f128cb1f510b2945b2bc991f73f76aa028378d1"
+          "revision": "sha256:c76986d5865bda83cd4c39ee7ff4d1667e6a02540f86efcc8cbadb96a4d21688"
         }
       },
       {
@@ -4033,7 +4033,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:4cfaa6b028c6b7102eed0a3416093b101a4019d62710313478356ddfcd251125"
+          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
         }
       },
       {
@@ -4100,7 +4100,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       },
       {
@@ -4150,7 +4150,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherProps.items",
-          "revision": "sha256:04e2572536acd82ee46345a469e2765f831f14c9282373d66519f45fec96e9ba"
+          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
         }
       },
       {
@@ -4270,7 +4270,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       },
       {
@@ -4919,7 +4919,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       },
       {
@@ -5016,7 +5016,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       },
       {
@@ -5113,7 +5113,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       },
       {
@@ -5220,7 +5220,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemProps",
-          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
+          "revision": "sha256:4872b877f354d74d880814f0479d31af08862c29b7499c9bff91256b4ab62e0e"
         }
       },
       {
@@ -5368,7 +5368,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:4ff38acbd5f5b3f446a4f95e5b6b1cd1eac699182e1ecad5e2e2ca7eeed37dac"
+          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
         }
       },
       {
@@ -5418,7 +5418,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       },
       {
@@ -5492,7 +5492,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       },
       {
@@ -5572,7 +5572,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
+          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
         }
       },
       {
@@ -5602,7 +5602,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       },
       {
@@ -5749,7 +5749,7 @@
         "source": {
           "path": "packages/ui/src/molecules/list-item/types.ts",
           "symbol": "ListItemTitleProps",
-          "revision": "sha256:b49ddd507453a6b366d2cd4c8384b5021e2a23801f40a1581bc77d837f1469a6"
+          "revision": "sha256:4872b877f354d74d880814f0479d31af08862c29b7499c9bff91256b4ab62e0e"
         }
       },
       {
@@ -5769,7 +5769,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
+          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
         }
       },
       {
@@ -5799,7 +5799,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       },
       {
@@ -6188,7 +6188,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       },
       {
@@ -6265,7 +6265,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:4cfaa6b028c6b7102eed0a3416093b101a4019d62710313478356ddfcd251125"
+          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
         }
       }
     ]
@@ -6292,7 +6292,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:4cfaa6b028c6b7102eed0a3416093b101a4019d62710313478356ddfcd251125"
+          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
         }
       },
       {
@@ -6302,7 +6302,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
+          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
         }
       }
     ]
@@ -6685,7 +6685,7 @@
         "source": {
           "path": "packages/ui/src/atoms/search-trigger/types.ts",
           "symbol": "SearchTriggerProps",
-          "revision": "sha256:37ef349f9a62b1672a23eeccce91e9089582f155e8938783c55c57679559386b"
+          "revision": "sha256:cd2f993a209d38a211594190ad75b8498380a5553dbca4b80636eb861e076a01"
         }
       }
     ]
@@ -6712,7 +6712,7 @@
         "source": {
           "path": "packages/ui/src/atoms/search-trigger/types.ts",
           "symbol": "SearchTriggerProps",
-          "revision": "sha256:37ef349f9a62b1672a23eeccce91e9089582f155e8938783c55c57679559386b"
+          "revision": "sha256:cd2f993a209d38a211594190ad75b8498380a5553dbca4b80636eb861e076a01"
         }
       }
     ]
@@ -7224,7 +7224,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:6e77f4c18645efa3514306db3115ace2c992e4bb21cd1d1ab25978a485db5565"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       },
       {
@@ -7315,7 +7315,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:6e77f4c18645efa3514306db3115ace2c992e4bb21cd1d1ab25978a485db5565"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       }
     ]
@@ -7369,7 +7369,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       },
       {
@@ -7500,7 +7500,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       },
       {
@@ -8359,7 +8359,7 @@
         "source": {
           "path": "packages/ui/src/atoms/chip/types.ts",
           "symbol": "ChipProps",
-          "revision": "sha256:4da80c7735cb91715ee0e1103f128cb1f510b2945b2bc991f73f76aa028378d1"
+          "revision": "sha256:c76986d5865bda83cd4c39ee7ff4d1667e6a02540f86efcc8cbadb96a4d21688"
         }
       }
     ]
@@ -8525,7 +8525,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:c1b448e0a67a8b7389f53b554ce0fc328dfc20f8d96a62501e9393662ac8ad69"
+          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
         }
       },
       {
@@ -8535,7 +8535,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       }
     ]
@@ -8562,7 +8562,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       }
     ]
@@ -8589,7 +8589,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       }
     ]
@@ -8616,7 +8616,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       }
     ]
@@ -8643,7 +8643,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:58b450a643139bfb5a938a7149be2afead33d9a448364ac52fbfb883fe75b9c2"
+          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
         }
       }
     ]
@@ -8814,7 +8814,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       }
     ]
@@ -8841,7 +8841,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       }
     ]
@@ -8868,7 +8868,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       }
     ]
@@ -8895,7 +8895,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:51b5321801ce8d3a948a427cb0bb0611bc5c498263589e2ed576c20fe5077d2e"
+          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
         }
       }
     ]
@@ -8959,7 +8959,7 @@
         "source": {
           "path": "packages/ui/src/atoms/button/types.ts",
           "symbol": "ButtonProps",
-          "revision": "sha256:6d3580bbffe6d541870eeb188ede9155d9d0fb8c719686397281293cb605aa05"
+          "revision": "sha256:a6565c8ed58b132e8612557c55f806183a7576120b1b7dc135cb9d3e7c981cb5"
         }
       }
     ]
@@ -9181,7 +9181,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:4cfaa6b028c6b7102eed0a3416093b101a4019d62710313478356ddfcd251125"
+          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
         }
       }
     ]
@@ -9208,7 +9208,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:4cfaa6b028c6b7102eed0a3416093b101a4019d62710313478356ddfcd251125"
+          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
         }
       }
     ]

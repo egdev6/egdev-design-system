@@ -488,8 +488,11 @@ describe('TopBar under the Pulso document root', () => {
   afterEach(() => document.documentElement.removeAttribute('data-eg-register'));
 
   const pulsoGlass = '[:root[data-eg-register=pulso]_&]:data-[state=glass]';
+  // #698 S1: qualified glass applies by default inside the support and bound gates; no preference wrapper.
   const qualified =
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]';
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]';
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+  const preferences = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
 
   it.each(['transparent', 'solid'] as const)(
     'TB6-01 connects qualified glass and its fallback to the resolved state over the %s initial backing',
@@ -511,6 +514,16 @@ describe('TopBar under the Pulso document root', () => {
         `forced-colors:${pulsoGlass}:bg-[color:Canvas]`,
         `forced-colors:${pulsoGlass}:border-b-[color:CanvasText]`
       );
+      // Reduced transparency restores the opaque fill and drops the filter; forced colors, alone or with it,
+      // restore system paint on the qualified selector.
+      expect(header).toHaveClass(
+        `${reduced}:${qualified}:bg-primitive-neutral-950`,
+        `forced-colors:${qualified}:bg-[color:Canvas]`,
+        `forced-colors:${reduced}:${qualified}:bg-[color:Canvas]`,
+        `${preferences}:${qualified}:[backdrop-filter:none]`,
+        `${preferences}:${qualified}:[-webkit-backdrop-filter:none]`
+      );
+      expect(header.className).not.toContain('not_(prefers-reduced-transparency');
       expect(header.className).not.toContain('bg-bg-canvas/90');
       rerender(mobileBar({ initialBackground, 'data-state': 'transparent' }));
       expect(header).toHaveAttribute('data-state', 'transparent');
@@ -769,6 +782,20 @@ describe('TopBar', () => {
       </TopBar>
     );
     expect(within(screen.getByRole('navigation')).queryByRole('link', { current: 'page' })).toBeNull();
+  });
+  it('S4 (#698) sets the Pulso navigation metrics beside the Grafito size, on the desktop links only', () => {
+    render(
+      <TopBar label='Main' items={[{ ...home, 'aria-current': 'page' }, about]}>
+        {brand}
+      </TopBar>
+    );
+    for (const link of within(screen.getByRole('navigation')).getAllByRole('link')) {
+      expect(link).toHaveClass(
+        'text-body-large',
+        '[:root[data-eg-register=pulso]_&]:text-[length:var(--text-pulso-nav-link)]',
+        '[:root[data-eg-register=pulso]_&]:[font-weight:var(--text-pulso-nav-link--font-weight)]'
+      );
+    }
   });
   it('A5 preserves native navigation order, tab stops and arrow-key behavior', async () => {
     const user = userEvent.setup();

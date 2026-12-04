@@ -34,8 +34,9 @@ describe('cn token typography merging', () => {
     expect(registered).toEqual(typographySizes);
     expect(new Set(registered).size).toBe(registered.length);
     const pulso = toDeclarationMap(theme, { selector: PULSO_SELECTOR });
-    // These local sizes are used through length-qualified dock utilities, not public `text-*` aliases.
-    expect(sizeNames(pulso.keys())).toEqual([...registered, 'pulso-dock-number', 'pulso-dock-name']);
+    // These local sizes are used through length-qualified nav and dock utilities, not public `text-*` aliases.
+    expect(sizeNames(pulso.keys())).toEqual([...registered, 'pulso-nav-link', 'pulso-dock-number', 'pulso-dock-name']);
+    expect(pulso.get('--text-pulso-nav-link')).toBe('15px');
     expect(pulso.get('--text-pulso-dock-number')).toBe('18px');
     expect(pulso.get('--text-pulso-dock-name')).toBe('19px');
   });

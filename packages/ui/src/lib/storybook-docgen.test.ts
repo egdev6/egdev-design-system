@@ -3745,6 +3745,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'Disabled',
       'States',
       'AsChildLink',
+      'PulsoOutline',
       'RawSvg'
     ]);
     expect(readFileSync(source('atoms/icon-button/IconButton.stories.tsx'), 'utf8')).not.toMatch(/argTypes:|\bplay:/);

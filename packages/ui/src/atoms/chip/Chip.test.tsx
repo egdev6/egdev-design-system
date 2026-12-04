@@ -904,8 +904,10 @@ const focusRingWins = (css: string, value: CurrentValue) => {
 
 describe('Pulso static Chip paint', () => {
   const named = String.raw`[:root[data-eg-register=pulso]_&:where(.eg-project-card\_\_tags_*,.eg-notes>:first-child_*)]`;
+  // #698 S1: the fill applies by default inside the support and bound gates; no preference wrapper.
   const qualified = (host: string) =>
-    `[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:where(${host.replaceAll('_', '\\_')}_*):is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]`;
+    `[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:where(${host.replaceAll('_', '\\_')}_*):is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]`;
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
 
   it('attaches the named paint only to the passive Chip branch', () => {
     render(
@@ -956,6 +958,14 @@ describe('Pulso static Chip paint', () => {
     expect(selector).toContain(`:root[data-eg-register=pulso] &:where(${host} *)`);
     expect(selector).toContain(':is([data-eg-pulso-glass=bounded], [data-eg-pulso-glass=bounded] *)');
     expect(emitted?.[2]).toContain(`background-color: var(${paint})`);
+    // Reduced transparency restores the opaque fill; forced colors, alone or with it, restore system paint.
+    const chip = screen.getByText('Label');
+    expect(chip).toHaveClass(
+      `${reduced}:${qualified(host)}:bg-primitive-neutral-950`,
+      `forced-colors:${qualified(host)}:bg-[color:Canvas]`,
+      `forced-colors:${reduced}:${qualified(host)}:bg-[color:Canvas]`
+    );
+    expect(chip.className).not.toContain('not_(prefers-reduced-transparency');
   });
 });
 

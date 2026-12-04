@@ -162,7 +162,11 @@ export const PulsoWrap: Story = {
   args: { activeId: 'contact', disclosureLabel: '03 Contact — show section index', nextLabel: 'Go to Overview' }
 };
 
-/** The certified dark fixture paints the open list separately; current location retains its underline. */
+/**
+ * The certified dark fixture paints the open list separately. Every row shows its Pixel and zone number with the
+ * Pulso radius and ink, 41px tall for fine pointers (touch keeps the 56px minimum); the current location keeps its
+ * underline, tint and white ink.
+ */
 export const PulsoOpen: Story = {
   render: pulsoPreview(),
   args: { defaultOpen: true, disclosureLabel: '01 Overview — show section index', nextLabel: 'Go to Work' }

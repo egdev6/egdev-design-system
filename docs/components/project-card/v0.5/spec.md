@@ -44,3 +44,7 @@ VIS-01: standard and featured Pulso cards at rest/hover, with one optional upper
 | PC5-01 | Both variants use the same Pulso outer paint/hover without layering the hot halo. | Public roots and Surface production CSS; `PulsoGlass` story. |
 | PC5-02 | Upper and code wells, one optional scrim, existing marker/slot behavior and Grafito recipes survive. | Public render and existing variants, layout and actions coverage. |
 | PC5-03 | Glass requires a bounded and supported host; opaque and forced-color paths remain readable. | Surface CSS and packed/browser verification pending. |
+
+## Amendment (#698 S1, 4 December 2026)
+
+This component's own API, classes and recipes are unchanged. It composes the Surface Pulso Glass card recipe and the static Chip tags (covered by the Chip amendment), whose gate changed: glass now applies by default inside the existing bound and support gates instead of behind `(not (prefers-reduced-transparency: reduce)) and (not (forced-colors: active))`, which is false in browsers without the feature (Firefox) ([#698](https://github.com/egdev6/egdev-design-system/issues/698) item 1). `(prefers-reduced-transparency: reduce)` restores the near-black fill with no filter or glow, `(forced-colors: active)` restores system paint, and both together keep system paint; A scratch real-browser comparison (Chromium 159 and Firefox 159) found no resolved-style difference in Chromium and Firefox 159 without the media feature resolving like Chromium. See the [Surface amendment](../../surface/v0.2/spec.md). This is an amendment, not a new snapshot.

@@ -4,6 +4,16 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Use four new Pulso-scoped tokens for the #698 parity fixes: `--color-bg-pulso-icon-button`
+  (the white .03 fill of the outline icon button), `--text-pulso-nav-link` (15px) and
+  `--text-pulso-nav-link--font-weight` (600) for TopBar navigation links, and
+  `--size-pulso-dock-row-min` (41px, the minimum block size of an open dock list row on fine
+  pointers). All four are scoped to Pulso; default token values are unchanged. (#698)
+
 ## 0.12.0
 
 ### Added

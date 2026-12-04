@@ -70,8 +70,13 @@ export const surfaceVariants = cva('eg-surface box-border border border-solid te
   defaultVariants: { tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }
 });
 
-// Component-owned composition only: never a public Surface tone. Positive support and preference
-// guards keep translucent paint out of the fallback, even when the host asserts a bound.
+// Component-owned composition only: never a public Surface tone. The support gate and the bound keep
+// translucent paint out of the fallback. Glass applies by default inside them, so browsers without
+// prefers-reduced-transparency (Firefox) get it; a negated gate is false there. Each override repeats the glass
+// chain: [@media(prefers-reduced-transparency:reduce)] restores the opaque fallback, forced-colors: restores
+// system paint, and forced-colors:[@media(prefers-reduced-transparency:reduce)] keeps system paint when both are
+// active. They share the glass selector, so the specificity is equal and Tailwind emits them after it. Where the
+// opaque and system values match, one media list covers both.
 export const pulsoGlassCardVariants = cva(
   [
     '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
@@ -80,9 +85,14 @@ export const pulsoGlassCardVariants = cva(
     '[:root[data-eg-register=pulso]_&]:rounded-xl',
     '[:root[data-eg-register=pulso]_&]:shadow-none',
     '[:root[data-eg-register=pulso]_&]:backdrop-filter-none',
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-bg-glass',
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:backdrop-blur-[var(--blur-glass)]',
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:shadow-[var(--shadow-card)]',
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-bg-glass',
+    '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-primitive-neutral-950',
+    'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:Canvas]',
+    'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:Canvas]',
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:backdrop-blur-[var(--blur-glass)]',
+    '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:backdrop-filter-none',
+    '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:shadow-[var(--shadow-card)]',
+    '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:shadow-none',
     'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
     'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText]',
     'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:CanvasText]'
@@ -93,7 +103,8 @@ export const pulsoGlassCardVariants = cva(
         false: '',
         true: [
           '[:root[data-eg-register=pulso]_&]:hover:border-border-brand',
-          '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:hover:shadow-[var(--shadow-glow-active)]',
+          '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:hover:shadow-[var(--shadow-glow-active)]',
+          '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:hover:shadow-none',
           'forced-colors:[:root[data-eg-register=pulso]_&]:hover:border-[color:CanvasText]'
         ]
       }

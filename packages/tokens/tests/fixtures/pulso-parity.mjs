@@ -8,6 +8,9 @@ export const pulsoParityTokens = {
   '--shadow-pulso-dock-elevation': '0 12px 40px 0 rgba(0, 0, 0, .55)',
   '--shadow-pulso-dock-list': '0 20px 50px 0 rgba(0, 0, 0, .7)',
   '--shadow-pulso-tip-poster': '0 20px 50px 0 rgba(0, 0, 0, .6)',
+  '--color-bg-pulso-icon-button': 'rgba(255, 255, 255, .03)',
+  '--text-pulso-nav-link': '15px',
+  '--text-pulso-nav-link--font-weight': '600',
   '--color-surface-pulso-row': 'rgba(10, 10, 10, .6)',
   '--color-surface-pulso-row-hover': 'rgba(26, 26, 26, .7)',
   '--color-bg-pulso-chip': 'rgba(255, 255, 255, .04)',
@@ -24,6 +27,7 @@ export const pulsoParityTokens = {
   '--text-pulso-dock-number--letter-spacing': '.06em',
   '--text-pulso-dock-name': '19px',
   '--text-pulso-dock-name--line-height': '22px',
+  '--size-pulso-dock-row-min': '41px',
   '--radius-pulso-dock-list': '20px',
   '--size-pulso-dock-list-min': '230px',
   // T7: PhotoFrame

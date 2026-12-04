@@ -275,8 +275,11 @@ test('TipCard publishes the scoped overlay scrim and retains the opaque and defa
   assert.ok(classes('tipCardCapVariants').includes('bg-surface-0'));
   assert.ok(classes('tipCardCapVariants').includes('bg-none'));
   const scope = '[:root[data-eg-register=pulso]_&]:';
-  const scrim =
-    '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:';
+  // #698 S1: the scrim applies by default behind its color-mix gate; reduced transparency and forced colors restore
+  // the plain opaque caption on the same chain.
+  const scrim = '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:';
+  const plain =
+    '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:';
   const system = `forced-colors:${scope}`;
   for (const [name, expected] of [
     [
@@ -311,7 +314,9 @@ test('TipCard publishes the scoped overlay scrim and retains the opaque and defa
         `${scope}before:h-10`,
         `${scope}before:pointer-events-none`,
         `${scrim}${scope}[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]`,
+        `${plain}${scope}[--eg-tip-caption-scrim:initial]`,
         `${scrim}${scope}before:bg-[image:linear-gradient(transparent,var(--eg-tip-caption-scrim)_55%)]`,
+        `${plain}${scope}before:bg-none`,
         `${system}bg-[color:Canvas]`
       ]
     ]
@@ -487,7 +492,24 @@ test('SectionNav keeps its ten props and publishes app and Pulso recipes (#563, 
     assert.equal(pulso.overrides.find(({ name }) => name === role)?.value, value);
     assert.ok(!artifact.tokens.some(({ name }) => name === role));
   }
-  assert.ok(classes('sectionNavRowNumberVariants').includes(scope + 'sr-only'));
+  // #698 S6: the zone number is no longer visually hidden under Pulso, so its Pulso-only recipe is gone, and the row
+  // recipe carries the reference finish and the owner-approved fine-pointer minimum (L4).
+  assert.equal(
+    nav.variants.some(({ name }) => name === 'sectionNavRowNumberVariants'),
+    false
+  );
+  const row = classes('sectionNavLinkVariants');
+  for (const utility of [
+    'box-border',
+    'rounded-md',
+    'px-3',
+    'py-2',
+    'text-fg-secondary',
+    'pointer-fine:min-h-(--size-pulso-dock-row-min)'
+  ]) {
+    assert.ok(row.includes(scope + utility), `sectionNavLinkVariants must list ${scope}${utility}`);
+  }
+  assert.ok(row.includes('min-h-14'));
   assert.ok(
     classes('sectionNavPillVariants').includes('[:root[data-eg-register=pulso]_.eg-section-nav_&]:border-alpha-red-22')
   );
@@ -3386,7 +3408,17 @@ test('the website scale, width and motto measure are scope facts, never new or r
   const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
   const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
   assert.ok(scope);
-  assert.equal(scope.overrides.length, 89);
+  assert.equal(scope.overrides.length, 93);
+  // #698: four owner-approved Pulso-scoped tokens (L3, L4); scope facts that never reach the app token list.
+  for (const [name, value] of Object.entries({
+    '--color-bg-pulso-icon-button': 'rgba(255, 255, 255, .03)',
+    '--text-pulso-nav-link': '15px',
+    '--text-pulso-nav-link--font-weight': '600',
+    '--size-pulso-dock-row-min': '41px'
+  })) {
+    assert.equal(scope.overrides.find((entry) => entry.name === name)?.value, value, name);
+    assert.ok(!artifact.tokens.some((entry) => entry.name === name), name);
+  }
   const posterShadow = '--shadow-pulso-tip-poster';
   assert.equal(scope.overrides.find(({ name }) => name === posterShadow)?.value, '0 20px 50px 0 rgba(0, 0, 0, .6)');
   assert.ok(!artifact.tokens.some(({ name }) => name === posterShadow));
@@ -3397,7 +3429,7 @@ test('the website scale, width and motto measure are scope facts, never new or r
   assert.equal(artifact.tokens.find(({ name }) => name === '--color-ambient-bg')?.value, '#060103');
   assert.equal(scope.overrides.find(({ name }) => name === '--container-footer-motto')?.value, '18ch');
   assert.ok(!artifact.tokens.some(({ name }) => name === '--container-footer-motto'));
-  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 29);
+  assert.equal(scope.overrides.filter(({ name }) => name.startsWith('--text-')).length, 31);
   for (const { name, value } of scope.overrides) {
     assert.equal(source.find((entry) => entry.selector === PULSO_SELECTOR && entry.name === name)?.value, value, name);
   }

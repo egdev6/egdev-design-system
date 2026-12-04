@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { action } from 'storybook/actions';
 import { ListItem, ListItemActions, ListItemBody, ListItemContent, ListItemMeta } from '../../molecules/list-item';
 import { Icon } from '../icon';
@@ -131,6 +132,56 @@ export const AsChildLink: Story = {
     <IconButton {...args}>
       <a href='https://github.com/egdev6' target='_blank' rel='noreferrer' />
     </IconButton>
+  )
+};
+
+// These stories use their own Canvas iframe (including in Docs), not a subtree register.
+const pulsoParameters = { layout: 'fullscreen', docs: { story: { inline: false } } } as const;
+
+function PulsoPreview({ children }: { children: ReactNode }) {
+  const preview = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = preview.current?.ownerDocument.documentElement;
+    if (!root) {
+      return;
+    }
+    const previous = root.getAttribute('data-eg-register');
+    root.setAttribute('data-eg-register', 'pulso');
+    return () => {
+      if (previous === null) {
+        root.removeAttribute('data-eg-register');
+      } else {
+        root.setAttribute('data-eg-register', previous);
+      }
+    };
+  }, []);
+
+  return (
+    <div ref={preview} className='bg-bg-canvas p-6'>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The outline treatment on the Pulso document root, as the website's social row uses it at lg: a flat white line
+ * with no sheen or shadow. Inside bounded glass (top row) the fill is translucent white and hover adds a red
+ * tint; outside it (bottom row) the fill stays opaque near-black. Hover for the red line; Tab for the focus ring.
+ */
+export const PulsoOutline: Story = {
+  parameters: pulsoParameters,
+  render: (args) => (
+    <PulsoPreview>
+      <div className='flex flex-col gap-6'>
+        {[true, false].map((bounded) => (
+          <div key={String(bounded)} data-eg-pulso-glass={bounded ? 'bounded' : undefined} className='flex gap-7'>
+            {(['github', 'youtube', 'twitch', 'linkedin', 'instagram'] as const).map((name) => (
+              <IconButton {...args} key={name} variant='outline' size='lg' label={name} icon={<Icon name={name} />} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </PulsoPreview>
   )
 };
 

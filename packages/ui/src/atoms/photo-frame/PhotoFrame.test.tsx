@@ -455,7 +455,13 @@ describe('PhotoFrame Pulso caption and pose (v0.7)', () => {
     const image = screen.getByRole('img', { name: base.alt });
     const label = screen.getByText(props.imageCaption);
     expect(label.className).toContain('--color-bg-pulso-photo-caption');
-    expect(label).toHaveClass('[:root[data-eg-register=pulso]_&]:before:rotate-45', 'bg-surface-2', 'wrap-anywhere');
+    // #698 S3: the marker turns once. The legacy bundle's transform rotation is neutralized beside the utility.
+    expect(label).toHaveClass(
+      '[:root[data-eg-register=pulso]_&]:before:rotate-45',
+      '[:root[data-eg-register=pulso]_&]:before:transform-none',
+      'bg-surface-2',
+      'wrap-anywhere'
+    );
     expect(figure.querySelector('figcaption')?.textContent).toBe(props.imageCaption);
     expect(label.children).toHaveLength(0); // the diamond is a pseudo-element, not an extra node
     expect(image).not.toHaveAttribute('style');

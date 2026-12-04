@@ -73,7 +73,12 @@ export const languageSwitcherVariants = cva([
   '[:root[data-eg-register=pulso]_&]:bg-none',
   '[:root[data-eg-register=pulso]_&]:border-border-subtle',
   '[:root[data-eg-register=pulso]_&]:shadow-none',
-  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-chip)]',
+  // Glass applies by default inside these gates (see Surface). Reduced transparency and forced colors
+  // override on the same chain, so they share its specificity and are emitted later. Never negate the preference.
+  '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-chip)]',
+  '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-primitive-neutral-950',
+  'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:Canvas]',
+  'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:Canvas]',
   'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
   'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText]',
   'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:CanvasText]'
@@ -81,7 +86,8 @@ export const languageSwitcherVariants = cva([
 export const languageSwitcherListVariants = cva('m-0 list-none p-1');
 export const languageSwitcherItemVariants = cva('min-w-0 max-w-full');
 
-// Reset both links' warm paint, tint only the native current option and keep the independent focus cue.
+// Reset both links' warm paint and keep the independent focus cue. Only the native current option is painted:
+// the Pulso secondary style (red .12 fill, red .45 border) with the white ink of Chip's current recipe.
 export const languageSwitcherLinkVariants = cva([
   'group/language-link max-w-full',
   '[:root[data-eg-register=pulso]_.eg-language-switcher_&]:bg-transparent',
@@ -90,13 +96,20 @@ export const languageSwitcherLinkVariants = cva([
   '[:root[data-eg-register=pulso]_.eg-language-switcher_&]:shadow-none',
   '[:root[data-eg-register=pulso]_.eg-language-switcher_&:not([aria-current=true])]:hover:border-border-hairline-strong',
   '[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]]:bg-primitive-neutral-950',
-  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:var(--color-bg-pulso-chip)]',
+  '[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]]:border-border-brand',
+  // Glass applies by default inside these gates (see Surface). Reduced transparency and forced colors
+  // override on the same chain, so they share its specificity and are emitted later. Never negate the preference.
+  '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-alpha-red-12',
+  '[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-primitive-neutral-950',
+  'forced-colors:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:Canvas]',
+  'forced-colors:[@media(prefers-reduced-transparency:reduce)]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]:bg-[color:Canvas]',
   '[@media_(not_(forced-colors:active))]:[:root[data-eg-register=pulso]_.eg-language-switcher_&:focus-visible]:shadow-[var(--shadow-focus)]',
   'motion-reduce:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:transition-none',
   'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:bg-[color:Canvas]',
   'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]]:bg-[color:Canvas]',
   'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:text-[color:LinkText]',
   'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&]:border-[color:CanvasText]',
+  'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&[aria-current=true]]:border-[color:CanvasText]',
   'forced-colors:[:root[data-eg-register=pulso]_.eg-language-switcher_&:not([aria-current=true])]:hover:border-[color:CanvasText]'
 ]);
 export const languageSwitcherLabelVariants = cva('inline-flex min-w-14 items-center justify-center gap-1');

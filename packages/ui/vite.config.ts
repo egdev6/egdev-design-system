@@ -10,7 +10,8 @@ export default defineConfig({
       // Align TypeScript 6's emit root with the plugin's source root and public exports.
       compilerOptions: { rootDir: fileURLToPath(new URL('./src', import.meta.url)) },
       include: ['src'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.stories.{ts,tsx}'],
+      // src/test holds shared test helpers (not test files); they must not ship as declarations.
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.stories.{ts,tsx}', 'src/test/**'],
       tsconfigPath: './tsconfig.json'
     })
   ],

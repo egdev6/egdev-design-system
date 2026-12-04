@@ -9,8 +9,11 @@ import { useArticleFeature, useArticleFeatureCover } from './useArticleFeature';
 const mediaChild = <PhotoFrame ratio='auto' src='data:image/svg+xml;base64,ZGlhZ25vc3RpYw==' alt='' />;
 const mark = { coverMark: <Logo variant='mark' size='lg' label='Editorial mark' /> };
 const pulso = '[:root[data-eg-register=pulso]_&]';
+// #698 S1: glass applies by default inside the support and bound gates; overrides mirror this chain.
 const glass =
-  '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
+  '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso]_&:is([data-eg-pulso-glass=bounded],[data-eg-pulso-glass=bounded]_*)]';
+const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+const preferences = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -41,6 +44,14 @@ describe('ArticleFeature Pulso paint', () => {
       `${glass}:shadow-[var(--shadow-card)]`,
       `${glass}:backdrop-blur-[var(--blur-glass)]`
     );
+    expect(link).toHaveClass(
+      `${reduced}:${glass}:bg-primitive-neutral-950`,
+      `forced-colors:${glass}:bg-[color:Canvas]`,
+      `forced-colors:${reduced}:${glass}:bg-[color:Canvas]`,
+      `${preferences}:${glass}:shadow-none`,
+      `${preferences}:${glass}:backdrop-filter-none`
+    );
+    expect(link.className).not.toContain('not_(prefers-reduced-transparency');
     expect(link).toHaveClass(`${pulso}:focus-visible:outline-focus-ring`);
   });
 
@@ -68,6 +79,9 @@ describe('ArticleFeature Pulso paint', () => {
       'text-action-primary-solid-fg',
       `${pulso}:bg-primitive-neutral-950`,
       `${glass}:bg-alpha-red-12`,
+      `${reduced}:${glass}:bg-primitive-neutral-950`,
+      `forced-colors:${glass}:bg-[color:Canvas]`,
+      `forced-colors:${reduced}:${glass}:bg-[color:Canvas]`,
       `${pulso}:border-alpha-red-22`,
       `${pulso}:text-primitive-red-200`
     );

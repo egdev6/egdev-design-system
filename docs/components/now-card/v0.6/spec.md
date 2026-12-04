@@ -44,3 +44,7 @@ VIS-01: bounded Now card at rest/hover, with visible badge and footer, versus op
 | NC6-01 | Both densities use the adopted root paint and hover; no extra interactivity. | Public article and production CSS, including Surface fallback rules. |
 | NC6-02 | The footer is transparent with a top separator under Pulso only. | Public part and emitted scoped declarations. |
 | NC6-03 | Existing badge, title, body, footer, parts and Grafito paint survive. | Existing public suite and `PulsoGlass` story; packed/browser comparison pending. |
+
+## Amendment (#698 S1, 4 December 2026)
+
+This component's own API, classes and recipes are unchanged. It composes the Surface Pulso Glass card recipe and the Badge status tag (the tag is covered by the Badge amendment), whose gate changed: glass now applies by default inside the existing bound and support gates instead of behind `(not (prefers-reduced-transparency: reduce)) and (not (forced-colors: active))`, which is false in browsers without the feature (Firefox) ([#698](https://github.com/egdev6/egdev-design-system/issues/698) item 1). `(prefers-reduced-transparency: reduce)` restores the near-black fill with no filter or glow, `(forced-colors: active)` restores system paint, and both together keep system paint; A scratch real-browser comparison (Chromium 159 and Firefox 159) found no resolved-style difference in Chromium and Firefox 159 without the media feature resolving like Chromium. See the [Surface amendment](../../surface/v0.2/spec.md). This is an amendment, not a new snapshot.

@@ -681,6 +681,12 @@
   --shadow-pulso-dock-list: 0 20px 50px 0 rgba(0, 0, 0, .7);
   /* --shadow-pulso-tip-poster — Overlay tip poster elevation (pulso.html poster shadow, #688), without glow. */
   --shadow-pulso-tip-poster: 0 20px 50px 0 rgba(0, 0, 0, .6);
+  /* --color-bg-pulso-icon-button — Outline icon button rest fill (pulso.html .hs, #698). */
+  --color-bg-pulso-icon-button: rgba(255, 255, 255, .03);
+  /* --text-pulso-nav-link — TopBar navigation link size (pulso.html nav links, #698). */
+  --text-pulso-nav-link: 15px;
+  /* --text-pulso-nav-link--font-weight — TopBar navigation link weight. */
+  --text-pulso-nav-link--font-weight: 600;
   /* --color-surface-pulso-row — Resting glass fill for editorial blog rows. */
   --color-surface-pulso-row: rgba(10, 10, 10, .6);
   /* --color-surface-pulso-row-hover — Hover glass fill for editorial blog rows. */
@@ -711,6 +717,8 @@
   --text-pulso-dock-name: 19px;
   /* --text-pulso-dock-name--line-height — Regular dock section name line height. */
   --text-pulso-dock-name--line-height: 22px;
+  /* --size-pulso-dock-row-min — Reference minimum block size of an open dock list row on fine pointers (#698). */
+  --size-pulso-dock-row-min: 41px;
   /* --radius-pulso-dock-list — Corner radius of the opened dock list. */
   --radius-pulso-dock-list: 20px;
   /* --size-pulso-dock-list-min — Reference minimum width of the dock list before safe-area constraints. */
