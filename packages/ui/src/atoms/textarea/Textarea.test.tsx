@@ -1,7 +1,8 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useId, useState } from 'react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Textarea } from './Textarea';
 import type { TextareaProps, TextareaVariant } from './types';
 import { useTextarea } from './useTextarea';
@@ -266,5 +267,75 @@ describe('Textarea contract', () => {
     expectTypeOf<TextareaProps['variant']>().toEqualTypeOf<TextareaVariant | undefined>();
     expectTypeOf<TextareaVariant>().toEqualTypeOf<'default' | 'code' | 'prose'>();
     expectTypeOf<Extract<keyof TextareaProps, 'children' | 'asChild' | 'ref'>>().toEqualTypeOf<never>();
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`.
+describe('Textarea forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it.each(['default', 'code', 'prose'] as const)('draws a system-color outline on the %s textarea', (variant) => {
+    render(<Textarea aria-label='Notes' variant={variant} />);
+    const textarea = screen.getByRole('textbox', { name: 'Notes' });
+    expect(textarea).toHaveClass(...indicator);
+    // The ring stays the only focus paint outside forced colors.
+    expect(textarea).toHaveClass('focus-visible:outline-none');
+    expect(normalOutline(textarea)).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)]', '--shadow-focus'],
+        [
+          'focus-visible:shadow-[var(--shadow-edge),var(--shadow-elev-1),var(--shadow-glow-base),var(--shadow-focus)]',
+          '--shadow-focus'
+        ]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

@@ -191,8 +191,9 @@ describe('Heading compact contract', () => {
     expect(
       ts.getPreEmitDiagnostics(program).map((item) => ts.flattenDiagnosticMessageText(item.messageText, '\n'))
     ).toEqual([]);
-    // A full TypeScript program build: alone it takes ~7s, but under the full parallel suite it can exceed 15s.
-  }, 30_000);
+    // A full TypeScript program build: ~9 s alone, several times that on a loaded machine. This file gets the
+    // shared heavy budget from vitest.setup.ts, so the test declares no timeout of its own.
+  });
 
   it('enforces compact-only foreground and excludes title accent props', () => {
     const valid: HeadingProps[] = [

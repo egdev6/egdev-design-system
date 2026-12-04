@@ -6,10 +6,11 @@ import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { build } from 'vite';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Icon } from '../../atoms/icon';
 import { IconButton } from '../../atoms/icon-button';
 import { surfaceVariants } from '../../primitives/surface';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Tabs } from './index';
 import { useTabs } from './useTabs';
 
@@ -19,6 +20,16 @@ const items = [
   { value: 'published', label: 'Published', content: 'Published posts' }
 ];
 const base = { items, label: 'Post views' };
+
+// #553 gave every trigger the forced-colors focus utilities below. The v0.3 fingerprints hash the rest of the
+// recipe, so they stay as captured and still prove that nothing else changed.
+const forcedFocusUtilities = [
+  'forced-colors:focus-visible:outline-solid',
+  'forced-colors:focus-visible:outline-(length:--focus-width)',
+  'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+  'forced-colors:focus-visible:-outline-offset-(--focus-width)',
+  'forced-colors:focus-visible:outline-[color:Highlight]'
+];
 
 /** Tabs v0.4 edge-fade utilities, applied only to scrollable lists. */
 const edgeFadeUtilities = [
@@ -776,7 +787,10 @@ describe('Tabs outline variant', () => {
               .update(
                 JSON.stringify([
                   list,
-                  result.triggerClassName,
+                  result.triggerClassName
+                    .split(' ')
+                    .filter((part) => !forcedFocusUtilities.includes(part))
+                    .join(' '),
                   result.items[0]?.countClassName,
                   variant === 'underline' ? 'undefined' : focusType
                 ])
@@ -1333,4 +1347,102 @@ describe('Tabs fill contract', () => {
     expect(rule(String.raw`.\[scrollbar-gutter\:stable\]`)).toContain('scrollbar-gutter: stable');
     expect(rule(String.raw`.focus-visible\:-outline-offset-2`)).toContain('outline-offset');
   }, 30_000);
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, outer for segmented and outline
+// tabs, inner for underline tabs, whose ring is inside the box.
+describe('Tabs forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  // The ring is inside the box here, so the outline stays inside it too: an outer offset would be clipped.
+  const innerOffset = 'forced-colors:focus-visible:-outline-offset-(--focus-width)';
+  const innerFocus = [focus.style, focus.width, innerOffset, focus.color];
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it.each(['segmented', 'outline'] as const)('draws an outer system-color outline on every %s tab', (variant) => {
+    render(<Tabs {...base} variant={variant} />);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(base.items.length);
+    for (const tab of tabs) {
+      expect(tab).toHaveClass(...indicator);
+      expect(tab).toHaveClass('focus-visible:outline-none', 'focus-visible:shadow-focus');
+      expect(normalOutline(tab)).toEqual(['focus-visible:outline-none']);
+    }
+  });
+
+  it('draws an inner system-color outline on every underline tab, matching its inset ring', () => {
+    render(<Tabs {...base} variant='underline' />);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(base.items.length);
+    for (const tab of tabs) {
+      expect(tab).toHaveClass(...innerFocus);
+      expect(tab).not.toHaveClass(focus.offset);
+      expect(tab).toHaveClass('focus-visible:outline-none', 'focus-visible:inset-ring-2');
+      expect(normalOutline(tab)).toEqual(['focus-visible:outline-none']);
+    }
+  });
+
+  it('leaves the panel alone: it already draws a real outline, which forced colors keeps', () => {
+    render(<Tabs {...base} defaultValue='queue' />);
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveClass(
+      'focus-visible:outline-2',
+      'focus-visible:outline-focus-ring',
+      'focus-visible:outline-offset-2'
+    );
+    expect([...panel.classList].filter((name) => name.startsWith('forced-colors:'))).toEqual([]);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i],
+        ['&:focus-visible', innerOffset, 'outline-offset', /^calc\(var\(--focus-width\)\s*\*\s*-1\)$/]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-focus', '--color-focus-ring'],
+        ['focus-visible:inset-ring-2', 'inset 0 0 0 2px'],
+        ['focus-visible:outline-2', 'outline-width: 2px']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
+  });
 });

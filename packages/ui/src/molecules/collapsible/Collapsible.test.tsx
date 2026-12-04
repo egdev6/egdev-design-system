@@ -17,6 +17,26 @@ import type {
 } from './types';
 import { useCollapsible, useCollapsibleContent, useCollapsibleTrigger } from './useCollapsible';
 
+// #553 gave the Button recipe, which the Trigger composes, the four forced-colors focus utilities below. The class
+// pins hash the rest of the string, so they stay as recorded and still prove that nothing else changed.
+const buttonForcedFocus = [
+  'forced-colors:focus-visible:outline-solid',
+  'forced-colors:focus-visible:outline-(length:--focus-width)',
+  'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+  'forced-colors:focus-visible:outline-[color:Highlight]'
+];
+
+function baselineTriggerFingerprint(className: string) {
+  return createHash('sha256')
+    .update(
+      className
+        .split(' ')
+        .filter((part) => !buttonForcedFocus.includes(part))
+        .join(' ')
+    )
+    .digest('hex');
+}
+
 function Parts({ label = 'History' }: { label?: string }) {
   return (
     <>
@@ -211,9 +231,10 @@ describe('Collapsible sibling actions and options', () => {
     );
     const trigger = screen.getByRole('button', { name: 'History' });
     const content = container.querySelector('.eg-collapsible__content');
-    expect(createHash('sha256').update(trigger.className).digest('hex')).toBe(
+    expect(baselineTriggerFingerprint(trigger.className)).toBe(
       '6b60044d6975fbe82a1af8e21206173a38079f3ea1dd0965e1e91dbd74442153'
     );
+    expect(trigger).toHaveClass(...buttonForcedFocus);
     expect(content).toHaveClass('p-2');
     expect(content).not.toHaveClass('p-4');
     expect(trigger).not.toHaveAttribute('motion');
@@ -298,9 +319,11 @@ describe('Collapsible native relationship ownership', () => {
     );
     const trigger = screen.getByRole('button', { name: 'History' });
     // Recorded from the unchanged Trigger before adding the Button CVA option.
-    expect(createHash('sha256').update(trigger.className).digest('hex')).toBe(
+    expect(baselineTriggerFingerprint(trigger.className)).toBe(
       '6b60044d6975fbe82a1af8e21206173a38079f3ea1dd0965e1e91dbd74442153'
     );
+    // The Trigger composes the Button recipe, so it inherits the forced-colors focus indicator (#553).
+    expect(trigger).toHaveClass(...buttonForcedFocus);
     expect(trigger).toHaveClass('eg-btn', 'eg-collapsible__trigger', 'whitespace-normal');
     expect(trigger).not.toHaveClass('whitespace-nowrap', 'wrap-anywhere');
   });

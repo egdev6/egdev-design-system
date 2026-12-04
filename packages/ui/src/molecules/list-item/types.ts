@@ -155,6 +155,9 @@ export const listItemVariants = cva(
     'data-[variant=editorial-divided]:[&:is(a)]:cursor-pointer data-[variant=editorial-divided]:[&:is(a)]:no-underline',
     'data-[variant=editorial]:[&:is(a)]:focus-visible:outline-none data-[variant=editorial]:[&:is(a)]:focus-visible:shadow-focus',
     'data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-none data-[variant=editorial-divided]:[&:is(a)]:focus-visible:shadow-focus',
+    // Issue 553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+    'forced-colors:data-[variant=editorial]:[&:is(a)]:focus-visible:outline-solid forced-colors:data-[variant=editorial]:[&:is(a)]:focus-visible:outline-(length:--focus-width) forced-colors:data-[variant=editorial]:[&:is(a)]:focus-visible:outline-offset-(--focus-offset) forced-colors:data-[variant=editorial]:[&:is(a)]:focus-visible:outline-[color:Highlight]',
+    'forced-colors:data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-solid forced-colors:data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-(length:--focus-width) forced-colors:data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-offset-(--focus-offset) forced-colors:data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-[color:Highlight]',
     'data-[variant=editorial]:[&:is(a)]:hover:[&>.eg-list-item__trailing]:text-fg-brand-raised',
     'data-[variant=editorial-divided]:[&:is(a)]:hover:[&>.eg-list-item__trailing]:text-fg-brand-raised',
     'data-[variant=editorial]:transition-[background-color,border-color,padding] data-[variant=editorial]:duration-(--duration-fast) data-[variant=editorial]:ease-(--ease-out) data-[variant=editorial]:motion-reduce:transition-none',
@@ -170,6 +173,7 @@ export const listItemVariants = cva(
     'data-[state=empty]:flex-row data-[state=empty]:items-center data-[state=empty]:justify-center data-[state=empty]:text-label-default data-[state=empty]:text-fg-muted data-[state=empty]:cursor-pointer',
     'data-[state=empty]:not-disabled:hover:bg-bg-brand-subtle data-[state=empty]:not-disabled:hover:text-fg-default',
     'data-[state=empty]:focus-visible:outline-none data-[state=empty]:focus-visible:shadow-focus',
+    'forced-colors:data-[state=empty]:focus-visible:outline-solid forced-colors:data-[state=empty]:focus-visible:outline-(length:--focus-width) forced-colors:data-[state=empty]:focus-visible:outline-offset-(--focus-offset) forced-colors:data-[state=empty]:focus-visible:outline-[color:Highlight]',
     'data-[state=empty]:disabled:opacity-45 data-[state=empty]:disabled:pointer-events-none data-[state=empty]:disabled:cursor-not-allowed'
   ],
   {

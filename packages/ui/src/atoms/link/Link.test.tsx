@@ -5,8 +5,9 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentPropsWithoutRef } from 'react';
 import { createRef, forwardRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { toDeclarationMap } from '../../../../tokens/scripts/token-css.mjs';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Link } from './Link';
 import { type LinkVariant, linkVariants } from './types';
 import { useLink } from './useLink';
@@ -401,6 +402,15 @@ const v04Recipe = [
   'underline',
   'underline-offset-(--space-1)'
 ].sort();
+// #553 added exactly these four utilities to every Link. The v0.4 pin above stays as it was and is compared
+// together with them, so the rest of the recipe is still proven unchanged.
+const forcedFocus = [
+  'forced-colors:focus-visible:outline-solid',
+  'forced-colors:focus-visible:outline-(length:--focus-width)',
+  'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+  'forced-colors:focus-visible:outline-[color:Highlight]'
+];
+const v04WithForcedFocus = [...v04Recipe, ...forcedFocus].sort();
 const v04Arrow =
   'self-center shrink-0 transform-none transition-[translate] duration-(--duration-fast) ease-(--ease-out) motion-safe:group-hover/link:translate-x-1 motion-reduce:translate-none motion-reduce:transition-none';
 
@@ -424,11 +434,11 @@ const expectQuietInk = (list: string[]) => {
 
 describe('Link quiet variant', () => {
   it('preserves the v0.4 class set of plain, underlined and the default, on the root and the arrow', () => {
-    expect(tokens(linkVariants())).toEqual(v04Recipe);
-    expect(tokens(linkVariants({ variant: 'plain' }))).toEqual(v04Recipe);
-    expect(tokens(linkVariants({ variant: 'underlined' }))).toEqual(v04Recipe);
-    expect(rootTokens()).toEqual(v04Recipe);
-    expect(rootTokens('underlined')).toEqual(v04Recipe);
+    expect(tokens(linkVariants())).toEqual(v04WithForcedFocus);
+    expect(tokens(linkVariants({ variant: 'plain' }))).toEqual(v04WithForcedFocus);
+    expect(tokens(linkVariants({ variant: 'underlined' }))).toEqual(v04WithForcedFocus);
+    expect(rootTokens()).toEqual(v04WithForcedFocus);
+    expect(rootTokens('underlined')).toEqual(v04WithForcedFocus);
     render(
       <>
         <Link href='#default'>Default docs</Link>
@@ -441,7 +451,7 @@ describe('Link quiet variant', () => {
       </>
     );
     for (const name of ['Default docs', 'Plain docs', 'Underlined docs']) {
-      expect(tokens(screen.getByRole('link', { name }).className), name).toEqual(v04Recipe);
+      expect(tokens(screen.getByRole('link', { name }).className), name).toEqual(v04WithForcedFocus);
     }
     const { result } = renderHook(() => useLink({ href: '#docs', children: 'Docs' }));
     expect(result.current.arrowClassName).toBe(v04Arrow);
@@ -473,7 +483,7 @@ describe('Link quiet variant', () => {
     expect(quiet).toEqual(
       [...plain.filter((name) => name !== 'text-link-default'), 'text-fg-default', 'decoration-fg-brand-default'].sort()
     );
-    expect(quiet).toHaveLength(22);
+    expect(quiet).toHaveLength(22 + forcedFocus.length);
     for (const utility of [
       'eg-link',
       'text-fg-default',
@@ -726,5 +736,78 @@ describe('Link quiet contrast on the tonal surfaces', () => {
       expect(contrast(ink, background).toFixed(2), `ink ratio on ${surface}`).toBe(inkRatio);
       expect(contrast(underline, background).toFixed(2), `underline ratio on ${surface}`).toBe(underlineRatio);
     }
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`.
+describe('Link forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it.each(['plain', 'underlined', 'quiet'] as const)('draws a system-color outline on the %s link', (variant) => {
+    render(
+      <Link href='#docs' variant={variant}>
+        Docs
+      </Link>
+    );
+    expect(screen.getByRole('link', { name: 'Docs' })).toHaveClass(...indicator);
+  });
+
+  it('adds no normal-mode outline utility: the ring stays the only focus paint', () => {
+    render(<Link href='#docs'>Docs</Link>);
+    const link = screen.getByRole('link', { name: 'Docs' });
+    expect(link).toHaveClass('focus-visible:outline-none', 'focus-visible:[box-shadow:var(--shadow-focus)]');
+    expect(normalOutline(link)).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:[box-shadow:var(--shadow-focus)]', '--shadow-focus']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

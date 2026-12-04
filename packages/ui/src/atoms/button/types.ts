@@ -74,6 +74,8 @@ export const buttonVariants = cva(
     '[transition-property:background,color,box-shadow,border-color,translate,scale] [transition-duration:var(--duration-fast),var(--duration-fast),var(--duration-base),var(--duration-base),var(--duration-fast),var(--duration-fast)] [transition-timing-function:var(--ease-out),var(--ease-out),var(--ease-out),var(--ease-out),var(--ease-spring),var(--ease-spring)]',
     '[&:not([aria-disabled=true]):active]:translate-y-px [&:not([aria-disabled=true]):active]:scale-97 [&:not([aria-disabled=true]):active]:duration-(--duration-press) [&:not([aria-disabled=true]):active]:ease-(--ease-snappy)',
     'focus-visible:outline-none focus-visible:[box-shadow:var(--shadow-focus)] focus-visible:ring-0',
+    // #553: forced colors drops the box-shadow focus indicator, so a system-color line takes over behind forced-colors.
+    'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
     'data-disabled:opacity-45 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:shadow-none data-disabled:translate-none data-disabled:scale-100',
     'data-[state=loading]:pointer-events-auto data-[state=loading]:opacity-100 data-[state=loading]:cursor-progress data-[state=loading]:translate-none data-[state=loading]:scale-100',
     'data-disabled:data-[state=loading]:pointer-events-none data-disabled:data-[state=loading]:opacity-45 data-disabled:data-[state=loading]:cursor-not-allowed',

@@ -2,12 +2,13 @@ import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing
 import userEvent from '@testing-library/user-event';
 import type { MouseEvent } from 'react';
 import { createRef } from 'react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Avatar } from '../../atoms/avatar';
 import { Button } from '../../atoms/button';
 import { Icon } from '../../atoms/icon';
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import type { MenuEntry, MenuLinkItem, MenuProps, MenuSubmenuItem } from './index';
 import { Menu } from './index';
 import { accountMenuRecipeVariants } from './types';
@@ -501,5 +502,96 @@ describe('Account menu recipe', () => {
     expect(classes).not.toContain('text-fg-default');
     expect(cn(accountMenuRecipeVariants({ part: 'caret' }))).toContain('motion-safe:group-aria-expanded:rotate-180');
     expect(cn(accountMenuRecipeVariants({ part: 'caret' }))).toContain('motion-reduce:transition-none');
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, inner on items, whose ring is inside
+// the box, and outer on the account trigger recipe.
+describe('Menu forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  // The ring is inside the box here, so the outline stays inside it too: an outer offset would be clipped.
+  const innerOffset = 'forced-colors:focus-visible:-outline-offset-(--focus-width)';
+  const innerFocus = [focus.style, focus.width, innerOffset, focus.color];
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws an inner system-color outline on every menu item of any kind or tone', async () => {
+    render(<Menu items={entries}>{trigger}</Menu>);
+    await openWithKeyboard();
+    const items = screen.getAllByRole('menuitem');
+    expect(items).toHaveLength(4);
+    for (const item of items) {
+      expect(item).toHaveClass(...innerFocus);
+      expect(item).not.toHaveClass(focus.offset);
+      expect(item).toHaveClass('focus-visible:inset-ring-2');
+      expect(normalOutline(item)).toEqual(['outline-none']);
+    }
+  });
+
+  it('draws an outer system-color outline on the account trigger recipe', () => {
+    render(
+      <button type='button' className={cn(accountMenuRecipeVariants({ part: 'trigger' }))}>
+        Guest
+      </button>
+    );
+    const account = screen.getByRole('button', { name: 'Guest' });
+    expect(account).toHaveClass(...indicator);
+    expect(account).toHaveClass('focus-visible:outline-none', 'focus-visible:shadow-focus');
+    expect(normalOutline(account)).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i],
+        ['&:focus-visible', innerOffset, 'outline-offset', /^calc\(var\(--focus-width\)\s*\*\s*-1\)$/]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width],
+        [focus.style, 'outline-none'],
+        [focus.width, 'outline-none']
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-focus', '--color-focus-ring'],
+        ['focus-visible:inset-ring-2', 'inset 0 0 0 2px']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

@@ -87,5 +87,6 @@ export const sliderRangeVariants = cva('absolute h-full bg-state-selected');
 /** Thumb: raised 16px handle ("what is pressed stands out"); the focus ring replaces the elevation.
  * An invalid value doubles the border and tints the fill (#219 option A). */
 export const sliderThumbVariants = cva(
-  'block box-border size-4 rounded-full bg-fg-default shadow-[var(--shadow-elev-1)] cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg transition-shadow duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none'
+  // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+  'block box-border size-4 rounded-full bg-fg-default shadow-[var(--shadow-elev-1)] cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg transition-shadow duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none'
 );

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Select } from './index';
 import { useSelect } from './useSelect';
 
@@ -380,5 +381,112 @@ describe('Select public contract', () => {
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     expect(trigger()).toHaveFocus();
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, on the trigger (focused and open)
+// and on the focused option.
+describe('Select forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const openFocus = {
+    style: 'forced-colors:data-[state=open]:outline-solid',
+    width: 'forced-colors:data-[state=open]:outline-(length:--focus-width)',
+    offset: 'forced-colors:data-[state=open]:outline-offset-(--focus-offset)',
+    color: 'forced-colors:data-[state=open]:outline-[color:Highlight]'
+  } as const;
+  // The option ring is inset, so its outline stays inside the box too: a positive offset would be clipped.
+  const insetOffset = 'forced-colors:focus-visible:-outline-offset-(--focus-width)';
+  const optionFocus = [focus.style, focus.width, insetOffset, focus.color];
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on the trigger while focused and while open', () => {
+    render(<Select options={options} aria-label='Visibility' />);
+    expect(trigger()).toHaveClass(...indicator, ...Object.values(openFocus));
+  });
+
+  it('draws an inset system-color outline on every option of the open listbox', async () => {
+    render(<Select options={options} aria-label='Visibility' />);
+    await open();
+    const rendered = screen.getAllByRole('option');
+    expect(rendered).toHaveLength(options.length);
+    for (const option of rendered) {
+      expect(option).toHaveClass(...optionFocus);
+      expect(option).not.toHaveClass(focus.offset);
+    }
+  });
+
+  it('adds no normal-mode outline utility: the rings stay the only focus paint', async () => {
+    render(<Select options={options} aria-label='Visibility' />);
+    expect(trigger()).toHaveClass('focus-visible:outline-none', 'data-[state=open]:outline-none');
+    expect(normalOutline(trigger()).sort()).toEqual(['data-[state=open]:outline-none', 'focus-visible:outline-none']);
+    await open();
+    for (const option of screen.getAllByRole('option')) {
+      expect(option).toHaveClass('outline-none', 'focus-visible:ring-inset');
+      expect(normalOutline(option)).toEqual(['outline-none']);
+    }
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i],
+        ['&[data-state="open"]', openFocus.style, 'outline-style', /^solid$/],
+        ['&[data-state="open"]', openFocus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&[data-state="open"]', openFocus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&[data-state="open"]', openFocus.color, 'outline-color', /^highlight$/i],
+        ['&:focus-visible', insetOffset, 'outline-offset', /^calc\(var\(--focus-width\)\s*\*\s*-1\)$/]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width],
+        [openFocus.style, 'data-[state=open]:outline-none'],
+        [openFocus.width, 'data-[state=open]:outline-none'],
+        [openFocus.style, openFocus.width],
+        [focus.style, 'outline-none'],
+        [focus.width, 'outline-none']
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['outline-none', 'outline-style: none'],
+        ['data-[state=open]:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)]', '--shadow-focus'],
+        ['focus-visible:ring-[length:var(--focus-width)]', '--focus-width']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

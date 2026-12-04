@@ -137,7 +137,8 @@ export const calendarGridTodayVariants = cva('font-display text-meta uppercase t
 export const calendarGridEntryListVariants = cva('m-0 p-0 list-none flex flex-col gap-2');
 
 export const calendarGridLinkVariants = cva(
-  'rounded-sm text-fg-default no-underline hover:underline focus-visible:shadow-focus focus-visible:outline-none'
+  // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+  'rounded-sm text-fg-default no-underline hover:underline focus-visible:shadow-focus focus-visible:outline-none forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
 );
 
 export const calendarGridMetaVariants = cva('text-label-default text-fg-muted', {
@@ -146,5 +147,5 @@ export const calendarGridMetaVariants = cva('text-label-default text-fg-muted', 
 });
 
 export const calendarGridAddVariants = cva(
-  'mt-auto flex w-full min-h-11 items-center justify-center rounded-md border border-dashed border-transparent bg-transparent text-fg-muted transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:border-border-control hover:text-fg-default focus-visible:border-border-control focus-visible:text-fg-default focus-visible:shadow-focus focus-visible:outline-none motion-reduce:transition-none'
+  'mt-auto flex w-full min-h-11 items-center justify-center rounded-md border border-dashed border-transparent bg-transparent text-fg-muted transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:border-border-control hover:text-fg-default focus-visible:border-border-control focus-visible:text-fg-default focus-visible:shadow-focus focus-visible:outline-none forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] motion-reduce:transition-none'
 );

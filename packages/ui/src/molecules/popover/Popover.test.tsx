@@ -1,11 +1,12 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { usePopoverContent } from '@/molecules/popover/usePopover';
 import { Button } from '../../atoms/button';
 import { Icon } from '../../atoms/icon';
 import { IconButton } from '../../atoms/icon-button';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '.';
 import type { PopoverContentProps, PopoverProps } from './types';
 
@@ -397,5 +398,90 @@ describe('Popover public contract', () => {
         </Popover>
       )
     ).toThrow(/single.*button-compatible/i);
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, on the trigger and the close action;
+// the content already draws a real outline.
+describe('Popover forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on the trigger and on the close action', () => {
+    render(<Example defaultOpen={true} />);
+    expect(screen.getByRole('button', { name: 'Display settings' })).toHaveClass(...indicator);
+    expect(screen.getByRole('button', { name: 'Close settings' })).toHaveClass(...indicator);
+  });
+
+  it('leaves the content alone: it already draws a real outline, which forced colors keeps', () => {
+    render(<Example defaultOpen={true} />);
+    const content = screen.getByRole('dialog', { name: 'Display settings' });
+    expect(content).toHaveClass(
+      'focus-visible:outline-2',
+      'focus-visible:outline-focus-ring',
+      'focus-visible:outline-offset-2'
+    );
+    expect([...content.classList].filter((name) => name.startsWith('forced-colors:'))).toEqual([]);
+  });
+
+  it('adds no normal-mode outline utility to the buttons: the ring stays the only focus paint', () => {
+    render(<Example defaultOpen={true} />);
+    for (const name of ['Display settings', 'Close settings']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveClass('focus-visible:outline-none', 'focus-visible:shadow-[var(--shadow-focus)]');
+      expect(normalOutline(button)).toEqual(['focus-visible:outline-none']);
+    }
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-[var(--shadow-focus)]', '--shadow-focus'],
+        ['focus-visible:outline-2', 'outline-width: 2px']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

@@ -72,6 +72,8 @@ export const checkboxVariants = cva([
   'focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]',
   'data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)]',
   'data-[state=indeterminate]:focus-visible:shadow-[var(--shadow-focus)]',
+  // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+  'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
   // #219 option A: error lives inside the control. Unchecked errors tint the well; checked errors
   // keep their opaque primary fill, so only the danger border width and color apply there.
   'aria-invalid:data-[state=unchecked]:border-status-danger',

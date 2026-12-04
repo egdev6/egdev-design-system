@@ -64,6 +64,8 @@ export const proseVariants = cva(
     '[&_a]:text-link-default [&_a]:underline [&_a]:underline-offset-(--space-1) [&_a:hover]:no-underline',
     '[&_a:focus-visible]:outline-none [&_a:focus-visible]:rounded-sm',
     '[&_a:focus-visible]:[box-shadow:var(--shadow-focus)]',
+    // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+    'forced-colors:[&_a:focus-visible]:outline-solid forced-colors:[&_a:focus-visible]:outline-(length:--focus-width) forced-colors:[&_a:focus-visible]:outline-offset-(--focus-offset) forced-colors:[&_a:focus-visible]:outline-[color:Highlight]',
     '[&_strong]:[font-weight:var(--text-heading-small--font-weight)]',
     '[&_ul]:m-0 [&_ul]:mb-5 [&_ul]:ps-7 [&_ul]:list-disc [&_ol]:m-0 [&_ol]:mb-5 [&_ol]:ps-7 [&_ol]:list-decimal',
     '[&_li]:mt-2 [&_li:first-child]:mt-0 [&_li::marker]:text-fg-muted',
@@ -74,6 +76,7 @@ export const proseVariants = cva(
     '[&_pre]:bg-surface-0 [&_pre]:p-4 [&_pre]:shadow-[var(--shadow-well)]',
     '[&_pre]:font-mono [&_pre]:text-code [&_pre]:text-fg-secondary',
     '[&_pre:focus-visible]:outline-none [&_pre:focus-visible]:[box-shadow:var(--shadow-focus)]',
+    'forced-colors:[&_pre:focus-visible]:outline-solid forced-colors:[&_pre:focus-visible]:outline-(length:--focus-width) forced-colors:[&_pre:focus-visible]:outline-offset-(--focus-offset) forced-colors:[&_pre:focus-visible]:outline-[color:Highlight]',
     '[&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md',
     '[&_figure]:m-0 [&_figure]:my-8 [&_figcaption]:mt-2 [&_figcaption]:text-body-default [&_figcaption]:text-fg-muted',
     '[&_table]:my-8 [&_table]:w-full [&_table]:border-collapse',
