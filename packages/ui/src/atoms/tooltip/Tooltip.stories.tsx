@@ -7,7 +7,7 @@ const triggerClass =
 /**
  * ## Description
  * Short supplementary text that appears when a pointer rests on, or keyboard focus reaches, one
- * trigger: icon-only button names, ModuleRail module names or a Gauge's readable value.
+ * trigger: icon-only button names, compact NavList entry labels or a Gauge's readable value.
  *
  * ## Dependencies
  * Radix Tooltip (`@radix-ui/react-tooltip`) owns the delays, hover/focus/Escape handling,

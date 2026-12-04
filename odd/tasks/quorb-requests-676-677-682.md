@@ -20,10 +20,11 @@ Three independent Quorb requests (egdev6/quorb#333, #336, #343, #351). Full text
 - T3 — S7 (Field v0.7, FieldMessage v0.3) — worker C — done (RED 6 → GREEN 79)
 - T4 — S8 integration + full Verify — worker + parent — done (5 conventions + approval record, 38 hashes; Verify green)
 - T5 — PR, CI, merge, release, comment/close #676 #677 #682, notify quorb — parent — pending
-- T6 — ModuleRail removal in the following minor — pending (after T5)
+- T6 — ModuleRail removal — in progress (owner 2026-12-04: "borra"; ui 0.20.0 shipped without it, removal goes in ui 0.21.0)
 
 ## Log
 
 - L1: Owner 2026-12-04: "vamos con los pendientes de quorb".
 - L2: Owner decisions 2026-12-04: #676 "Sí, y Quorb usa links en angosto"; #677 "Sí, misma validación que Gauge" (extend the numeric exception to GaugeGroup, rings and stroke scaled); #682 "Slot aparte de descripción enriquecida"; prop names "Aprobar las propuestas" (collapsed/defaultCollapsed/onCollapsedChange, hideList, aside). Plans in the commit, review in the PR (pulso-parity L19 precedent).
 - L3: Owner 2026-12-04: "en sidebar, al estar colapsado, los nombres de las secciones se combierten en lineas fivisoriss (como en moduleRail)".
+- L4: Owner 2026-12-04: "borra" (remove ModuleRail now in ui 0.21.0; the planned next minor 0.20.0 shipped without the removal).

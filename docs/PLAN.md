@@ -39,6 +39,8 @@ Menu, NavList, Tabs ✓, Logo, Sidebar, ModuleRail, TabBar and the AppShell temp
 
 Con esto, cualquier app (Mando, Cadencia, egdev-live, Criterio, media-tool, Quorb) puede montar su esqueleto.
 
+**Current availability (2026-12-04):** [ModuleRail is retired](components/module-rail/RETIRED.md). For an icon rail, use the collapsible [Sidebar v0.4](components/sidebar/v0.4/spec.md) with [NavList v0.5](components/nav-list/v0.5/spec.md).
+
 ## Fase 5 · Contenido y datos
 
 ListItem (antes PostCard), ModuleCard, PageHeader, SectionHeader, MeterRow, Notice, Stat, ProgressBar, Gauge + GaugeDock, Mark, SelectTile, Timeline, Table, Dropzone, PhotoFrame, PullQuote, Countdown, Carousel.

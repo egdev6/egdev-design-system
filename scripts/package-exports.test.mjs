@@ -4594,19 +4594,11 @@ test('Collapsible package preserves amended native closed/open relationships and
   }
 });
 
-test('module-rail exports native navigation without private helpers', async () => {
+test('retired ModuleRail is no longer exported from @egdev/ui', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
-  const { createElement } = await import('react');
-  const { renderToString } = await import('react-dom/server');
-  const html = renderToString(
-    createElement(exported.ModuleRail, {
-      label: 'Modules',
-      items: [{ id: 'home', label: 'Home', href: '#home', icon: 'plus', 'aria-current': 'page' }]
-    })
-  );
-  assert.match(html, /<nav[^>]*aria-label="Modules"/);
-  assert.match(html, /aria-current="page"/);
-  assert.equal(Object.hasOwn(exported, 'useModuleRail'), false);
+  for (const name of ['ModuleRail', 'moduleRailVariants', 'useModuleRail']) {
+    assert.equal(Object.hasOwn(exported, name), false, name);
+  }
 });
 
 test('app-shell exports its slots recipe and ships the literal 56rem viewport utilities', async () => {
@@ -10848,7 +10840,6 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'Menu',
       'MeterRow',
       'ModuleCard',
-      'ModuleRail',
       'NavList',
       'NotesBoard',
       'NotesBoardList',
@@ -10936,7 +10927,6 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'footerHeadingVariants',
       'labelVariants',
       'menuVariants',
-      'moduleRailVariants',
       'navListVariants',
       'noticeVariants',
       'progressBarVariants',
@@ -11330,12 +11320,6 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'ModuleCardStatus',
     'ModuleCardTone',
     'ModuleCardVariant',
-    'ModuleRail',
-    'ModuleRailEntry',
-    'ModuleRailLink',
-    'ModuleRailMessages',
-    'ModuleRailProps',
-    'ModuleRailState',
     'NavList',
     'NavListAction',
     'NavListCollapsibleGroup',
@@ -11602,7 +11586,6 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'footerHeadingVariants',
     'labelVariants',
     'menuVariants',
-    'moduleRailVariants',
     'navListVariants',
     'noticeVariants',
     'progressBarVariants',
