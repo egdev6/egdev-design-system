@@ -4,7 +4,7 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.23.1
 
 ### Fixed
 
@@ -20,6 +20,13 @@ a local tarball from `pnpm release:pack`.
   Components that compose these recipes, such as the `CollapsibleTrigger` (Button), inherit the
   outline. Nothing changes outside forced colors: every added rule sits inside
   `@media (forced-colors: active)`. (#553)
+
+### Upgrade notes
+
+- The affected components now render the `forced-colors:` utilities in their `class` attribute,
+  and `dropzoneVariants()`, the only exported recipe among them, returns them too. Update tests
+  that assert an exact class string or snapshot the markup of these components. Props, exports
+  and the `eg-*` root classes are unchanged.
 
 ## 0.23.0
 

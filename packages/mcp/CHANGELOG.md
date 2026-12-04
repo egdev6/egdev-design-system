@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.30
+
+- `get_component` now returns the forced-colors focus outline classes that `@egdev/ui` adds to its
+  components, backed by `@egdev/system` 0.26.1. Every response's `designSystem` identity, and the
+  `get_design_system_md` reference, report `@egdev/ui` 0.23.1. No tool or schema change.
+  Refs #553.
+
 ## 0.4.29
 
 - `get_design_system_md` now lists four new Pulso tokens. It and `get_component` describe Pulso

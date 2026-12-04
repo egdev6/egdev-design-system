@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.26.1
 
 ### Changed
 
-- Component entries in `design-system.json` list the forced-colors focus outline classes that 23
-  `@egdev/ui` components now add (see its changelog). The generated reference and the artifact
-  schema are unchanged. Refs #553.
+- Component entries in `design-system.json` list the forced-colors focus outline classes that
+  `@egdev/ui` 0.23.1 adds to its components (see its changelog). The artifact now reports
+  `@egdev/ui` 0.23.1. The artifact schema is unchanged. Refs #553.
 
 ### Upgrade notes
 
