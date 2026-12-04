@@ -112,7 +112,7 @@ importers:
   packages/mcp:
     dependencies:
       '@egdev/system':
-        specifier: workspace:0.23.0
+        specifier: workspace:0.24.0
         version: link:../system
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2

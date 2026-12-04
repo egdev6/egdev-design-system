@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.27
+
+- `get_component` no longer returns `ModuleRail`, and `list_components` reports it as unavailable,
+  following `@egdev/system` 0.24.0. Look up `Sidebar` and compact `NavList` for icon-rail
+  navigation. No tool or schema change. Refs #676, #695.
+
 ## 0.4.26
 
 - Look up `ShortcutRecorder` and its `Field` integration with component queries and
