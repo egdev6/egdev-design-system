@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `find_capability` searches the installed artifact, with no network and no model, for a component, prop,
+  variant value, composition or token that fits a need, or checks an exact claim such as `Button` with
+  `variant` `danger`. When nothing matches it returns an explicit `available: false` with guidance. (#702)
+- `draft_consumer_request` returns the title and Markdown body of a Consumer request issue in the form's
+  exact shape, with warnings for text that prescribes a solution. It never opens or edits an issue. (#702)
+
+### Changed
+
+- The five existing tools (`list_components`, `get_component`, `get_tokens`, `get_material_recipe` and
+  `get_design_system_md`) now describe themselves in `tools/list`, and all seven tools are annotated
+  read-only, idempotent and closed-world (`readOnlyHint`, `idempotentHint`, `openWorldHint: false`).
+  Results and input schemas are unchanged. Refs #702.
+
 ## 0.4.30
 
 - `get_component` now returns the forced-colors focus outline classes that `@egdev/ui` adds to its

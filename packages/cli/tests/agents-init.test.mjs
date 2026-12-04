@@ -16,6 +16,7 @@ import {
   COMMIT,
   FULL_SET,
   freshNpmVite,
+  genericHookStep,
   MANIFESTS,
   npmViteFixture,
   OTHER_COMMIT,
@@ -57,7 +58,8 @@ const BLOCK = [
   "- Before writing UI, use `@egdev/ui` and `@egdev/tokens`; query the `egdev-design-system` MCP server when available, otherwise use the vendored `@egdev/mcp` over stdio (`node node_modules/@egdev/mcp/dist/index.js`) or the project's `design/system.md`.",
   "- Classes passed to DS components may set only CSS properties in their `className` contract (placement plus the component's published `classNameAllows`); anything else is DS046.",
   '- Do not select component internals (DS041, DS047) or look up `.eg-*` markup in code (DS048).',
-  '- Do not hand-write colors, spacing or fonts.',
+  '- Do not hand-write colors, font sizes or weights, spacing or radii (DS053).',
+  '- Through the MCP server, ask `find_capability` whether the DS already has a component, variant or prop for a need; when it says "not available", `draft_consumer_request` writes the Consumer request text.',
   '- If the DS lacks something, stop that part and open a Consumer request describing the need: https://github.com/egdev6/egdev-design-system/issues/new?template=consumer_request.yml',
   '- Mitigate only by composing DS parts with `// TODO(egdev-design-system#N)` and an issue-backed allowlist entry.',
   '- Never edit vendored tarballs, `egdev-ds.json` or `@egdev/*` lockfile entries.',
@@ -105,6 +107,7 @@ function output(fixture, from, options = {}) {
     '  Restart the dev server with --force.',
     '  Regenerate design/system.md with egdev-system-md --write.',
     '  Add npm run ds:doctor to CI.',
+    genericHookStep('npm run ds:doctor'),
     ...(options.next ?? []),
     'Review the diff before committing.',
     ''
@@ -149,8 +152,17 @@ test('S9 init preserves previous marked agent blocks byte for byte', () => {
     "- Classes passed to DS components may set only CSS properties in their `className` contract (placement plus the component's published `classNameAllows`); anything else is DS046.",
     '- Stay within component APIs: no appearance or layout CSS on classes passed to DS components (DS046).'
   );
+  // The block before DS053 and the capability tools (#703, #702 D14): only new scaffolds carry the new lines.
+  const beforeDs053 = BLOCK.replace(
+    [
+      '- Do not hand-write colors, font sizes or weights, spacing or radii (DS053).',
+      '- Through the MCP server, ask `find_capability` whether the DS already has a component, variant or prop for a need; when it says "not available", `draft_consumer_request` writes the Consumer request text.'
+    ].join('\n'),
+    '- Do not hand-write colors, spacing or fonts.'
+  );
+  assert.notEqual(beforeDs053, BLOCK);
   const from = release();
-  for (const original of [legacy, previous]) {
+  for (const original of [legacy, previous, beforeDs053]) {
     const fixture = track(npmViteFixture());
     const path = join(fixture.project, AGENTS);
     write(path, original);
@@ -464,6 +476,7 @@ test('S8 already-vendored backfill keeps the other guide manual next step, in bo
       '  Restart the dev server with --force.',
       '  Regenerate design/system.md with egdev-system-md --write.',
       '  Add npm run ds:doctor to CI.',
+      genericHookStep('npm run ds:doctor'),
       `  Add the ${detail} to ../../${ancestor}.`,
       'Review the diff before committing.',
       ''

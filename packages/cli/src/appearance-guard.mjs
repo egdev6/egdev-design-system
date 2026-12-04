@@ -494,11 +494,14 @@ export function staticStringParts(ts, node) {
 }
 
 /**
+ * `parseCss` returns the parsed tree of a source, once per source object and content (the guard's cache, #703), so
+ * the CSS checks share one parse.
  * @param {GuardEngine} engine
  * @param {(sourceDirectory: string) => SourcePatterns} patterns
  * @param {(text: string) => string} normalize
+ * @param {(source: GuardSource) => { walkRules: (callback: (rule: PostcssRule) => void) => unknown }} parseCss
  */
-export function createAppearanceGuard({ ts, postcss }, patterns, normalize) {
+export function createAppearanceGuard({ ts, postcss }, patterns, normalize, parseCss) {
   /**
    * @param {readonly GuardSource[]} files
    * @param {string} sourceDirectory
@@ -841,13 +844,14 @@ export function createAppearanceGuard({ ts, postcss }, patterns, normalize) {
    * @param {ReadonlyMap<string, ReadonlySet<string>>} classNameAllows
    * @returns {AppearanceViolation[]}
    */
-  function findAppearanceViolations({ file, content }, themeDirectory, sourceDirectory, owners, classNameAllows) {
+  function findAppearanceViolations(source, themeDirectory, sourceDirectory, owners, classNameAllows) {
+    const { file, content } = source;
     if (owners.size === 0 || !patterns(sourceDirectory).css.test(file) || file.startsWith(themeDirectory)) {
       return [];
     }
     /** @type {AppearanceViolation[]} */
     const found = [];
-    postcss.parse(content, { from: file }).walkRules((rule) => {
+    parseCss(source).walkRules((rule) => {
       for (const { component, exportName, packageName } of matchedOwners(rule, owners, classNameAllows.size === 0)) {
         const properties = offendingProperties(rule, classNameAllows.get(allowanceKey(packageName, exportName)));
         if (properties.length) {
@@ -895,7 +899,8 @@ export function createAppearanceGuard({ ts, postcss }, patterns, normalize) {
    * @param {Set<string>} appClasses
    * @returns {StructuralViolation[]}
    */
-  function findStructuralViolations({ file, content }, themeDirectory, sourceDirectory, classes, appClasses) {
+  function findStructuralViolations(source, themeDirectory, sourceDirectory, classes, appClasses) {
+    const { file, content } = source;
     if (classes.size === 0 || !patterns(sourceDirectory).css.test(file) || file.startsWith(themeDirectory)) {
       return [];
     }
@@ -999,7 +1004,7 @@ export function createAppearanceGuard({ ts, postcss }, patterns, normalize) {
         return current;
       });
     }
-    postcss.parse(content, { from: file }).walkRules((rule) => {
+    parseCss(source).walkRules((rule) => {
       if (!hasDeclarations(rule)) {
         return;
       }

@@ -103,8 +103,26 @@ egdev-ds init apps/hub (npm, vite, native) from ../egdev-design-system/release a
 Dry run: nothing written.
 ```
 
+- For an app in a pnpm or npm workspace (see [Workspaces](#workspaces)) the header names the root and the plan lists the
+  root's files with `../` paths; the install runs from the root:
+
+  ```text
+  egdev-ds init app (pnpm workspace: .., vite, native) from ../egdev-design-system/release at 5239419
+    copy    vendor/egdev/egdev-tokens-0.6.1-5239419.tgz  sha256 3f1c…
+    edit    package.json  dependencies.@egdev/tokens = file:./vendor/egdev/egdev-tokens-0.6.1-5239419.tgz
+    edit    ../pnpm-workspace.yaml  overrides.@egdev/tokens = file:./app/vendor/egdev/egdev-tokens-0.6.1-5239419.tgz
+    create  egdev-ds.json  localRepo=guasa
+    run     pnpm install --no-frozen-lockfile  in ..
+  Dry run: nothing written.
+  ```
+
+  With `--no-install` the next step is `Run pnpm install --no-frozen-lockfile in the workspace root (..).`
 - A real run ends with `Initialized at e712915; <n> vendored integrities verified.`, the next steps and
-  `Review the diff before committing.`
+  `Review the diff before committing.` The next steps include `Add pnpm ds:doctor to CI.` and, right after it, the
+  pre-push step: `Add pnpm ds:doctor --fail-on-pending to the pre-push hook (lefthook: lefthook.yml).` It names the hook
+  manager found from the project up to its repository root (lefthook, husky or simple-git-hooks, with the file to edit
+  relative to the project), or `to a pre-push hook (no hook manager found; see <install guide>)`. `init` always prints
+  it. See [Run the doctor before every push](../../docs/distribution/install.md#run-the-doctor-before-every-push).
 - A second run at the same commit verifies and prints `Already at e712915; <n> vendored integrities verified; no changes.`
   If either marked block is missing and no ancestor guide calls for a manual step, `init` plans and writes the missing
   project block even at the same commit, without reinstalling.
@@ -125,18 +143,24 @@ Dry run: nothing written.
   the vendored `@egdev/mcp` over stdio (`node node_modules/@egdev/mcp/dist/index.js`) or the project's
   `design/system.md`. It states: "Classes passed to DS components may set only CSS properties in their `className`
   contract (placement plus the component's published `classNameAllows`); anything else is DS046." It also tells agents
-  to follow the [consumer request flow](../../docs/distribution/consumer-requests.md) for missing capabilities. Existing
-  marked blocks keep their previous MCP and DS046 wording until an app edits it by hand.
+  to follow the [consumer request flow](../../docs/distribution/consumer-requests.md) for missing capabilities. A block
+  scaffolded now also says not to hand-write colors, font sizes or weights, spacing or radii (DS053) and names the MCP
+  tools `find_capability` and `draft_consumer_request`. Existing marked blocks keep their previous wording until an app
+  edits it by hand.
 - Either project block is appended with at least one blank line, preserving all existing bytes and any extra blank
   lines. CRLF files keep their line-ending style. Existing content between the markers is never rewritten. Both writes
   appear in text and JSON plans, respect dry runs and roll back with the transaction.
 - With `--json`, `actions` lists `{ verb, path, detail }`, a copy's `detail` has the full sha256, and `result` is
-  `planned`, `applied`, `current` or `failed`.
+  `planned`, `applied`, `current` or `failed`. In workspace mode the document adds `"workspaceRoot": ".."` after
+  `packageManager`, and `actions[].path` carries the `../` paths; both are absent for a single-package app.
 
 ### Safety
 
-- `init` never runs `git`. The only process it starts is the detected package manager.
-- Every write stays inside `<project>`. Symlinks, hard links and non-files are refused as write targets; the two guide
+- `init` never runs `git`. The only process it starts is the detected package manager. It never writes a hook file or
+  installs a hook: the pre-push step is printed text, and hook files are only read.
+- Every write stays inside `<project>`, with one exception: an app in a pnpm or npm workspace also writes the
+  workspace root's `@egdev/*` override entries and its lockfile, and nothing else outside the project (see
+  [Workspaces](#workspaces)). Symlinks, hard links and non-files are refused as write targets; the two guide
   files instead receive the non-failing manual treatment described above.
 - Each file is written to a temporary sibling and renamed into place. If a write, the install or the integrity
   check fails, every touched file is restored byte for byte, the copied tarballs and created folders are removed,
@@ -251,6 +275,12 @@ Dry run: nothing written.
   left out when a workflow already references `ds:doctor`: any `.yml` or `.yaml` file under `.github/workflows` of the
   project, its [workspace root](#workspaces) or its repository root that mentions it outside a YAML comment. `init` always
   prints the step.
+- The pre-push step (`Add pnpm ds:doctor --fail-on-pending to the pre-push hook (…)`, as in `init`) follows the CI line
+  and is left out when a `pre-push` hook already runs `ds:doctor`: the top-level `pre-push:` block of a lefthook file
+  (`lefthook.yml`, `lefthook.yaml`, `.lefthook.yml`, `.lefthook.yaml`), `.husky/pre-push`, or the `pre-push` entry of
+  `simple-git-hooks` (a `package.json` key or `.simple-git-hooks.json`), in the project or any folder up to its repository
+  root, mentions it outside a `#` comment. A mention in `pre-commit:` or in a script a hook calls does not count, so the
+  step can print once too often, never too rarely.
 - After a successful text upgrade, the next steps include each guard allowlist mitigation whose DS issue appears in the
   release's `resolves` for a package the project uses, including packages just added with `--add`. One step per entry
   lists its relevant resolving packages and first versions in package-name order, and the source line when available.
@@ -263,10 +293,13 @@ Dry run: nothing written.
 
 ### Safety
 
-- `upgrade` follows the same rules as `init`: no `git`, writes only inside `<project>`, atomic writes, and one
+- `upgrade` follows the same rules as `init`: no `git`, writes only inside `<project>` (an app in a workspace also
+  rewrites its root's `@egdev/*` override entries and lockfile; see [Workspaces](#workspaces)), atomic writes, and one
   transaction. If a copy, a write, the install or the integrity check fails, `package.json`, the lockfile and
-  `pnpm-workspace.yaml` are restored byte for byte and the copied tarballs are removed (exit 1). `node_modules/@egdev`
-  is not restored; run the install again.
+  `pnpm-workspace.yaml` are restored byte for byte (the workspace root's too) and the copied tarballs are removed
+  (exit 1). `node_modules/@egdev` is not restored; run the install again.
+- `upgrade` reads, and never writes, the hook configuration files named above from the project to its repository root
+  to decide the pre-push step; it installs no hook and starts no process but the package manager.
 - Old tarballs are removed only after success. If a removal fails, the run exits 1 with
   `Cannot remove <file> (<code>); new installation is intact.` and nothing is rolled back.
 
@@ -310,6 +343,10 @@ Release check skipped: pass --from <dir>.
 
   `commit` has the 7 characters of the file names. `style` is `file:` or `file:./`. `release` is `{ dir, commit }` and
   `upgradeAvailable` a boolean with `--from`; both are `null` without it.
+- For an app in a pnpm or npm workspace with no lockfile of its own, `status` uses the workspace root's package manager
+  instead of `unknown`, reads the root's overrides like `upgrade` does, and names the root: the header reads
+  `egdev-ds status app (pnpm workspace: .., vite, native)` and the JSON adds `"workspaceRoot": ".."` after
+  `packageManager`.
 - Exit 0 when the vendored set is consistent. A project with nothing vendored, an unsafe `file:vendor/` path, a
   registry, `workspace:` or `link:` specifier, or a mixed set is refused with exit 2 and one stderr line, as `upgrade`
   refuses them.
@@ -380,13 +417,13 @@ Codes are stable: a code is never reused for another check.
 | DS001 | error | `package.json` exists and parses. Nothing else runs without it. |
 | DS002 | error | The package manager is detectable and supported: one lockfile, or `packageManager`; pnpm or npm. In a workspace, the workspace root's when the app has neither. |
 | DS003 | warning | pnpm `packageManager` major differs from `pnpm@10`. The pin is the app's, else the workspace root's. |
-| DS010 | error | Every `@egdev/*` specifier is a safe `file:vendor/…/egdev-*.tgz` path, also in the lockfile. |
+| DS010 | error | Every `@egdev/*` specifier is a safe `file:vendor/…/egdev-*.tgz` path, also in the lockfile. In an npm workspace, a root `overrides` value written relative to the root (`file:./app/vendor/…`) is reported with the form to write, because npm resolves it from the app folder and cannot install it. |
 | DS011 | error | Every vendored tarball exists and is readable. |
 | DS012 | error | Every vendored lockfile integrity matches the tarball's sha512, and every vendored specifier is in the lockfile. In a workspace, the root lockfile's entries below the app (`file:app/vendor/…`). |
 | DS013 | error | No `workspace:` or `link:` specifier for `@egdev/*` in `package.json`, `pnpm-workspace.yaml` or installed manifests. |
 | DS014 | error | All vendored files carry one commit. With `--from`, a different release commit is a warning: `upgrade available`. |
 | DS015 | error | Each declared `@egdev` package is installed inside the project with the vendored tarball's version. In a workspace, also below the workspace root's `node_modules` (pnpm's `.pnpm` store, npm's hoisted copy). |
-| DS016 | error | Overrides: npm `$` overrides for internal dependencies; pnpm overrides for every vendored dependency. In a workspace, read from the workspace root. |
+| DS016 | error | Overrides: npm `$` overrides for internal dependencies; pnpm overrides for every vendored dependency. In a workspace, read from the workspace root: pnpm values relative to the root, npm values written like the app's own specifier. |
 | DS017 | error | With `--from` at the same commit, each vendored tarball's sha256 matches `release.json`. |
 | DS020 | error | Each installed `@egdev` package's `@egdev/*` dependency or peer is installed at the required version. |
 | DS021 | error | External peers (`react`, `react-dom`) satisfy the packed ranges (exact, `^`, `\|\|`). |
@@ -402,9 +439,10 @@ Codes are stable: a code is never reused for another check.
 | DS047 | error | Guard: an app CSS selector reaches into the internal structure of an `@egdev/ui` component, imported directly or through a local barrel. |
 | DS048 | error | Guard: app code queries DS markup by its `.eg-*` class markers. |
 | DS049 | warning | Guard: a local barrel of `@egdev/ui` that DS046 and DS047 cannot follow, so they do not check what it re-exports: an `export *`, an `export * as NS`, a local re-export of an imported binding, or no scanned import resolves to it. Not allowlistable; `--fail-on-pending` does not change it. |
-| DS050 | warning | `@egdev/mcp` is a dependency, but no `.mcp.json` in the project or an ancestor wires an existing `egdev-design-system` script. |
+| DS050 | warning | `@egdev/mcp` is a dependency, but no `.mcp.json` in the project or an ancestor wires an existing `egdev-design-system` script, resolved from the folder of that `.mcp.json`. |
 | DS051 | warning | The nearest `design/system.md`, from the project up to its repository root (the nearest folder with `.git`), records a design system commit in its first line (`<!-- Generated from EGDEV design system <commit>; … -->`) other than the vendored one: regenerate it. Skipped without the file, a recorded commit or a single vendored commit. |
 | DS052 | warning | With `--from` at the same vendored commit, each guard allowlist entry whose `egdev6/egdev-design-system#N` issue occurs in `resolves` for a package the project uses names a mitigation to remove. One warning lists the relevant resolving packages and versions in package-name order, with the source line when available. Skipped without `--from`; with a release whose `resolves` is empty or absent it adds no finding; otherwise skipped when the vendored commit is mixed, absent or differs from the release, or when the allowlist cannot be loaded; `--fail-on-pending` does not change its severity. |
+| DS053 | warning | Guard: app CSS under `sourceDirectory`, outside `themeDirectory` and `exclude`, hand-writes a value where `@egdev/tokens` has a token family: a literal color (hex, named, or a color function with no `var()` and no `from`) in a color property or a custom property; a `px` or `rem` length (other than `0` and `±1px`) in `font-size`, `padding`, `margin`, `gap` or `border-radius`; a number or `bold`, `bolder`, `lighter` in `font-weight`; the size and weight in `font`. One finding per declaration. Allowlistable by file and declaration; `--fail-on-pending` does not change it. See [Guard allowlist](#guard-allowlist). |
 
 ## Workspaces
 
@@ -426,15 +464,45 @@ In a workspace:
   `.pnpm` store), is accepted, with the same version check as before. Any other place, such as a sibling workspace package
   or a folder outside the root, is reported as `resolves outside the project and the workspace node_modules`.
 - **Overrides (DS010, DS011, DS016).** npm and pnpm read overrides from the root only (`pnpm-workspace.yaml` `overrides:`,
-  root `package.json` `pnpm.overrides` or npm `overrides`), with `file:` paths relative to the root
-  (`file:./app/vendor/egdev/egdev-ui-0.3.1-e712915.tgz`). `doctor` rebases them to the app before comparing them with the
-  app's dependencies. Findings keep the text as written, and a missing override is shown the way it must be written in
-  the root file. Overrides in the app's own files still count. `$name` refers to a dependency of the root package, so for a
-  missing npm override the message suggests the tarball's path relative to the root when the app declares the package.
+  root `package.json` `pnpm.overrides` or npm `overrides`). pnpm writes their `file:` paths relative to the root
+  (`file:./app/vendor/egdev/egdev-ui-0.3.1-e712915.tgz`), and `doctor` rebases them to the app before comparing them with
+  the app's dependencies. npm resolves a root override's relative path from the app folder, so an npm root override is
+  written like the app's own specifier (`file:./vendor/egdev/egdev-system-0.4.1-e712915.tgz`) and is read as it is. The
+  root-relative form, which npm cannot install (it fails with `ENOENT … /app/app/vendor/…`), is reported once as DS010
+  with the form to write. Findings keep the text as written, and a missing npm override is shown the way it must be
+  written in the root file. Overrides in the app's own files still count. `$name` refers to a dependency of the root
+  package, so for a missing npm override the message suggests the app's own specifier when the app declares the package.
 
-`init`, `upgrade` and `status` still work on the app's own files only. In a workspace app with no lockfile or
-`packageManager` of its own, `init` and `upgrade` stop with the DS002 message (exit 2), because they write inside the
-project folder only, and `status` shows the manager as `unknown`.
+### `init` and `upgrade` in a workspace
+
+`init` and `upgrade` run in **workspace mode** when the workspace root is not the app, the app has no lockfile of its
+own, and the app is listed in the root's workspace packages: `packages` of `pnpm-workspace.yaml` for pnpm, `workspaces`
+of `package.json` for npm. The patterns match literal segments, `*`, `**` and `!` exclusions; any other glob syntax never
+matches. An app with a lockfile of its own is its own root and behaves as before. Detection stops with exit 2 and
+nothing written when the app is not listed
+(`app is not listed in the workspace packages of ..: add it to pnpm-workspace.yaml packages (pnpm) or package.json workspaces (npm).`),
+the root holds both lockfiles or the other manager's, or pnpm finds no `pnpm-workspace.yaml` at the root.
+
+| What | In the app | In the workspace root |
+| --- | --- | --- |
+| Tarballs, dependencies, `scripts.ds:doctor`, `egdev-ds.json`, CSS entry, guides | Written as for any app, `file:./vendor/egdev/…` | Nothing |
+| `.mcp.json` server entry | The script path relative to the app, where the manager installs the package: `node_modules/@egdev/mcp/dist/index.js` for pnpm, which links it below the app; `../node_modules/@egdev/mcp/dist/index.js` for npm, which hoists it to the root and leaves nothing below the app (`../../node_modules/…` from `apps/hub`) | Nothing |
+| pnpm overrides | Nothing: no `overrides`, no `packageManager` | `pnpm-workspace.yaml` `overrides:` (or `pnpm.overrides` of the root `package.json` when that object exists): every selected package, relative to the root, `file:./app/vendor/egdev/…` |
+| npm overrides | Nothing | Root `package.json` `overrides`: only the internal dependencies (`@egdev/system` when `mcp` is selected), written like the app's own specifier. `--packages tokens,ui` writes no root manifest. |
+| Lockfile | Nothing | The install writes it; for npm `upgrade` also rewrites the entries below the app and the member's specifiers first |
+| `node_modules/@egdev` | Removed, as before | Never removed |
+
+- The package manager runs with the root as its working directory (`pnpm install --no-frozen-lockfile`, `npm install`),
+  unfiltered, and the install is verified against the root lockfile.
+- The CLI never creates a file in the root, edits another key of a root file, writes `packageManager` or
+  `strictPeerDependencies` there, or deletes anything outside the app. A root file that is a symlink, a hard link or not a
+  regular file is refused before anything is written. Every root write is atomic, belongs to the transaction and is
+  restored byte for byte on failure; `--dry-run` writes nothing, the root included.
+- Overrides are workspace-wide, so v1 supports one design system app per workspace. A root override that holds another
+  value is a conflict (`init --force` replaces only that value and re-points any other app's pin), and `upgrade` refuses a
+  root override that points at another folder or a registry range, naming `../pnpm-workspace.yaml` or `../package.json`.
+- `doctor` on the result is the oracle for what was written. The full contract is
+  [§6.9 of the manual](../../docs/distribution/egdev-ds-cli.md#69-workspaces-init-and-upgrade) and §9.3.
 
 ## Configuration: `egdev-ds.json`
 
@@ -504,7 +572,8 @@ entry for a now-permitted rule becomes stale unless the rule still has another o
 Only `@egdev/ui` imports can use these allowances. Site-owned components do not extend the UI contract.
 
 Everything else requires the component API or an issue-backed exception. DS046 does not inspect Tailwind utilities,
-inline `style` or structural selectors whose DS class occurs only in an earlier compound.
+inline `style` or structural selectors whose DS class occurs only in an earlier compound. DS053 has its own list of
+what it does not inspect, below.
 
 DS047 checks those structural selectors: a static class on an imported `@egdev/ui` component followed by a descendant
 or child combinator reaches into DS-owned markup when the last compound has no app-owned class. Any declaration
@@ -557,6 +626,50 @@ an argument does not change the message. The guard's test-file rule excludes `__
 issue-backed entry whose `file` is the source file and `pattern` is the exact whitespace-normalized static selector
 or class string as written (without quotes or template delimiters). Duplicate calls need separate entries. DS042
 validation and stale-entry rules and DS043 pending rules apply.
+
+DS053 warns about hand-written values in app CSS where `@egdev/tokens` ships a token family (amendment
+`odd/tasks/tooling-702-705.md` S2, [#703](https://github.com/egdev6/egdev-design-system/issues/703)). It reads the
+declarations of `.css` files, CSS modules included, under `sourceDirectory`, outside `themeDirectory` and `exclude`, with
+the project's `postcss`. A file that does not parse is DS041 and produces no DS053. One warning per declaration:
+
+| Class | Properties | Counts as hand-written | Resolve with |
+| --- | --- | --- | --- |
+| Color | `color`, `background`, `background-color`, `background-image`, `border` and its side and logical forms (with or without `-color`; not `border-width`, `border-style` or `border-radius`), `outline`, `outline-color`, `fill`, `stroke`, `stop-color`, `flood-color`, `lighting-color`, `caret-color`, `accent-color`, `column-rule`, `column-rule-color`, `text-decoration`, `text-decoration-color`, `text-emphasis`, `text-emphasis-color`, `text-shadow`, `box-shadow`, `filter`, `scrollbar-color`, `-webkit-text-fill-color`, `-webkit-text-stroke`, `-webkit-text-stroke-color`, `-webkit-tap-highlight-color`, and **any custom property** | A literal color anywhere in the value: `#` with 3, 4, 6 or 8 hex digits, a named color, or a color function (`rgb()`, `hsl()`, `oklch()`, `color()`, …) whose arguments hold no `var()` and no `from`; the literal colors among the arguments of `color-mix()` and gradients | `var(--color-*)` |
+| Font size | `font-size`; the size in the `font` shorthand | A `px` or `rem` length other than `0` and `±1px` | `var(--text-<recipe>)` |
+| Font weight | `font-weight`; the weight in `font` | Any number, or `bold`, `bolder`, `lighter` | `var(--text-<recipe>--font-weight)`, or the DS typography components |
+| Spacing | `padding`, `margin` and their side and logical longhands, `gap`, `row-gap`, `column-gap`, `grid-gap` | A `px` or `rem` length other than `0` and `±1px` | `var(--space-N)` or `var(--spacing-N)` |
+| Radius | `border-radius` and its corner and logical longhands | A `px` or `rem` length other than `0` and `±1px` | `var(--radius-*)` |
+
+- A custom property is checked for colors only: `--hub-blur: 12px` is an app parameter, while `--brand: #ff0036` is a
+  palette entry that belongs in `themeDirectory`.
+- Never findings: `0` and `±1px` (the hairline); keywords (`inherit`, `none`, `auto`, `normal`, `transparent`,
+  `currentColor`) and system colors (`CanvasText`, `Highlight`, …); everything inside `var()`, fallbacks included
+  (`var(--space-4, 16px)`); strings, `url()` and comments; units other than `px` and `rem` (`em`, `%`, `ch`, viewport and
+  container units); every property without a token family (`width`, `height`, `top`, `inset`, `line-height`,
+  `letter-spacing`, `opacity`, `z-index`, `transition`, `border-width`); at-rule conditions (`@media (max-width: 400px)`);
+  and declarations inside `@font-face`, `@property`, `@counter-style`, `@font-feature-values`, `@page`, `@theme` (where
+  a Tailwind app names its own tokens) and `@media print`. Nested rules and `@media`, `@supports`, `@layer`,
+  `@container`, `@scope`, `@starting-style` and `@keyframes` are read. Math functions are read:
+  `calc(var(--space-2) + 3px)` is a finding for `3px`.
+- A finding reads `DS053 warning src/first-run/first-run.css:4: font-weight: 700 uses hand-written font weight 700: use
+  --text-*--font-weight tokens or add an allowlist entry with an issue.` The snippet is `<property>: <value>`, whitespace
+  collapsed, without `!important`; with several classes it lists each (`font size 12px, font weight 700`) and the
+  families joined by ` and `. `--json` carries the same finding as an ordinary warning object.
+- To keep a value, add an allowlist entry whose `file` is the CSS file and whose `pattern` is the snippet, tied to an
+  issue like the other guard checks:
+
+  ```ts
+  { file: 'src/first-run/first-run.css', pattern: 'font-weight: 700', issue: 'egdev6/egdev-design-system#530', reason: 'Awaiting a bold body-default recipe.' }
+  ```
+
+  One entry covers one occurrence, in source order; two identical declarations need two entries. Name a value once in
+  `themeDirectory` and use `var()` elsewhere to avoid a pile of entries. There is no inline suppression comment. A
+  fixed declaration leaves its entry stale (DS042, an error); `<localRepo>#TBD-*` placeholders count for DS043.
+- DS053 is a warning: it never changes an exit code and `--fail-on-pending` does not touch it. A later flag that makes
+  it an error, and a default flip, are separate decisions.
+- **Not inspected in v1:** `z-index` (no token family; see [#708](https://github.com/egdev6/egdev-design-system/issues/708)),
+  shadow geometry, durations, easing and breakpoints, `width`, `height`, `top`, `inset`, `line-height`, `letter-spacing`
+  and `opacity`, JSX `style` objects, Tailwind arbitrary values, and SCSS, Less and CSS-in-JS templates.
 
 `@egdev/cli` publishes a type-only entry (`types/index.d.ts`) with the entry shape doctor validates (DS042), so the
 allowlist is checked at compile time:

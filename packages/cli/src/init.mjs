@@ -2,26 +2,30 @@
 // edit, conflict refusal, and one transaction that copies, writes, installs and verifies.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { assertSafeTarget, transact } from './apply.mjs';
 import { RefusedError } from './args.mjs';
 import { cssImports, designSystemImports, findCssEntry, insertCssImports } from './css.mjs';
 import {
+  appSpecifiers,
   collectSpecifiers,
   commitOf,
+  detectContext,
   detectFramework,
+  detectHookManager,
   detectInitCssMode,
-  detectPackageManager,
   field,
   findRepoRoot,
   PACKAGES,
+  rootLabel,
+  rootSpecifiers,
   safeVendorFile,
   toPosix,
   vendorState
 } from './detect.mjs';
 import { CONFIG_FILE, readConfig } from './doctor.mjs';
 import { checkLockfile } from './lockfile.mjs';
-import { MANIFEST_FILE, planManifest } from './manifest.mjs';
+import { MANIFEST_FILE, planManifest, planRootOverrides } from './manifest.mjs';
 import { formatAction, formatHeader, formatPlanJson } from './plan.mjs';
 import { planWorkspace, WORKSPACE_FILE } from './pnpm-workspace.mjs';
 import { isRecord, loadReleasePackage, readPackedManifest, sha256 } from './release.mjs';
@@ -34,6 +38,8 @@ import { isRecord, loadReleasePackage, readPackedManifest, sha256 } from './rele
 /** @typedef {import('./plan.mjs').PlanHeader} PlanHeader */
 /** @typedef {import('./apply.mjs').FileWrite} FileWrite */
 /** @typedef {import('./apply.mjs').FileCopy} FileCopy */
+/** @typedef {import('./detect.mjs').Workspace} Workspace */
+/** @typedef {{ command: string, args: string[] }} McpEntry */
 /**
  * The package manager spawn (spec §9.2): the only process the CLI ever starts.
  * @typedef {(command: string, args: string[], cwd: string) => {
@@ -48,7 +54,9 @@ export const DEFAULT_PACKAGES = ['tokens', 'ui', 'system', 'mcp'];
 export const VENDOR_DIRECTORY = 'vendor/egdev';
 export const MCP_FILE = '.mcp.json';
 export const MCP_SERVER = 'egdev-design-system';
-export const MCP_ENTRY = { command: 'node', args: ['node_modules/@egdev/mcp/dist/index.js'] };
+const MCP_SCRIPT = 'node_modules/@egdev/mcp/dist/index.js';
+/** The server entry of an app that holds its own install: the script sits below `<project>` (spec §6.7). */
+export const MCP_ENTRY = { command: 'node', args: [MCP_SCRIPT] };
 const CONTRIBUTING_FILE = 'CONTRIBUTING.md';
 const CONTRIBUTING_START = '<!-- egdev-ds:consumer-requests -->';
 const CONTRIBUTING_END = '<!-- /egdev-ds:consumer-requests -->';
@@ -73,7 +81,8 @@ const AGENTS_BLOCK = [
   "- Before writing UI, use `@egdev/ui` and `@egdev/tokens`; query the `egdev-design-system` MCP server when available, otherwise use the vendored `@egdev/mcp` over stdio (`node node_modules/@egdev/mcp/dist/index.js`) or the project's `design/system.md`.",
   "- Classes passed to DS components may set only CSS properties in their `className` contract (placement plus the component's published `classNameAllows`); anything else is DS046.",
   '- Do not select component internals (DS041, DS047) or look up `.eg-*` markup in code (DS048).',
-  '- Do not hand-write colors, spacing or fonts.',
+  '- Do not hand-write colors, font sizes or weights, spacing or radii (DS053).',
+  '- Through the MCP server, ask `find_capability` whether the DS already has a component, variant or prop for a need; when it says "not available", `draft_consumer_request` writes the Consumer request text.',
   '- If the DS lacks something, stop that part and open a Consumer request describing the need: https://github.com/egdev6/egdev-design-system/issues/new?template=consumer_request.yml',
   '- Mitigate only by composing DS parts with `// TODO(egdev-design-system#N)` and an issue-backed allowlist entry.',
   '- Never edit vendored tarballs, `egdev-ds.json` or `@egdev/*` lockfile entries.',
@@ -154,17 +163,17 @@ const hasGuideBlock = (text, startMarker, endMarker) => {
 
 /**
  * The unique vendored files the lockfile must hold: every one for pnpm, the `package.json`
- * dependency specifiers for npm (its `$` overrides are references, not files). Same set as doctor.
- * @param {Record<string, unknown>} manifest
- * @param {string | null} workspace
+ * dependency specifiers for npm (its `$` overrides are references, not files). Same set as doctor. A workspace
+ * root's `package.json` counts like the app's (`../package.json`, #705).
+ * @param {readonly import('./detect.mjs').Specifier[]} specs
  * @param {'npm' | 'pnpm'} packageManager
  */
-function expectedFiles(manifest, workspace, packageManager) {
+function expectedFiles(specs, packageManager) {
   /** @type {Map<string, { name: string, file: string, spec: string }>} */
   const files = new Map();
-  for (const { name, spec, source } of collectSpecifiers(manifest, workspace)) {
+  for (const { name, spec, source } of specs) {
     const file = safeVendorFile(spec);
-    if (file && !files.has(file) && (packageManager === 'pnpm' || source === MANIFEST_FILE)) {
+    if (file && !files.has(file) && (packageManager === 'pnpm' || basename(source) === MANIFEST_FILE)) {
       files.set(file, { name, file, spec });
     }
   }
@@ -173,15 +182,23 @@ function expectedFiles(manifest, workspace, packageManager) {
 
 /**
  * Verifies every vendored lockfile integrity against its tarball's sha512; returns the count.
- * `exclusive` also refuses lock entries for any other vendored file (upgrade, spec §7.8).
+ * `exclusive` also refuses lock entries for any other vendored file (upgrade, spec §7.8). For an app in a
+ * workspace, `workspace` names the root whose lockfile and overrides are read (#705).
  * @param {string} project
  * @param {'npm' | 'pnpm'} packageManager
  * @param {boolean} [exclusive]
+ * @param {Workspace | null} [workspace]
  */
-export function verifyLock(project, packageManager, exclusive = false) {
+export function verifyLock(project, packageManager, exclusive = false, workspace = null) {
   const manifest = JSON.parse(readFileSync(join(project, MANIFEST_FILE), 'utf8'));
-  const expected = expectedFiles(manifest, readText(join(project, WORKSPACE_FILE)), packageManager);
-  const problems = checkLockfile({ project, packageManager, expected, exclusive });
+  const expected = expectedFiles(appSpecifiers(project, manifest, workspace, packageManager), packageManager);
+  const problems = checkLockfile({
+    project,
+    packageManager,
+    expected,
+    exclusive,
+    ...(workspace === null ? {} : { root: workspace.root })
+  });
   if (problems.length > 0) {
     throw new Error(`Integrity check failed: ${problems.map(({ message }) => message).join(' ')}`);
   }
@@ -235,14 +252,15 @@ export const installCommand = (packageManager, offline) => [
 
 /**
  * A fresh install of the vendored set, as ds-vendor.mjs does (spec §6.7, §7.8): removes
- * `node_modules/@egdev`, runs the package manager, passes its output to stderr, and throws when it
- * cannot start or exits non-zero.
- * @param {{ project: string, install: readonly string[], runner: Runner, stderr: (text: string) => void }} input
+ * `node_modules/@egdev` of the project, runs the package manager, passes its output to stderr, and throws when it
+ * cannot start or exits non-zero. An app in a workspace installs from the workspace root, `cwd` (#705); the
+ * hoisted copies there are shared and never removed.
+ * @param {{ project: string, install: readonly string[], runner: Runner, stderr: (text: string) => void, cwd?: string }} input
  */
-export function runInstall({ project, install, runner, stderr }) {
+export function runInstall({ project, install, runner, stderr, cwd = project }) {
   const [command = 'npm', ...args] = install;
   rmSync(join(project, 'node_modules/@egdev'), { recursive: true, force: true });
-  const result = runner(command, args, project);
+  const result = runner(command, args, cwd);
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   if (output) {
     stderr(output);
@@ -256,25 +274,65 @@ export function runInstall({ project, install, runner, stderr }) {
   }
 }
 
+/** Where the install guide explains the pre-push hook, named when no hook manager is found (#704). */
+export const HOOK_GUIDE =
+  'https://github.com/egdev6/egdev-design-system/blob/main/docs/distribution/install.md#run-the-doctor-before-every-push';
+
+/**
+ * The next step that recommends `ds:doctor --fail-on-pending` in the app's pre-push hook (#704, amendment
+ * odd/tasks/tooling-702-705.md S3), worded for the hook manager found from `project` up to its repository root and
+ * naming the file to edit. The CLI writes no hook file, installs no hook and runs no git: activating a hook is the
+ * owner's step.
+ * @param {string} project an absolute path
+ * @param {'npm' | 'pnpm'} packageManager
+ */
+export function hookStep(project, packageManager) {
+  const command =
+    packageManager === 'npm' ? 'npm run ds:doctor -- --fail-on-pending' : 'pnpm ds:doctor --fail-on-pending';
+  const manager = detectHookManager(project);
+  return manager
+    ? `  Add ${command} to the pre-push hook (${manager.name}: ${manager.path}).`
+    : `  Add ${command} to a pre-push hook (no hook manager found; see ${HOOK_GUIDE}).`;
+}
+
 /**
  * The "Next steps" lines after a real run (spec §6.7), ending with the review reminder (Q14). `ciRunsDoctor` drops
- * the CI line: `upgrade` sets it when a workflow already references `ds:doctor` (S4b).
+ * the CI line: `upgrade` sets it when a workflow already references `ds:doctor` (S4b). `hook` is the pre-push step
+ * (`hookStep`), right after the CI line; `upgrade` leaves it out when a pre-push hook already runs `ds:doctor`
+ * (#704). `workspaceRoot` is the root of an app in workspace mode, where the install runs (#705).
  * @param {{
  *   packageManager: 'npm' | 'pnpm',
  *   install: readonly string[],
  *   noInstall: boolean,
  *   extra?: string[],
- *   ciRunsDoctor?: boolean
+ *   ciRunsDoctor?: boolean,
+ *   hook?: string,
+ *   workspaceRoot?: string
  * }} input
  */
-export function nextSteps({ packageManager, install, noInstall, extra = [], ciRunsDoctor = false }) {
+export function nextSteps({
+  packageManager,
+  install,
+  noInstall,
+  extra = [],
+  ciRunsDoctor = false,
+  hook,
+  workspaceRoot
+}) {
   const doctorScript = packageManager === 'npm' ? 'npm run ds:doctor' : 'pnpm ds:doctor';
   return [
     'Next steps:',
-    ...(noInstall ? [`  Run ${install.join(' ')}.`] : []),
+    ...(noInstall
+      ? [
+          workspaceRoot === undefined
+            ? `  Run ${install.join(' ')}.`
+            : `  Run ${install.join(' ')} in the workspace root (${workspaceRoot}).`
+        ]
+      : []),
     '  Restart the dev server with --force.',
     '  Regenerate design/system.md with egdev-system-md --write.',
     ...(ciRunsDoctor ? [] : [`  Add ${doctorScript} to CI.`]),
+    ...(hook === undefined ? [] : [hook]),
     ...extra,
     'Review the diff before committing.'
   ];
@@ -421,20 +479,37 @@ export function localRepoNote(project, localRepo) {
 }
 
 /**
+ * The `egdev-design-system` server entry for an app (#705, spec §6.9): the script path is relative to the app, where
+ * the package manager puts the vendored `@egdev/mcp`. pnpm links it below the app, so the path stays
+ * `node_modules/…`. npm hoists a workspace's packages to the root `node_modules` and leaves none below the app, so in
+ * workspace mode the path climbs to the root (`../node_modules/…`). The file stays in `<project>`: nothing is written
+ * outside it, and `doctor` (DS050) resolves the script from the folder of the `.mcp.json` it reads.
+ * @param {Workspace | null} workspace
+ * @param {'npm' | 'pnpm'} packageManager
+ * @returns {McpEntry}
+ */
+export function mcpEntry(workspace, packageManager) {
+  return workspace !== null && packageManager === 'npm'
+    ? { command: 'node', args: [`${workspace.reference}/${MCP_SCRIPT}`] }
+    : MCP_ENTRY;
+}
+
+/**
  * The `egdev-design-system` server in `<project>/.mcp.json` (spec §6.7): created, added next to
  * other servers, kept when equal, or a conflict that `force` resolves by replacing only that entry.
  * @param {string} project
  * @param {boolean} force
+ * @param {McpEntry} [entry] the entry to write; `mcpEntry` gives the one for an app in a workspace
  * @returns {{ actions: Action[], conflicts: Conflict[], write: FileWrite | null }}
  */
-export function planMcp(project, force) {
+export function planMcp(project, force, entry = MCP_ENTRY) {
   const detail = `mcpServers.${MCP_SERVER}`;
   const mcpText = readText(join(project, MCP_FILE));
   if (mcpText === null) {
     return {
       actions: [{ verb: 'create', path: MCP_FILE, detail }],
       conflicts: [],
-      write: { path: MCP_FILE, content: `${JSON.stringify({ mcpServers: { [MCP_SERVER]: MCP_ENTRY } }, null, 2)}\n` }
+      write: { path: MCP_FILE, content: `${JSON.stringify({ mcpServers: { [MCP_SERVER]: entry } }, null, 2)}\n` }
     };
   }
   /** @type {Action[]} */
@@ -459,17 +534,17 @@ export function planMcp(project, force) {
   const server = servers[MCP_SERVER];
   const current = isRecord(server) ? { command: server.command, args: server.args } : server;
   if (server === undefined) {
-    servers[MCP_SERVER] = MCP_ENTRY;
+    servers[MCP_SERVER] = entry;
     actions.push({ verb: 'edit', path: MCP_FILE, detail });
-  } else if (JSON.stringify(current) === JSON.stringify(MCP_ENTRY)) {
+  } else if (JSON.stringify(current) === JSON.stringify(entry)) {
     changed = false;
     actions.push({ verb: 'keep', path: MCP_FILE, detail });
   } else {
     changed = force;
     const shown = JSON.stringify(current) ?? String(current);
-    conflicts.push({ file: MCP_FILE, key: detail, current: shown, wanted: JSON.stringify(MCP_ENTRY) });
+    conflicts.push({ file: MCP_FILE, key: detail, current: shown, wanted: JSON.stringify(entry) });
     if (force) {
-      servers[MCP_SERVER] = isRecord(server) ? { ...server, ...MCP_ENTRY } : MCP_ENTRY;
+      servers[MCP_SERVER] = isRecord(server) ? { ...server, ...entry } : entry;
       actions.push({ verb: 'edit', path: MCP_FILE, detail: `${detail} (replaces ${shown})` });
     }
   }
@@ -510,10 +585,12 @@ export function reportConflicts(conflicts, resolution, stderr) {
 export async function runInit({ argument, project, from, releaseDir, release, options, runner, stdout, stderr }) {
   // Detection (spec §5): reads only, stops at the first ambiguity.
   const { manifest, text: manifestText } = readManifest(project, argument);
-  const { packageManager, error: packageManagerError } = detectPackageManager(project, manifest);
-  if (!packageManager) {
-    throw new RefusedError(packageManagerError ?? 'Cannot detect the package manager.');
+  // An app that is one package of a pnpm or npm workspace runs in workspace mode (#705): its root keeps the overrides.
+  const context = detectContext(project, argument, manifest);
+  if (!context.packageManager) {
+    throw new RefusedError(context.error ?? 'Cannot detect the package manager.');
   }
+  const { packageManager, workspace } = context;
   const { framework, error: frameworkError } = detectFramework(manifest);
   if (!framework) {
     throw new RefusedError(frameworkError ?? 'Cannot detect the framework.');
@@ -553,7 +630,8 @@ export async function runInit({ argument, project, from, releaseDir, release, op
   const cssMode = detected.cssMode;
 
   const workspaceText = readText(join(project, WORKSPACE_FILE));
-  const state = vendorState(collectSpecifiers(manifest, workspaceText));
+  const specs = appSpecifiers(project, manifest, workspace, packageManager);
+  const state = vendorState(specs);
   const short = release.commit.slice(0, 7);
   if (state.unsafe) {
     throw new RefusedError(`Unsafe vendored path: ${state.unsafe.name} (${state.unsafe.spec}).`);
@@ -574,6 +652,7 @@ export async function runInit({ argument, project, from, releaseDir, release, op
     command: 'init',
     project: argument,
     packageManager,
+    ...(workspace === null ? {} : { workspaceRoot: workspace.reference }),
     framework,
     cssMode,
     release: { dir: from, commit: release.commit }
@@ -582,7 +661,7 @@ export async function runInit({ argument, project, from, releaseDir, release, op
 
   // Already vendored at the release commit: verify first, then backfill missing guides without reinstalling.
   if (vendoredAt && !state.foreign) {
-    for (const item of expectedFiles(manifest, workspaceText, 'pnpm')) {
+    for (const item of expectedFiles(specs, 'pnpm')) {
       let packed;
       try {
         packed = readPackedManifest(join(project, item.file));
@@ -594,7 +673,7 @@ export async function runInit({ argument, project, from, releaseDir, release, op
         throw new Error(`Vendored tarball differs from the release: ${item.file}.`);
       }
     }
-    const count = options.noInstall ? null : verifyLock(project, packageManager);
+    const count = options.noInstall ? null : verifyLock(project, packageManager, false, workspace);
     const guides = planGuides(project);
     if (guides.writes.length > 0) {
       const actions = guides.actions;
@@ -621,7 +700,14 @@ export async function runInit({ argument, project, from, releaseDir, release, op
         stdout(
           [
             `Initialized at ${short}; ${verified}.`,
-            ...nextSteps({ packageManager, install, noInstall: options.noInstall, extra: guides.steps }),
+            ...nextSteps({
+              packageManager,
+              install,
+              noInstall: options.noInstall,
+              extra: guides.steps,
+              hook: hookStep(project, packageManager),
+              workspaceRoot: workspace?.reference
+            }),
             ''
           ].join('\n')
         );
@@ -686,7 +772,13 @@ export async function runInit({ argument, project, from, releaseDir, release, op
     }
   }
 
-  const manifestPlan = planManifest({ manifest, packageManager, selected, force: options.force });
+  const manifestPlan = planManifest({
+    manifest,
+    packageManager,
+    selected,
+    force: options.force,
+    workspace: workspace !== null
+  });
   actions.push(...manifestPlan.ledger.actions);
   conflicts.push(...manifestPlan.ledger.conflicts);
   const nextManifestText = `${JSON.stringify(manifestPlan.manifest, null, 2)}\n`;
@@ -694,8 +786,37 @@ export async function runInit({ argument, project, from, releaseDir, release, op
     writes.push({ path: MANIFEST_FILE, content: nextManifestText });
   }
 
+  // Workspace mode (#705): the root's `@egdev/*` override entries, and nothing else of its files.
+  /** @type {FileWrite[]} */
+  const rootWrites = [];
+  let nextRootManifest = workspace?.manifest ?? {};
+  let nextRootWorkspace = workspace?.workspaceText ?? null;
+  if (workspace !== null) {
+    const rootPlan = planRootOverrides({ workspace, packageManager, selected, force: options.force });
+    actions.push(...rootPlan.ledger.actions);
+    conflicts.push(...rootPlan.ledger.conflicts);
+    nextRootManifest = rootPlan.manifest;
+    // Written only when a value changed, so a hand-formatted root manifest survives a no-op.
+    if (workspace.manifestText !== null && rootPlan.ledger.actions.some(({ verb }) => verb === 'edit')) {
+      rootWrites.push({ path: MANIFEST_FILE, content: `${JSON.stringify(rootPlan.manifest, null, 2)}\n` });
+    }
+    if (rootPlan.entries !== null) {
+      const rootFile = rootLabel(workspace, WORKSPACE_FILE);
+      const workspacePlan = planWorkspace(workspace.workspaceText, rootPlan.entries, options.force, false, rootFile);
+      if (workspacePlan.error !== undefined) {
+        throw new RefusedError(workspacePlan.error);
+      }
+      actions.push(...workspacePlan.actions);
+      conflicts.push(...workspacePlan.conflicts);
+      nextRootWorkspace = workspacePlan.text;
+      if (workspacePlan.text !== workspace.workspaceText) {
+        rootWrites.push({ path: WORKSPACE_FILE, content: workspacePlan.text });
+      }
+    }
+  }
+
   let nextWorkspace = workspaceText;
-  if (packageManager === 'pnpm' && !manifestPlan.manifestOverrides) {
+  if (workspace === null && packageManager === 'pnpm' && !manifestPlan.manifestOverrides) {
     const workspacePlan = planWorkspace(workspaceText, selected, options.force);
     if (workspacePlan.error !== undefined) {
       throw new RefusedError(workspacePlan.error);
@@ -736,7 +857,7 @@ export async function runInit({ argument, project, from, releaseDir, release, op
   }
 
   if (packages.includes('mcp')) {
-    const mcpPlan = planMcp(project, options.force);
+    const mcpPlan = planMcp(project, options.force, mcpEntry(workspace, packageManager));
     actions.push(...mcpPlan.actions);
     conflicts.push(...mcpPlan.conflicts);
     if (mcpPlan.write) {
@@ -761,7 +882,11 @@ export async function runInit({ argument, project, from, releaseDir, release, op
     if (existsSync(join(project, 'node_modules/@egdev'))) {
       actions.push({ verb: 'remove', path: 'node_modules/@egdev', detail: '' });
     }
-    actions.push({ verb: 'run', path: install.join(' '), detail: '' });
+    actions.push({
+      verb: 'run',
+      path: install.join(' '),
+      detail: workspace === null ? '' : `in ${workspace.reference}`
+    });
   }
 
   // Conflicts (spec §9.7, Q8): listed, nothing written, unless --force replaced exactly those values.
@@ -770,16 +895,45 @@ export async function runInit({ argument, project, from, releaseDir, release, op
     return 2;
   }
   // Specifiers outside the owned keys (a nested npm override, for example) are never rewritten.
-  for (const { name, spec, field: key, source } of collectSpecifiers(manifestPlan.manifest, nextWorkspace)) {
+  const planned = [
+    ...collectSpecifiers(manifestPlan.manifest, nextWorkspace),
+    ...(workspace === null
+      ? []
+      : rootSpecifiers({
+          manifest: nextRootManifest,
+          workspaceText: nextRootWorkspace,
+          prefix: workspace.prefix,
+          packageManager,
+          label: (name) => rootLabel(workspace, name)
+        }))
+  ];
+  for (const { name, spec, field: key, source, written } of planned) {
     const file = safeVendorFile(spec);
     if (!file || commitOf(file) !== short) {
       throw new RefusedError(
-        `${name} in ${source} ${key} still uses ${spec}; init cannot replace it: edit it by hand.`
+        `${name} in ${source} ${key} still uses ${written ?? spec}; init cannot replace it: edit it by hand.`
       );
     }
   }
   for (const path of [...copies.map((copy) => copy.path), ...writes.map((write) => write.path)]) {
     assertSafeTarget(project, path);
+  }
+  const lockfile = packageManager === 'npm' ? 'package-lock.json' : 'pnpm-lock.yaml';
+  /** @type {import('./apply.mjs').RootFiles | undefined} */
+  const root =
+    workspace === null
+      ? undefined
+      : {
+          directory: workspace.root,
+          reference: workspace.reference,
+          writes: rootWrites,
+          watch: [lockfile, ...(packageManager === 'pnpm' ? [WORKSPACE_FILE] : [])]
+        };
+  // Every root target is checked before the plan is shown, as the project's own are.
+  if (workspace !== null && root) {
+    for (const name of [...root.writes.map(({ path }) => path), ...root.watch]) {
+      assertSafeTarget(workspace.root, name, rootLabel(workspace, name));
+    }
   }
 
   if (!options.json) {
@@ -790,7 +944,6 @@ export async function runInit({ argument, project, from, releaseDir, release, op
     return 0;
   }
 
-  const lockfile = packageManager === 'npm' ? 'package-lock.json' : 'pnpm-lock.yaml';
   /** @type {number | null} */
   let count;
   try {
@@ -798,13 +951,14 @@ export async function runInit({ argument, project, from, releaseDir, release, op
       project,
       copies,
       writes,
-      watch: [lockfile],
+      watch: root ? [] : [lockfile],
+      ...(root ? { root } : {}),
       finish: () => {
         if (options.noInstall) {
           return null;
         }
-        runInstall({ project, install, runner, stderr });
-        return verifyLock(project, packageManager);
+        runInstall({ project, install, runner, stderr, ...(workspace ? { cwd: workspace.root } : {}) });
+        return verifyLock(project, packageManager, false, workspace);
       }
     });
   } catch (error) {
@@ -828,7 +982,9 @@ export async function runInit({ argument, project, from, releaseDir, release, op
         extra: [
           ...guides.steps,
           ...(accentCreated ? [`  Call applyAccent from ${ACCENT_FILE} on a host element your app owns.`] : [])
-        ]
+        ],
+        hook: hookStep(project, packageManager),
+        workspaceRoot: workspace?.reference
       }),
       ''
     ].join('\n')

@@ -109,12 +109,71 @@ egdev-ds doctor . --json
 
 `doctor` checks the vendored install (paths, files, lockfile integrities, no `workspace:` links,
 one commit), the overrides, the internal and external peers, the CSS imports, the design-system
-guard (raw `<button>`, `<input>`, `<a>`, `<label>` and `.eg-*` selectors outside the theme folder)
-and the MCP wiring. Each finding has a stable `DS0xx` code; errors exit 1, warnings do not. With
-`--from`, it also compares the app with that release. Add `ds:doctor` to the app's CI, on Node 24.
+guard (raw `<button>`, `<input>`, `<a>`, `<label>` and `.eg-*` selectors outside the theme folder),
+the MCP wiring, and warns about hand-written colors, type and spacing values in app CSS (DS053). Each
+finding has a stable `DS0xx` code; errors exit 1, warnings do not. With `--from`, it also compares the
+app with that release. Add `ds:doctor` to the app's CI, on Node 24, and to the app's `pre-push` hook
+([below](#run-the-doctor-before-every-push)).
 
 `doctor` loads the app's allowlist and runs the app's own `typescript` and `postcss`: run it only on
 projects you trust, as you would their tests.
+
+### Run the doctor before every push
+
+CI is the merge check, but it is not always on: GitHub Actions can be disabled or unavailable. Run the
+same check in the app's `pre-push` hook, so a push is refused locally when the guard finds an error or
+an allowlist entry still holds a `<repo>#TBD-*` placeholder:
+
+- pnpm: `pnpm ds:doctor --fail-on-pending`
+- npm: `npm run ds:doctor -- --fail-on-pending`
+
+Run it from the app folder. Warnings do not fail it. Placeholders do: file the Consumer request and
+replace the placeholder before pushing, or push with `--no-verify` (lefthook also honors
+`LEFTHOOK=0`). CI stays the authoritative check wherever it runs. `doctor` loads the app's own
+`typescript` and its allowlist and reads every guarded file, so time it on your app before you make the
+hook mandatory.
+
+`egdev-ds init` prints this as a next step, and `egdev-ds upgrade` prints it until a `pre-push` hook in
+the repository mentions `ds:doctor`. Neither command writes a hook file or installs a hook: the
+configuration usually lives at the repository root, outside the app folder, and installing a hook is a
+git action. Add it yourself:
+
+| Hook manager | Where | Add |
+| --- | --- | --- |
+| lefthook | `lefthook.yml` at the repository root | a job under `pre-push` |
+| husky | `.husky/pre-push` | one command line |
+| simple-git-hooks | `simple-git-hooks` in the root `package.json` | a `pre-push` entry |
+| none | | lefthook, as the EGDEV repositories use: add `lefthook` as a devDependency, add the file below, then run `lefthook install` once per clone (Nexo and Recado keep a `hooks:install` script for it and no `prepare`) |
+
+lefthook: add the job to the `jobs` list when `pre-push` already exists (with the `commands` form, add
+a command with the same `run` and `root`). `root` is the app folder relative to the repository root;
+omit it when the app is the repository root. The `jobs` items (`name`, `run`, `root`), the `commands`
+form and `LEFTHOOK=0` were checked against the lefthook 2.2.1 schema and binary that this repository
+installs.
+
+```yaml
+pre-push:
+  jobs:
+    - name: ds-doctor
+      root: apps/hub/
+      run: npm run ds:doctor -- --fail-on-pending
+```
+
+husky: append one line to `.husky/pre-push`, with the `cd` when the app is not the repository root.
+
+```text
+cd apps/hub && npm run ds:doctor -- --fail-on-pending
+```
+
+simple-git-hooks: add the entry, then run `npx simple-git-hooks` to apply it.
+
+```json
+{ "simple-git-hooks": { "pre-push": "cd apps/hub && npm run ds:doctor -- --fail-on-pending" } }
+```
+
+The husky and simple-git-hooks snippets follow each tool's documented hook form but were **not run or
+checked against a live install** in this repository, because no EGDEV app uses either: confirm them
+against the tool's documentation when you adopt one.
 
 ### `upgrade`: move to a newer release
 
@@ -137,6 +196,40 @@ egdev-ds upgrade apps/hub --add cli       # also vendor @egdev/cli, which the ap
   before writing; it rewrites every specifier, pre-rewrites the npm lock, installs and verifies. A
   failure restores every file (exit 1); old tarballs are removed only after success.
 - Conflicts from `--add` are listed and nothing is written (exit 2): `upgrade` has no `--force`.
+
+### Apps in a pnpm or npm workspace
+
+`init` and `upgrade` also work for an app that is one package of a pnpm or npm workspace, such as `app/` in a pnpm
+workspace. Run them from the workspace root with the app as `<project>`, or from inside the app:
+
+```text
+egdev-ds init app --dry-run               # the plan names the root and every root file it would write
+egdev-ds upgrade app
+```
+
+- The app must be **listed in the workspace packages** (`packages` in `pnpm-workspace.yaml` for pnpm, `workspaces` in
+  `package.json` for npm) and must have no lockfile of its own. An app that is not listed is refused with exit 2
+  and nothing written. The workspace root keeps the lockfile and, for pnpm, `pnpm-workspace.yaml`.
+- **In the app:** the vendored tarballs (`<app>/vendor/egdev`), the dependencies, `scripts.ds:doctor`, `egdev-ds.json`,
+  `.mcp.json`, the CSS entry and the guides, as for any app. In an npm workspace the `.mcp.json` server path points
+  to the hoisted package at the workspace root (for example `../node_modules/@egdev/mcp/dist/index.js`); pnpm keeps the
+  app path, because `<app>/node_modules/@egdev/mcp` links into the root store.
+- **In the workspace root,** and only there: the `@egdev/*` override entries. pnpm pins every selected package in
+  `pnpm-workspace.yaml` (or `pnpm.overrides` of the root `package.json` when that object exists), with paths
+  relative to the root: `file:./app/vendor/egdev/…`. npm gets an entry in the root `package.json` `overrides` for
+  the internal dependency only (`@egdev/system` when `mcp` is selected), written like the app's own dependency, because npm
+  resolves a root override's path from the app folder: `file:./vendor/egdev/…`. The CLI never writes `packageManager` or
+  `strictPeerDependencies` at the root, and never removes `node_modules` there.
+- **The install** runs from the workspace root and updates the root lockfile; every vendored integrity is verified
+  against it. A failure restores every file, the root's included.
+- **The plan shows `../` paths** for root files (`edit    ../pnpm-workspace.yaml  overrides.@egdev/ui = …`), the header
+  names the root (`egdev-ds init app (pnpm workspace: .., vite, native)`) and `--json` adds `"workspaceRoot": ".."`.
+  `--dry-run` writes nothing, the root included.
+- **One vendored set serves the whole workspace:** overrides apply to every package, so a second app that vendors its own
+  tarballs would re-point the first. The CLI refuses it as a conflict (`init`) or a foreign override (`upgrade`); `init --force`
+  replaces only the conflicting value, which re-points any other app's pin.
+- `egdev-ds doctor` and `egdev-ds status` read the root the same way. A workspace app with its own lockfile is its own
+  root and keeps the single-package behavior.
 
 ### Flags shared by `init` and `upgrade`
 

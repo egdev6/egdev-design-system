@@ -1,6 +1,7 @@
 name: Consumer request
 description: Request a design system change for a consumer app
 labels: ["enhancement"]
+# Mirrored by `draft_consumer_request` in `@egdev/mcp` (packages/mcp/src/request/form.ts): keep in sync, a test checks it.
 body:
   - type: checkboxes
     id: preflight

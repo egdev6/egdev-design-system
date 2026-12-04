@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  rmSync,
   symlinkSync,
   writeFileSync
 } from 'node:fs';
@@ -482,8 +483,10 @@ export function pnpmWorkspaceFixture() {
   };
 }
 
-// npm workspaces (#604): the root holds `workspaces`, the `overrides`, package-lock.json (paths relative
-// to the root) and the hoisted `node_modules`; `app/` holds package.json and the vendored tarballs.
+// npm workspaces (#604, #705): the root holds `workspaces`, the `overrides`, package-lock.json (paths relative
+// to the root) and the hoisted `node_modules`; `app/` holds package.json and the vendored tarballs. npm resolves
+// a root override's `file:` path from the app folder, not from the root (#705 step 0, real npm 11.19.1), so the
+// override is written exactly like the app's own dependency specifier; `rootSpec` is the form npm cannot install.
 export function npmWorkspaceFixture() {
   const root = mkdtempSync(join(tmpdir(), 'egdev-ds-ws-npm-'));
   const project = join(root, 'app');
@@ -532,7 +535,7 @@ export function npmWorkspaceFixture() {
   writeWorkspaceApp(project, 'mono');
   write(
     join(root, 'package.json'),
-    json({ name: 'mono', private: true, workspaces: ['app'], overrides: { '@egdev/system': rootSpec('system') } })
+    json({ name: 'mono', private: true, workspaces: ['app'], overrides: { '@egdev/system': spec('system') } })
   );
   write(
     join(root, 'package-lock.json'),
@@ -559,6 +562,13 @@ export function npmWorkspaceFixture() {
     installed: (pkg) => join(root, `node_modules/@egdev/${pkg}`)
   };
 }
+
+// The pre-push step every real init and upgrade text run prints when no hook manager is found (#704): the
+// package manager's form of `ds:doctor --fail-on-pending`, then the install guide that explains the hook.
+export const HOOK_GUIDE =
+  'https://github.com/egdev6/egdev-design-system/blob/main/docs/distribution/install.md#run-the-doctor-before-every-push';
+export const genericHookStep = (doctorScript) =>
+  `  Add ${doctorScript}${doctorScript.startsWith('npm') ? ' -- --fail-on-pending' : ' --fail-on-pending'} to a pre-push hook (no hook manager found; see ${HOOK_GUIDE}).`;
 
 // A `release:pack` folder for the fixture set: tarballs plus `release.json` (spec §3). Release B is
 // `releaseFixture(FULL_SET, OTHER_COMMIT, { manifests: MANIFESTS_B, changelogs: CHANGELOGS_B })`.
@@ -801,6 +811,179 @@ export function fakeInstaller({ fail = false, corrupt = false } = {}) {
       write(join(cwd, 'pnpm-lock.yaml'), ["lockfileVersion: '9.0'", '', 'packages:', '', ...resolutions].join('\n'));
     }
     return { status: 0, stdout: `added ${resolutions.length / 3} packages\n`, stderr: '' };
+  };
+  return { calls, runner };
+}
+
+// An app before the design system, as a package of a workspace (#705): Vite + native, CSS imported by `src/main.tsx`.
+function writeFreshWorkspaceApp(project, manifest) {
+  write(join(project, 'package.json'), json(manifest));
+  write(
+    join(project, 'index.html'),
+    '<!doctype html>\n<html>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n'
+  );
+  write(
+    join(project, 'src/main.tsx'),
+    "import { createRoot } from 'react-dom/client';\nimport { App } from './App';\nimport './index.css';\n\ncreateRoot(document.getElementById('root')).render(<App />);\n"
+  );
+  write(
+    join(project, 'src/App.tsx'),
+    "import { Button } from '@egdev/ui';\n\nexport const App = () => <Button>Go</Button>;\n"
+  );
+  write(join(project, 'src/index.css'), ':root { color-scheme: dark; }\n');
+}
+
+// A Guasa-like pnpm workspace before the design system (#705): `app/` is one package of the workspace, the root
+// holds `pnpm-workspace.yaml` (with a comment and a setting `init` must leave alone) and `pnpm-lock.yaml`, and
+// `.git` marks the repository root. The app has no lockfile, no `packageManager` and no vendored state.
+export function freshPnpmWorkspace() {
+  const root = mkdtempSync(join(tmpdir(), 'egdev-ds-wsinit-pnpm-'));
+  const project = join(root, 'app');
+  mkdirSync(join(root, '.git'));
+  write(join(root, 'package.json'), json({ name: 'guasa', private: true }));
+  write(join(root, 'packages/shared/package.json'), json({ name: '@guasa/shared', private: true }));
+  write(
+    join(root, 'pnpm-workspace.yaml'),
+    [
+      'packages:',
+      "  - 'packages/*'",
+      '  - app',
+      '',
+      '# pnpm blocks dependency build scripts by default.',
+      'onlyBuiltDependencies:',
+      '  - esbuild',
+      ''
+    ].join('\n')
+  );
+  write(join(root, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\n");
+  writeFreshWorkspaceApp(
+    project,
+    freshManifest(
+      '@guasa/app',
+      { react: '^19.3.0', 'react-dom': '^19.3.0' },
+      { typescript: '^5.9.0', vite: '^7.1.0' },
+      { scripts: { dev: 'vite' } }
+    )
+  );
+  linkEngines(project);
+  return { root, project, argument: 'app' };
+}
+
+// An npm workspace before the design system (#705): the root holds `workspaces`, `package-lock.json` and the
+// hoisted `node_modules` (peers and the guard engines); `app/` has none of them.
+export function freshNpmWorkspace() {
+  const root = mkdtempSync(join(tmpdir(), 'egdev-ds-wsinit-npm-'));
+  const project = join(root, 'app');
+  mkdirSync(join(root, '.git'));
+  write(join(root, 'package.json'), json({ name: 'mono', private: true, workspaces: ['app'] }));
+  const dependencies = { react: '^19.3.0', 'react-dom': '^19.3.0' };
+  const devDependencies = { typescript: '^5.9.0', vite: '^7.1.0' };
+  write(
+    join(root, 'package-lock.json'),
+    json({
+      name: 'mono',
+      lockfileVersion: 3,
+      requires: true,
+      packages: { '': { name: 'mono', workspaces: ['app'] }, app: { name: '@mono/app', dependencies, devDependencies } }
+    })
+  );
+  writeFreshWorkspaceApp(project, freshManifest('@mono/app', dependencies, devDependencies));
+  installPeers(root);
+  linkEngines(root);
+  return { root, project, argument: 'app' };
+}
+
+// Stands in for `npm install` / `pnpm install` run from a workspace root (#705): it reads the app's
+// package.json, lays the vendored tarballs out the way each manager does (npm hoists them to the root
+// `node_modules`; pnpm keeps a store at the root with symlinks in the app) and writes the root lockfile with
+// paths relative to the root. `fail` exits 1; `corrupt` writes a wrong integrity.
+export function fakeWorkspaceInstaller({ app = 'app', fail = false, corrupt = false } = {}) {
+  const calls = [];
+  const runner = (command, args, cwd) => {
+    calls.push([command, args, cwd]);
+    if (fail) {
+      return { status: 1, stdout: '', stderr: `${command} ERR! install failed\n` };
+    }
+    const project = join(cwd, app);
+    const manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
+    const rootManifest = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
+    const installed = {};
+    for (const key of ['dependencies', 'devDependencies']) {
+      for (const [name, spec] of Object.entries(manifest[key] ?? {})) {
+        const file = typeof spec === 'string' && spec.match(/^file:(?:\.\/)?(vendor\/.+\.tgz)$/)?.[1];
+        if (name.startsWith('@egdev/') && file) {
+          const bytes = readFileSync(join(project, file));
+          installed[name] = {
+            packed: JSON.parse(gunzipManifest(bytes)),
+            locked: `${app}/${file}`,
+            integrity: corrupt ? 'sha512-corrupt' : sri(bytes)
+          };
+        }
+      }
+    }
+    const lockPackages = {};
+    const resolutions = [];
+    for (const [name, { packed, locked, integrity }] of Object.entries(installed)) {
+      if (command === 'npm') {
+        write(join(cwd, 'node_modules', name, 'package.json'), json(packed));
+        if (name === '@egdev/mcp') {
+          write(join(cwd, 'node_modules/@egdev/mcp/dist/index.js'), '');
+        }
+        lockPackages[`node_modules/${name}`] = { version: packed.version, resolved: `file:${locked}`, integrity };
+        continue;
+      }
+      const store = join(
+        cwd,
+        'node_modules/.pnpm',
+        `@egdev+${name.slice('@egdev/'.length)}@file+${locked.replaceAll('/', '+')}`,
+        'node_modules'
+      );
+      write(join(store, name, 'package.json'), json(packed));
+      if (name === '@egdev/mcp') {
+        write(join(store, name, 'dist/index.js'), '');
+      }
+      for (const peer of Object.keys({ ...packed.dependencies, ...packed.peerDependencies })) {
+        write(join(store, peer, 'package.json'), json(installed[peer]?.packed ?? { name: peer, version: '19.3.0' }));
+      }
+      mkdirSync(join(project, 'node_modules/@egdev'), { recursive: true });
+      rmSync(join(project, 'node_modules', name), { recursive: true, force: true });
+      symlinkSync(
+        relative(join(project, 'node_modules/@egdev'), join(store, name)),
+        join(project, 'node_modules', name)
+      );
+      resolutions.push(
+        `  '${name}@file:${locked}':`,
+        `    resolution: {integrity: ${integrity}, tarball: file:${locked}}`,
+        ''
+      );
+    }
+    if (command === 'npm') {
+      write(
+        join(cwd, 'package-lock.json'),
+        json({
+          name: rootManifest.name,
+          lockfileVersion: 3,
+          requires: true,
+          packages: {
+            '': { name: rootManifest.name, workspaces: rootManifest.workspaces },
+            [app]: {
+              name: manifest.name,
+              dependencies: manifest.dependencies,
+              devDependencies: manifest.devDependencies
+            },
+            ...lockPackages
+          }
+        })
+      );
+    } else {
+      for (const peer of ['react', 'react-dom']) {
+        if (manifest.dependencies?.[peer]) {
+          write(join(project, 'node_modules', peer, 'package.json'), json({ name: peer, version: '19.3.0' }));
+        }
+      }
+      write(join(cwd, 'pnpm-lock.yaml'), ["lockfileVersion: '9.0'", '', 'packages:', '', ...resolutions].join('\n'));
+    }
+    return { status: 0, stdout: `added ${Object.keys(installed).length} packages\n`, stderr: '' };
   };
   return { calls, runner };
 }

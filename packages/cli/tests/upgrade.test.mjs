@@ -9,6 +9,7 @@ import {
   FULL_SET,
   fakeInstaller,
   freshNpmVite,
+  genericHookStep,
   json,
   MANIFESTS,
   MANIFESTS_B,
@@ -62,6 +63,7 @@ const nextSteps = (doctorScript) => [
   '  Restart the dev server with --force.',
   '  Regenerate design/system.md with egdev-system-md --write.',
   `  Add ${doctorScript} to CI.`,
+  genericHookStep(doctorScript),
   'Review the diff before committing.'
 ];
 
@@ -332,13 +334,14 @@ test('AC10 npm --no-install rewrites the lock entries with fresh sha512 and meta
   const result = await upgrade(fixture, ['--from', from, '--no-install'], runner);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(calls, []);
-  assert.deepEqual(result.stdout.split('\n').slice(-8), [
+  assert.deepEqual(result.stdout.split('\n').slice(-9), [
     `Upgraded to ${B7}; integrities unverified (--no-install).`,
     'Next steps:',
     '  Run npm install.',
     '  Restart the dev server with --force.',
     '  Regenerate design/system.md with egdev-system-md --write.',
     '  Add npm run ds:doctor to CI.',
+    genericHookStep('npm run ds:doctor'),
     'Review the diff before committing.',
     ''
   ]);

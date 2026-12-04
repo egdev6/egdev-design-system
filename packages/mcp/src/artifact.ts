@@ -1,16 +1,27 @@
 import { readFileSync } from 'node:fs';
 
-export type Component = { name: string; package: string; source: string; props: unknown[]; variants: unknown[] };
+// `parts` and `anatomy` are narrowed by the capability index (src/capability/build-index.ts) through type guards.
+export type Component = {
+  name: string;
+  package: string;
+  source: string;
+  props: unknown[];
+  variants: unknown[];
+  parts?: unknown[];
+  anatomy?: unknown[];
+};
 export type CatalogEntry = { name: string; package: string; level: string; available: boolean; [key: string]: unknown };
 export type Token = { name: string; value: string; group: string };
 export type TokenScope = { selector: string; overrides: Pick<Token, 'name' | 'value'>[] };
 export type Recipe = { id: string; semantics: string; tokens: string[] };
+export type CompositionRecipe = { id: string; guidance: string; components: string[]; sources?: string[] };
 export type Artifact = {
   name: string;
   schemaVersion: string;
   packages: { name: string; version: string }[];
   catalog: CatalogEntry[];
   components: Component[];
+  compositionRecipes?: CompositionRecipe[];
   types: unknown[];
   tokens: Token[];
   tokenScopes?: TokenScope[];
@@ -20,6 +31,12 @@ export type Artifact = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
+const isCompositionRecipe = (recipe: unknown): boolean =>
+  isRecord(recipe) &&
+  typeof recipe.id === 'string' &&
+  typeof recipe.guidance === 'string' &&
+  Array.isArray(recipe.components) &&
+  recipe.components.every((component: unknown) => typeof component === 'string');
 const isScope = (scope: unknown): boolean =>
   isRecord(scope) &&
   typeof scope.selector === 'string' &&
@@ -53,6 +70,12 @@ export function loadArtifact(
       (!Array.isArray(record.tokenScopes) || !record.tokenScopes.every(isScope))
     ) {
       throw new Error('missing or invalid tokenScopes');
+    }
+    if (
+      record.compositionRecipes !== undefined &&
+      (!Array.isArray(record.compositionRecipes) || !record.compositionRecipes.every(isCompositionRecipe))
+    ) {
+      throw new Error('missing or invalid compositionRecipes');
     }
     return data as Artifact;
   } catch (error) {

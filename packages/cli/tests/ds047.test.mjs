@@ -43,13 +43,13 @@ test('S6 Recado structure: descendants, children, app children and sibling exclu
   ];
   const styles = [
     '.note-detail > footer { margin: 0; }',
-    '.note-detail > button { color: red; }',
+    '.note-detail > button { color: inherit; }',
     '.note-detail > header { --x: 0; }',
     '.note-detail > div:not([data-state]) { padding: 0; }',
     '.note-detail > div[data-state] { display: block; }',
     '.note-detail .note-detail__actions { padding: 0; }',
-    '.note-detail + .sibling { color: red; }',
-    '.note-detail ~ p { color: red; }'
+    '.note-detail + .sibling { color: inherit; }',
+    '.note-detail ~ p { color: inherit; }'
   ];
   const result = checkDesignSystem([view(markup.join('\n')), css(styles.join('\n'))], []);
   assert.deepEqual(result.errors, []);
@@ -69,11 +69,11 @@ test('S6 subjects, combinators, selector lists and DS041 are judged per selector
     '.x * { margin: 0; }',
     '.x [role=dialog] { --x: 0; }',
     '.x :focus-visible { order: 1; }',
-    '.x > div > span { color: red; }',
-    '.x .y { color: red; }',
-    '.x + .sibling > p { color: red; }',
-    '.x ~ div > span { color: red; }',
-    '.x > .eg-dialog { color: red; }',
+    '.x > div > span { color: inherit; }',
+    '.x .y { color: inherit; }',
+    '.x + .sibling > p { color: inherit; }',
+    '.x ~ div > span { color: inherit; }',
+    '.x > .eg-dialog { color: inherit; }',
     '.x + p, .x > footer, .x [role=dialog] { margin: 0; }',
     '.x > div + p { margin: 0; }',
     '.x > footer {}'
@@ -103,12 +103,12 @@ test('S6 app-owned classes use the same static expression rules on any JSX tag',
     'const text = <span title="attribute-only" className={dynamic} />;'
   ];
   const styles = [
-    ...names.map((name) => `.x > .${name.replace(':', '\\:')} { color: red; }`),
-    '.x > .computed { color: red; }',
-    '.x > .attribute-only { color: red; }',
-    '.x > .test-only { color: red; }',
-    '.dom > footer { color: red; }',
-    '.app > footer { color: red; }'
+    ...names.map((name) => `.x > .${name.replace(':', '\\:')} { color: inherit; }`),
+    '.x > .computed { color: inherit; }',
+    '.x > .attribute-only { color: inherit; }',
+    '.x > .test-only { color: inherit; }',
+    '.dom > footer { color: inherit; }',
+    '.app > footer { color: inherit; }'
   ];
   const files = [
     view(markup.join('\n')),
@@ -132,7 +132,7 @@ test('S6 nested, conditional and selector syntax preserve the actual subject', (
     '.x {',
     '  & > footer { margin: 0; }',
     '  @media (hover: hover) { & > button { order: 1; } }',
-    '  &:hover { & > header { color: red; } }',
+    '  &:hover { & > header { color: inherit; } }',
     '  footer { margin: 0; }',
     '}',
     ':is(.x, .other) > footer { margin: 0; }',
@@ -338,7 +338,7 @@ test('S6 allowlist is per rule even for identical same-line selectors and declar
 });
 
 test('S6 a DS041 part entry does not cover other parts or DS047 on the same rule', () => {
-  const files = [view(ds), css('.eg-a, .eg-b, .x > footer { color: red; }')];
+  const files = [view(ds), css('.eg-a, .eg-b, .x > footer { color: inherit; }')];
   const result = checkDesignSystem(files, [entry('.eg-a')]);
   assert.deepEqual(result.violations, [{ file: 'src/styles.css', line: 1, snippet: '.eg-b' }]);
   assert.deepEqual(result.appearanceViolations, []);
@@ -348,7 +348,7 @@ test('S6 a DS041 part entry does not cover other parts or DS047 on the same rule
 });
 
 test('S6 per-part DS041 entries stay used on a rule that also triggers DS047', () => {
-  const files = [view(ds), css('.eg-a, .eg-b, .x > footer { color: red; }')];
+  const files = [view(ds), css('.eg-a, .eg-b, .x > footer { color: inherit; }')];
   const result = checkDesignSystem(files, [entry('.eg-a'), entry('.eg-b')]);
   assert.deepEqual(result.violations, []);
   assert.deepEqual(result.appearanceViolations, []);
@@ -358,7 +358,7 @@ test('S6 per-part DS041 entries stay used on a rule that also triggers DS047', (
 });
 
 test('S6 DS041-only and DS046-only inputs keep base allowlist matching', () => {
-  const files = [view(ds), css('.eg-a, .eg-b { color: red; }\n.x, .eg-z { padding: 1px; }')];
+  const files = [view(ds), css('.eg-a, .eg-b { color: inherit; }\n.x, .eg-z { padding: 1px; }')];
   const result = checkDesignSystem(files, [entry('.eg-a'), entry('.eg-z'), entry('.eg-a, .eg-b')]);
   assert.deepEqual(result.violations, [{ file: 'src/styles.css', line: 1, snippet: '.eg-b' }]);
   assert.deepEqual(result.appearanceViolations, [
@@ -370,7 +370,7 @@ test('S6 DS041-only and DS046-only inputs keep base allowlist matching', () => {
 });
 
 test('S6 an individual DS041 part cannot allowlist the full DS047 rule', () => {
-  const files = [view(ds), css('.eg-a, .x > footer { color: red; }')];
+  const files = [view(ds), css('.eg-a, .x > footer { color: inherit; }')];
   const result = checkDesignSystem(files, [entry('.eg-a')]);
   assert.deepEqual(result.violations, []);
   assert.deepEqual(result.appearanceViolations, []);
@@ -380,7 +380,7 @@ test('S6 an individual DS041 part cannot allowlist the full DS047 rule', () => {
 });
 
 test('S6 a full-selector entry covers DS041 and DS047 on the same rule', () => {
-  const files = [view(ds), css('.eg-a, .x > footer { color: red; }')];
+  const files = [view(ds), css('.eg-a, .x > footer { color: inherit; }')];
   const result = checkDesignSystem(files, [entry('.eg-a, .x > footer')]);
   assert.deepEqual(result.violations, []);
   assert.deepEqual(result.appearanceViolations, []);
@@ -408,7 +408,7 @@ test('S6 a DS041 part entry does not suppress DS046 or DS047 on a combined rule'
 });
 
 test('S6 full-rule and individual DS041 entries are both used when both match', () => {
-  const files = [view(ds), css('.eg-a, .x > footer { color: red; }')];
+  const files = [view(ds), css('.eg-a, .x > footer { color: inherit; }')];
   const result = checkDesignSystem(files, [entry('.eg-a, .x > footer'), entry('.eg-a')]);
   assert.deepEqual(result.violations, []);
   assert.deepEqual(result.appearanceViolations, []);
@@ -426,7 +426,7 @@ test('S6 doctor preserves part-specific DS041 while reporting DS047 in text and 
   assert.equal(baselineJson.status, 0);
   assert.equal(baselineJson.stderr, '');
   write(join(app.project, 'src/Note.tsx'), `${ds}\n`);
-  write(join(app.project, 'src/styles.css'), '.eg-a, .eg-b, .x > footer { color: red; }\n');
+  write(join(app.project, 'src/styles.css'), '.eg-a, .eg-b, .x > footer { color: inherit; }\n');
   const entries = [entry('.eg-a')];
   write(
     join(app.project, 'src/design-system-allowlist.ts'),
@@ -508,7 +508,7 @@ test('S6 pending DS047-only allowlist entry changes only DS043 with fail-on-pend
 test('S3-S5 existing raw, internal and appearance results stay unchanged alongside DS047', () => {
   const files = [
     view('import { Button } from \'@egdev/ui\'; const view = <><button /><Button className="x" /></>;'),
-    css('.eg-button { color: red; }\n.x { min-width: 0; padding: 1px; }\n.x > footer { margin: 0; }')
+    css('.eg-button { color: inherit; }\n.x { min-width: 0; padding: 1px; }\n.x > footer { margin: 0; }')
   ];
   const result = checkDesignSystem(files, []);
   assert.deepEqual(result.violations, [

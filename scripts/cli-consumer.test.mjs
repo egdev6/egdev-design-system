@@ -4,6 +4,10 @@
 // Chrome measures the actual TopBar query container and tab order. Upgrade uses the same
 // tarballs under a second commit, which is what upgrade keys on.
 //
+// AC37 (#705, docs/proposals/tooling-2026-12/705-init-upgrade-in-workspaces.md) runs the same flow for an app
+// that is one package of a pnpm workspace and of an npm workspace: the real package manager installs from the
+// workspace root and writes the root lockfile.
+//
 // The installs need the network. Locally the test is skipped with a message when the registry does
 // not resolve, or when EGDEV_SKIP_CLI_CONSUMER=1. In CI (`CI` set) an offline registry fails instead.
 import assert from 'node:assert/strict';
@@ -23,7 +27,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import test, { after } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -139,13 +143,13 @@ function packReleases(work = scratch) {
   };
 }
 
-function npmViteConsumer(work, name, mode) {
-  const project = join(work, name);
+// The app files shared by the single-package and the workspace Vite consumers, without a lockfile.
+function viteApp(project, packageName, mode) {
   const tailwind = mode === 'tailwind';
   write(
     join(project, 'package.json'),
     json({
-      name: 'cli-consumer-npm',
+      name: packageName,
       private: true,
       type: 'module',
       scripts: { build: 'vite build' },
@@ -156,15 +160,6 @@ function npmViteConsumer(work, name, mode) {
         vite: versions.vite,
         ...(tailwind ? { '@tailwindcss/vite': versions.tailwindcss, tailwindcss: versions.tailwindcss } : {})
       }
-    })
-  );
-  write(
-    join(project, 'package-lock.json'),
-    json({
-      name: 'cli-consumer-npm',
-      lockfileVersion: 3,
-      requires: true,
-      packages: { '': { name: 'cli-consumer-npm' } }
     })
   );
   write(
@@ -194,6 +189,54 @@ function npmViteConsumer(work, name, mode) {
   }
   write(join(project, 'src/index.css'), tailwind ? '@import "tailwindcss";\n' : ':root { color-scheme: dark; }\n');
   return project;
+}
+
+function npmViteConsumer(work, name, mode) {
+  const project = viteApp(join(work, name), 'cli-consumer-npm', mode);
+  write(
+    join(project, 'package-lock.json'),
+    json({
+      name: 'cli-consumer-npm',
+      lockfileVersion: 3,
+      requires: true,
+      packages: { '': { name: 'cli-consumer-npm' } }
+    })
+  );
+  return project;
+}
+
+// An app that is one package of a workspace (#705), laid out like Guasa: the app in `app/` beside `packages/*`.
+// The root holds `.git` (the boundary `egdev-ds` searches up to), the workspace definition and the manager's
+// signal, an npm lockfile or a pnpm pin. The app has no lockfile, no `packageManager` and nothing vendored.
+// `packages/shared` is a second member the design system never touches, so installs run over a real workspace.
+function workspaceConsumer(work, name, manager) {
+  const root = join(work, name);
+  const members = ['packages/*', 'app'];
+  mkdirSync(join(root, '.git'), { recursive: true });
+  write(
+    join(root, 'packages/shared/package.json'),
+    json({ name: '@consumer/shared', version: '0.0.0', private: true })
+  );
+  if (manager === 'npm') {
+    const rootName = 'cli-consumer-npm-workspace';
+    write(join(root, 'package.json'), json({ name: rootName, private: true, workspaces: members }));
+    write(
+      join(root, 'package-lock.json'),
+      json({
+        name: rootName,
+        lockfileVersion: 3,
+        requires: true,
+        packages: { '': { name: rootName, workspaces: members } }
+      })
+    );
+  } else {
+    write(
+      join(root, 'package.json'),
+      json({ name: 'cli-consumer-pnpm-workspace', private: true, packageManager: manifest.packageManager })
+    );
+    write(join(root, 'pnpm-workspace.yaml'), `packages:\n${members.map((member) => `  - '${member}'`).join('\n')}\n`);
+  }
+  return { root, project: viteApp(join(root, 'app'), '@consumer/app', 'native') };
 }
 
 // The cascade fixture stays in JSX; App Router guide examples are checked with the workspace's type pins.
@@ -858,5 +901,171 @@ test('AC19 real consumers: init → install → ds:doctor → build → upgrade 
         assert.equal(readFileSync(css, 'utf8'), initialCss, relative(project, css));
       });
     }
+  }
+});
+
+// `ds:doctor` is warning-only for these findings and exits 0; its text report is read for the header, the summary
+// line and the codes of the warnings.
+function doctorReport(output) {
+  const lines = output.split('\n');
+  return {
+    header: lines[0],
+    summary: lines.find((line) => /^\d+ errors?, \d+ warnings?, \d+ skipped\.$/.test(line)),
+    warnings: lines.filter((line) => /^DS\d+ warning /.test(line)).map((line) => line.split(' ')[0])
+  };
+}
+
+// What `init` and `upgrade` leave in an app of a workspace, read from the real package manager's own files (#705):
+// the app keeps the tarballs and its dependency specifiers; the workspace root keeps the `@egdev/*` overrides and the
+// lockfile, with root-relative `file:` paths. `names` maps each package to its vendored tarball name; `stale` is the
+// short commit of the previous release, which no file may mention after an upgrade.
+function assertWorkspaceLayout(manager, { root, project }, names, stale) {
+  const packages = Object.keys(names);
+  const read = (...parts) => readFileSync(join(root, ...parts), 'utf8');
+  const files = { 'package.json': read('package.json'), 'app/package.json': read('app/package.json') };
+  const appManifest = JSON.parse(files['app/package.json']);
+  const rootManifest = JSON.parse(files['package.json']);
+  const specifiers = { ...appManifest.dependencies, ...appManifest.devDependencies };
+  assert.deepEqual(readdirSync(join(project, 'vendor/egdev')).sort(), Object.values(names).sort(), 'vendored tarballs');
+  assert.ok(!existsSync(join(root, 'vendor')), 'nothing is vendored at the workspace root');
+  for (const lockfile of ['package-lock.json', 'pnpm-lock.yaml']) {
+    assert.ok(!existsSync(join(project, lockfile)), `the app has no ${lockfile} of its own`);
+  }
+  assert.equal(appManifest.overrides, undefined, 'overrides belong to the workspace root');
+  assert.equal(appManifest.packageManager, undefined, 'the workspace root decides the manager');
+  for (const name of packages) {
+    assert.equal(specifiers[name], `file:./vendor/egdev/${names[name]}`, `${name} in the app`);
+  }
+  // The MCP server entry is relative to the app, where the manager put the package: pnpm links it below the app, while
+  // npm hoists it to the workspace root and leaves nothing below the app. An MCP client started in the app runs it.
+  const { command, args } = JSON.parse(read('app/.mcp.json')).mcpServers['egdev-design-system'];
+  const script = `${manager === 'npm' ? '../' : ''}node_modules/@egdev/mcp/dist/index.js`;
+  assert.deepEqual({ command, args }, { command: 'node', args: [script] }, 'the server entry in app/.mcp.json');
+  assert.ok(existsSync(resolve(project, script)), `${script} exists from the app`);
+  assert.equal(
+    existsSync(join(project, 'node_modules/@egdev/mcp')),
+    manager === 'pnpm',
+    'only pnpm puts @egdev/mcp below the app'
+  );
+  ok(run(project, process.execPath, [script], 60_000), `node ${script} from the app (stdin closed)`);
+  if (manager === 'pnpm') {
+    // pnpm takes root-relative paths in pnpm-workspace.yaml and writes them root-relative in its lockfile; the
+    // root manifest keeps only the keys it had, and no global setting is added.
+    assert.deepEqual(Object.keys(rootManifest).sort(), ['name', 'packageManager', 'private']);
+    const yaml = read('pnpm-workspace.yaml');
+    const pins = yaml.split('\n').map((line) => line.replaceAll(/['"]/g, '').trim());
+    const lock = read('pnpm-lock.yaml');
+    for (const name of packages) {
+      assert.ok(pins.includes(`${name}: file:./app/vendor/egdev/${names[name]}`), `${name} in pnpm-workspace.yaml`);
+      assert.ok(lock.includes(`${name}@file:app/vendor/egdev/${names[name]}`), `${name} in pnpm-lock.yaml`);
+    }
+    assert.ok(!yaml.includes('strictPeerDependencies'), 'no global pnpm setting is written to the root');
+    Object.assign(files, { 'pnpm-workspace.yaml': yaml, 'pnpm-lock.yaml': lock });
+  } else {
+    // npm resolves a root override path from the app folder, not from the root (step 0, real npm 11.19.1): the one
+    // override, for the transitive @egdev/mcp -> @egdev/system edge, reads like the app's own specifier. The lockfile
+    // holds root-relative `resolved` paths without `./`, and the member entry keeps the app-relative specifiers.
+    assert.deepEqual(Object.keys(rootManifest).sort(), ['name', 'overrides', 'private', 'workspaces']);
+    assert.deepEqual(rootManifest.overrides, { '@egdev/system': `file:./vendor/egdev/${names['@egdev/system']}` });
+    const text = read('package-lock.json');
+    const lock = JSON.parse(text);
+    const member = { ...lock.packages.app.dependencies, ...lock.packages.app.devDependencies };
+    for (const name of packages) {
+      assert.equal(lock.packages[`node_modules/${name}`]?.resolved, `file:app/vendor/egdev/${names[name]}`, name);
+      assert.equal(member[name], specifiers[name], `${name} in the member entry of package-lock.json`);
+    }
+    files['package-lock.json'] = text;
+  }
+  if (stale) {
+    for (const [file, text] of Object.entries(files)) {
+      assert.ok(!text.includes(stale), `${file} still mentions the previous release ${stale}`);
+    }
+  }
+}
+
+test('AC37 real workspace consumers: init → install → ds:doctor → build → upgrade → ds:doctor', {
+  skip,
+  // Below the CI step timeout (20 min) so a hang reports its cause instead of killing the job.
+  timeout: 900_000
+}, async (t) => {
+  const work = join(scratch, 'workspaces');
+  const release = packReleases(work);
+  const vendored = (commit) =>
+    Object.fromEntries(
+      release.record.packages.map(({ name, file }) => [name, file.replace(/\.tgz$/, `-${commit}.tgz`)])
+    );
+  t.diagnostic(
+    JSON.stringify({
+      node: process.version,
+      vite: versions.vite,
+      react: versions.react,
+      commit: release.record.commit,
+      dirty: release.record.dirty
+    })
+  );
+  const managers = {
+    pnpm: {
+      doctor: ['--silent', 'ds:doctor'],
+      frozen: ['install', '--frozen-lockfile'],
+      lockfile: 'pnpm-lock.yaml',
+      summary: '0 errors, 0 warnings, 4 skipped.',
+      warnings: []
+    },
+    npm: {
+      doctor: ['run', '--silent', 'ds:doctor'],
+      frozen: ['ci'],
+      lockfile: 'package-lock.json',
+      // npm hoists @egdev/mcp to the workspace root, so `init` wires app/.mcp.json to ../node_modules/@egdev/mcp and
+      // DS050 is as clean as for pnpm (docs/proposals/tooling-2026-12/705-implementation-evidence.md).
+      summary: '0 errors, 0 warnings, 4 skipped.',
+      warnings: []
+    }
+  };
+
+  for (const manager of ['pnpm', 'npm']) {
+    const { doctor, frozen, lockfile, summary, warnings } = managers[manager];
+    await t.test(`AC37 ${manager} workspace: app listed in the workspace packages, no lockfile of its own`, (t) => {
+      const fixture = workspaceConsumer(work, `${manager}-workspace`, manager);
+      const { root, project } = fixture;
+      // Read inside the workspace, where the root's `packageManager` pin decides the pnpm that runs (Corepack).
+      t.diagnostic(`${manager} ${ok(run(root, manager, ['--version']), `${manager} --version`).trim()}`);
+      const egdevDs = (cwd, args) => run(cwd, process.execPath, [bin, ...args]);
+      const diagnose = (when) => {
+        const output = ok(run(project, manager, doctor), `${manager} ds:doctor ${when}`);
+        const header = `egdev-ds doctor . (${manager} workspace: .., vite, native)`;
+        assert.deepEqual(doctorReport(output), { header, summary, warnings }, `${when}:\n${output}`);
+      };
+
+      // Run from the workspace root with the app as <project>. npm bootstraps from the CLI tarball, as AC19 does.
+      const initArgs = ['init', 'app', '--from', release.releaseA, ...release.dirty];
+      const init = ok(
+        manager === 'npm'
+          ? run(root, 'npm', ['exec', '--yes', `--package=${release.cliTarball}`, '--', 'egdev-ds', ...initArgs])
+          : egdevDs(root, initArgs),
+        `${manager} workspace init`
+      );
+      assert.ok(init.includes(`egdev-ds init app (${manager} workspace: .., vite, native) from `), init);
+      assert.match(init, new RegExp(`Initialized at ${release.shortA}; 5 vendored integrities verified\\.`));
+      assertWorkspaceLayout(manager, fixture, vendored(release.shortA));
+      diagnose('after init');
+      ok(run(project, manager, ['run', 'build']), `${manager} run build`);
+      assert.ok(existsSync(join(project, 'dist/index.html')), 'vite build writes dist/index.html');
+
+      // Upgrade from inside the app: <project> is the current folder and the workspace root is found above it.
+      const upgradeArgs = ['upgrade', '.', '--from', release.releaseB, ...release.dirty];
+      const upgrade = ok(egdevDs(project, upgradeArgs), `${manager} workspace upgrade`);
+      assert.ok(upgrade.includes(`egdev-ds upgrade . (${manager} workspace: .., vite, native) from `), upgrade);
+      assert.match(upgrade, new RegExp(`Upgraded to ${release.shortB}; 5 vendored integrities verified\\.`));
+      assertWorkspaceLayout(manager, fixture, vendored(release.shortB), release.shortA);
+      diagnose('after upgrade');
+      const again = ok(egdevDs(project, upgradeArgs), `${manager} second upgrade`);
+      assert.match(again, new RegExp(`Already at ${release.shortB}; 5 vendored integrities verified; no changes\\.`));
+
+      // The lockfile the CLI prepared and the manager wrote installs as it stands, with no re-resolution.
+      const lock = readFileSync(join(root, lockfile), 'utf8');
+      ok(run(root, manager, frozen), `${manager} frozen install`);
+      assert.equal(readFileSync(join(root, lockfile), 'utf8'), lock, `${lockfile} is stable`);
+      diagnose('after a frozen install');
+    });
   }
 });

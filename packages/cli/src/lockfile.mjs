@@ -141,13 +141,18 @@ const METADATA = ['dependencies', 'optionalDependencies', 'peerDependencies', 'p
  * each vendored entry whose tarball is replaced gets the new `version`, `resolved`, `integrity` and
  * packed metadata, and the root entry's specifiers follow `package.json`. Other entries stay as they
  * are. Returns the new text and one line per rewritten entry, or an error for an unreadable lock.
+ * `prefix` is the app path below the workspace root when the lock is the root's (#705): the app's own entry is then
+ * `packages[prefix]` instead of `packages['']`, `resolved` paths are read relative to the root (`file:app/vendor/…`
+ * for the app at `app`), only those below the app are offered to `replace`, and the new `resolved` is written back
+ * root-relative. `replace` and `respec` keep working on app-relative paths.
  * @param {string} text
  * @param {(file: string) => { file: string, integrity: string, packed: Record<string, unknown> } | null} replace
  * @param {(spec: string) => string | null} respec
+ * @param {string} [prefix]
  * @returns {{ text: string, changed: boolean, rewritten: { key: string, resolved: string }[], error?: undefined }
  *   | { text: null, changed: false, rewritten: [], error: string }}
  */
-export function rewriteNpmLock(text, replace, respec) {
+export function rewriteNpmLock(text, replace, respec, prefix = '') {
   /** @type {unknown} */
   let lock;
   try {
@@ -163,7 +168,7 @@ export function rewriteNpmLock(text, replace, respec) {
     if (!isRecord(entry)) {
       continue;
     }
-    if (key === '') {
+    if (key === prefix) {
       for (const fieldName of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
         const specs = entry[fieldName];
         for (const [name, spec] of Object.entries(isRecord(specs) ? specs : {})) {
@@ -179,13 +184,14 @@ export function rewriteNpmLock(text, replace, respec) {
     if (key.replace(/^.*node_modules\//, '') === LEGACY_EFFECTS) {
       continue;
     }
-    const file = typeof entry.resolved === 'string' ? safeVendorFile(entry.resolved) : null;
+    const rebased = typeof entry.resolved === 'string' ? rebaseSpec(entry.resolved, prefix) : null;
+    const file = rebased !== null && (prefix === '' || rebased !== entry.resolved) ? safeVendorFile(rebased) : null;
     const replacement = file ? replace(file) : null;
     if (!replacement) {
       continue;
     }
     entry.version = replacement.packed.version;
-    const resolved = `file:${replacement.file}`;
+    const resolved = `file:${prefix === '' ? '' : `${prefix}/`}${replacement.file}`;
     entry.resolved = resolved;
     entry.integrity = replacement.integrity;
     for (const fieldName of METADATA) {

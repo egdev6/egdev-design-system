@@ -24,6 +24,7 @@ import {
   REPO_NAME,
   rebaseSpec,
   rootRelativeSpec,
+  rootSpecifiers,
   safeVendorFile,
   toPosix,
   workspaceOverrides
@@ -608,20 +609,45 @@ export async function runDoctor({ project, release, failOnPending = false }) {
     );
   }
 
-  // DS010, DS013 (specifiers). npm and pnpm read overrides from the workspace root only, and write their `file:`
-  // paths relative to it: they are rebased to this app, and DS010 still names the text as written.
+  // DS010, DS013 (specifiers). npm and pnpm read overrides from the workspace root only. pnpm writes their `file:`
+  // paths relative to it, so they are rebased to this app; npm resolves a root override's path from the app folder
+  // (#705, real npm 11.19.1), so those are the app's own form and are read as written. DS010 still names the text
+  // as written.
   const workspace = readText(join(project, 'pnpm-workspace.yaml'));
   const specs = collectSpecifiers(manifest, workspace);
   if (inWorkspace) {
-    const overrides = { overrides: rootManifest.overrides, pnpm: { overrides: field(rootManifest, 'pnpm').overrides } };
-    for (const item of collectSpecifiers(overrides, rootWorkspace)) {
-      specs.push({ ...item, spec: rebaseSpec(item.spec, prefix), source: rootFile(item.source), written: item.spec });
-    }
+    specs.push(
+      ...rootSpecifiers({
+        manifest: rootManifest,
+        workspaceText: rootWorkspace,
+        prefix,
+        packageManager,
+        label: rootFile
+      })
+    );
   }
   /** @type {Vendored[]} */
   const vendored = [];
+  /** @type {Set<string>} */
+  const rootRelative = new Set();
   for (const { name, spec, source, field: key, written } of specs) {
     const file = safeVendorFile(spec);
+    // A root npm override written relative to the root names a file npm looks for below the app folder, so it
+    // cannot install it (the root-relative form #604 first accepted). One finding says how to write it.
+    const npmRootOverride =
+      packageManager === 'npm' && written !== undefined && key === 'overrides' && basename(source) === 'package.json';
+    const local = npmRootOverride ? rebaseSpec(spec, prefix) : spec;
+    if (npmRootOverride && local !== spec && safeVendorFile(local)) {
+      const own = vendored.find((item) => item.name === name && DEPENDENCY_FIELDS.includes(item.field));
+      add(
+        'DS010',
+        'error',
+        `Unsafe vendored path: ${name} (${spec}); npm resolves root override paths from the app folder, not the root: write ${own?.spec ?? local}.`,
+        source
+      );
+      rootRelative.add(name);
+      continue;
+    }
     if (/^(?:workspace|link):/.test(spec)) {
       add('DS013', 'error', `${name} uses ${spec}; vendor the tarball instead.`, source);
     } else if (file) {
@@ -790,25 +816,22 @@ export async function runDoctor({ project, release, failOnPending = false }) {
 
   // DS016
   if (packageManager === 'npm') {
-    // npm honors `overrides` only in the root package.json: a workspace app's come from there, rebased (#604).
-    const overrides = { ...field(manifest, 'overrides') };
-    /** @param {unknown} spec */
-    const rebase = (spec) => (typeof spec === 'string' ? rebaseSpec(spec, prefix) : spec);
-    for (const [dependency, value] of Object.entries(field(rootManifest, 'overrides'))) {
-      overrides[dependency] = isRecord(value) ? { ...value, '.': rebase(value['.']) } : rebase(value);
-    }
+    // npm honors `overrides` only in the root package.json: a workspace app's come from there, written like the
+    // app's own specifiers because npm resolves their paths from the app folder (#705). A root-relative value was
+    // already reported as DS010.
+    const overrides = { ...field(manifest, 'overrides'), ...field(rootManifest, 'overrides') };
     for (const { manifest: packed } of files.values()) {
       for (const dependency of Object.keys(packed ? field(packed, 'dependencies') : {})) {
-        if (!PACKAGES.some((pkg) => dependency === `@egdev/${pkg}`)) {
+        if (!PACKAGES.some((pkg) => dependency === `@egdev/${pkg}`) || rootRelative.has(dependency)) {
           continue;
         }
         const value = overrides[dependency];
         const spec = isRecord(value) ? value['.'] : value;
         if (spec !== `$${dependency}` && !safeVendorFile(spec)) {
           // npm resolves `$name` against the root package's own dependencies, so a workspace root that does not
-          // declare the package needs the tarball's path, written relative to the root.
+          // declare the package needs the tarball's path, written like the app's own specifier.
           const own = vendored.find((item) => item.name === dependency && DEPENDENCY_FIELDS.includes(item.field));
-          const wanted = inWorkspace && own ? rootRelativeSpec(own.spec, prefix) : `$${dependency}`;
+          const wanted = inWorkspace && own ? own.spec : `$${dependency}`;
           add('DS016', 'error', `Missing npm override: "${dependency}": "${wanted}".`, rootFile('package.json'));
         }
       }
@@ -1015,6 +1038,17 @@ export async function runDoctor({ project, release, failOnPending = false }) {
       }
       for (const barrel of result.barrelWarnings ?? []) {
         add('DS049', 'warning', barrelMessage(barrel), barrel.file, barrel.line);
+      }
+      // DS053 (#703): a warning that resolves by using the token or by an allowlist entry; it never changes the exit code.
+      for (const [index, { file, line, snippet, kinds, families }] of (result.valueViolations ?? []).entries()) {
+        add(
+          'DS053',
+          'warning',
+          `${snippet} uses hand-written ${kinds.join(', ')}: use ${families.join(' and ')} tokens or add an allowlist entry with an issue.`,
+          file,
+          line,
+          index
+        );
       }
       for (const error of result.errors) {
         const split = error.indexOf(': ');

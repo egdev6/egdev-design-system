@@ -1,5 +1,62 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `egdev-ds init`, `upgrade` and `status` work for an app that is one package of a pnpm or npm
+  workspace. The app must be listed in the workspace packages and have no lockfile of its own; an
+  unlisted app is refused with exit 2 and nothing written. The vendored tarballs stay under the app
+  (`<app>/vendor/egdev`) and the install runs from the workspace root, which updates the root
+  lockfile. Outside the app they write only the root's `@egdev/*` overrides and lockfile: pnpm pins
+  every selected package in `pnpm-workspace.yaml` with root-relative paths
+  (`file:./app/vendor/egdev/…`), and npm gets one `overrides` entry in the root `package.json`, for
+  `@egdev/system` when `mcp` is selected, written like the app's own dependency
+  (`file:./vendor/egdev/…`). `packageManager` and `strictPeerDependencies` are never written to the
+  root and nothing outside the app is deleted. The `.mcp.json` server path follows where the
+  manager installs `@egdev/mcp`: pnpm links it below the app (`node_modules/@egdev/mcp/dist/index.js`),
+  while npm hoists it to the root, so there the entry is `../node_modules/@egdev/mcp/dist/index.js`
+  and `doctor` reports no DS050. The plan, `--dry-run` and `--json` show root files as
+  `../…` paths and name the root, and `--json` adds `workspaceRoot`; `--dry-run` writes nothing, the
+  root included. One vendored set serves the whole workspace: a second app that vendors its own
+  tarballs is refused as a conflict. Single-package apps and apps with a lockfile of their own
+  behave exactly as before. (#705)
+- `egdev-ds doctor` reports hand-written values in app CSS as DS053 (warning), where `@egdev/tokens`
+  ships a token family: colors, `font-size`, `font-weight` and `px` or `rem` lengths in `padding`,
+  `margin`, `gap` and `border-radius`. It scans CSS under `sourceDirectory` outside `themeDirectory`
+  and `exclude`; `0` and `±1px`, system colors, `@font-face`, `@property`, `@page`, `@counter-style`,
+  `@theme`, `@media print` and everything inside `var()` are exempt. A finding resolves by using the
+  token or by a guard allowlist entry tied to an issue, like the other guard checks, and never
+  changes an exit code. `z-index` is not scanned until a layer scale exists, tracked in #708. The agent block
+  `init` writes for new apps now names DS053 and the `find_capability` and `draft_consumer_request`
+  MCP tools; existing blocks are untouched. (#703)
+- `egdev-ds init` and `upgrade` print one more next step that recommends running
+  `ds:doctor --fail-on-pending` in the app's `pre-push` hook as well as in CI, worded for the hook
+  manager they find (lefthook, husky or simple-git-hooks; otherwise a generic line). `upgrade` leaves
+  it out when a `pre-push` hook in range already mentions `ds:doctor`. The CLI never writes a hook
+  file, installs a hook or runs git; the install guide has the snippets under "Run the doctor before
+  every push". (#704)
+
+### Fixed
+
+- `egdev-ds doctor` accepted a root `overrides` value for an npm workspace written relative to the
+  root (`file:./app/vendor/egdev/…`), a form npm cannot install: it resolves a root override path
+  from the app folder and fails with ENOENT. DS010 now reports that form together with the one to
+  write, the app's own specifier (`file:./vendor/egdev/…`), and DS016 suggests it for a missing
+  override. Refs #604, #705.
+
+### Upgrade notes
+
+- DS053 is a warning only: `ds:doctor` still exits 0 and no flag changes that. Expect findings on
+  the first run, because nothing checked these values before. A test run over Quorb's
+  `src/styles.css`, which sits outside its `themeDirectory`, reported 268. Fix each finding with the
+  matching token, or add an allowlist entry tied to an issue.
+- An npm workspace that already holds a root `overrides` entry written relative to the root now
+  fails `doctor` with DS010; rewrite it in the app-relative form the message shows.
+- `init` and `upgrade` no longer stop with the DS002 message for an app that has no lockfile or
+  `packageManager` of its own inside a workspace. When the app is listed in the workspace packages
+  they run in workspace mode; when it is not, they stop with exit 2 and name the workspace root.
+
 ## 0.10.0
 
 ### Fixed

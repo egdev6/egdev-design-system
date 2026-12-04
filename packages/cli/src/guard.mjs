@@ -3,6 +3,7 @@
 // `postcss` are injected from the consumer project (Q4); the tree follows `sourceDirectory`.
 import { createAppearanceGuard, ruleOffsets } from './appearance-guard.mjs';
 import { createDomGuard } from './dom-guard.mjs';
+import { createValueGuard } from './value-guard.mjs';
 
 /** @typedef {typeof import('typescript')} TypeScript */
 /** @typedef {import('typescript').Node} TsNode */
@@ -10,8 +11,15 @@ import { createDomGuard } from './dom-guard.mjs';
 
 /**
  * The part of the postcss API the guard uses, typed here so the CLI needs no postcss types.
- * @typedef {{ type: string, parent?: PostcssContainer }} PostcssContainer
+ * @typedef {{ type: string, name?: string, params?: string, parent?: PostcssContainer }} PostcssContainer
  * @typedef {{ type: string, name?: string, prop?: string, value?: string, nodes?: PostcssNode[] }} PostcssNode
+ * @typedef {{
+ *   type: string,
+ *   prop: string,
+ *   value: string,
+ *   source?: { start?: { offset?: number } },
+ *   parent?: PostcssContainer
+ * }} PostcssDeclaration
  * @typedef {{
  *   type: string,
  *   selector: string,
@@ -21,7 +29,11 @@ import { createDomGuard } from './dom-guard.mjs';
  *   nodes?: PostcssNode[]
  * }} PostcssRule
  * @typedef {{
- *   parse: (css: string, options: { from: string }) => { walkRules: (callback: (rule: PostcssRule) => void) => unknown },
+ *   walkRules: (callback: (rule: PostcssRule) => void) => unknown,
+ *   walkDecls: (callback: (declaration: PostcssDeclaration) => void) => unknown
+ * }} PostcssRoot
+ * @typedef {{
+ *   parse: (css: string, options: { from: string }) => PostcssRoot,
  *   list: { comma: (value: string) => string[] }
  * }} Postcss
  */
@@ -29,7 +41,7 @@ import { createDomGuard } from './dom-guard.mjs';
 /** @typedef {{ ts: TypeScript, postcss: Postcss }} GuardEngine */
 /** @typedef {{ file: string, content: string }} GuardSource */
 /**
- * An exact, whitespace-normalized opening tag, CSS selector or DOM query string, not a regex. Non-guarded
+ * An exact, whitespace-normalized opening tag, CSS selector, CSS declaration (DS053) or DOM query string, not a regex. Non-guarded
  * markup awaiting a DS capability is tracked by its opening tag and TODO (`kind: 'component-gap'`).
  * Declared once in the package's public type entry (S6, #488); doctor validates the same shape (DS042).
  * @typedef {import('../types/index.d.ts').GuardAllowlistEntry} GuardAllowlistEntry
@@ -37,7 +49,8 @@ import { createDomGuard } from './dom-guard.mjs';
 /** @typedef {{ file: string, line: number, snippet: string }} GuardViolation */
 /**
  * `barrelWarnings` lists the barrels DS046 and DS047 cannot follow (DS049, #582); it is absent when there are none.
- * @typedef {{ violations: GuardViolation[], appearanceViolations: import('./appearance-guard.mjs').AppearanceViolation[], structuralViolations?: import('./appearance-guard.mjs').StructuralViolation[], domViolations?: import('./dom-guard.mjs').DomViolation[], barrelWarnings?: import('./barrels.mjs').BarrelWarning[], errors: string[], pendingIssueCount: number }} GuardResult
+ * `valueViolations` lists the hand-written values in app CSS (DS053, #703); it is absent when there are none.
+ * @typedef {{ violations: GuardViolation[], appearanceViolations: import('./appearance-guard.mjs').AppearanceViolation[], structuralViolations?: import('./appearance-guard.mjs').StructuralViolation[], domViolations?: import('./dom-guard.mjs').DomViolation[], valueViolations?: import('./value-guard.mjs').ValueViolation[], barrelWarnings?: import('./barrels.mjs').BarrelWarning[], errors: string[], pendingIssueCount: number }} GuardResult
  */
 /**
  * `localRepo`: repository name used for local issue references (`<localRepo>#N`, `<localRepo>#TBD-slug`).
@@ -156,12 +169,29 @@ export function createGuard({ ts, postcss }) {
     };
   };
 
+  // DS041, DS046, DS047 and DS053 read the same tree: each source object is parsed once, again only when its
+  // content changes.
+  /** @type {WeakMap<GuardSource, { content: string, root: PostcssRoot }>} */
+  const roots = new WeakMap();
+  /** @param {GuardSource} input */
+  const parseCss = (input) => {
+    const cached = roots.get(input);
+    if (cached && cached.content === input.content) {
+      return cached.root;
+    }
+    const root = postcss.parse(input.content, { from: input.file });
+    roots.set(input, { content: input.content, root });
+    return root;
+  };
+
   const { collectClasses, findAppearanceViolations, findStructuralViolations } = createAppearanceGuard(
     { ts, postcss },
     patterns,
-    normalize
+    normalize,
+    parseCss
   );
   const { findDomViolations } = createDomGuard(ts, patterns, normalize);
+  const { findValueViolations } = createValueGuard(patterns, normalize, parseCss);
 
   /**
    * @param {GuardSource} input
@@ -211,7 +241,7 @@ export function createGuard({ ts, postcss }) {
       };
       visit(source);
     } else if (pattern.css.test(file) && !file.startsWith(themeDirectory)) {
-      postcss.parse(content, { from: file }).walkRules((rule) => {
+      parseCss(input).walkRules((rule) => {
         const selector = rule.raws.selector?.raw ?? rule.selector;
         let cursor = 0;
         for (const part of postcss.list.comma(selector)) {
@@ -340,6 +370,8 @@ export function createGuard({ ts, postcss }) {
     const structuralViolations = [];
     /** @type {import('./dom-guard.mjs').DomViolation[]} */
     const domViolations = [];
+    /** @type {import('./value-guard.mjs').ValueViolation[]} */
+    const valueViolations = [];
     // All checks share the same parsed node tree. Key by input object to preserve independent
     // occurrences even if a caller supplies two entries with the same file name.
     /** @type {Map<GuardSource, import('typescript').SourceFile>} */
@@ -464,6 +496,11 @@ export function createGuard({ ts, postcss }) {
           domViolations.push(violation);
         }
       }
+      for (const violation of findValueViolations(source, themeDirectory, sourceDirectory)) {
+        if (!consumeAllowlistEntry(violation)) {
+          valueViolations.push(violation);
+        }
+      }
     }
     allowlist.forEach((entry, i) => {
       if (!used[i]) {
@@ -475,6 +512,7 @@ export function createGuard({ ts, postcss }) {
       appearanceViolations,
       ...(structuralViolations.length ? { structuralViolations } : {}),
       ...(domViolations.length ? { domViolations } : {}),
+      ...(valueViolations.length ? { valueViolations } : {}),
       ...(barrelWarnings.length ? { barrelWarnings } : {}),
       errors,
       pendingIssueCount: allowlist.filter((entry) => pendingIssuePattern.test(entry.issue)).length

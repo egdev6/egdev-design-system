@@ -1,6 +1,6 @@
 # @egdev/mcp
 
-Offline, read-only MCP over the `@egdev/system` artifact. Install both tarballs from the same release into a consumer and use Node 24. The server exposes `list_components`, `get_component`, `get_tokens`, `get_material_recipe`, and `get_design_system_md`. Successful results include the artifact's version identity. `get_design_system_md` returns `systemMd` rendered by `@egdev/system` from the same artifact. This stdio server is separate from [Storybook MCP](../../docs/MCP.md).
+Offline, read-only MCP over the `@egdev/system` artifact. Install both tarballs from the same release into a consumer and use Node 24. The server exposes `list_components`, `get_component`, `get_tokens`, `get_material_recipe`, `get_design_system_md`, `find_capability` and `draft_consumer_request`. Successful results include the artifact's version identity. `get_design_system_md` returns `systemMd` rendered by `@egdev/system` from the same artifact. This stdio server is separate from [Storybook MCP](../../docs/MCP.md).
 
 See the [usage examples](#usage-examples) for SDK requests and responses.
 
@@ -210,3 +210,202 @@ Success response excerpt:
 ```
 <!-- mcp-response-sha256: d76070c5684955879a44d611b5579559b235333bf6e649d75938953162e674fe -->
 <!-- /mcp-example:get_design_system_md -->
+
+### Find a capability
+
+`find_capability` answers "is there a component, prop, variant, composition or token for this?" from the installed artifact alone: no network and no model. Pass a free-text `need`, exact hints (`component`, `prop`, `variant`) or both; at least one of `need`, `component`, `prop` or `variant` is required, and `register` (for example `pulso`) only adds scoped values to the matches.
+
+- `status` is `found`, `composition`, `not_exported`, `candidates`, `unverifiable` or `not_found`. `available` is `true` only for `found`, and even then it means a strong match exists, not that it meets your need: confirm it with `get_component`.
+- A claim such as `Button` with `variant` `danger` is checked hint by hint in `checks`; one refuted hint fails the claim although the component exists.
+- Every match carries a `confidence` label (`exact`, `strong`, `partial` or `weak`), never a numeric score. `unmatchedTerms`, `caveats`, `searched` and `omitted` show what was and was not covered.
+- `not_found` never proves that the need cannot be met. Read `guidance`: it points to a documented composition or to a consumer request.
+
+A need that matches a name returns the ranked matches:
+
+<!-- mcp-example:find_capability -->
+Request:
+
+```json mcp-request
+{
+  "name": "find_capability",
+  "arguments": { "need": "progress bar" }
+}
+```
+
+Complete success response:
+
+```json mcp-response
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.13.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.23.1\"}]},\"query\":{\"need\":\"progress bar\",\"component\":null,\"prop\":null,\"variant\":null,\"register\":null,\"terms\":[\"progress\",\"bar\"],\"mode\":\"discovery\"},\"available\":true,\"status\":\"found\",\"matches\":[{\"rank\":1,\"kind\":\"component\",\"component\":\"ProgressBar\",\"level\":\"atom\",\"source\":\"packages/ui/src/atoms/progress-bar/types.ts\",\"confidence\":\"exact\",\"coverage\":1,\"matchedTerms\":[\"progress\",\"bar\"],\"why\":[\"export name \\\"ProgressBar\\\" matches: progress, bar\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":2,\"kind\":\"recipe-helper\",\"component\":\"progressBarVariants\",\"source\":\"packages/ui/src/atoms/progress-bar/types.ts\",\"confidence\":\"partial\",\"coverage\":1,\"matchedTerms\":[\"progress\",\"bar\"],\"why\":[\"export name \\\"progressBarVariants\\\" matches: progress, bar\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":3,\"kind\":\"component\",\"component\":\"TabBar\",\"level\":\"organism\",\"source\":\"packages/ui/src/organisms/tab-bar/types.ts\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"bar\"],\"why\":[\"export name \\\"TabBar\\\" matches: bar\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":4,\"kind\":\"component\",\"component\":\"TopBar\",\"level\":\"organism\",\"source\":\"packages/ui/src/organisms/top-bar/types.ts\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"bar\"],\"why\":[\"export name \\\"TopBar\\\" matches: bar\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}}],\"unmatchedTerms\":[],\"caveats\":[],\"searched\":{\"exports\":192,\"props\":737,\"variantValues\":615,\"catalogRows\":117,\"recipes\":4,\"tokens\":320},\"omitted\":4,\"guidance\":\"Matches found in the installed artifact. Confirm with get_component before using one: a match shows that a name exists, not that it meets your need.\"}"
+    }
+  ]
+}
+```
+<!-- mcp-response-sha256: 51e04975748d1b1c96894fd294df95e44ac601075b78f0aa30b044196750773f -->
+<!-- /mcp-example:find_capability -->
+
+A claim in which the component exists but the variant does not is `not_found`; `checks` names the refuted hint and the known values, and the partial matches show where `danger` does exist:
+
+<!-- mcp-example:find_capability_claim -->
+Request:
+
+```json mcp-request
+{
+  "name": "find_capability",
+  "arguments": { "component": "Button", "prop": "variant", "variant": "danger" }
+}
+```
+
+Complete success response:
+
+```json mcp-response
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.13.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.23.1\"}]},\"query\":{\"need\":null,\"component\":\"Button\",\"prop\":\"variant\",\"variant\":\"danger\",\"register\":null,\"terms\":[],\"mode\":\"claim\"},\"available\":false,\"status\":\"not_found\",\"matches\":[{\"rank\":1,\"kind\":\"component\",\"component\":\"Button\",\"level\":\"atom\",\"source\":\"packages/ui/src/atoms/button/types.ts\",\"confidence\":\"exact\",\"why\":[\"component hint equals export name \\\"Button\\\"\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":2,\"kind\":\"prop\",\"component\":\"Button\",\"prop\":\"variant\",\"excerpt\":\"Material treatment\",\"valuesKnown\":true,\"convention\":{\"id\":\"visual-treatment\",\"status\":\"approved\"},\"confidence\":\"exact\",\"why\":[\"prop hint equals prop \\\"variant\\\" of \\\"Button\\\"\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":3,\"kind\":\"variant\",\"component\":\"Badge\",\"variant\":{\"axis\":\"tone\",\"value\":\"danger\"},\"confidence\":\"partial\",\"why\":[\"value \\\"danger\\\" exists on axis \\\"tone\\\" of \\\"Badge\\\"\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":4,\"kind\":\"variant\",\"component\":\"Heading\",\"variant\":{\"axis\":\"foreground\",\"value\":\"danger\"},\"confidence\":\"partial\",\"why\":[\"value \\\"danger\\\" exists on axis \\\"foreground\\\" of \\\"Heading\\\"\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":5,\"kind\":\"variant\",\"component\":\"Indicator\",\"variant\":{\"axis\":\"tone\",\"value\":\"danger\"},\"confidence\":\"partial\",\"why\":[\"value \\\"danger\\\" exists on axis \\\"tone\\\" of \\\"Indicator\\\"\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":6,\"kind\":\"variant\",\"component\":\"Menu\",\"variant\":{\"axis\":\"tone\",\"value\":\"danger\"},\"confidence\":\"partial\",\"why\":[\"value \\\"danger\\\" exists on axis \\\"tone\\\" of \\\"Menu\\\"\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}}],\"unmatchedTerms\":[],\"checks\":[{\"hint\":\"component\",\"value\":\"Button\",\"result\":\"found\"},{\"hint\":\"prop\",\"value\":\"variant\",\"result\":\"found\"},{\"hint\":\"variant\",\"value\":\"danger\",\"result\":\"not_found\",\"detail\":\"known values: primary, secondary, neutral, dark\"}],\"caveats\":[],\"searched\":{\"exports\":192,\"props\":737,\"variantValues\":615,\"catalogRows\":117,\"recipes\":4,\"tokens\":320},\"omitted\":0,\"guidance\":\"The claim does not hold in the installed artifact (see checks); partial matches show where the missing piece exists elsewhere. If the need is real and no alternative covers it, consider a consumer request (draft_consumer_request) that describes the outcome, not a solution.\"}"
+    }
+  ]
+}
+```
+<!-- mcp-response-sha256: 24395f5e4f71b95a25a4b11fe0806559ae94d076a46b098ff67eef486a3df49b -->
+<!-- /mcp-example:find_capability_claim -->
+
+A need with no vocabulary in common with the artifact is an explicit "not available":
+
+<!-- mcp-example:find_capability_not_found -->
+Request:
+
+```json mcp-request
+{
+  "name": "find_capability",
+  "arguments": { "need": "quantum flux capacitor" }
+}
+```
+
+Complete success response:
+
+```json mcp-response
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.13.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.23.1\"}]},\"query\":{\"need\":\"quantum flux capacitor\",\"component\":null,\"prop\":null,\"variant\":null,\"register\":null,\"terms\":[\"quantum\",\"flux\",\"capacitor\"],\"mode\":\"discovery\"},\"available\":false,\"status\":\"not_found\",\"matches\":[],\"unmatchedTerms\":[\"quantum\",\"flux\",\"capacitor\"],\"caveats\":[{\"code\":\"UNMATCHED_TERMS\",\"message\":\"No name or value in the artifact matched: quantum, flux, capacitor.\"}],\"searched\":{\"exports\":192,\"props\":737,\"variantValues\":615,\"catalogRows\":117,\"recipes\":4,\"tokens\":320},\"omitted\":0,\"guidance\":\"Nothing in the installed artifact matched. This does not prove the need cannot be met by composing existing parts: check the composition guide in get_design_system_md, then consider a consumer request (draft_consumer_request) that describes the outcome, not a solution.\"}"
+    }
+  ]
+}
+```
+<!-- mcp-response-sha256: 837c1e6a08157d6a591b016870fdcdef4c6b41a38b679180e051ed52bfdf50ef -->
+<!-- /mcp-example:find_capability_not_found -->
+
+With `register`, a token that the register overrides also reports its scoped value as `registerValue`; the token keeps its default `value`, and an unknown register adds the `UNKNOWN_REGISTER` caveat with the known list:
+
+<!-- mcp-example:find_capability_register -->
+Request:
+
+```json mcp-request
+{
+  "name": "find_capability",
+  "arguments": { "need": "content max", "register": "pulso" }
+}
+```
+
+Complete success response:
+
+```json mcp-response
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.13.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.23.1\"}]},\"query\":{\"need\":\"content max\",\"component\":null,\"prop\":null,\"variant\":null,\"register\":\"pulso\",\"terms\":[\"content\",\"max\"],\"mode\":\"discovery\"},\"available\":true,\"status\":\"found\",\"matches\":[{\"rank\":1,\"kind\":\"token\",\"token\":{\"name\":\"--content-max\",\"group\":\"root\",\"value\":\"1024px\"},\"registerValue\":\"1200px\",\"confidence\":\"exact\",\"coverage\":1,\"matchedTerms\":[\"content\",\"max\"],\"why\":[\"token name \\\"--content-max\\\" matches: content, max\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/tokens\"}},{\"rank\":2,\"kind\":\"part\",\"component\":\"CollapsibleContent\",\"source\":\"packages/ui/src/molecules/collapsible/types.ts\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"CollapsibleContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":3,\"kind\":\"part\",\"component\":\"DialogContent\",\"source\":\"packages/ui/src/molecules/dialog/types.ts\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"DialogContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":4,\"kind\":\"part\",\"component\":\"PopoverContent\",\"source\":\"packages/ui/src/molecules/popover/types.ts\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"PopoverContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}}],\"unmatchedTerms\":[],\"caveats\":[],\"searched\":{\"exports\":192,\"props\":737,\"variantValues\":615,\"catalogRows\":117,\"recipes\":4,\"tokens\":320},\"omitted\":16,\"guidance\":\"Matches found in the installed artifact. Confirm with get_component before using one: a match shows that a name exists, not that it meets your need.\"}"
+    }
+  ]
+}
+```
+<!-- mcp-response-sha256: 85061608da12e7ee1006b146572cd981a093810dd586b4d85ddcd490004b7fb4 -->
+<!-- /mcp-example:find_capability_register -->
+
+### Draft a consumer request
+
+`draft_consumer_request` returns the issue text for the repository's [Consumer request form](../../docs/distribution/consumer-requests.md), so an app agent can follow the flow without leaving its session: `title`, `body` (exactly the form's sections), `labels`, `formUrl`, `complete`, `warnings`, a `pendingPlaceholder` and `nextSteps`. It never opens, edits or comments on an issue and sends nothing anywhere. Show the draft to the user and file it only with their approval, by pasting each section into the form at `formUrl`.
+
+- `consumerApp`, `outcome` and `consumerIssue` are required. `outcome` says what the interface must do for the app, not which component, prop or other solution to build: the design system decides. `consumerIssue` is an https URL or `owner/repo#number`, which is normalized to the issue URL.
+- The two pre-flight boxes stay unchecked unless you set `duplicateSearchDone` (only after searching open and closed issues in egdev6/egdev-design-system: the tool cannot) and `understandsDsDecides`. An unchecked box raises a warning and `complete` is `false`.
+- `warnings` never block. They flag solution-like wording or code in the outcome, a very short outcome, a link that is not a GitHub issue, a mitigation without a code marker, a derived title and form headings inside values. The checks are heuristics and English-only.
+- `pendingPlaceholder` gives the `TODO(egdev-design-system#TBD-<slug>)` code marker and the `<localRepo>#TBD-<slug>` allowlist issue to use until the issue exists. Replace `<localRepo>` with the `localRepo` value of the app's `egdev-ds.json` (the server cannot see it), and both placeholders with the real issue number before merging.
+
+The app and issue below are fictional. The `body` is the form shape byte for byte, and `designSystem` stays beside it, not inside it:
+
+<!-- mcp-example:draft_consumer_request -->
+Request:
+
+```json mcp-request
+{
+  "name": "draft_consumer_request",
+  "arguments": {
+    "consumerApp": "Example app",
+    "outcome": "The settings page shows numbered progress across three steps and exposes the current step to assistive technology.",
+    "consumerIssue": "https://github.com/example-org/example-app/issues/12",
+    "mitigation": "The page shows plain text for now. Marker: TODO(egdev-design-system#TBD-show-numbered-progress-across-three); allowlist entry: <localRepo>#TBD-show-numbered-progress-across-three.",
+    "summary": "show numbered progress across three steps",
+    "duplicateSearchDone": true,
+    "understandsDsDecides": true
+  }
+}
+```
+
+Complete success response:
+
+```json mcp-response
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.13.0\"},{\"name\":\"@egdev/ui\",\"version\":\"0.23.1\"}]},\"title\":\"Consumer request: show numbered progress across three steps\",\"body\":\"### Pre-flight checks\\n\\n- [x] I searched existing issues and found no duplicate.\\n- [x] I understand that the design system decides the solution using [CATALOGACION.md](https://github.com/egdev6/egdev-design-system/blob/main/docs/CATALOGACION.md).\\n\\n### Consumer app\\n\\nExample app\\n\\n### Interface outcome\\n\\nThe settings page shows numbered progress across three steps and exposes the current step to assistive technology.\\n\\n### Consumer issue link\\n\\nhttps://github.com/example-org/example-app/issues/12\\n\\n### Current mitigation\\n\\nThe page shows plain text for now. Marker: TODO(egdev-design-system#TBD-show-numbered-progress-across-three); allowlist entry: <localRepo>#TBD-show-numbered-progress-across-three.\\n\",\"labels\":[\"enhancement\"],\"formUrl\":\"https://github.com/egdev6/egdev-design-system/issues/new?template=consumer_request.yml\",\"complete\":true,\"warnings\":[],\"pendingPlaceholder\":{\"slug\":\"show-numbered-progress-across-three\",\"codeMarker\":\"// TODO(egdev-design-system#TBD-show-numbered-progress-across-three): Replace with the design-system solution once released.\",\"allowlistIssue\":\"<localRepo>#TBD-show-numbered-progress-across-three\"},\"nextSteps\":[\"Show this draft to the user and file it only with their approval; this tool does not open issues.\",\"Open https://github.com/egdev6/egdev-design-system/issues/new?template=consumer_request.yml and paste each section into the matching field; the form applies the enhancement label.\",\"Only the design-system-dependent part of the work waits at this request; the rest of the consumer PR can continue.\",\"Until the issue exists, mark affected code with pendingPlaceholder.codeMarker and an issue-backed allowlist entry; replace the placeholder with the real issue number before merging.\",\"This issue closes when the release that ships the change is published, not when the PR merges.\",\"The text is posted in egdev6/egdev-design-system: keep private or confidential details out.\"]}"
+    }
+  ]
+}
+```
+<!-- mcp-response-sha256: 4da3ddb56ea6339fb06127f739aa5fcf8259591047c21e0e71980fbaa16b5d7d -->
+<!-- /mcp-example:draft_consumer_request -->
+
+A call that cannot produce a draft returns one plain-text line, **not** serialized JSON:
+
+<!-- mcp-example:draft_consumer_request_invalid -->
+Request:
+
+```json mcp-request
+{
+  "name": "draft_consumer_request",
+  "arguments": {
+    "consumerApp": "  ",
+    "outcome": "The settings page shows numbered progress across three steps and exposes the current step to assistive technology.",
+    "consumerIssue": "https://github.com/example-org/example-app/issues/12"
+  }
+}
+```
+
+Complete error response:
+
+```json mcp-response
+{
+  "isError": true,
+  "content": [
+    { "type": "text", "text": "Invalid consumer request: consumerApp is required" }
+  ]
+}
+```
+<!-- /mcp-example:draft_consumer_request_invalid -->
+
+### What the lookup can and cannot tell you
+
+`find_capability` reports what it could verify in the installed artifact, and says so where it could not:
+
+- The artifact has no prose description for a component, so free-text matching rests on names, parts, prop names and descriptions, variant values, catalog rows, composition recipes and token names. A need phrased without any design-system vocabulary can come back `not_found` although a composition would cover it.
+- Many enum props do not publish their value list (for example `Icon.name`). A claim about one of those values is `unverifiable`, not `not_found`.
+- A catalog row that `@egdev/ui` does not export is reported as a `family` (exported under prefixed names), a `composition`, `absorbed` into another component, or `not_exported`. The artifact does not say why a row is not exported or what replaced it, so the guidance links to the catalog; that page can be newer than the installed release.
+- Tokens match by name only. Equal values do not mean equal meaning, so there is no lookup by value.
+- A small hand-written synonym table (for example `modal` to `dialog`) can lift a match to `partial`, never to `found`.

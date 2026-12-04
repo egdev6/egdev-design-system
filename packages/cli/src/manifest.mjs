@@ -2,8 +2,10 @@
 // different user value is a conflict, and `--force` replaces only that value (Q8). Key order is
 // kept and new keys are appended.
 import { RefusedError } from './args.mjs';
-import { DEPENDENCY_FIELDS, field } from './detect.mjs';
+import { DEPENDENCY_FIELDS, field, rootLabel, rootRelativeSpec } from './detect.mjs';
 import { isRecord } from './release.mjs';
+
+/** @typedef {import('./detect.mjs').Workspace} Workspace */
 
 /** @typedef {'create' | 'edit' | 'copy' | 'remove' | 'run' | 'keep'} Verb */
 /** @typedef {{ verb: Verb, path: string, detail: string }} Action */
@@ -60,18 +62,20 @@ export function own(ledger, { file, object, key, value, label, force }) {
 }
 
 /**
- * The top-level object `key` of `next`, created when absent; any other value is refused.
+ * The top-level object `key` of `next`, created when absent; any other value is refused. `file` is what the refusal
+ * calls the manifest (`../package.json` for a workspace root's, #705).
  * @param {Record<string, unknown>} next
  * @param {string} key
+ * @param {string} [file]
  * @returns {Record<string, unknown>}
  */
-export function manifestRecord(next, key) {
+export function manifestRecord(next, key, file = MANIFEST_FILE) {
   if (next[key] === undefined) {
     next[key] = {};
   }
   const value = next[key];
   if (!isRecord(value)) {
-    throw new RefusedError(`${MANIFEST_FILE} ${key} is not an object.`);
+    throw new RefusedError(`${file} ${key} is not an object.`);
   }
   return value;
 }
@@ -137,22 +141,28 @@ export function planPackageKeys({ next, ledger, selected, force, doctorScript })
 }
 
 /**
- * Plans every owned `package.json` key for the selected packages.
+ * Plans every owned `package.json` key for the selected packages. In workspace mode (#705) the app's manifest gets
+ * its dependencies, React peers and script only: no `overrides` and no `packageManager`, which a workspace keeps at
+ * its root (`planRootOverrides`).
  * @param {{
  *   manifest: Record<string, unknown>,
  *   packageManager: 'npm' | 'pnpm',
  *   selected: readonly SelectedPackage[],
- *   force: boolean
+ *   force: boolean,
+ *   workspace?: boolean
  * }} input
  * @returns {{ manifest: Record<string, unknown>, ledger: Ledger, manifestOverrides: boolean }}
  */
-export function planManifest({ manifest, packageManager, selected, force }) {
+export function planManifest({ manifest, packageManager, selected, force, workspace = false }) {
   /** @type {Record<string, unknown>} */
   const next = structuredClone(manifest);
   const ledger = createLedger();
   /** @param {string} key */
   const record = (key) => manifestRecord(next, key);
   planPackageKeys({ next, ledger, selected, force, doctorScript: true });
+  if (workspace) {
+    return { manifest: next, ledger, manifestOverrides: false };
+  }
 
   let manifestOverrides = false;
   if (packageManager === 'npm') {
@@ -195,4 +205,66 @@ export function planManifest({ manifest, packageManager, selected, force }) {
     }
   }
   return { manifest: next, ledger, manifestOverrides };
+}
+
+/**
+ * The `@egdev/*` overrides an app in workspace mode needs at its workspace root (#705, spec §6.9). npm: one entry
+ * per internal dependency of a selected package, in `overrides`, written like the app's own specifier because npm
+ * resolves a root override's relative path from the app folder. pnpm: every selected package, relative to the root
+ * (`file:./app/vendor/egdev/x.tgz`), in the root `package.json` `pnpm.overrides` when that object exists and
+ * otherwise as `entries` for the root `pnpm-workspace.yaml`. The root manifest is edited on a copy; `own` keeps the
+ * conflict and `--force` rules of every other owned key, and names the file `../package.json`.
+ * @param {{
+ *   workspace: Workspace,
+ *   packageManager: 'npm' | 'pnpm',
+ *   selected: readonly SelectedPackage[],
+ *   force: boolean
+ * }} input
+ * @returns {{ manifest: Record<string, unknown>, ledger: Ledger, entries: { name: string, spec: string }[] | null }}
+ */
+export function planRootOverrides({ workspace, packageManager, selected, force }) {
+  /** @type {Record<string, unknown>} */
+  const next = structuredClone(workspace.manifest);
+  const ledger = createLedger();
+  const file = rootLabel(workspace, MANIFEST_FILE);
+  if (packageManager === 'npm') {
+    const internal = new Set(
+      selected.flatMap(({ packed }) =>
+        Object.keys(field(packed, 'dependencies')).filter((name) => name.startsWith('@egdev/'))
+      )
+    );
+    for (const dependency of internal) {
+      const spec = selected.find(({ name }) => name === dependency)?.spec;
+      if (spec !== undefined) {
+        own(ledger, {
+          file,
+          object: manifestRecord(next, 'overrides', file),
+          key: dependency,
+          value: spec,
+          label: `overrides.${dependency}`,
+          force
+        });
+      }
+    }
+    return { manifest: next, ledger, entries: null };
+  }
+  const overrides = field(next, 'pnpm').overrides;
+  if (isRecord(overrides)) {
+    for (const { name, spec } of selected) {
+      own(ledger, {
+        file,
+        object: overrides,
+        key: name,
+        value: rootRelativeSpec(spec, workspace.prefix),
+        label: `pnpm.overrides.${name}`,
+        force
+      });
+    }
+    return { manifest: next, ledger, entries: null };
+  }
+  return {
+    manifest: next,
+    ledger,
+    entries: selected.map(({ name, spec }) => ({ name, spec: rootRelativeSpec(spec, workspace.prefix) }))
+  };
 }

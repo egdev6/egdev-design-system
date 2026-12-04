@@ -9,16 +9,20 @@ import { assertSafeTarget, codeOf, transact } from './apply.mjs';
 import { RefusedError } from './args.mjs';
 import { designSystemImports, findCssEntry, insertCssImports } from './css.mjs';
 import {
-  collectSpecifiers,
+  appSpecifiers,
   DEPENDENCY_FIELDS,
   declares,
+  detectContext,
   detectCssMode,
   detectFramework,
-  detectPackageManager,
   field,
+  hookRunsDoctor,
   isVendorPath,
   LEGACY_EFFECTS,
   PACKAGES,
+  rebaseSpec,
+  rootLabel,
+  rootRelativeSpec,
   safeVendorFile,
   vendorState,
   workflowRunsDoctor,
@@ -26,8 +30,10 @@ import {
 } from './detect.mjs';
 import { ALLOWLIST_FILE, findInstalled, loadAllowlist, readConfig, resolvedMitigations } from './doctor.mjs';
 import {
+  hookStep,
   installCommand,
   localRepoNote,
+  mcpEntry,
   nextSteps,
   planConfig,
   planMcp,
@@ -39,7 +45,7 @@ import {
   verifyLock
 } from './init.mjs';
 import { rewriteNpmLock } from './lockfile.mjs';
-import { createLedger, MANIFEST_FILE, planPackageKeys } from './manifest.mjs';
+import { createLedger, MANIFEST_FILE, manifestRecord, planPackageKeys } from './manifest.mjs';
 import { formatAction, formatHeader, formatPlanJson } from './plan.mjs';
 import { planWorkspace, rewriteWorkspace, WORKSPACE_FILE } from './pnpm-workspace.mjs';
 import {
@@ -159,12 +165,14 @@ function formatChangelog(vendoredAt, short, changelog) {
 export async function runUpgrade({ argument, project, from, releaseDir, release, options, runner, stdout, stderr }) {
   // 1. Detect (spec §7.1, §5.5): only a vendored set can be upgraded.
   const { manifest } = readManifest(project, argument);
-  const { packageManager, error: packageManagerError } = detectPackageManager(project, manifest);
-  if (!packageManager) {
-    throw new RefusedError(packageManagerError ?? 'Cannot detect the package manager.');
+  // An app that is one package of a pnpm or npm workspace runs in workspace mode (#705): its root keeps the overrides.
+  const context = detectContext(project, argument, manifest);
+  if (!context.packageManager) {
+    throw new RefusedError(context.error ?? 'Cannot detect the package manager.');
   }
+  const { packageManager, workspace } = context;
   const workspaceText = readText(join(project, WORKSPACE_FILE));
-  const specs = collectSpecifiers(manifest, workspaceText);
+  const specs = appSpecifiers(project, manifest, workspace, packageManager);
   if (specs.length === 0) {
     throw new RefusedError(`${argument} has no vendored @egdev packages; run egdev-ds init.`);
   }
@@ -175,7 +183,7 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
   const foreign = specs.find(({ spec }) => !isVendorPath(spec));
   if (foreign) {
     throw new RefusedError(
-      `${argument} declares ${foreign.name} as ${foreign.spec} (${foreign.source} ${foreign.field}); upgrade replaces only vendored tarballs.`
+      `${argument} declares ${foreign.name} as ${foreign.written ?? foreign.spec} (${foreign.source} ${foreign.field}); upgrade replaces only vendored tarballs.`
     );
   }
   const short = release.commit.slice(0, 7);
@@ -231,7 +239,7 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
           );
         }
       } else if (Object.hasOwn(peers, dependency)) {
-        const installed = findInstalled(project, dependency, project);
+        const installed = findInstalled(project, dependency, workspace?.root ?? project);
         const at = installed && typeof installed.version === 'string' ? installed.version : null;
         // An added package's missing peer is declared below and arrives with the install.
         if (at === null && !optional && !added.has(name)) {
@@ -270,6 +278,20 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     const file = safeVendorFile(spec);
     const move = file ? moves.get(file) : undefined;
     return file && move && move.target !== file ? `${spec.slice(0, spec.length - file.length)}${move.target}` : null;
+  };
+  // A value in a pnpm root file is written relative to the root; it moves with the app's tarball and keeps its own
+  // `file:` or `file:./` style (#705). Anything outside the app is not this app's to rewrite.
+  /** @param {string} written */
+  const respecRoot = (written) => {
+    if (workspace === null) {
+      return null;
+    }
+    const local = rebaseSpec(written, workspace.prefix);
+    const replaced = local === written ? null : respec(local);
+    const style = written.match(/^file:(?:\.\/)?/)?.[0];
+    return replaced === null || style === undefined
+      ? null
+      : `${style}${workspace.prefix}/${replaced.replace(/^file:(?:\.\/)?/, '')}`;
   };
 
   /** @type {Action[]} */
@@ -322,8 +344,11 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
 
   // Every specifier location, each keeping its folder and `file:` / `file:./` style.
   const next = structuredClone(manifest);
-  /** @param {string} detail */
-  const editManifest = (detail) => actions.push({ verb: 'edit', path: MANIFEST_FILE, detail });
+  /**
+   * @param {string} detail
+   * @param {string} [file]
+   */
+  const editManifest = (detail, file = MANIFEST_FILE) => actions.push({ verb: 'edit', path: file, detail });
   for (const key of DEPENDENCY_FIELDS) {
     const record = field(next, key);
     for (const [name, spec] of Object.entries(record)) {
@@ -338,8 +363,10 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
   /**
    * @param {unknown} object
    * @param {string} label
+   * @param {string} [file]
+   * @param {(spec: string) => string | null} [map]
    */
-  const rewriteTree = (object, label) => {
+  const rewriteTree = (object, label, file = MANIFEST_FILE, map = respec) => {
     if (!isRecord(object)) {
       return;
     }
@@ -347,12 +374,12 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
       if (key === LEGACY_EFFECTS) {
         continue;
       }
-      const replaced = typeof value === 'string' ? respec(value) : null;
+      const replaced = typeof value === 'string' ? map(value) : null;
       if (replaced !== null) {
         object[key] = replaced;
-        editManifest(`${label}.${key} = ${replaced}`);
+        editManifest(`${label}.${key} = ${replaced}`, file);
       } else {
-        rewriteTree(value, `${label}.${key}`);
+        rewriteTree(value, `${label}.${key}`, file, map);
       }
     }
   };
@@ -369,67 +396,71 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     conflicts.push(...ledger.conflicts);
   }
 
+  // The tarball specifier of a selected package once the move is applied, relative to the app.
+  /** @param {string} name */
+  const pin = (name) => {
+    const addition = additions.find((item) => item.name === name);
+    if (addition) {
+      return addition.spec;
+    }
+    const spec = specs.find((item) => item.name === name && DEPENDENCY_FIELDS.includes(item.field))?.spec;
+    const fallback = specs.find((item) => item.name === name)?.spec ?? '';
+    return respec(spec ?? fallback) ?? spec ?? fallback;
+  };
+
   // Overrides the new set needs (spec §6.3-§6.4): npm `$` references for internal dependencies,
   // pnpm pins for every upgraded package. Existing values are never replaced.
-  if (packageManager === 'npm') {
-    const internal = [...selected.values()].flatMap(({ packed }) =>
-      Object.keys(field(packed, 'dependencies')).filter((name) => name.startsWith('@egdev/'))
-    );
-    for (const dependency of new Set(internal)) {
-      if (next.overrides === undefined) {
-        next.overrides = {};
-      }
-      const overrides = next.overrides;
-      if (!isRecord(overrides)) {
-        throw new RefusedError(`${MANIFEST_FILE} overrides is not an object.`);
-      }
-      const reference = `$${dependency}`;
-      if (!Object.hasOwn(overrides, dependency)) {
-        overrides[dependency] = reference;
-        editManifest(`overrides.${dependency} = ${reference}`);
-      } else if (overrides[dependency] === reference) {
-        actions.push({ verb: 'keep', path: MANIFEST_FILE, detail: `overrides.${dependency} = ${reference}` });
+  let nextWorkspace = workspaceText;
+  if (workspace === null) {
+    if (packageManager === 'npm') {
+      const internal = [...selected.values()].flatMap(({ packed }) =>
+        Object.keys(field(packed, 'dependencies')).filter((name) => name.startsWith('@egdev/'))
+      );
+      for (const dependency of new Set(internal)) {
+        if (next.overrides === undefined) {
+          next.overrides = {};
+        }
+        const overrides = next.overrides;
+        if (!isRecord(overrides)) {
+          throw new RefusedError(`${MANIFEST_FILE} overrides is not an object.`);
+        }
+        const reference = `$${dependency}`;
+        if (!Object.hasOwn(overrides, dependency)) {
+          overrides[dependency] = reference;
+          editManifest(`overrides.${dependency} = ${reference}`);
+        } else if (overrides[dependency] === reference) {
+          actions.push({ verb: 'keep', path: MANIFEST_FILE, detail: `overrides.${dependency} = ${reference}` });
+        }
       }
     }
-  }
-  let nextWorkspace = workspaceText;
-  if (workspaceText !== null) {
-    const rewritten = rewriteWorkspace(workspaceText, respec);
-    nextWorkspace = rewritten.text;
-    actions.push(...rewritten.actions);
-  }
-  if (packageManager === 'pnpm') {
-    /** @param {string} name */
-    const pin = (name) => {
-      const addition = additions.find((item) => item.name === name);
-      if (addition) {
-        return addition.spec;
-      }
-      const spec = specs.find((item) => item.name === name && DEPENDENCY_FIELDS.includes(item.field))?.spec;
-      const fallback = specs.find((item) => item.name === name)?.spec ?? '';
-      return respec(spec ?? fallback) ?? spec ?? fallback;
-    };
-    const pnpmOverrides = field(next, 'pnpm').overrides;
-    if (isRecord(pnpmOverrides)) {
-      for (const name of selected.keys()) {
-        if (!Object.hasOwn(pnpmOverrides, name)) {
-          const spec = pin(name);
-          pnpmOverrides[name] = spec;
-          editManifest(`pnpm.overrides.${name} = ${spec}`);
+    if (workspaceText !== null) {
+      const rewritten = rewriteWorkspace(workspaceText, respec);
+      nextWorkspace = rewritten.text;
+      actions.push(...rewritten.actions);
+    }
+    if (packageManager === 'pnpm') {
+      const pnpmOverrides = field(next, 'pnpm').overrides;
+      if (isRecord(pnpmOverrides)) {
+        for (const name of selected.keys()) {
+          if (!Object.hasOwn(pnpmOverrides, name)) {
+            const spec = pin(name);
+            pnpmOverrides[name] = spec;
+            editManifest(`pnpm.overrides.${name} = ${spec}`);
+          }
         }
-      }
-    } else {
-      const present = new Set(workspaceOverrides(nextWorkspace).map(({ name }) => name));
-      const missing = [...selected.keys()]
-        .filter((name) => !present.has(name))
-        .map((name) => ({ name, spec: pin(name) }));
-      if (missing.length > 0) {
-        const plan = planWorkspace(nextWorkspace, missing, false, false);
-        if (plan.error !== undefined) {
-          throw new RefusedError(plan.error);
+      } else {
+        const present = new Set(workspaceOverrides(nextWorkspace).map(({ name }) => name));
+        const missing = [...selected.keys()]
+          .filter((name) => !present.has(name))
+          .map((name) => ({ name, spec: pin(name) }));
+        if (missing.length > 0) {
+          const plan = planWorkspace(nextWorkspace, missing, false, false);
+          if (plan.error !== undefined) {
+            throw new RefusedError(plan.error);
+          }
+          actions.push(...plan.actions);
+          nextWorkspace = plan.text;
         }
-        actions.push(...plan.actions);
-        nextWorkspace = plan.text;
       }
     }
   }
@@ -441,9 +472,76 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     writes.push({ path: WORKSPACE_FILE, content: nextWorkspace });
   }
 
-  // npm keeps a stale integrity unless the lock is rewritten before installing (spec §6.7).
+  // Workspace mode (#705): the root's override entries move with the app's tarballs, and only they and the lockfile
+  // change at the root. npm writes them like the app's own specifiers (npm resolves a root override's path from the
+  // app folder); pnpm writes them relative to the root. Existing values are never replaced.
+  /** @type {FileWrite[]} */
+  const rootWrites = [];
+  if (workspace !== null) {
+    const manifestFile = rootLabel(workspace, MANIFEST_FILE);
+    const workspaceFile = rootLabel(workspace, WORKSPACE_FILE);
+    const rootRespec = packageManager === 'npm' ? respec : respecRoot;
+    /** @type {Record<string, unknown>} */
+    const nextRoot = structuredClone(workspace.manifest);
+    let nextRootWorkspace = workspace.workspaceText;
+    rewriteTree(nextRoot.overrides, 'overrides', manifestFile, rootRespec);
+    rewriteTree(field(nextRoot, 'pnpm').overrides, 'pnpm.overrides', manifestFile, rootRespec);
+    if (nextRootWorkspace !== null) {
+      const rewritten = rewriteWorkspace(nextRootWorkspace, rootRespec, workspaceFile);
+      nextRootWorkspace = rewritten.text;
+      actions.push(...rewritten.actions);
+    }
+    if (packageManager === 'npm') {
+      const internal = [...selected.values()].flatMap(({ packed }) =>
+        Object.keys(field(packed, 'dependencies')).filter((name) => name.startsWith('@egdev/'))
+      );
+      for (const dependency of new Set(internal)) {
+        if (!Object.hasOwn(field(nextRoot, 'overrides'), dependency)) {
+          const spec = pin(dependency);
+          manifestRecord(nextRoot, 'overrides', manifestFile)[dependency] = spec;
+          editManifest(`overrides.${dependency} = ${spec}`, manifestFile);
+        }
+      }
+    } else {
+      const rootPnpm = field(nextRoot, 'pnpm').overrides;
+      /** @param {string} name */
+      const rootPin = (name) => rootRelativeSpec(pin(name), workspace.prefix);
+      if (isRecord(rootPnpm)) {
+        for (const name of selected.keys()) {
+          if (!Object.hasOwn(rootPnpm, name)) {
+            const spec = rootPin(name);
+            rootPnpm[name] = spec;
+            editManifest(`pnpm.overrides.${name} = ${spec}`, manifestFile);
+          }
+        }
+      } else {
+        const present = new Set(workspaceOverrides(nextRootWorkspace).map(({ name }) => name));
+        const missing = [...selected.keys()]
+          .filter((name) => !present.has(name))
+          .map((name) => ({ name, spec: rootPin(name) }));
+        if (missing.length > 0) {
+          const plan = planWorkspace(nextRootWorkspace, missing, false, false, workspaceFile);
+          if (plan.error !== undefined) {
+            throw new RefusedError(plan.error);
+          }
+          actions.push(...plan.actions);
+          nextRootWorkspace = plan.text;
+        }
+      }
+    }
+    // Written only when a value changed, so a hand-formatted root manifest survives a no-op.
+    if (workspace.manifestText !== null && actions.some((a) => a.path === manifestFile && a.verb === 'edit')) {
+      rootWrites.push({ path: MANIFEST_FILE, content: `${JSON.stringify(nextRoot, null, 2)}\n` });
+    }
+    if (nextRootWorkspace !== null && nextRootWorkspace !== workspace.workspaceText) {
+      rootWrites.push({ path: WORKSPACE_FILE, content: nextRootWorkspace });
+    }
+  }
+
+  // npm keeps a stale integrity unless the lock is rewritten before installing (spec §6.7). In a workspace the lock
+  // is the root's, and its paths are relative to the root.
   const lockfile = packageManager === 'npm' ? 'package-lock.json' : 'pnpm-lock.yaml';
-  const lockText = packageManager === 'npm' ? readText(join(project, lockfile)) : null;
+  const lockText = packageManager === 'npm' ? readText(join(workspace?.root ?? project, lockfile)) : null;
   if (lockText !== null) {
     /** @param {string} file */
     const replace = (file) => {
@@ -452,15 +550,19 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
         ? { file: move.target, integrity: sri(readFileSync(move.source)), packed: move.packed }
         : null;
     };
-    const lock = rewriteNpmLock(lockText, replace, respec);
+    const lock = rewriteNpmLock(lockText, replace, respec, workspace?.prefix ?? '');
     if (lock.error !== undefined) {
       throw new RefusedError(lock.error);
     }
     for (const { key, resolved } of lock.rewritten) {
-      actions.push({ verb: 'edit', path: lockfile, detail: `${key} = ${resolved}` });
+      actions.push({
+        verb: 'edit',
+        path: workspace === null ? lockfile : rootLabel(workspace, lockfile),
+        detail: `${key} = ${resolved}`
+      });
     }
     if (lock.changed) {
-      writes.push({ path: lockfile, content: lock.text });
+      (workspace === null ? writes : rootWrites).push({ path: lockfile, content: lock.text });
     }
   }
 
@@ -525,7 +627,7 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
       ? `Note: --local-repo ${options.localRepo} has no effect: upgrade creates egdev-ds.json only with --add cli.\n`
       : null);
   if (added.has('@egdev/mcp')) {
-    const mcp = planMcp(project, false);
+    const mcp = planMcp(project, false, mcpEntry(workspace, packageManager));
     actions.push(...mcp.actions);
     conflicts.push(...mcp.conflicts);
     if (mcp.write) {
@@ -539,7 +641,11 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     if (existsSync(join(project, 'node_modules/@egdev'))) {
       actions.push({ verb: 'remove', path: 'node_modules/@egdev', detail: '' });
     }
-    actions.push({ verb: 'run', path: install.join(' '), detail: '' });
+    actions.push({
+      verb: 'run',
+      path: install.join(' '),
+      detail: workspace === null ? '' : `in ${workspace.reference}`
+    });
   }
   const removals = [...moves.keys()].filter((file) => !targets.has(file));
   for (const file of removals) {
@@ -578,6 +684,7 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     command: 'upgrade',
     project: argument,
     packageManager,
+    ...(workspace === null ? {} : { workspaceRoot: workspace.reference }),
     framework: detectFramework(manifest).framework,
     cssMode,
     release: { dir: from, commit: release.commit }
@@ -598,8 +705,8 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
   }
 
   // 5. Already current: verify the integrities, change nothing (spec §7.5, §9.8).
-  if (copies.length === 0 && writes.length === 0 && removals.length === 0) {
-    const count = options.noInstall ? null : verifyLock(project, packageManager, true);
+  if (copies.length === 0 && writes.length === 0 && rootWrites.length === 0 && removals.length === 0) {
+    const count = options.noInstall ? null : verifyLock(project, packageManager, true, workspace);
     if (options.json) {
       stdout(formatPlanJson({ header, actions: [], result: 'current', changelog: [] }));
     } else {
@@ -611,6 +718,22 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
   }
   for (const path of [...copies.map((copy) => copy.path), ...writes.map((write) => write.path), ...removals]) {
     assertSafeTarget(project, path);
+  }
+  /** @type {import('./apply.mjs').RootFiles | undefined} */
+  const root =
+    workspace === null
+      ? undefined
+      : {
+          directory: workspace.root,
+          reference: workspace.reference,
+          writes: rootWrites,
+          watch: [lockfile, ...(packageManager === 'pnpm' ? [WORKSPACE_FILE] : [])]
+        };
+  // Every root target is checked before the plan is shown, as the project's own are.
+  if (workspace !== null && root) {
+    for (const name of [...root.writes.map(({ path }) => path), ...root.watch]) {
+      assertSafeTarget(workspace.root, name, rootLabel(workspace, name));
+    }
   }
 
   if (!options.json) {
@@ -633,13 +756,14 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
       project,
       copies,
       writes,
-      watch: packageManager === 'pnpm' ? [lockfile, WORKSPACE_FILE] : [lockfile],
+      watch: root ? [] : packageManager === 'pnpm' ? [lockfile, WORKSPACE_FILE] : [lockfile],
+      ...(root ? { root } : {}),
       finish: () => {
         if (options.noInstall) {
           return null;
         }
-        runInstall({ project, install, runner, stderr });
-        return verifyLock(project, packageManager, true);
+        runInstall({ project, install, runner, stderr, ...(workspace ? { cwd: workspace.root } : {}) });
+        return verifyLock(project, packageManager, true, workspace);
       }
     });
   } catch (error) {
@@ -693,7 +817,16 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     stdout(
       [
         `Upgraded to ${short}; ${verified}.`,
-        ...nextSteps({ packageManager, install, noInstall: options.noInstall, extra: extraSteps, ciRunsDoctor }),
+        ...nextSteps({
+          packageManager,
+          install,
+          noInstall: options.noInstall,
+          extra: extraSteps,
+          ciRunsDoctor,
+          // #704: the pre-push step, unless a pre-push hook in range already runs ds:doctor.
+          hook: hookRunsDoctor(project) ? undefined : hookStep(project, packageManager),
+          workspaceRoot: workspace?.reference
+        }),
         ''
       ].join('\n')
     );

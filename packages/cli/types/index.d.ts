@@ -4,13 +4,18 @@
 
 /**
  * One entry of `<sourceDirectory>/design-system-allowlist.ts`: an exact, whitespace-normalized opening
- * tag, CSS selector, or static DOM query selector or class string, not a regex. Non-guarded markup awaiting
- * a DS capability is tracked by its opening tag and TODO comment with `kind: 'component-gap'`.
+ * tag, CSS selector, CSS declaration (DS053), or static DOM query selector or class string, not a regex.
+ * Non-guarded markup awaiting a DS capability is tracked by its opening tag and TODO comment with
+ * `kind: 'component-gap'`.
  */
 export type GuardAllowlistEntry = {
   /** Project-relative file the exception applies to, such as `src/components/Swatch.tsx`. */
   readonly file: string;
-  /** The exact opening tag, CSS selector, or static DOM query string the guard reports. */
+  /**
+   * The exact opening tag, CSS selector, or static DOM query string the guard reports. For a hand-written CSS value
+   * (DS053) it is the declaration as the finding names it, whitespace-normalized and without `!important`, such as
+   * `font-weight: 700`; one entry covers one occurrence.
+   */
   readonly pattern: string;
   /** `egdev6/egdev-design-system#N`, `<localRepo>#N` or a `<localRepo>#TBD-slug` placeholder. */
   readonly issue: string;
