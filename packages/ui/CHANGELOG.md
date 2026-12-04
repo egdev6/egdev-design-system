@@ -4,6 +4,23 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Fixed
+
+- The keyboard focus indicator is now visible in forced colors (Windows High Contrast) in 23
+  components. Their focus ring is drawn as a box-shadow, which forced colors suppresses, and the
+  same recipes remove the outline, so a focused control showed nothing. Each now adds a
+  system-color outline behind `forced-colors:`: the `--focus-width` line in `Highlight`, outside
+  the box at `--focus-offset`, or inside it where the ring itself is inset (Select options, Menu
+  items, underline Tabs and the fill Panel body), so a scrolling list cannot clip it. Affected:
+  Button, IconButton, Checkbox, Dropzone, Input, Link, Logo, RadioGroup, SearchTrigger, Select,
+  Slider, Switch, Textarea, Toggle, ListItem, Menu, Panel (the fill body), Popover (trigger and
+  close action), SelectTile, Tabs, Toast, CalendarGrid and Prose (links and code blocks).
+  Components that compose these recipes, such as the `CollapsibleTrigger` (Button), inherit the
+  outline. Nothing changes outside forced colors: every added rule sits inside
+  `@media (forced-colors: active)`. (#553)
+
 ## 0.23.0
 
 ### Fixed
