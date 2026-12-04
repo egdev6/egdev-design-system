@@ -247,7 +247,10 @@ Dry run: nothing written.
 - The changelog diff comes from the `CHANGELOG.md` inside each new tarball: the sections newer than the installed
   version, up to and including the new one. A legacy name without a commit shows as `unversioned`.
 - A real run ends with `Upgraded to b54222c; <n> vendored integrities verified.`, the next steps and
-  `Review the diff before committing.`
+  `Review the diff before committing.` The step `Add pnpm ds:doctor to CI.` (`Add npm run ds:doctor to CI.` for npm) is
+  left out when a workflow already references `ds:doctor`: any `.yml` or `.yaml` file under `.github/workflows` of the
+  project, its [workspace root](#workspaces) or its repository root that mentions it outside a YAML comment. `init` always
+  prints the step.
 - After a successful text upgrade, the next steps include each guard allowlist mitigation whose DS issue appears in the
   release's `resolves` for a package the project uses, including packages just added with `--add`. One step per entry
   lists its relevant resolving packages and first versions in package-name order, and the source line when available.
@@ -364,6 +367,10 @@ Each finding prints as `<code> <severity> [<file>[:<line>]: ]<message>`. With `-
 
 `result` is `current` when there is no error and `failed` otherwise. `release` is `null` without `--from`.
 
+For an app that is one package of a pnpm or npm workspace, the header names the workspace root relative to the project,
+`egdev-ds doctor app (pnpm workspace: .., vite, native)`, and the JSON document adds `"workspaceRoot": ".."`. Both are
+absent otherwise (see [Workspaces](#workspaces)).
+
 ## Doctor checks
 
 Codes are stable: a code is never reused for another check.
@@ -371,15 +378,15 @@ Codes are stable: a code is never reused for another check.
 | Code | Severity | Check |
 | --- | --- | --- |
 | DS001 | error | `package.json` exists and parses. Nothing else runs without it. |
-| DS002 | error | The package manager is detectable and supported: one lockfile, or `packageManager`; pnpm or npm. |
-| DS003 | warning | pnpm `packageManager` major differs from `pnpm@10`. |
+| DS002 | error | The package manager is detectable and supported: one lockfile, or `packageManager`; pnpm or npm. In a workspace, the workspace root's when the app has neither. |
+| DS003 | warning | pnpm `packageManager` major differs from `pnpm@10`. The pin is the app's, else the workspace root's. |
 | DS010 | error | Every `@egdev/*` specifier is a safe `file:vendor/…/egdev-*.tgz` path, also in the lockfile. |
 | DS011 | error | Every vendored tarball exists and is readable. |
-| DS012 | error | Every vendored lockfile integrity matches the tarball's sha512, and every vendored specifier is in the lockfile. |
+| DS012 | error | Every vendored lockfile integrity matches the tarball's sha512, and every vendored specifier is in the lockfile. In a workspace, the root lockfile's entries below the app (`file:app/vendor/…`). |
 | DS013 | error | No `workspace:` or `link:` specifier for `@egdev/*` in `package.json`, `pnpm-workspace.yaml` or installed manifests. |
 | DS014 | error | All vendored files carry one commit. With `--from`, a different release commit is a warning: `upgrade available`. |
-| DS015 | error | Each declared `@egdev` package is installed inside the project with the vendored tarball's version. |
-| DS016 | error | Overrides: npm `$` overrides for internal dependencies; pnpm overrides for every vendored dependency. |
+| DS015 | error | Each declared `@egdev` package is installed inside the project with the vendored tarball's version. In a workspace, also below the workspace root's `node_modules` (pnpm's `.pnpm` store, npm's hoisted copy). |
+| DS016 | error | Overrides: npm `$` overrides for internal dependencies; pnpm overrides for every vendored dependency. In a workspace, read from the workspace root. |
 | DS017 | error | With `--from` at the same commit, each vendored tarball's sha256 matches `release.json`. |
 | DS020 | error | Each installed `@egdev` package's `@egdev/*` dependency or peer is installed at the required version. |
 | DS021 | error | External peers (`react`, `react-dom`) satisfy the packed ranges (exact, `^`, `\|\|`). |
@@ -398,6 +405,36 @@ Codes are stable: a code is never reused for another check.
 | DS050 | warning | `@egdev/mcp` is a dependency, but no `.mcp.json` in the project or an ancestor wires an existing `egdev-design-system` script. |
 | DS051 | warning | The nearest `design/system.md`, from the project up to its repository root (the nearest folder with `.git`), records a design system commit in its first line (`<!-- Generated from EGDEV design system <commit>; … -->`) other than the vendored one: regenerate it. Skipped without the file, a recorded commit or a single vendored commit. |
 | DS052 | warning | With `--from` at the same vendored commit, each guard allowlist entry whose `egdev6/egdev-design-system#N` issue occurs in `resolves` for a package the project uses names a mitigation to remove. One warning lists the relevant resolving packages and versions in package-name order, with the source line when available. Skipped without `--from`; with a release whose `resolves` is empty or absent it adds no finding; otherwise skipped when the vendored commit is mixed, absent or differs from the release, or when the allowlist cannot be loaded; `--fail-on-pending` does not change its severity. |
+
+## Workspaces
+
+`doctor` works for an app that is one package of a pnpm or npm workspace (`egdev-ds doctor app` from the workspace root,
+or `egdev-ds doctor .` from the app, as `pnpm --filter <app> ds:doctor` runs it). The **workspace root** is the nearest
+folder from the app upwards, the app included, that holds a `pnpm-workspace.yaml` or a `package.json` with `workspaces`,
+never above the repository root (the nearest folder with `.git`; only the app without one). Without such a folder the app
+is its own root, so single-package apps, including a one-package workspace (`packages: [.]`), report exactly as before.
+
+In a workspace:
+
+- **Package manager (DS002, DS003).** The app's own lockfile or `packageManager` decides. When it has neither, the
+  workspace root's does. An ambiguity or an unsupported manager in the app is reported as it is.
+- **Lockfile (DS012).** The app's own lockfile, else the root's. Root lock paths are relative to the root
+  (`file:app/vendor/egdev/egdev-ui-0.3.1-e712915.tgz` for the app at `app`); only the entries below the app count, and
+  findings name the file relative to the app (`../pnpm-lock.yaml`). A tampered tarball still fails DS012.
+- **Install (DS015, DS020, DS021).** The install is looked up from the app up to the root (npm hoists workspace
+  dependencies into the root `node_modules`). A resolution inside the app, or below the root's `node_modules` (pnpm's
+  `.pnpm` store), is accepted, with the same version check as before. Any other place, such as a sibling workspace package
+  or a folder outside the root, is reported as `resolves outside the project and the workspace node_modules`.
+- **Overrides (DS010, DS011, DS016).** npm and pnpm read overrides from the root only (`pnpm-workspace.yaml` `overrides:`,
+  root `package.json` `pnpm.overrides` or npm `overrides`), with `file:` paths relative to the root
+  (`file:./app/vendor/egdev/egdev-ui-0.3.1-e712915.tgz`). `doctor` rebases them to the app before comparing them with the
+  app's dependencies. Findings keep the text as written, and a missing override is shown the way it must be written in
+  the root file. Overrides in the app's own files still count. `$name` refers to a dependency of the root package, so for a
+  missing npm override the message suggests the tarball's path relative to the root when the app declares the package.
+
+`init`, `upgrade` and `status` still work on the app's own files only. In a workspace app with no lockfile or
+`packageManager` of its own, `init` and `upgrade` stop with the DS002 message (exit 2), because they write inside the
+project folder only, and `status` shows the manager as `unknown`.
 
 ## Configuration: `egdev-ds.json`
 

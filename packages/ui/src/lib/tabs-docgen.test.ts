@@ -119,5 +119,5 @@ describe('Tabs Storybook metadata', () => {
     for (const name of ['children', 'onChange', 'dir', 'orientation', 'activationMode', 'asChild', 'ref']) {
       expect(props[name], name).toBeUndefined();
     }
-  }, 20_000);
+  });
 });

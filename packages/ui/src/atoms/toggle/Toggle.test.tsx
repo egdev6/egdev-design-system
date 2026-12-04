@@ -1,9 +1,10 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { useToggle } from '@/atoms/toggle/useToggle';
 import { Slot } from '@/primitives/slot';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Icon } from '../icon';
 import { Toggle, type ToggleProps } from './index';
 
@@ -176,5 +177,78 @@ describe('Toggle public contract', () => {
     render(<Toggle {...unsafe} />);
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button')).toHaveAttribute('data-state', 'off');
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, over its unconditional outline
+// removal.
+describe('Toggle forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on the button while off and while pressed', () => {
+    const { rerender } = render(<Toggle pressed={false}>Show grid</Toggle>);
+    expect(screen.getByRole('button', { name: 'Show grid' })).toHaveClass(...indicator);
+    rerender(<Toggle pressed={true}>Show grid</Toggle>);
+    expect(screen.getByRole('button', { name: 'Show grid' })).toHaveClass(...indicator);
+  });
+
+  it('adds no normal-mode outline utility: the ring stays the only focus paint', () => {
+    render(<Toggle>Show grid</Toggle>);
+    const button = screen.getByRole('button', { name: 'Show grid' });
+    // Toggle removes the outline unconditionally, not only on focus-visible.
+    expect(button).toHaveClass('outline-none', 'focus-visible:[box-shadow:var(--shadow-focus)]');
+    expect(normalOutline(button)).toEqual(['outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'outline-none'],
+        [focus.width, 'outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['outline-none', 'outline-style: none'],
+        ['focus-visible:[box-shadow:var(--shadow-focus)]', '--shadow-focus']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

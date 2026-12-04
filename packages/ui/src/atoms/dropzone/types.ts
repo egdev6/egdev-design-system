@@ -54,7 +54,8 @@ export type DropzoneProps = DropzoneNativeProps & {
 
 /** Approved #56 dashed transparent recipe, not a generic Surface or button treatment. */
 export const dropzoneVariants = cva(
-  'eg-dropzone flex items-center justify-center min-w-24 p-3 box-border rounded-md border border-dashed border-border-control bg-transparent bg-none [box-shadow:none] text-label-default font-sans text-fg-muted text-center cursor-pointer transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none hover:border-border-brand hover:bg-alpha-red-07 hover:text-fg-default data-[state=over]:border-border-brand data-[state=over]:bg-alpha-red-07 data-[state=over]:text-fg-default focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed',
+  // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+  'eg-dropzone flex items-center justify-center min-w-24 p-3 box-border rounded-md border border-dashed border-border-control bg-transparent bg-none [box-shadow:none] text-label-default font-sans text-fg-muted text-center cursor-pointer transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none hover:border-border-brand hover:bg-alpha-red-07 hover:text-fg-default data-[state=over]:border-border-brand data-[state=over]:bg-alpha-red-07 data-[state=over]:text-fg-default focus-visible:outline-none focus-visible:shadow-focus forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed',
   {
     variants: {
       variant: {

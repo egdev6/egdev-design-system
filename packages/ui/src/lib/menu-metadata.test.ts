@@ -86,7 +86,7 @@ describe('Menu public metadata and static composition', () => {
       'center',
       'end'
     ]);
-  }, 20_000);
+  });
 
   it('keeps utilities in types.ts, composes Surface without elevation and adds no keyboard/focus adapter', () => {
     const hook = readFileSync(source('useMenu.ts'), 'utf8');

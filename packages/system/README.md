@@ -18,3 +18,19 @@ The additive `typographyRoles` lists representative Heading, eyebrow, lede and c
 
 The artifact includes source-derived CVA visual anatomy and Surface usage, with unresolved classes explicitly identified. The generated `system.md` renders those facts for gentle-design; they are not a computed cascade.
 The artifact includes template and section source layout facts and slots as well as source-derived CVA visual anatomy and Surface usage, with unresolved classes explicitly identified. The generated `system.md` renders those facts for gentle-design; they are not a computed cascade.
+
+## Upgrading from a local `design/system.md` script
+
+Since 0.15.0, `egdev-system-md --write` starts `design/system.md` with the header line and one empty line itself:
+
+```html
+<!-- Generated from EGDEV design system <commit>; regenerate: `egdev-system-md --write`. -->
+```
+
+If a local script of your app also prepends that header (typically one that runs `egdev-system-md --write` and then adds the line), delete the prepend step. Left in place, the file carries the header twice, and `egdev-system-md --check` fails with `Stale: <path>; run --write.` because the file no longer matches what `--write` produces. `egdev-ds doctor` (DS051) reads only the first line, so it does not report the duplicate.
+
+1. Remove the code that writes or prepends the header. The script can shrink to `pnpm exec egdev-system-md --write`, or go away. Since 0.15.2 the reference has no trailing whitespace either, so a step that normalizes it is no longer needed.
+2. Run `pnpm exec egdev-system-md --write` once, so the file is rewritten with a single header.
+3. Run `pnpm exec egdev-system-md --check`, which must exit 0, and `pnpm exec egdev-ds doctor`.
+
+The commit in the header is the one in the vendored tarball name (`egdev-system-<version>-<commit>.tgz`) that your `package.json` lists in `dependencies` or `devDependencies`. If it lists none, pass `--commit <sha>` (7 to 40 lowercase hex digits). Without a commit, `--write` writes no header and prints a notice on stderr. See the [renderer guide](../../docs/distribution/system-md.md) for every option.

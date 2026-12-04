@@ -1,7 +1,7 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, type ReactElement } from 'react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type {
   ListItemPartProps,
   ListItemProps,
@@ -23,6 +23,7 @@ import {
   ListItemTrailing
 } from '../../index';
 import { useListItem, type useListItemTitle } from '../../molecules/list-item/useListItem';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 
 describe('ListItem public contract', () => {
   it('keeps required content, empty action composition and protected props in the public types', () => {
@@ -727,5 +728,139 @@ describe('ListItem editorial rows', () => {
     expectTypeOf<Extract<'ref' | 'role' | 'tabIndex', keyof ListItemTitleProps>>().toBeNever();
     expectTypeOf<ListItemTitleProps['level']>().toEqualTypeOf<2 | 3 | 4 | 5 | 6 | undefined>();
     expectTypeOf<ReturnType<typeof useListItemTitle>['component']>().toEqualTypeOf<'h2' | 'h3' | 'h4' | 'h5' | 'h6'>();
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, for each whole-control focus recipe
+// and with the condition of its own ring.
+describe('ListItem forced-colors focus (#553)', () => {
+  // ListItem draws its ring in three conditions; the outline needs the same condition to land on the same control.
+  const twin = (condition: string) =>
+    [
+      `forced-colors:${condition}focus-visible:outline-solid`,
+      `forced-colors:${condition}focus-visible:outline-(length:--focus-width)`,
+      `forced-colors:${condition}focus-visible:outline-offset-(--focus-offset)`,
+      `forced-colors:${condition}focus-visible:outline-[color:Highlight]`
+    ] as const;
+  const editorial = twin('data-[variant=editorial]:[&:is(a)]:');
+  const divided = twin('data-[variant=editorial-divided]:[&:is(a)]:');
+  const empty = twin('data-[state=empty]:');
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it.each([
+    ['editorial', editorial],
+    ['editorial-divided', divided]
+  ] as const)('draws a system-color outline on the whole-row %s link', (variant, expected) => {
+    render(
+      <ListItem asChild={true} variant={variant}>
+        <a href='#notes'>
+          <ListItemBody>
+            <ListItemTitle>Release notes</ListItemTitle>
+          </ListItemBody>
+        </a>
+      </ListItem>
+    );
+    expect(screen.getByRole('link', { name: 'Release notes' })).toHaveClass(...expected);
+  });
+
+  it('draws a system-color outline on the empty-state action, whether it is a button or a link', () => {
+    const { rerender } = render(
+      <ListItem status='empty' asChild={true}>
+        <button type='button'>Create draft</button>
+      </ListItem>
+    );
+    expect(screen.getByRole('button', { name: 'Create draft' })).toHaveClass(...empty);
+    rerender(
+      <ListItem status='empty' asChild={true}>
+        <a href='#new'>Create draft</a>
+      </ListItem>
+    );
+    expect(screen.getByRole('link', { name: 'Create draft' })).toHaveClass(...empty);
+  });
+
+  it('adds no normal-mode outline utility: the three rings stay the only focus paint', () => {
+    render(
+      <ListItem asChild={true} variant='editorial'>
+        <a href='#notes'>Release notes</a>
+      </ListItem>
+    );
+    expect(normalOutline(screen.getByRole('link', { name: 'Release notes' })).sort()).toEqual([
+      'data-[state=empty]:focus-visible:outline-none',
+      'data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-none',
+      'data-[variant=editorial]:[&:is(a)]:focus-visible:outline-none'
+    ]);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&[data-variant="editorial"]:is(a):focus-visible', editorial[0], 'outline-style', /^solid$/],
+        ['&[data-variant="editorial"]:is(a):focus-visible', editorial[1], 'outline-width', /^var\(--focus-width\)$/],
+        ['&[data-variant="editorial"]:is(a):focus-visible', editorial[2], 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&[data-variant="editorial"]:is(a):focus-visible', editorial[3], 'outline-color', /^highlight$/i],
+        ['&[data-variant="editorial-divided"]:is(a):focus-visible', divided[0], 'outline-style', /^solid$/],
+        [
+          '&[data-variant="editorial-divided"]:is(a):focus-visible',
+          divided[1],
+          'outline-width',
+          /^var\(--focus-width\)$/
+        ],
+        [
+          '&[data-variant="editorial-divided"]:is(a):focus-visible',
+          divided[2],
+          'outline-offset',
+          /^var\(--focus-offset\)$/
+        ],
+        ['&[data-variant="editorial-divided"]:is(a):focus-visible', divided[3], 'outline-color', /^highlight$/i],
+        ['&[data-state="empty"]:focus-visible', empty[0], 'outline-style', /^solid$/],
+        ['&[data-state="empty"]:focus-visible', empty[1], 'outline-width', /^var\(--focus-width\)$/],
+        ['&[data-state="empty"]:focus-visible', empty[2], 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&[data-state="empty"]:focus-visible', empty[3], 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [editorial[0], 'data-[variant=editorial]:[&:is(a)]:focus-visible:outline-none'],
+        [editorial[1], 'data-[variant=editorial]:[&:is(a)]:focus-visible:outline-none'],
+        [editorial[0], editorial[1]],
+        [divided[0], 'data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-none'],
+        [divided[1], 'data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-none'],
+        [divided[0], divided[1]],
+        [empty[0], 'data-[state=empty]:focus-visible:outline-none'],
+        [empty[1], 'data-[state=empty]:focus-visible:outline-none'],
+        [empty[0], empty[1]]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['data-[variant=editorial]:[&:is(a)]:focus-visible:outline-none', 'outline-style: none'],
+        ['data-[variant=editorial-divided]:[&:is(a)]:focus-visible:outline-none', 'outline-style: none'],
+        ['data-[state=empty]:focus-visible:outline-none', 'outline-style: none'],
+        ['data-[variant=editorial]:[&:is(a)]:focus-visible:shadow-focus', '--color-focus-ring'],
+        ['data-[variant=editorial-divided]:[&:is(a)]:focus-visible:shadow-focus', '--color-focus-ring'],
+        ['data-[state=empty]:focus-visible:shadow-focus', '--color-focus-ring']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

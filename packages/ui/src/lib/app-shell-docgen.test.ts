@@ -12,7 +12,7 @@ import * as stories from '../templates/app-shell/AppShell.stories';
 
 const { default: meta, SidebarAndTabBar } = stories;
 
-it('extracts AppShell metadata and applies registered Controls without diagnostics', { timeout: 20_000 }, () => {
+it('extracts AppShell metadata and applies registered Controls without diagnostics', () => {
   const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', import.meta.url)), {
     ...config.typescript?.reactDocgenTypescriptOptions
   });

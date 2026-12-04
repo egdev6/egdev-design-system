@@ -12467,7 +12467,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   const home = renderToString(createElement(exported.Logo, { href: '/', label: 'egdev, home', rel: 'home' }));
   assert.match(
     home,
-    /^<a rel="home" href="\/" aria-label="egdev, home" class="eg-logo [^"]*focus-visible:outline-none focus-visible:shadow-focus">/
+    /^<a rel="home" href="\/" aria-label="egdev, home" class="eg-logo [^"]*focus-visible:outline-none focus-visible:shadow-focus forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-\(length:--focus-width\) forced-colors:focus-visible:outline-offset-\(--focus-offset\) forced-colors:focus-visible:outline-\[color:Highlight\]">/
   );
   assert.doesNotMatch(home, /role=/, 'The link keeps its native role');
   for (const [size, utility] of [

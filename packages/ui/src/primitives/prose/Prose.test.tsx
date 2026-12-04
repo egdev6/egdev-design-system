@@ -4,7 +4,8 @@ import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import * as barrel from './index';
 import { Prose } from './Prose';
 import { type ProseProps, type ProseSize, type ProseTone, proseVariants } from './types';
@@ -401,29 +402,35 @@ describe('Prose inline code selector (PRS-06, Amendment 1)', () => {
 });
 
 describe('Prose source (PRS-07)', () => {
-  // The four forms with precedent in PullQuote, Surface, Text and Link, plus the token reference of Link's underline.
+  // The four forms with precedent in PullQuote, Surface, Text and Link, plus the token reference of Link's underline,
+  // plus the three forced-colors focus forms that Button, Chip, Pagination and LiveBand already ship (#553).
   const precedentForms = [
     'border-s-[length:calc(var(--border-width)*2)]',
     'shadow-[var(--shadow-well)]',
     '[font-weight:var(--text-heading-small--font-weight)]',
     '[box-shadow:var(--shadow-focus)]',
-    'underline-offset-(--space-1)'
+    'underline-offset-(--space-1)',
+    'outline-(length:--focus-width)',
+    'outline-offset-(--focus-offset)',
+    'outline-[color:Highlight]'
   ];
 
-  // Removes the leading `[&…]:` selector variant by bracket depth, leaving the utility itself.
+  // Removes the leading `forced-colors:` media variant and then the `[&…]:` selector variant by bracket depth,
+  // leaving the utility itself. The forced-colors variant wraps the same selector as the ring it stands in for.
   function utilityOf(token: string): string {
-    if (!token.startsWith('[&')) {
-      return token;
+    const bare = token.startsWith('forced-colors:') ? token.slice('forced-colors:'.length) : token;
+    if (!bare.startsWith('[&')) {
+      return bare;
     }
     let depth = 0;
-    for (let index = 0; index < token.length; index += 1) {
-      const character = token[index];
+    for (let index = 0; index < bare.length; index += 1) {
+      const character = bare[index];
       depth += character === '[' ? 1 : character === ']' ? -1 : 0;
-      if (depth === 0 && token[index + 1] === ':') {
-        return token.slice(index + 2);
+      if (depth === 0 && bare[index + 1] === ':') {
+        return bare.slice(index + 2);
       }
     }
-    return token;
+    return bare;
   }
 
   const tokens = (['sm', 'md'] as const)
@@ -612,5 +619,105 @@ describe('Prose keyboard and links (PRS-11)', () => {
     expect(has(root, '[&_a:hover]:no-underline')).toBe(true);
     expect(has(root, '[&_a:focus-visible]:[box-shadow:var(--shadow-focus)]')).toBe(true);
     expect(has(root, '[&_pre:focus-visible]:[box-shadow:var(--shadow-focus)]')).toBe(true);
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, for the descendants that take focus:
+// links and scrollable code blocks.
+describe('Prose forced-colors focus (#553)', () => {
+  // Prose styles descendants through `[&_selector]` variants, so the outline needs the same selector.
+  const twin = (selector: string) =>
+    [
+      `forced-colors:[&_${selector}:focus-visible]:outline-solid`,
+      `forced-colors:[&_${selector}:focus-visible]:outline-(length:--focus-width)`,
+      `forced-colors:[&_${selector}:focus-visible]:outline-offset-(--focus-offset)`,
+      `forced-colors:[&_${selector}:focus-visible]:outline-[color:Highlight]`
+    ] as const;
+  const anchor = twin('a');
+  const block = twin('pre');
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on focused links and code blocks inside the root', () => {
+    const { container } = render(
+      <Prose>
+        <p>
+          Read the <a href='#guide'>guide</a> first.
+        </p>
+        <pre tabIndex={0}>
+          <code>const focus = 'visible';</code>
+        </pre>
+      </Prose>
+    );
+    expect(container.firstElementChild).toHaveClass('eg-prose', ...anchor, ...block);
+    // Descendants stay bare: the utilities live on the root alone.
+    expect(screen.getByRole('link', { name: 'guide' }).className).toBe('');
+  });
+
+  it('adds no normal-mode outline utility: the rings stay the only focus paint', () => {
+    const { container } = render(<Prose>Plain text</Prose>);
+    expect(container.firstElementChild).toHaveClass(
+      '[&_a:focus-visible]:outline-none',
+      '[&_a:focus-visible]:[box-shadow:var(--shadow-focus)]',
+      '[&_pre:focus-visible]:outline-none',
+      '[&_pre:focus-visible]:[box-shadow:var(--shadow-focus)]'
+    );
+    expect(normalOutline(container.firstElementChild as Element).sort()).toEqual([
+      '[&_a:focus-visible]:outline-none',
+      '[&_pre:focus-visible]:outline-none'
+    ]);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['& a:focus-visible', anchor[0], 'outline-style', /^solid$/],
+        ['& a:focus-visible', anchor[1], 'outline-width', /^var\(--focus-width\)$/],
+        ['& a:focus-visible', anchor[2], 'outline-offset', /^var\(--focus-offset\)$/],
+        ['& a:focus-visible', anchor[3], 'outline-color', /^highlight$/i],
+        ['& pre:focus-visible', block[0], 'outline-style', /^solid$/],
+        ['& pre:focus-visible', block[1], 'outline-width', /^var\(--focus-width\)$/],
+        ['& pre:focus-visible', block[2], 'outline-offset', /^var\(--focus-offset\)$/],
+        ['& pre:focus-visible', block[3], 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [anchor[0], '[&_a:focus-visible]:outline-none'],
+        [anchor[1], '[&_a:focus-visible]:outline-none'],
+        [anchor[0], anchor[1]],
+        [block[0], '[&_pre:focus-visible]:outline-none'],
+        [block[1], '[&_pre:focus-visible]:outline-none'],
+        [block[0], block[1]]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['[&_a:focus-visible]:outline-none', 'outline-style: none'],
+        ['[&_pre:focus-visible]:outline-none', 'outline-style: none'],
+        ['[&_a:focus-visible]:[box-shadow:var(--shadow-focus)]', '--shadow-focus'],
+        ['[&_pre:focus-visible]:[box-shadow:var(--shadow-focus)]', '--shadow-focus']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

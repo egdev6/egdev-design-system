@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
@@ -349,6 +349,215 @@ export function pnpmNextFixture() {
     })
   );
   return { root: project, project, argument: '.', selected, vendorName, spec };
+}
+
+// A Vite + native app under `project`, as in the Nexo-like fixture, for a workspace member (#604).
+function writeWorkspaceApp(project, localRepo) {
+  write(
+    join(project, 'index.html'),
+    '<!doctype html>\n<html>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n'
+  );
+  write(
+    join(project, 'src/main.tsx'),
+    [
+      "import { createRoot } from 'react-dom/client';",
+      "import '@egdev/tokens/tokens.css';",
+      "import '@egdev/ui/styles.css';",
+      "import { App } from './App';",
+      '',
+      "createRoot(document.getElementById('root')).render(<App />);",
+      ''
+    ].join('\n')
+  );
+  write(
+    join(project, 'src/App.tsx'),
+    "import { Button } from '@egdev/ui';\n\nexport const App = () => <Button>Go</Button>;\n"
+  );
+  write(
+    join(project, 'src/design-system-allowlist.ts'),
+    [
+      "import type { GuardAllowlistEntry } from './design-system-guard';",
+      '',
+      'export const designSystemAllowlist: GuardAllowlistEntry[] = [',
+      '];',
+      ''
+    ].join('\n')
+  );
+  write(
+    join(project, 'egdev-ds.json'),
+    json({ schemaVersion: 1, sourceDirectory: 'src', themeDirectory: 'src/theme/', localRepo, exclude: [] })
+  );
+}
+
+const MCP_WIRING = json({
+  mcpServers: { 'egdev-design-system': { command: 'node', args: ['node_modules/@egdev/mcp/dist/index.js'] } }
+});
+
+// pnpm workspace modelled on Guasa (#604): `app/` is one package of a workspace. The root holds the
+// lockfile (paths relative to the root), the `@egdev/*` overrides (also relative to the root) and
+// the install store; `app/` holds package.json, the vendored tarballs and the store symlinks. Peers
+// sit beside each package in the store, as pnpm links them. `.git` marks the repository root.
+export function pnpmWorkspaceFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'egdev-ds-ws-pnpm-'));
+  const project = join(root, 'app');
+  const selected = ['tokens', 'ui', 'system', 'mcp'];
+  const beside = { ui: ['react', 'react-dom', '@egdev/tokens'], mcp: ['@egdev/system'] };
+  const file = (pkg) => `vendor/egdev/${vendorName(pkg)}`;
+  const spec = (pkg) => `file:./${file(pkg)}`;
+  const rootSpec = (pkg) => `file:./app/${file(pkg)}`;
+  const locked = (pkg) => `app/${file(pkg)}`;
+  const storeName = (pkg) => `@egdev+${pkg}@file+${locked(pkg).replaceAll('/', '+')}`;
+  const resolutions = [];
+  mkdirSync(join(root, '.git'));
+  mkdirSync(join(project, 'node_modules/@egdev'), { recursive: true });
+  for (const pkg of selected) {
+    const bytes = tarball(MANIFESTS[pkg]);
+    write(join(project, file(pkg)), bytes);
+    const store = join(root, 'node_modules/.pnpm', storeName(pkg), 'node_modules');
+    write(join(store, `@egdev/${pkg}/package.json`), json(MANIFESTS[pkg]));
+    for (const name of beside[pkg] ?? []) {
+      const manifest = MANIFESTS[name.replace('@egdev/', '')] ?? { name, version: '19.3.0' };
+      write(join(store, name, 'package.json'), json(manifest));
+    }
+    symlinkSync(
+      relative(join(project, 'node_modules/@egdev'), join(store, `@egdev/${pkg}`)),
+      join(project, `node_modules/@egdev/${pkg}`)
+    );
+    resolutions.push(
+      `  '@egdev/${pkg}@file:${locked(pkg)}':`,
+      `    resolution: {integrity: ${sri(bytes)}, tarball: file:${locked(pkg)}}`,
+      ''
+    );
+  }
+  write(join(root, 'node_modules/.pnpm', storeName('mcp'), 'node_modules/@egdev/mcp/dist/index.js'), '');
+  linkEngines(project);
+  write(
+    join(project, 'package.json'),
+    json({
+      name: '@guasa/app',
+      private: true,
+      type: 'module',
+      scripts: { 'ds:doctor': 'egdev-ds doctor .' },
+      dependencies: {
+        '@egdev/tokens': spec('tokens'),
+        '@egdev/ui': spec('ui'),
+        react: '^19.3.0',
+        'react-dom': '^19.3.0'
+      },
+      devDependencies: {
+        '@egdev/mcp': spec('mcp'),
+        '@egdev/system': spec('system'),
+        typescript: '^5.9.0',
+        vite: '^7.1.0'
+      }
+    })
+  );
+  writeWorkspaceApp(project, 'guasa');
+  write(join(project, '.mcp.json'), MCP_WIRING);
+  write(join(root, 'package.json'), json({ name: 'guasa', private: true }));
+  write(join(root, 'packages/shared/package.json'), json({ name: '@guasa/shared', private: true }));
+  write(
+    join(root, 'pnpm-workspace.yaml'),
+    [
+      'packages:',
+      "  - 'packages/*'",
+      '  - app',
+      '',
+      'overrides:',
+      ...selected.map((pkg) => `  '@egdev/${pkg}': '${rootSpec(pkg)}'`),
+      ''
+    ].join('\n')
+  );
+  write(join(root, 'pnpm-lock.yaml'), ["lockfileVersion: '9.0'", '', 'packages:', '', ...resolutions].join('\n'));
+  return {
+    root,
+    project,
+    argument: 'app',
+    selected,
+    vendorName,
+    spec,
+    rootSpec,
+    locked,
+    installed: (pkg) => join(root, 'node_modules/.pnpm', storeName(pkg), `node_modules/@egdev/${pkg}`)
+  };
+}
+
+// npm workspaces (#604): the root holds `workspaces`, the `overrides`, package-lock.json (paths relative
+// to the root) and the hoisted `node_modules`; `app/` holds package.json and the vendored tarballs.
+export function npmWorkspaceFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'egdev-ds-ws-npm-'));
+  const project = join(root, 'app');
+  const selected = ['tokens', 'ui', 'system', 'mcp'];
+  const file = (pkg) => `vendor/${vendorName(pkg)}`;
+  const spec = (pkg) => `file:${file(pkg)}`;
+  const rootSpec = (pkg) => `file:./app/${file(pkg)}`;
+  const lockPackages = {};
+  mkdirSync(join(root, '.git'));
+  for (const pkg of selected) {
+    const bytes = tarball(MANIFESTS[pkg]);
+    write(join(project, file(pkg)), bytes);
+    write(join(root, `node_modules/@egdev/${pkg}/package.json`), json(MANIFESTS[pkg]));
+    lockPackages[`node_modules/@egdev/${pkg}`] = {
+      version: MANIFESTS[pkg].version,
+      resolved: `file:app/${file(pkg)}`,
+      integrity: sri(bytes)
+    };
+  }
+  write(join(root, 'node_modules/@egdev/mcp/dist/index.js'), '');
+  installPeers(root);
+  linkEngines(root);
+  const dependencies = {
+    '@egdev/tokens': spec('tokens'),
+    '@egdev/ui': spec('ui'),
+    react: '^19.3.0',
+    'react-dom': '^19.3.0'
+  };
+  const devDependencies = {
+    '@egdev/mcp': spec('mcp'),
+    '@egdev/system': spec('system'),
+    typescript: '^5.9.0',
+    vite: '^7.1.0'
+  };
+  write(
+    join(project, 'package.json'),
+    json({
+      name: '@mono/app',
+      private: true,
+      type: 'module',
+      scripts: { 'ds:doctor': 'egdev-ds doctor .' },
+      dependencies,
+      devDependencies
+    })
+  );
+  writeWorkspaceApp(project, 'mono');
+  write(
+    join(root, 'package.json'),
+    json({ name: 'mono', private: true, workspaces: ['app'], overrides: { '@egdev/system': rootSpec('system') } })
+  );
+  write(
+    join(root, 'package-lock.json'),
+    json({
+      name: 'mono',
+      lockfileVersion: 3,
+      requires: true,
+      packages: {
+        '': { name: 'mono', workspaces: ['app'] },
+        app: { name: '@mono/app', dependencies, devDependencies },
+        ...lockPackages
+      }
+    })
+  );
+  write(join(root, '.mcp.json'), MCP_WIRING);
+  return {
+    root,
+    project,
+    argument: 'app',
+    selected,
+    vendorName,
+    spec,
+    rootSpec,
+    installed: (pkg) => join(root, `node_modules/@egdev/${pkg}`)
+  };
 }
 
 // A `release:pack` folder for the fixture set: tarballs plus `release.json` (spec §3). Release B is

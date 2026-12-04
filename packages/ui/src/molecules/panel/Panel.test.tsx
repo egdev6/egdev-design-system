@@ -6,9 +6,10 @@ import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type CSSProperties, createRef, useId } from 'react';
 import ts from 'typescript';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Surface } from '../../primitives/surface';
 import { Heading } from '../../primitives/text';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../popover';
 import * as publicAPI from '.';
 import { Panel, PanelBody, PanelFooter, PanelHeader } from './Panel';
@@ -41,6 +42,15 @@ const inheritedAccent = [
   'before:rounded-ss-xl',
   'before:rounded-es-xl'
 ];
+// #553: the fill Body's inset ring is a box-shadow, which forced colors drops, so an inner system-color outline
+// stands in for it behind `forced-colors:`. The ring is inside the box and the Body scrolls, so the offset is inner.
+const forcedFocus = {
+  style: 'forced-colors:focus-visible:outline-solid',
+  width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+  innerOffset: 'forced-colors:focus-visible:-outline-offset-(--focus-width)',
+  color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+} as const;
+const forcedBodyFocus = Object.values(forcedFocus);
 
 function panelFor(element: HTMLElement): HTMLElement {
   const root = element.closest<HTMLElement>('.eg-panel');
@@ -808,7 +818,7 @@ describe('Panel compound contract', () => {
       .getPreEmitDiagnostics(program)
       .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
     expect(diagnostics).toEqual([]);
-  }, 15000);
+  });
 });
 
 describe('Panel fill contract', () => {
@@ -904,11 +914,13 @@ describe('Panel fill contract', () => {
     expect(tokens(root)).toEqual(expect.arrayContaining(rootFill));
     expect(tokens(header)).toContain('shrink-0');
     expect(tokens(footer)).toContain('shrink-0');
-    expect(tokens(body)).toEqual(expect.arrayContaining([...bodyFill, bodyGutterOverride, ...bodyFocus]));
+    expect(tokens(body)).toEqual(
+      expect.arrayContaining([...bodyFill, bodyGutterOverride, ...bodyFocus, ...forcedBodyFocus])
+    );
     for (const [index, added] of [
       ['h-full', 'min-h-0'],
       ['shrink-0'],
-      [...bodyFill, bodyGutterOverride, ...bodyFocus],
+      [...bodyFill, bodyGutterOverride, ...bodyFocus, ...forcedBodyFocus],
       ['shrink-0']
     ].entries()) {
       const before = new Set(tokens(base[index] as string));
@@ -1035,5 +1047,97 @@ describe('Panel fill contract', () => {
     // @ts-expect-error fill must be a boolean
     const rejected = <Panel fill='yes'>x</Panel>;
     expect([accepted, rejected]).toHaveLength(2);
+  });
+});
+
+// #553. Forced colors drops box-shadow and the fill Body removes the outline, so its inset focus ring alone left no
+// indicator on the keyboard-focusable scroller. An inner system-color outline stands in for it behind
+// `forced-colors:`, inside the box like the ring: the Body scrolls, so an outer outline would be clipped.
+describe('Panel forced-colors focus (#553)', () => {
+  const outerOffset = 'forced-colors:focus-visible:outline-offset-(--focus-offset)';
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+  const forcedUtilities = (element: Element) =>
+    [...element.classList].filter((name) => name.startsWith('forced-colors:'));
+
+  function zones(props: Omit<PanelProps, 'children'>) {
+    const { container, unmount } = render(
+      <Panel {...props}>
+        <PanelHeader>Header</PanelHeader>
+        <PanelBody>Body</PanelBody>
+        <PanelFooter>Footer</PanelFooter>
+      </Panel>
+    );
+    const find = (selector: string) => container.querySelector(selector) as HTMLElement;
+    return {
+      root: find('.eg-panel'),
+      header: find('.eg-panel__header'),
+      body: find('.eg-panel__body'),
+      footer: find('.eg-panel__footer'),
+      unmount
+    };
+  }
+
+  it.each(matrix)('draws an inner system-color outline on the fill Body for $tone / $variant', ({ tone, variant }) => {
+    const { body, unmount } = zones({ tone, variant, fill: true });
+    expect(body).toHaveClass(...forcedBodyFocus);
+    expect(body).not.toHaveClass(outerOffset);
+    expect(body).toHaveClass('focus-visible:inset-ring-2', 'focus-visible:inset-ring-focus-ring');
+    expect(normalOutline(body)).toEqual(['focus-visible:outline-none']);
+    unmount();
+  });
+
+  it('adds no forced-colors utility to a Body without fill, or to any other zone', () => {
+    for (const fill of [undefined, false, true]) {
+      const { root, header, body, footer, unmount } = zones({ fill });
+      expect(forcedUtilities(root), `root fill=${String(fill)}`).toEqual([]);
+      expect(forcedUtilities(header), `header fill=${String(fill)}`).toEqual([]);
+      expect(forcedUtilities(footer), `footer fill=${String(fill)}`).toEqual([]);
+      expect(forcedUtilities(body), `body fill=${String(fill)}`).toEqual(fill === true ? forcedBodyFocus : []);
+      unmount();
+    }
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [candidate, property, value] of [
+        [forcedFocus.style, 'outline-style', /^solid$/],
+        [forcedFocus.width, 'outline-width', /^var\(--focus-width\)$/],
+        [forcedFocus.innerOffset, 'outline-offset', /^calc\(var\(--focus-width\)\s*\*\s*-1\)$/],
+        [forcedFocus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe('&:focus-visible');
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [forcedFocus.style, 'focus-visible:outline-none'],
+        [forcedFocus.width, 'focus-visible:outline-none'],
+        [forcedFocus.style, forcedFocus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:inset-ring-2', 'inset 0 0 0 2px']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

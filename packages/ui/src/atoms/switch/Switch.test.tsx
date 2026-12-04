@@ -1,8 +1,9 @@
 import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useId, useState } from 'react';
-import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
+import { beforeAll, describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
 import type { SwitchProps, SwitchSize } from '../../index';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Switch } from './Switch';
 import { switchThumbVariants, switchVariants } from './types';
 import { useSwitch } from './useSwitch';
@@ -69,6 +70,14 @@ const mediumTrack = `eg-switch relative inline-block shrink-0 box-border p-0 w-9
   aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg
   aria-invalid:data-[state=checked]:border-status-danger aria-invalid:data-[state=checked]:border-(length:--border-width-invalid)
   disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed`.split(/\s+/);
+// #553 added exactly these four utilities to the track. The v0.1 pin above stays as it was and every comparison
+// below adds them, so the rest of the recipe is still proven unchanged.
+const forcedFocus = [
+  'forced-colors:focus-visible:outline-solid',
+  'forced-colors:focus-visible:outline-(length:--focus-width)',
+  'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+  'forced-colors:focus-visible:outline-[color:Highlight]'
+];
 const mediumThumb = `absolute top-0.5 start-0.5 size-3.5 rounded-full bg-fg-secondary
   transition-[translate,background-color] ease-out duration-[var(--duration-fast)] motion-reduce:transition-none
   data-[state=checked]:translate-x-4 rtl:data-[state=checked]:-translate-x-4
@@ -80,7 +89,7 @@ it.each(modes)('pins the v0.1 tokens and placement in %s, checked=%s (v0.2 AC-01
   const { rerender } = render(<Switch {...props} />);
   const control = screen.getByRole('switch', { name: 'Alerts', checked });
   const assertMedium = (placement: string[] = []) => {
-    expectClassTokens(control, [...mediumTrack, ...placement]);
+    expectClassTokens(control, [...mediumTrack, ...forcedFocus, ...placement]);
     expectClassTokens(thumb(control), mediumThumb);
     expect(control).not.toHaveAttribute('size');
   };
@@ -108,7 +117,7 @@ describe('Switch size presets', () => {
       const control = screen.getByRole('switch', { name: 'Alerts', checked });
       expect(control).toHaveAttribute('aria-invalid', 'true');
       expect(thumb(control)).toHaveAttribute('data-state', checked ? 'checked' : 'unchecked');
-      expectClassTokens(control, trackTokens);
+      expectClassTokens(control, [...trackTokens, ...forcedFocus]);
       expectClassTokens(thumb(control), thumbTokens);
       expect(control).not.toHaveAttribute('size');
     }
@@ -431,5 +440,78 @@ describe('Switch', () => {
     expectTypeOf<Extract<keyof SwitchProps, 'children' | 'asChild' | 'onChange' | 'type'>>().toEqualTypeOf<never>();
     expectTypeOf<SwitchSize>().toEqualTypeOf<'sm' | 'md' | 'lg'>();
     expectTypeOf<SwitchProps['size']>().toEqualTypeOf<SwitchSize | undefined>();
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`.
+describe('Switch forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on the switch in both checked states', () => {
+    stubResizeObserver();
+    const { rerender } = render(<Switch aria-label='Alerts' checked={false} onCheckedChange={vi.fn()} />);
+    expect(screen.getByRole('switch', { name: 'Alerts' })).toHaveClass(...indicator);
+    rerender(<Switch aria-label='Alerts' checked={true} onCheckedChange={vi.fn()} />);
+    expect(screen.getByRole('switch', { name: 'Alerts' })).toHaveClass(...indicator);
+  });
+
+  it('adds no normal-mode outline utility: the ring stays the only focus paint', () => {
+    stubResizeObserver();
+    render(<Switch aria-label='Alerts' />);
+    const control = screen.getByRole('switch', { name: 'Alerts' });
+    expect(control).toHaveClass('focus-visible:outline-none', 'focus-visible:shadow-[var(--shadow-focus)]');
+    expect(normalOutline(control)).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-[var(--shadow-focus)]', '--shadow-focus']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

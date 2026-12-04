@@ -1,6 +1,7 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Dropzone } from './Dropzone';
 import { useDropzone } from './useDropzone';
 
@@ -233,5 +234,76 @@ describe('Dropzone v0.1', () => {
     rerender(<Dropzone onFiles={vi.fn()} variant='inline' className='mt-2' />);
     expect(button).toHaveClass('flex-row', 'gap-2.5', 'min-h-14', 'w-full', 'mt-2');
     expect(button).not.toHaveClass('flex-col', 'gap-1.5', 'min-h-24');
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`.
+describe('Dropzone forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on the native button, also while disabled', () => {
+    const { rerender } = render(<Dropzone onFiles={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Drag, paste or upload' })).toHaveClass(...indicator);
+    rerender(<Dropzone onFiles={vi.fn()} disabled={true} />);
+    expect(screen.getByRole('button', { name: 'Drag, paste or upload' })).toHaveClass(...indicator);
+  });
+
+  it('adds no normal-mode outline utility: the ring stays the only focus paint', () => {
+    render(<Dropzone onFiles={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Drag, paste or upload' });
+    expect(button).toHaveClass('focus-visible:outline-none', 'focus-visible:shadow-focus');
+    expect(normalOutline(button)).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-focus', '--color-focus-ring']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

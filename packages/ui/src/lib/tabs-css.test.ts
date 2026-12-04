@@ -145,4 +145,4 @@ it('compiles production Tabs CVA utilities without writing build artifacts', asy
   expect(theme).toContain(
     '--mask-scroll-fade-inline: linear-gradient(to right, transparent, #000), linear-gradient(#000, #000), linear-gradient(to left, transparent, #000);'
   );
-}, 30_000);
+});

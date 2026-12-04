@@ -14,14 +14,18 @@ import {
   declares,
   detectCssMode,
   detectFramework,
-  detectPackageManager,
+  detectWorkspacePackageManager,
   field,
   findRepoRoot,
+  findWorkspaceRoot,
   isVendorPath,
   overrideEntries,
   PACKAGES,
   REPO_NAME,
+  rebaseSpec,
+  rootRelativeSpec,
   safeVendorFile,
+  toPosix,
   workspaceOverrides
 } from './detect.mjs';
 import { createGuard } from './guard.mjs';
@@ -44,8 +48,10 @@ import { flattenMessage } from './text.mjs';
  *   packageManager: 'npm' | 'pnpm' | null,
  *   framework: 'next' | 'vite' | null,
  *   cssMode: 'tailwind' | 'native' | null,
+ *   workspaceRoot?: string,
  *   findings: Finding[]
  * }} DoctorReport
+ * `workspaceRoot` is the workspace root relative to the project (`..`), present only when it is not the project (#604).
  */
 /** @typedef {{ sourceDirectory: string, themeDirectory: string, localRepo: string, exclude: string[] }} DoctorConfig */
 /** @typedef {{ name: string, spec: string, file: string, source: string, field: string }} Vendored */
@@ -294,6 +300,42 @@ export function systemMdCommit(text) {
 }
 
 /**
+ * `path` as a JSON object, or an empty one when it is missing, invalid or not an object.
+ * @param {string} path
+ * @returns {Record<string, unknown>}
+ */
+function readRecord(path) {
+  const text = readText(path);
+  try {
+    const parsed = text === null ? null : JSON.parse(text);
+    return isRecord(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The folder of the installed `name` for `project`, Node style: `<project>/node_modules/<name>`, then each
+ * ancestor's up to the workspace `root`, where npm hoists the dependencies of its workspace packages (#604). The
+ * first one holding a package.json, or null.
+ * @param {string} project
+ * @param {string} name
+ * @param {string} root
+ * @returns {string | null}
+ */
+function findInstallLink(project, name, root) {
+  for (let directory = project; ; directory = dirname(directory)) {
+    const link = join(directory, 'node_modules', name);
+    if (readText(join(link, 'package.json')) !== null) {
+      return link;
+    }
+    if (directory === root || dirname(directory) === directory) {
+      return null;
+    }
+  }
+}
+
+/**
  * Node-style lookup of an installed package from `from`, never above `root`.
  * @param {string} from
  * @param {string} name
@@ -533,33 +575,61 @@ export async function runDoctor({ project, release, failOnPending = false }) {
   const manifest = parsed;
   const projectReal = realpathSync(project);
 
+  // The workspace root (#604, odd/tasks/backlog-553-604-513.md S2): the project itself unless an ancestor roots a
+  // pnpm or npm workspace. Only then are its package.json, pnpm-workspace.yaml and lockfile read, and findings name
+  // them relative to the project (`../pnpm-lock.yaml`).
+  const workspaceRoot = findWorkspaceRoot(project);
+  const inWorkspace = workspaceRoot !== project;
+  const rootReal = inWorkspace ? realpathSync(workspaceRoot) : projectReal;
+  const prefix = toPosix(relative(workspaceRoot, project));
+  const rootManifest = inWorkspace ? readRecord(join(workspaceRoot, 'package.json')) : {};
+  const rootWorkspace = inWorkspace ? readText(join(workspaceRoot, 'pnpm-workspace.yaml')) : null;
+  /** @param {string} name */
+  const rootFile = (name) => toPosix(relative(project, join(workspaceRoot, name)));
+
   // DS002, DS003
-  const { packageManager, error: packageManagerError } = detectPackageManager(project, manifest);
+  const { packageManager, error: packageManagerError } = detectWorkspacePackageManager(project, manifest, {
+    root: workspaceRoot,
+    manifest: rootManifest
+  });
   if (packageManagerError) {
     add('DS002', 'error', packageManagerError);
   }
   const install = `run ${packageManager ?? 'the package manager'} install`;
-  const pin = typeof manifest.packageManager === 'string' ? manifest.packageManager : '';
+  const ownPin = typeof manifest.packageManager === 'string' ? manifest.packageManager : '';
+  const pin = ownPin || (typeof rootManifest.packageManager === 'string' ? rootManifest.packageManager : '');
   const pnpmMajor = pin.match(/^pnpm@(\d+)/)?.[1];
   if (packageManager === 'pnpm' && pnpmMajor && pnpmMajor !== '10') {
-    add('DS003', 'warning', `packageManager ${pin} differs from the design system pin pnpm@10.`, 'package.json');
+    add(
+      'DS003',
+      'warning',
+      `packageManager ${pin} differs from the design system pin pnpm@10.`,
+      ownPin ? 'package.json' : rootFile('package.json')
+    );
   }
 
-  // DS010, DS013 (specifiers)
+  // DS010, DS013 (specifiers). npm and pnpm read overrides from the workspace root only, and write their `file:`
+  // paths relative to it: they are rebased to this app, and DS010 still names the text as written.
   const workspace = readText(join(project, 'pnpm-workspace.yaml'));
   const specs = collectSpecifiers(manifest, workspace);
+  if (inWorkspace) {
+    const overrides = { overrides: rootManifest.overrides, pnpm: { overrides: field(rootManifest, 'pnpm').overrides } };
+    for (const item of collectSpecifiers(overrides, rootWorkspace)) {
+      specs.push({ ...item, spec: rebaseSpec(item.spec, prefix), source: rootFile(item.source), written: item.spec });
+    }
+  }
   /** @type {Vendored[]} */
   const vendored = [];
-  for (const { name, spec, source, field: key } of specs) {
+  for (const { name, spec, source, field: key, written } of specs) {
     const file = safeVendorFile(spec);
     if (/^(?:workspace|link):/.test(spec)) {
       add('DS013', 'error', `${name} uses ${spec}; vendor the tarball instead.`, source);
     } else if (file) {
       vendored.push({ name, spec, file, source, field: key });
     } else if (isVendorPath(spec)) {
-      add('DS010', 'error', `Unsafe vendored path: ${name} (${spec}).`, source);
+      add('DS010', 'error', `Unsafe vendored path: ${name} (${written ?? spec}).`, source);
     } else {
-      add('DS010', 'error', `Not vendored: ${name} (${spec}); point it at a vendor/ tarball.`, source);
+      add('DS010', 'error', `Not vendored: ${name} (${written ?? spec}); point it at a vendor/ tarball.`, source);
     }
   }
 
@@ -592,8 +662,11 @@ export async function runDoctor({ project, release, failOnPending = false }) {
     } else {
       const expected = [...files.values()]
         .map(({ first }) => first)
-        .filter((item) => packageManager === 'pnpm' || item.source === 'package.json');
-      for (const problem of checkLockfile({ project, packageManager, expected })) {
+        .filter((item) => packageManager === 'pnpm' || basename(item.source) === 'package.json');
+      // A workspace keeps its lockfile at the root, unless the app has one of its own (#604).
+      const lockName = packageManager === 'npm' ? 'package-lock.json' : 'pnpm-lock.yaml';
+      const root = existsSync(join(project, lockName)) ? project : workspaceRoot;
+      for (const problem of checkLockfile({ project, packageManager, expected, root })) {
         add(problem.code, 'error', problem.message, problem.file);
       }
     }
@@ -603,9 +676,17 @@ export async function runDoctor({ project, release, failOnPending = false }) {
   const declared = PACKAGES.map((pkg) => `@egdev/${pkg}`).filter((name) => declares(manifest, name));
   /** @type {{ name: string, directory: string, manifest: Record<string, unknown> }[]} */
   const installed = [];
+  /**
+   * @param {string} path a real path
+   * @param {string} base a real folder
+   */
+  const isInside = (path, base) => {
+    const inside = relative(base, path);
+    return !inside.startsWith('..') && !isAbsolute(inside);
+  };
   for (const name of declared) {
-    const link = join(project, 'node_modules', name);
-    const text = readText(join(link, 'package.json'));
+    const link = findInstallLink(project, name, workspaceRoot);
+    const text = link === null ? null : readText(join(link, 'package.json'));
     /** @type {unknown} */
     let copy = null;
     try {
@@ -613,14 +694,21 @@ export async function runDoctor({ project, release, failOnPending = false }) {
     } catch {
       copy = null;
     }
-    if (!isRecord(copy)) {
+    if (link === null || !isRecord(copy)) {
       add('DS015', 'error', `${name} is not installed; ${install}.`);
       continue;
     }
     const real = realpathSync(link);
-    const inside = relative(projectReal, real);
-    if (inside.startsWith('..') || isAbsolute(inside)) {
-      add('DS015', 'error', `${name} resolves outside the project: ${real}.`);
+    // Outside the project is foreign, except below the workspace root's node_modules, where pnpm's `.pnpm` store
+    // and npm's hoisting keep a workspace app's install (#604). The version check below stays as it is.
+    if (!isInside(real, projectReal) && !(inWorkspace && isInside(real, join(rootReal, 'node_modules')))) {
+      add(
+        'DS015',
+        'error',
+        inWorkspace
+          ? `${name} resolves outside the project and the workspace node_modules: ${real}.`
+          : `${name} resolves outside the project: ${real}.`
+      );
       continue;
     }
     installed.push({ name, directory: real, manifest: copy });
@@ -632,7 +720,7 @@ export async function runDoctor({ project, release, failOnPending = false }) {
             'DS013',
             'error',
             `Installed ${name} declares ${dependency} as ${range}.`,
-            `node_modules/${name}/package.json`
+            toPosix(relative(project, join(link, 'package.json')))
           );
         }
       }
@@ -702,7 +790,13 @@ export async function runDoctor({ project, release, failOnPending = false }) {
 
   // DS016
   if (packageManager === 'npm') {
-    const overrides = field(manifest, 'overrides');
+    // npm honors `overrides` only in the root package.json: a workspace app's come from there, rebased (#604).
+    const overrides = { ...field(manifest, 'overrides') };
+    /** @param {unknown} spec */
+    const rebase = (spec) => (typeof spec === 'string' ? rebaseSpec(spec, prefix) : spec);
+    for (const [dependency, value] of Object.entries(field(rootManifest, 'overrides'))) {
+      overrides[dependency] = isRecord(value) ? { ...value, '.': rebase(value['.']) } : rebase(value);
+    }
     for (const { manifest: packed } of files.values()) {
       for (const dependency of Object.keys(packed ? field(packed, 'dependencies') : {})) {
         if (!PACKAGES.some((pkg) => dependency === `@egdev/${pkg}`)) {
@@ -711,23 +805,45 @@ export async function runDoctor({ project, release, failOnPending = false }) {
         const value = overrides[dependency];
         const spec = isRecord(value) ? value['.'] : value;
         if (spec !== `$${dependency}` && !safeVendorFile(spec)) {
-          add('DS016', 'error', `Missing npm override: "${dependency}": "$${dependency}".`, 'package.json');
+          // npm resolves `$name` against the root package's own dependencies, so a workspace root that does not
+          // declare the package needs the tarball's path, written relative to the root.
+          const own = vendored.find((item) => item.name === dependency && DEPENDENCY_FIELDS.includes(item.field));
+          const wanted = inWorkspace && own ? rootRelativeSpec(own.spec, prefix) : `$${dependency}`;
+          add('DS016', 'error', `Missing npm override: "${dependency}": "${wanted}".`, rootFile('package.json'));
         }
       }
     }
   } else if (packageManager === 'pnpm') {
     const inManifest = isRecord(field(manifest, 'pnpm').overrides);
-    const location = inManifest ? 'package.json' : 'pnpm-workspace.yaml';
+    const inRootManifest = isRecord(field(rootManifest, 'pnpm').overrides);
+    const location = inManifest ? 'package.json' : rootFile(inRootManifest ? 'package.json' : 'pnpm-workspace.yaml');
+    /** @type {{ name: string, spec: string, written?: string }[]} */
     const overrides = [...overrideEntries(field(manifest, 'pnpm').overrides), ...workspaceOverrides(workspace)];
+    if (inWorkspace) {
+      const inherited = [
+        ...overrideEntries(field(rootManifest, 'pnpm').overrides),
+        ...workspaceOverrides(rootWorkspace)
+      ];
+      for (const { name, spec } of inherited) {
+        overrides.push({ name, spec: rebaseSpec(spec, prefix), written: spec });
+      }
+    }
+    // Paths in the app's own package.json are relative to the app; in a root file, to the root.
+    const base = location === 'package.json' ? '' : prefix;
     for (const item of vendored.filter((entry) => DEPENDENCY_FIELDS.includes(entry.field))) {
       const override = overrides.find((entry) => entry.name === item.name);
       if (!override) {
-        add('DS016', 'error', `Missing pnpm override: '${item.name}': '${item.spec}'.`, location);
+        add(
+          'DS016',
+          'error',
+          `Missing pnpm override: '${item.name}': '${rootRelativeSpec(item.spec, base)}'.`,
+          location
+        );
       } else if (safeVendorFile(override.spec) !== item.file) {
         add(
           'DS016',
           'error',
-          `pnpm override for ${item.name} points at ${override.spec}; the dependency points at ${item.spec}.`,
+          `pnpm override for ${item.name} points at ${override.written ?? override.spec}; the dependency points at ${rootRelativeSpec(item.spec, base)}.`,
           location
         );
       }
@@ -745,7 +861,7 @@ export async function runDoctor({ project, release, failOnPending = false }) {
       }
       const code = internal ? 'DS020' : 'DS021';
       const needs = `${name} ${copy.version} needs ${dependency} ${range}`;
-      const found = findInstalled(directory, dependency, projectReal);
+      const found = findInstalled(directory, dependency, rootReal);
       const optional = isRecord(meta[dependency]) && field(meta, dependency).optional === true;
       if (!found || typeof found.version !== 'string') {
         if (!optional) {
@@ -979,5 +1095,11 @@ export async function runDoctor({ project, release, failOnPending = false }) {
     }
   }
 
-  return { packageManager, framework: frameworkResult.framework, cssMode, findings: sorted() };
+  return {
+    packageManager,
+    framework: frameworkResult.framework,
+    cssMode,
+    ...(inWorkspace ? { workspaceRoot: toPosix(relative(project, workspaceRoot)) } : {}),
+    findings: sorted()
+  };
 }

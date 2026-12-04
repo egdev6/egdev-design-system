@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Logo } from './Logo';
 import { markArtwork, wordmarkArtwork } from './logo-artwork';
 import type { LogoProps, LogoSize } from './types';
@@ -332,5 +333,80 @@ describe('Logo types (LG-07)', () => {
     const icon: LogoProps = { variant: 'icon' };
     const rejected = [children, role, roleImage, ariaLabel, labelledBy, hidden, target, targetImage, ref, asChild];
     expect([link, image, ...rejected, numeric, icon]).toHaveLength(14);
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, and only on the link root, the one
+// focusable part.
+describe('Logo forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on the link root and on nothing that is not a link', () => {
+    const { rerender } = render(<Logo href='#home' />);
+    expect(screen.getByRole('link', { name: 'egdev' })).toHaveClass(...indicator);
+    rerender(<Logo />);
+    const image = screen.getByRole('img', { name: 'egdev' });
+    for (const name of indicator) {
+      expect(image).not.toHaveClass(name);
+    }
+  });
+
+  it('adds no normal-mode outline utility: the ring stays the only focus paint', () => {
+    render(<Logo href='#home' />);
+    const link = screen.getByRole('link', { name: 'egdev' });
+    expect(link).toHaveClass('focus-visible:outline-none', 'focus-visible:shadow-focus');
+    expect(normalOutline(link)).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-focus', '--color-focus-ring']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

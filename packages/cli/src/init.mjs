@@ -2,7 +2,7 @@
 // edit, conflict refusal, and one transaction that copies, writes, installs and verifies.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { assertSafeTarget, transact } from './apply.mjs';
 import { RefusedError } from './args.mjs';
 import { cssImports, designSystemImports, findCssEntry, insertCssImports } from './css.mjs';
@@ -16,6 +16,7 @@ import {
   findRepoRoot,
   PACKAGES,
   safeVendorFile,
+  toPosix,
   vendorState
 } from './detect.mjs';
 import { CONFIG_FILE, readConfig } from './doctor.mjs';
@@ -140,9 +141,6 @@ const isFile = (path) => {
   }
 };
 
-/** @param {string} path */
-const toPosix = (path) => path.split(sep).join('/');
-
 /**
  * True when the ordered marker pair is present.
  * @param {string} text
@@ -259,17 +257,24 @@ export function runInstall({ project, install, runner, stderr }) {
 }
 
 /**
- * The "Next steps" lines after a real run (spec §6.7), ending with the review reminder (Q14).
- * @param {{ packageManager: 'npm' | 'pnpm', install: readonly string[], noInstall: boolean, extra?: string[] }} input
+ * The "Next steps" lines after a real run (spec §6.7), ending with the review reminder (Q14). `ciRunsDoctor` drops
+ * the CI line: `upgrade` sets it when a workflow already references `ds:doctor` (S4b).
+ * @param {{
+ *   packageManager: 'npm' | 'pnpm',
+ *   install: readonly string[],
+ *   noInstall: boolean,
+ *   extra?: string[],
+ *   ciRunsDoctor?: boolean
+ * }} input
  */
-export function nextSteps({ packageManager, install, noInstall, extra = [] }) {
+export function nextSteps({ packageManager, install, noInstall, extra = [], ciRunsDoctor = false }) {
   const doctorScript = packageManager === 'npm' ? 'npm run ds:doctor' : 'pnpm ds:doctor';
   return [
     'Next steps:',
     ...(noInstall ? [`  Run ${install.join(' ')}.`] : []),
     '  Restart the dev server with --force.',
     '  Regenerate design/system.md with egdev-system-md --write.',
-    `  Add ${doctorScript} to CI.`,
+    ...(ciRunsDoctor ? [] : [`  Add ${doctorScript} to CI.`]),
     ...extra,
     'Review the diff before committing.'
   ];

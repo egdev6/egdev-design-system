@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Component entries in `design-system.json` list the forced-colors focus outline classes that 23
+  `@egdev/ui` components now add (see its changelog). The generated reference and the artifact
+  schema are unchanged. Refs #553.
+
+### Upgrade notes
+
+- If a local script of your app also prepends the `design/system.md` header, delete that step:
+  since 0.15.0, `egdev-system-md --write` writes the header itself, so the file carries it twice
+  and `egdev-system-md --check` fails. The README has the three steps
+  ([Upgrading from a local `design/system.md` script](README.md#upgrading-from-a-local-designsystemmd-script)).
+
 ## 0.26.0
 
 ### Added

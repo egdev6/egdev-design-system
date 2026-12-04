@@ -25,7 +25,7 @@ const expected = {
 describe('Popover Storybook metadata', () => {
   beforeAll(() => {
     docs = parser.parse(path('Popover.tsx'));
-  }, 20_000);
+  });
 
   const names = ['Popover', 'PopoverTrigger', 'PopoverContent', 'PopoverClose'] as const;
   it.each(names)('%s preserves real extraction and registered Controls', (name) => {

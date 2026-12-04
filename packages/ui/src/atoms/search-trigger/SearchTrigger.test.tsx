@@ -5,8 +5,9 @@ import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, type FormEvent } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TopBar, TopBarBrand, TopBarSearchCompact, TopBarSearchFull } from '../../organisms/top-bar';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { SearchTrigger } from './SearchTrigger';
 import type { SearchTriggerProps } from './types';
 import { useSearchTrigger } from './useSearchTrigger';
@@ -329,5 +330,98 @@ describe('useSearchTrigger', () => {
     expect(result.current.label).toBeUndefined();
     expect(result.current.shortcut).toBeUndefined();
     expect(result.current.rootProps['aria-label']).toBe('Search…');
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`, outside the Pulso TopBar that
+// already has its own.
+describe('SearchTrigger forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const pulsoOutline = [
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-solid',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-(length:--focus-width)',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-offset-(--focus-offset)',
+    'forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:outline-[color:Highlight]'
+  ];
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline outside the Pulso TopBar, in both sizes', () => {
+    const { rerender } = render(<SearchTrigger label='Find articles' />);
+    expect(screen.getByRole('button', { name: 'Find articles' })).toHaveClass(...indicator);
+    rerender(<SearchTrigger label='Find articles' compact={true} />);
+    expect(screen.getByRole('button', { name: 'Find articles' })).toHaveClass(...indicator);
+  });
+
+  it('keeps the Pulso TopBar outline rules, which carry the same values at a higher specificity', () => {
+    render(<SearchTrigger label='Find articles' />);
+    const button = screen.getByRole('button', { name: 'Find articles' });
+    expect(button).toHaveClass(...pulsoOutline);
+    expect(normalOutline(button)).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-focus', '--color-focus-ring']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
+
+    it('leaves the Pulso TopBar rules winning with the same values', () => {
+      const topbar = '[:root[data-eg-register=pulso]_.eg-topbar_&]';
+      for (const [base, scoped, property] of [
+        [focus.style, `forced-colors:${topbar}:focus-visible:outline-solid`, 'outline-style'],
+        [focus.width, `forced-colors:${topbar}:focus-visible:outline-(length:--focus-width)`, 'outline-width'],
+        [focus.offset, `forced-colors:${topbar}:focus-visible:outline-offset-(--focus-offset)`, 'outline-offset'],
+        [focus.color, `forced-colors:${topbar}:focus-visible:outline-[color:Highlight]`, 'outline-color']
+      ] as const) {
+        expect(beats(css, scoped, base), scoped).toBe(true);
+        expect(declared(findEmitted(css, scoped)?.declarations ?? '', property)).toBe(
+          declared(findEmitted(css, base)?.declarations ?? '', property)
+        );
+      }
+    });
   });
 });

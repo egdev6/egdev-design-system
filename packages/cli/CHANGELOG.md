@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `egdev-ds doctor` works for an app that is one package of a pnpm or npm workspace. It reported
+  DS002 (`Cannot detect the package manager`) and DS015 (`@egdev/tokens resolves outside the
+  project`) even when the design system was vendored and resolved correctly. It now finds the
+  workspace root (the nearest `pnpm-workspace.yaml` or `package.json` with `workspaces`, never
+  above the repository root) and reads the lockfile, the `packageManager` pin and the overrides
+  there. It also accepts a package resolved below the root's `node_modules`, which is pnpm's store
+  or npm's hoisted copy. A tampered tarball (DS012), a wrong installed version or a foreign link
+  (DS015) and a missing override (DS016) still fail, and the output for single-package apps is
+  unchanged. In a workspace the header names the root and `--json` adds `workspaceRoot`. (#604)
+- `egdev-ds upgrade` printed `Add pnpm ds:doctor to CI.` even when the app's CI already ran it.
+  It now prints that step only when no workflow under `.github/workflows` of the app, its
+  workspace root or its repository root mentions `ds:doctor` outside a comment. `init` still
+  prints it.
+
+### Upgrade notes
+
+- `init` and `upgrade` are not workspace-aware yet: they write inside the app folder only. For an
+  app with no lockfile or `packageManager` of its own, in a workspace, they still stop with the
+  DS002 message (exit 2), and `status` shows the manager as `unknown`. Only `doctor` resolves the
+  workspace root.
+
 ## 0.9.0
 
 ### Changed

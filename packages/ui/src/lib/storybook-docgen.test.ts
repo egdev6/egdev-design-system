@@ -8,10 +8,7 @@ import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
 import config from '../../../../.storybook/main';
 import * as publicAPI from '../index';
-
-// Real react-docgen-typescript extraction parses the TypeScript program and can exceed Vitest's
-// default 5s under load, so only these heavy extraction tests get an explicit longer timeout.
-const heavyDocgenTimeoutMs = 20_000;
+import { heavyTestTimeoutMs as heavyDocgenTimeoutMs } from '../test/timeouts';
 
 const source = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const normalize = (value: unknown) => String(value).replace(/^['"]+|['"]+$/g, '');
@@ -2507,7 +2504,7 @@ describe('Storybook TypeScript docgen contract', () => {
     }
   });
   it('compiles Field trailing choice utilities from the production CSS entry in memory', {
-    timeout: 30_000
+    timeout: heavyDocgenTimeoutMs
   }, async () => {
     const { default: tailwindcss } = await import('@tailwindcss/vite');
     const { build } = await import('vite');
@@ -3695,7 +3692,7 @@ describe('Storybook TypeScript docgen contract', () => {
       source('primitives/text/Heading.tsx'),
       source('primitives/surface/Surface.tsx')
     ]);
-  }, 20_000);
+  });
 
   it('documents every own IconButton prop and extracts required hidden naming without fake defaults', () => {
     const file = ast(source('atoms/icon-button/types.ts'));
@@ -4740,7 +4737,7 @@ describe('Skeleton decorative metadata contract', () => {
 
     beforeAll(() => {
       skeletonDocs = parser.parse(source('primitives/skeleton/Skeleton.tsx'));
-    }, 20_000);
+    });
 
     it('extracts Skeleton enums, select controls and real defaults without semantic props', () => {
       expect(skeletonDocs.map((doc) => doc.displayName)).toEqual(['Skeleton']);
@@ -4797,7 +4794,7 @@ describe('Icon glyph metadata contract', () => {
 
   beforeAll(() => {
     iconDocs = parser.parse(source('atoms/icon/Icon.tsx'));
-  }, 20_000);
+  });
 
   it('annotates each own Icon prop with one control and constant-only defaults', () => {
     const file = ast(source('atoms/icon/types.ts'));
@@ -4937,7 +4934,7 @@ describe('Spinner passive metadata contract', () => {
     for (const prop of ['children', 'ref', 'asChild', 'role', 'aria-hidden', 'aria-live', 'tone', 'color']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('Stat passive figure metadata contract', () => {
@@ -5021,7 +5018,7 @@ describe('Stat passive figure metadata contract', () => {
     const stories = ast(source('atoms/stat/Stat.stories.tsx'));
     expect(exportedStoryNames(stories)).toEqual(['Default', 'Highlighted', 'NoData', 'Small', 'TotalsRow']);
     expect(stories.getText()).not.toMatch(/argTypes\s*:|\bplay\s*:/);
-  }, 20_000);
+  });
 });
 
 describe('AppIcon identity metadata contract', () => {
@@ -5145,7 +5142,7 @@ describe('Avatar identity metadata contract', () => {
     ]) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('Link navigation metadata contract', () => {
@@ -5226,7 +5223,7 @@ describe('Link navigation metadata contract', () => {
     for (const prop of ['disabled', 'size']) {
       expect(props[prop]).toBeUndefined();
     }
-  }, 20_000);
+  });
 
   it('documents the quiet variant with a single link, a card footer and the four tonal surfaces', () => {
     expect(exportedStoryNames(ast(source('atoms/link/Link.stories.tsx')))).toEqual([
@@ -5350,7 +5347,7 @@ describe('Logo brand-artwork metadata contract', () => {
     for (const prop of ['children', 'ref', 'asChild', 'role', 'aria-label', 'aria-labelledby', 'aria-hidden', 'tone']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('StatusDot decorative metadata contract', () => {
@@ -5431,7 +5428,7 @@ describe('StatusDot decorative metadata contract', () => {
     for (const prop of ['children', 'ref', 'asChild', 'role', 'aria-hidden', 'aria-label', 'aria-labelledby', 'ring']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('Kbd passive metadata contract', () => {
@@ -5492,7 +5489,7 @@ describe('Kbd passive metadata contract', () => {
     for (const prop of ['ref', 'asChild', 'dangerouslySetInnerHTML', 'style', 'onClick', 'variant', 'size']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('PullQuote quotation metadata contract', () => {
@@ -5569,7 +5566,7 @@ describe('PullQuote quotation metadata contract', () => {
       'LongContent'
     ]);
     expect(stories.getText()).not.toMatch(/argTypes\s*:|\bplay\s*:/);
-  }, 20_000);
+  });
 });
 
 describe('Select form metadata contract', () => {
@@ -5653,7 +5650,7 @@ describe('Select form metadata contract', () => {
     for (const prop of ['open', 'defaultOpen', 'onOpenChange', 'asChild', 'children', 'type', 'dir', 'onChange']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('RadioGroup metadata contract', () => {
@@ -5765,7 +5762,7 @@ describe('RadioGroup metadata contract', () => {
     expect(Object.keys(props).sort()).toEqual(
       [...Object.keys(radioGroupControls), 'id', 'aria-labelledby', 'aria-describedby', 'className'].sort()
     );
-  }, 20_000);
+  });
 });
 
 describe('Switch metadata contract', () => {
@@ -5859,7 +5856,7 @@ describe('Switch metadata contract', () => {
     expect(Object.keys(props).sort()).toEqual(
       [...Object.keys(switchControls), 'id', 'aria-label', 'aria-labelledby', 'aria-describedby', 'className'].sort()
     );
-  }, 20_000);
+  });
 });
 
 describe('Tooltip metadata contract', () => {
@@ -5919,7 +5916,7 @@ describe('Tooltip metadata contract', () => {
     expect(normalize(props.side?.defaultValue?.value)).toBe('top');
     expect(props.className).toMatchObject({ required: false, tags: { control: 'text' } });
     expect(props.className?.description).toMatch(/Appearance overrides are unsupported/);
-  }, 20_000);
+  });
 });
 
 describe('ProgressBar passive metadata contract', () => {
@@ -6046,7 +6043,7 @@ describe('ProgressBar passive metadata contract', () => {
     for (const prop of ['children', 'ref', 'asChild', 'role', 'max', 'getValueLabel', 'aria-label', 'aria-hidden']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('Textarea native control metadata contract', () => {
@@ -6114,7 +6111,7 @@ describe('Textarea native control metadata contract', () => {
     for (const prop of ['children', 'ref', 'asChild', 'dangerouslySetInnerHTML', 'style', 'onClick', 'size']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('Input text-control metadata contract', () => {
@@ -6231,7 +6228,7 @@ describe('Input text-control metadata contract', () => {
     for (const prop of ['children', 'asChild', 'onChange', 'style', 'tone', 'invalid', 'onValueChange']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('Slider interactive metadata contract', () => {
@@ -6348,7 +6345,7 @@ describe('Slider interactive metadata contract', () => {
     ]) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('Indicator first-wave metadata contract', () => {
@@ -6439,7 +6436,7 @@ describe('Indicator first-wave metadata contract', () => {
         }
       }
     }
-  }, 20_000);
+  });
 });
 
 describe('Panel first-wave metadata contract', () => {
@@ -6505,7 +6502,7 @@ describe('Panel first-wave metadata contract', () => {
       tags: { control: 'select' }
     });
     expect(doc?.props.accentEdge?.defaultValue).toBeNull();
-  }, 20_000);
+  });
 
   it('extracts exact public and approved native rows without leaking internal or forbidden props', () => {
     const extracted = parser.parse(source('molecules/panel/Panel.tsx'));
@@ -6534,7 +6531,7 @@ describe('Panel first-wave metadata contract', () => {
         }
       }
     }
-  }, 20_000);
+  });
 });
 
 describe('Collapsible first-wave metadata contract', () => {
@@ -6658,7 +6655,7 @@ describe('Collapsible first-wave metadata contract', () => {
         expect(normalize(doc.props[prop]?.defaultValue?.value ?? ''), name + '.' + prop).toBe(constants[prop] ?? '');
       }
     }
-  }, 20_000);
+  });
 });
 
 describe('Chip metadata contract', () => {
@@ -6764,7 +6761,7 @@ describe('Chip metadata contract', () => {
     for (const prop of ['type', 'value', 'asChild', 'aria-pressed', 'data-state', 'chipVariants', 'chipIconVariants']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 
   it(
     'keeps the narrowed aria-current tags on the unfiltered merged row that the Storybook filter drops',
@@ -6845,8 +6842,7 @@ describe('Inherited native prop context regression', () => {
           }
         }
       }
-    },
-    20_000
+    }
   );
 });
 
@@ -6910,7 +6906,7 @@ describe('PreviewFrame metadata contract', () => {
     for (const prop of ['ref', 'asChild', 'dangerouslySetInnerHTML', 'style', 'onClick']) {
       expect(props[prop], prop).toBeUndefined();
     }
-  }, 20_000);
+  });
 });
 
 describe('CommunityCard metadata contract', () => {
@@ -7059,7 +7055,7 @@ describe('CommunityCard metadata contract', () => {
     ]) {
       expect(name in publicAPI, name).toBe(false);
     }
-  }, 20_000);
+  });
 });
 
 describe('ArticleFeature metadata contract', () => {
@@ -7182,7 +7178,7 @@ describe('ArticleFeature metadata contract', () => {
         'onClick'
       ].sort()
     );
-  }, 20_000);
+  });
 
   it('extracts the cover part rows without promoting native or private rows', () => {
     const extracted = parser.parse(source('molecules/article-feature/ArticleFeature.tsx'));
@@ -7205,7 +7201,7 @@ describe('ArticleFeature metadata contract', () => {
     for (const name of ['href', 'asChild', 'title', 'level', 'articleFeatureCoverVariants']) {
       expect(props[name], name).toBeUndefined();
     }
-  }, 20_000);
+  });
 
   it('exports exactly the contract stories', () => {
     expect(exportedStoryNames(ast(source('molecules/article-feature/ArticleFeature.stories.tsx')))).toEqual([

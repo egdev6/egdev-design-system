@@ -1,7 +1,8 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, type FormEvent, type MouseEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { createRef, type FormEvent, type MouseEvent, type ReactElement } from 'react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { Icon } from '../icon';
 import { Link } from '../link';
 import { Button } from './Button';
@@ -757,5 +758,118 @@ describe('Button hover motion (#224 owner review)', () => {
     expect(icon).not.toBeNull();
     expect(icon?.className.split(/\s+/).filter((value) => /hover.*translate/.test(value))).toEqual([]);
     expect(button.className).toContain('[&:not([aria-disabled=true]):active]:translate-y-px');
+  });
+});
+
+// #553. Forced colors drops box-shadow and the base recipe removes the outline, so the Material ring alone left no
+// focus indicator. A system-color outline stands in for it behind `forced-colors:`, in every register and variant.
+describe('Button forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const variants = ['primary', 'secondary', 'neutral', 'dark'] as const;
+
+  /** Classes the public component puts on its root, then unmounted so each rendering is isolated. */
+  function rootClasses(element: ReactElement): string[] {
+    const { container, unmount } = render(element);
+    const classes = (container.firstElementChild?.className ?? '').split(/\s+/);
+    unmount();
+    return classes;
+  }
+  const publicRoots = (): string[][] => [
+    ...variants.map((variant) => rootClasses(<Button variant={variant}>Save</Button>)),
+    ...variants.map((variant) =>
+      rootClasses(
+        <Button variant={variant} asChild={true}>
+          <a href='#save'>Save</a>
+        </Button>
+      )
+    )
+  ];
+
+  it.each(variants)('draws a system-color focus outline on the native %s button', (variant) => {
+    render(<Button variant={variant}>Save</Button>);
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass(...indicator);
+  });
+
+  it.each(variants)('draws it on a slotted %s link too', (variant) => {
+    render(
+      <Button variant={variant} asChild={true}>
+        <a href='#save'>Save</a>
+      </Button>
+    );
+    expect(screen.getByRole('link', { name: 'Save' })).toHaveClass(...indicator);
+  });
+
+  it('keeps it while loading (focus retained), at every size and with supported layout classes', () => {
+    for (const size of ['sm', 'md', 'lg'] as const) {
+      expect(rootClasses(<Button size={size}>Save</Button>), size).toEqual(expect.arrayContaining(indicator));
+    }
+    expect(rootClasses(<Button loading={true}>Save</Button>)).toEqual(expect.arrayContaining(indicator));
+    expect(rootClasses(<Button className='w-full ms-1 ms-2'>Save</Button>)).toEqual(expect.arrayContaining(indicator));
+  });
+
+  it.each(variants)('adds no normal-mode outline to %s: the ring stays the only focus paint', (variant) => {
+    render(<Button variant={variant}>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveClass(
+      'focus-visible:outline-none',
+      'focus-visible:[box-shadow:var(--shadow-focus)]',
+      'focus-visible:ring-0'
+    );
+    // Every other outline utility sits behind forced colors; none may leak into the normal rendering.
+    const unscoped = button.className
+      .split(/\s+/)
+      .filter((name) => /(?:^|:)outline-/.test(name) && !name.startsWith('forced-colors:'));
+    expect(unscoped).toEqual(['focus-visible:outline-none']);
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it.each([
+      [focus.style, 'outline-style', /^solid$/],
+      [focus.width, 'outline-width', /^var\(--focus-width\)$/],
+      [focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+      [focus.color, 'outline-color', /^highlight$/i]
+    ] as const)(
+      'emits the Button utility %s for :focus-visible in forced colors only',
+      (candidate, property, value) => {
+        for (const classes of publicRoots()) {
+          expect(classes, candidate).toContain(candidate);
+        }
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector).toBe('&:focus-visible');
+        expect(emitted?.conditions).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property)).toMatch(value);
+      }
+    );
+
+    it('out-ranks the normal-mode outline removal and ends with outline-style solid', () => {
+      expect(beats(css, focus.style, 'focus-visible:outline-none')).toBe(true);
+      expect(beats(css, focus.width, 'focus-visible:outline-none')).toBe(true);
+      // The width utility restates outline-style from --tw-outline-style, which outline-none sets to none.
+      expect(beats(css, focus.style, focus.width)).toBe(true);
+      // Negative control: the ranking helper must also say no.
+      expect(beats(css, 'focus-visible:outline-none', focus.style)).toBe(false);
+    });
+
+    it('leaves the normal-mode ring and outline removal unconditional and unchanged', () => {
+      const none = findEmitted(css, 'focus-visible:outline-none');
+      expect(none?.conditions).toEqual([]);
+      expect(declared(none?.declarations ?? '', 'outline-style')).toBe('none');
+      const ring = findEmitted(css, 'focus-visible:[box-shadow:var(--shadow-focus)]');
+      expect(ring?.conditions).toEqual([]);
+      expect(declared(ring?.declarations ?? '', 'box-shadow')).toBe('var(--shadow-focus)');
+    });
   });
 });

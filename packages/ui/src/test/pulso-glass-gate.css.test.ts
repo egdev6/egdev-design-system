@@ -433,7 +433,7 @@ beforeAll(async () => {
     throw new Error('Production UI CSS did not emit a stylesheet');
   }
   css = stylesheet.source.toString();
-}, 60_000);
+});
 
 function closingBrace(opening: number) {
   let depth = 1;

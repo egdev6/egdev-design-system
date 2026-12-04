@@ -38,6 +38,8 @@ export const searchTriggerVariants = cva(
     'eg-search inline-flex items-center gap-3 h-auto min-h-10 pointer-coarse:min-h-14 border-border-hairline-strong ps-3 pe-2 py-0 text-fg-muted font-sans text-label-default font-[var(--text-body-default--font-weight)] cursor-pointer',
     'transition-[border-color,color] duration-(--duration-fast) ease-(--ease-out) motion-reduce:transition-none',
     'enabled:hover:border-border-brand enabled:hover:text-fg-secondary focus-visible:outline-none focus-visible:shadow-focus',
+    // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+    'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
     'disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed',
     '[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-primitive-neutral-950',
     '[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-none',

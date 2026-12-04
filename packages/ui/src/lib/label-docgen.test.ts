@@ -19,7 +19,7 @@ describe('Label Storybook TypeScript docgen integration', () => {
   beforeAll(() => {
     expect(config.typescript?.reactDocgen).toBe('react-docgen-typescript');
     docs = parser.parse(fileURLToPath(new URL('../primitives/label/Label.tsx', import.meta.url)));
-  }, 20_000);
+  });
 
   it('discovers the real Label component with exactly the approved documented surface', () => {
     const doc = docs.find((item) => item.displayName === 'Label');

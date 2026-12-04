@@ -42,5 +42,5 @@ describe('CommandPalette Controls', () => {
       'builtin',
       'none'
     ]);
-  }, 20_000);
+  });
 });

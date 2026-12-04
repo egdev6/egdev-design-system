@@ -113,5 +113,5 @@ describe('Divider public types, server rendering and metadata', () => {
     expect(story.argTypes.decorative?.control).toEqual({ type: 'boolean' });
     expect(story.argTypes.orientation?.table?.defaultValue?.summary).toBe('"horizontal"');
     expect(story.argTypes.decorative?.table?.defaultValue?.summary).toBe('true');
-  }, 20_000);
+  });
 });

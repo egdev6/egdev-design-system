@@ -10,6 +10,7 @@ import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
 import * as switchStories from '../atoms/switch/Switch.stories';
 import { Banded, Default, WithEyebrow } from '../molecules/section-panel/SectionPanel.stories';
+import { heavyTestTimeoutMs as heavyDocgenTimeoutMs } from '../test/timeouts';
 
 const components = [
   ['ModuleCard', 'molecules/module-card'],
@@ -210,7 +211,6 @@ const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', imp
   ...config.typescript?.reactDocgenTypescriptOptions
 });
 let docs: ReturnType<typeof parser.parse>;
-const heavyDocgenTimeoutMs = 20_000;
 
 function component(name: string) {
   const doc = docs.find((item) => item.displayName === name);
@@ -1534,7 +1534,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
         )
         .filter((path) => existsSync(path))
     );
-  }, 60_000);
+  });
 
   it('LV-05 exposes managed VOD props through the registered Docs and Controls pipeline', () => {
     const metadata = component('LiveBandVod');
@@ -3058,5 +3058,5 @@ describe('Inherited native Storybook summary regression', () => {
         }
       }
     }
-  }, 20_000);
+  });
 });

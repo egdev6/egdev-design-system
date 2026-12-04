@@ -217,20 +217,26 @@ export const tabsTriggerVariants = cva(
         underline: [
           'after:absolute after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent after:transition-colors motion-reduce:after:transition-none',
           'data-[state=active]:after:bg-state-selected data-[state=active]:after:shadow-[var(--shadow-state-indicator)]',
-          'focus-visible:outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-focus-ring'
+          'focus-visible:outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-focus-ring',
+          // #553: the indicator sits inside the box here, so the forced-colors line does too (an outer offset would be clipped).
+          'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:-outline-offset-(--focus-width) forced-colors:focus-visible:outline-[color:Highlight]'
         ],
         segmented: [
           'min-h-8.5 px-3 rounded-[calc(var(--radius-md)---spacing(0.75))] isolate border border-transparent',
           'data-[state=active]:border-border-brand data-[state=active]:bg-state-selected-surface data-[state=active]:bg-[image:var(--gradient-sheen)] data-[state=active]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-1)]',
           "data-[state=active]:before:content-['']",
           'data-[state=active]:before:pointer-events-none data-[state=active]:before:absolute data-[state=active]:before:inset-0 data-[state=active]:before:-z-10 data-[state=active]:before:rounded-[inherit] data-[state=active]:before:bg-border-brand',
-          'focus-visible:outline-none focus-visible:shadow-focus data-[state=active]:focus-visible:shadow-focus'
+          'focus-visible:outline-none focus-visible:shadow-focus data-[state=active]:focus-visible:shadow-focus',
+          // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+          'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
         ],
         // Accent-following border and chip sheen over surface-1 with the edge-only shadow; no overlay.
         outline: [
           'min-h-8.5 px-3 rounded-[calc(var(--radius-md)---spacing(0.75))] border border-transparent',
           'data-[state=active]:border-state-selected data-[state=active]:[background:var(--gradient-chip-active),var(--color-surface-1)] data-[state=active]:shadow-[var(--shadow-edge-strong)]',
-          'focus-visible:outline-none focus-visible:shadow-focus data-[state=active]:focus-visible:shadow-focus'
+          'focus-visible:outline-none focus-visible:shadow-focus data-[state=active]:focus-visible:shadow-focus',
+          // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+          'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
         ]
       },
       size: { md: '', sm: '' },

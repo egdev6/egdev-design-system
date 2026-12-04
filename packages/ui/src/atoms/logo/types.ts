@@ -69,7 +69,8 @@ export const logoVariants = cva('eg-logo inline-block shrink-0 leading-none roun
       lg: 'h-11'
     },
     link: {
-      true: 'focus-visible:outline-none focus-visible:shadow-focus',
+      // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+      true: 'focus-visible:outline-none focus-visible:shadow-focus forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
       false: ''
     }
   },

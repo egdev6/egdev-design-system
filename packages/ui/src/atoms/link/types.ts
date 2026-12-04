@@ -84,7 +84,8 @@ export type LinkVariant = 'plain' | 'underlined' | 'quiet';
 // so the text underline is the only line. The recipes are inline literals on purpose: the system artifact
 // builder reads string literals in `variants` but does not follow module-level constants.
 export const linkVariants = cva(
-  'eg-link group/link inline-flex items-center gap-2 font-sans text-label-default underline underline-offset-(--space-1) cursor-pointer transition-colors duration-(--duration-fast) ease-(--ease-out) hover:no-underline focus-visible:outline-none focus-visible:[box-shadow:var(--shadow-focus)] focus-visible:rounded-sm motion-reduce:transition-none',
+  // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+  'eg-link group/link inline-flex items-center gap-2 font-sans text-label-default underline underline-offset-(--space-1) cursor-pointer transition-colors duration-(--duration-fast) ease-(--ease-out) hover:no-underline focus-visible:outline-none focus-visible:[box-shadow:var(--shadow-focus)] focus-visible:rounded-sm forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] motion-reduce:transition-none',
   {
     variants: {
       variant: {

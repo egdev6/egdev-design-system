@@ -135,5 +135,7 @@ export const popoverButtonVariants = cva([
   'inline-flex items-center justify-center min-w-[var(--space-10)] min-h-[var(--space-10)]',
   'pointer-coarse:min-w-[var(--space-12)] pointer-coarse:min-h-[var(--space-12)] rounded-md',
   'focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]',
+  // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
+  'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
   'disabled:opacity-45 disabled:pointer-events-none'
 ]);

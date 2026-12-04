@@ -1,8 +1,9 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSelectTile } from '@/molecules/select-tile/useSelectTile';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { SelectTile, type SelectTileOption, type SelectTileProps, type SelectTileRatio } from './index';
 
 const options: SelectTileOption[] = [
@@ -603,5 +604,88 @@ describe('SelectTile text-only presentation', () => {
     await arrow(user, 'ArrowLeft');
     expect(screen.getByRole('radio', { name: 'Second choice' })).toHaveFocus();
     expect(screen.getByRole('radio', { name: 'Second choice' })).toBeChecked();
+  });
+});
+
+// #553. Forced colors drops box-shadow and this recipe removes the outline, so the focus ring alone left no
+// indicator. A system-color outline stands in for it behind `forced-colors:`.
+describe('SelectTile forced-colors focus (#553)', () => {
+  const focus = {
+    style: 'forced-colors:focus-visible:outline-solid',
+    width: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+    offset: 'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    color: 'forced-colors:focus-visible:outline-[color:Highlight]'
+  } as const;
+  const indicator = Object.values(focus);
+  const normalOutline = (element: Element) =>
+    [...element.classList].filter((name) => /(?:^|[:\]])-?outline-/.test(name) && !name.startsWith('forced-colors:'));
+
+  it('draws a system-color outline on every overlay control of a single-choice group', () => {
+    render(<SelectTile {...base} />);
+    const controls = screen.getAllByRole('radio');
+    expect(controls).toHaveLength(options.length);
+    for (const control of controls) {
+      expect(control).toHaveClass(...indicator);
+    }
+  });
+
+  it('draws a system-color outline on every overlay control of a multiple-choice group', () => {
+    render(<SelectTile type='multiple' label='Scenes' options={options} />);
+    const controls = screen.getAllByRole('button');
+    expect(controls).toHaveLength(options.length);
+    for (const control of controls) {
+      expect(control).toHaveClass(...indicator);
+    }
+  });
+
+  it('adds no normal-mode outline utility: the ring stays the only focus paint', () => {
+    render(<SelectTile {...base} />);
+    for (const control of screen.getAllByRole('radio')) {
+      expect(control).toHaveClass('focus-visible:outline-none', 'focus-visible:shadow-focus');
+      expect(normalOutline(control)).toEqual(['focus-visible:outline-none']);
+    }
+  });
+
+  describe('production stylesheet', () => {
+    let css = '';
+    // No literal timeout: this file imports the css-output helper, so vitest.setup.ts gives it the heavy budget.
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it('emits the utilities inside forced colors only, on the focused element', () => {
+      for (const [selector, candidate, property, value] of [
+        ['&:focus-visible', focus.style, 'outline-style', /^solid$/],
+        ['&:focus-visible', focus.width, 'outline-width', /^var\(--focus-width\)$/],
+        ['&:focus-visible', focus.offset, 'outline-offset', /^var\(--focus-offset\)$/],
+        ['&:focus-visible', focus.color, 'outline-color', /^highlight$/i]
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(emitted?.selector, candidate).toBe(selector);
+        expect(emitted?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(emitted?.declarations ?? '', property), candidate).toMatch(value);
+      }
+    });
+
+    it('out-ranks the outline removal and leaves the normal-mode ring unconditional', () => {
+      for (const [winner, loser] of [
+        [focus.style, 'focus-visible:outline-none'],
+        [focus.width, 'focus-visible:outline-none'],
+        [focus.style, focus.width]
+      ] as const) {
+        expect(beats(css, winner, loser), `${winner} over ${loser}`).toBe(true);
+        // Negative control: the ranking helper must also say no.
+        expect(beats(css, loser, winner), `${loser} over ${winner}`).toBe(false);
+      }
+      for (const [candidate, declaration] of [
+        ['focus-visible:outline-none', 'outline-style: none'],
+        ['focus-visible:shadow-focus', '--color-focus-ring']
+      ] as const) {
+        const emitted = findEmitted(css, candidate);
+        expect(emitted?.conditions, candidate).toEqual([]);
+        expect(emitted?.declarations, candidate).toContain(declaration);
+      }
+    });
   });
 });

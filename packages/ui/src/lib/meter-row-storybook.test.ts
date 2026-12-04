@@ -84,7 +84,7 @@ describe('MeterRow Storybook contract', () => {
         'style'
       ].sort()
     );
-  }, 20_000);
+  });
 
   it('registers production CVA and story sources without a local stylesheet or manual controls', () => {
     const compiled = readFileSync(fileURLToPath(new URL('../styles/compiled.css', import.meta.url)), 'utf8');
