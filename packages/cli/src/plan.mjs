@@ -70,14 +70,16 @@ export function formatDoctorJson({ project, report, release }) {
  * @returns {string}
  */
 export function formatStatusText({ project, report, release }) {
-  const { packageManager, framework, cssMode, commit, packages } = report;
+  const { packageManager, framework, cssMode, commit, packages, workspaceRoot } = report;
+  // An app in a workspace names its root, as doctor does: `(pnpm workspace: .., vite, native)` (#705).
+  const manager = `${packageManager ?? 'unknown'}${workspaceRoot === undefined ? '' : ` workspace: ${workspaceRoot}`}`;
   const width = Math.max(...packages.map(({ name }) => name.length));
   const versionWidth = Math.max(...packages.map(({ version }) => version.length));
   const releaseLine = release
     ? `Release at ${release.commit.slice(0, 7)} (${release.dir}): ${report.upgradeAvailable ? 'upgrade available' : 'up to date'}.`
     : 'Release check skipped: pass --from <dir>.';
   return [
-    `egdev-ds status ${project} (${packageManager ?? 'unknown'}, ${framework ?? 'unknown'}, ${cssMode})`,
+    `egdev-ds status ${project} (${manager}, ${framework ?? 'unknown'}, ${cssMode})`,
     `Vendored at ${commit}:`,
     ...packages.map(
       ({ name, version, file, style }) => `  ${name.padEnd(width)}  ${version.padEnd(versionWidth)}  ${style}${file}`
@@ -98,6 +100,7 @@ export function formatStatusJson({ project, report, release }) {
     command: 'status',
     project,
     packageManager: report.packageManager,
+    ...(report.workspaceRoot === undefined ? {} : { workspaceRoot: report.workspaceRoot }),
     framework: report.framework,
     cssMode: report.cssMode,
     release,
@@ -110,11 +113,13 @@ export function formatStatusJson({ project, report, release }) {
 
 /** @typedef {import('./manifest.mjs').Action} Action */
 /**
- * `framework` is null only for upgrade, which does not need it.
+ * `framework` is null only for upgrade, which does not need it. `workspaceRoot` is the workspace root relative to
+ * the project (`..`), present only when the app runs in workspace mode (#705).
  * @typedef {{
  *   command: 'init' | 'upgrade',
  *   project: string,
  *   packageManager: 'npm' | 'pnpm',
+ *   workspaceRoot?: string,
  *   framework: 'next' | 'vite' | null,
  *   cssMode: 'tailwind' | 'native',
  *   release: { dir: string, commit: string }
@@ -126,8 +131,8 @@ export function formatStatusJson({ project, report, release }) {
  * `egdev-ds init apps/hub (npm, vite, native) from ../egdev-design-system/release at e712915`.
  * @param {PlanHeader} header
  */
-export const formatHeader = ({ command, project, packageManager, framework, cssMode, release }) =>
-  `egdev-ds ${command} ${project} (${packageManager}, ${framework ?? 'unknown'}, ${cssMode}) from ${release.dir} at ${release.commit.slice(0, 7)}`;
+export const formatHeader = ({ command, project, packageManager, workspaceRoot, framework, cssMode, release }) =>
+  `egdev-ds ${command} ${project} (${packageManager}${workspaceRoot === undefined ? '' : ` workspace: ${workspaceRoot}`}, ${framework ?? 'unknown'}, ${cssMode}) from ${release.dir} at ${release.commit.slice(0, 7)}`;
 
 /**
  * One plan line: the verb padded to eight columns, the project-relative path, then the detail.
@@ -156,6 +161,7 @@ export function formatPlanJson({ header, actions, result, changelog }) {
     command: header.command,
     project: header.project,
     packageManager: header.packageManager,
+    ...(header.workspaceRoot === undefined ? {} : { workspaceRoot: header.workspaceRoot }),
     framework: header.framework,
     cssMode: header.cssMode,
     release: header.release,

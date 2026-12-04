@@ -63,7 +63,7 @@ test('S2 a barrel maps each re-exported name to its public UI export', () => {
       'const c = <Panel className="p" />;',
       'const n = <UI.Panel className="n" />;'
     ]),
-    css('.b { color: red; }', '.p { color: red; }', '.n { color: red; }')
+    css('.b { color: inherit; }', '.p { color: inherit; }', '.n { color: inherit; }')
   ];
   // Allowances are keyed by the real export and package: Card, not the alias Panel.
   const classNameAllows = new Map([
@@ -84,7 +84,7 @@ test('S2 type-only declarations and specifiers are ignored', () => {
       "import { Button, Card, F, DialogContent } from './components/egdev-ui';",
       'const x = <><Button className="b" /><Card className="c" /><F className="f" /><DialogContent className="d" /></>;'
     ]),
-    css('.b { color: red; }', '.c { color: red; }', '.f { color: red; }', '.d { color: red; }')
+    css('.b { color: inherit; }', '.c { color: inherit; }', '.f { color: inherit; }', '.d { color: inherit; }')
   ];
   assert.deepEqual(checkDesignSystem(files, []), {
     ...clean,
@@ -97,7 +97,7 @@ const through = (specifier, { barrelFile = BARREL, importer = 'src/view.tsx', ex
     [
       source(barrelFile, "export { Button } from '@egdev/ui';\n"),
       source(importer, `import { Button } from '${specifier}';\nconst x = <Button className="x" />;`),
-      css('.x { color: red; }'),
+      css('.x { color: inherit; }'),
       ...extra
     ],
     [],
@@ -145,7 +145,7 @@ test('S3 probing stops at the first scanned file: .ts, then .tsx, then /index.ts
   const reexport = "export { Button } from '@egdev/ui';\n";
   const plain = 'export const answer = 42;\n';
   const importer = view(["import { Button } from './lib';", 'const x = <Button className="x" />;']);
-  const run = (...files) => checkDesignSystem([...files, importer, css('.x { color: red; }')], []);
+  const run = (...files) => checkDesignSystem([...files, importer, css('.x { color: inherit; }')], []);
   // lib.ts is not a barrel, and it wins over the two barrels that nothing reaches.
   assert.deepEqual(
     run(source('src/lib.ts', plain), source('src/lib.tsx', reexport), source('src/lib/index.ts', reexport)),
@@ -347,7 +347,7 @@ test('S3 a missing, unreadable or unusable tsconfig.json adds no paths and no fi
 
 // One component per parity row: the markup differs only in the import, so the findings must be identical.
 const barrelOfUi = barrel("export { Button, Card as Panel } from '@egdev/ui';");
-const parityStyles = css('.x { color: red; padding: 1px; }', '.x > footer { margin: 0; }');
+const parityStyles = css('.x { color: inherit; padding: 1px; }', '.x > footer { margin: 0; }');
 const parity = (name, via, direct, jsx, component) => ({ name, via, direct, jsx, component });
 const parityRows = [
   parity(
@@ -418,7 +418,7 @@ test('S4 only the names a barrel re-exports from @egdev/* are owners: wrappers a
       'const x = <><Card className="card" /><Local className="local" /><Other className="other" />',
       '  <Wrapper className="wrapper" /><Fn className="fn" /><Missing className="missing" /></>;'
     ]),
-    css(...['card', 'local', 'other', 'wrapper', 'fn', 'missing'].map((name) => `.${name} { color: red; }`))
+    css(...['card', 'local', 'other', 'wrapper', 'fn', 'missing'].map((name) => `.${name} { color: inherit; }`))
   ];
   assert.deepEqual(checkDesignSystem(files, []), {
     ...clean,
@@ -439,7 +439,7 @@ test('S4 shadowing, type-only and default imports follow the same rules as for a
   ];
   const styles = css(
     ...['shadow', 'shadow-ns', 'real', 'real-ns', 'type-only', 'type-spec', 'default'].map(
-      (name) => `.${name} { color: red; }`
+      (name) => `.${name} { color: inherit; }`
     )
   );
   const via = checkDesignSystem(
@@ -456,7 +456,7 @@ test('S4 shadowing, type-only and default imports follow the same rules as for a
 
 test('S4 allowlist entries match, go stale and count as pending as they do for a direct import', () => {
   const markup = (from) => [`import { Button } from '${from}';`, 'const x = <Button className="x" />;'];
-  const styles = css('.x { color: red; }', '.x > footer { margin: 0; }');
+  const styles = css('.x { color: inherit; }', '.x > footer { margin: 0; }');
   const allowlist = [entry('.x'), entry('.x > footer', 'nexo#TBD-footer'), entry('.stale')];
   const options = { localRepo: 'nexo' };
   const via = checkDesignSystem([barrelOfUi, view(markup('./components/egdev-ui')), styles], allowlist, options);
@@ -528,7 +528,7 @@ test('PRESERVE a barrel changes nothing for direct imports, DS040 Prose, DS041 a
     ),
     source('src/other.tsx', 'export const C = () => <a href="/y">y</a>;\n'),
     source('src/query.ts', "export const peek = () => document.querySelector('.eg-panel');\n"),
-    css('.eg-button { color: red; }', '.x { padding: 1px; }', '.x > footer { margin: 0; }')
+    css('.eg-button { color: inherit; }', '.x { padding: 1px; }', '.x > footer { margin: 0; }')
   ];
   assert.deepEqual(checkDesignSystem(files, []), {
     violations: [
@@ -559,7 +559,7 @@ test('S5 a barrel mixing a named re-export with export * keeps the named owner a
     [
       source(BARREL, "export { Button } from '@egdev/ui';\nexport * from '@egdev/ui';\n"),
       source('src/view.tsx', 'import { Button } from \'./components/egdev-ui\';\nconst x = <Button className="x" />;'),
-      source('src/styles.css', '.x { color: red; }\n.x > footer { margin: 0; }\n')
+      source('src/styles.css', '.x { color: inherit; }\n.x > footer { margin: 0; }\n')
     ],
     []
   );
@@ -573,7 +573,7 @@ test('S5 a barrel mixing a named re-export with export * keeps the named owner a
 
 test('S3 a two-hop barrel, a .ts importer and a test importer do not reach the barrel', () => {
   const target = source(BARREL, "export { Button } from '@egdev/ui';\n");
-  const styles = source('src/styles.css', '.x { color: red; }\n');
+  const styles = source('src/styles.css', '.x { color: inherit; }\n');
   const rows = {
     'two hops': [
       source('src/lib/ui.ts', "export { Button } from '../components/egdev-ui';\n"),
@@ -597,7 +597,7 @@ test('S3 a two-hop barrel, a .ts importer and a test importer do not reach the b
 });
 
 test('S4 export { default as Button } matches a direct default-as import', () => {
-  const styles = source('src/styles.css', '.x { color: red; }\n');
+  const styles = source('src/styles.css', '.x { color: inherit; }\n');
   const jsx = 'const x = <Button className="x" />;';
   const via = checkDesignSystem(
     [

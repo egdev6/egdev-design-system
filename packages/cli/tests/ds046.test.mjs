@@ -50,12 +50,12 @@ test('S3 DS046 collects static classes only on named, aliased and namespace UI i
       [
         '.compact-note__title { font-size: 1rem; font-weight: 700; }',
         '.compact-note__eye { width: 1rem; height: 1rem; }',
-        '.template:hover { color: red; }',
+        '.template:hover { color: inherit; }',
         '.tail::before { content: ""; }',
         '.from-cn { padding: 1rem; }',
         '.from-clsx { border: 0; }',
-        '.local-only { color: red; }',
-        '.dynamic { color: red; }'
+        '.local-only { color: inherit; }',
+        '.dynamic { color: inherit; }'
       ].join('\n')
     )
   ];
@@ -111,7 +111,7 @@ test('T1 verification collects literals throughout className expressions but ign
         'const f = <Button className={dynamic} />;'
       ].join('\n')
     ),
-    css([...names, ...ignored].map((name) => `.${name} { color: red; }`).join('\n'))
+    css([...names, ...ignored].map((name) => `.${name} { color: inherit; }`).join('\n'))
   ];
   const result = checkDesignSystem(files, []);
   assert.deepEqual(result.violations, []);
@@ -134,7 +134,9 @@ test('S3 DS046 ignores locally shadowed names instead of treating them as UI imp
           'const real = <><Button className="real" /><UI.IconButton className="real-ns" /></>;'
         ].join('\n')
       ),
-      css('.local { color: red; } .local-ns { color: red; } .real { color: red; } .real-ns { color: red; }')
+      css(
+        '.local { color: inherit; } .local-ns { color: inherit; } .real { color: inherit; } .real-ns { color: inherit; }'
+      )
     ],
     []
   );
@@ -152,12 +154,12 @@ test('S3 DS046 checks only the last compound and reports one finding per rule', 
       view('import { Button } from \'@egdev/ui\'; const x = <Button className="target other" />;'),
       css(
         [
-          '.target > footer { color: red; }',
-          '.target .child { color: red; }',
-          '.wrapper > .target.other:hover::before { color: red; }',
-          '[data-x=".target"] { color: red; }',
-          '.target, .other { color: red; }',
-          '/* .target */ .unrelated { color: red; }'
+          '.target > footer { color: inherit; }',
+          '.target .child { color: inherit; }',
+          '.wrapper > .target.other:hover::before { color: inherit; }',
+          '[data-x=".target"] { color: inherit; }',
+          '.target, .other { color: inherit; }',
+          '/* .target */ .unrelated { color: inherit; }'
         ].join('\n')
       )
     ],
@@ -177,13 +179,13 @@ test('S3 DS046 recognizes classes on the subject inside selector-list pseudos wi
       view('import { Button } from \'@egdev/ui\'; const x = <Button className="target escaped:class" />;'),
       css(
         [
-          ':is(.target, .other):hover { color: red; }',
+          ':is(.target, .other):hover { color: inherit; }',
           ':where(.container > .target)::before { content: ""; }',
           '.escaped\\:class { width: 1rem; }',
           ':nth-child(2n + 1 of .target) { padding: 0; }',
-          ':is(.target > footer, .other) { color: red; }',
-          ':not(.target) { color: red; }',
-          ':has(.target) { color: red; }'
+          ':is(.target > footer, .other) { color: inherit; }',
+          ':not(.target) { color: inherit; }',
+          ':has(.target) { color: inherit; }'
         ].join('\n')
       )
     ],
@@ -384,11 +386,11 @@ test('S3 DS046 respects source and theme directories, ignores tests and DOM/app-
       'import { Button } from \'@egdev/ui\'; const a = <Button className="nested-test" />;'
     ),
     source('src/ignored.tsx', 'import { Button } from \'@egdev/ui\'; const a = <Button className="outside" />;'),
-    source('app/theme/skin.css', '.hit { color: red; }'),
-    source('src/ignored.css', '.hit { color: red; }'),
+    source('app/theme/skin.css', '.hit { color: inherit; }'),
+    source('src/ignored.css', '.hit { color: inherit; }'),
     source(
       'app/view.css',
-      '.hit { color: red; } .dom { color: red; } .app-only { color: red; } .test { color: red; } .spec { color: red; } .nested-test { color: red; } .outside { color: red; }'
+      '.hit { color: inherit; } .dom { color: inherit; } .app-only { color: inherit; } .test { color: inherit; } .spec { color: inherit; } .nested-test { color: inherit; } .outside { color: inherit; }'
     )
   ];
   const result = checkDesignSystem(files, [], { sourceDirectory: 'app', themeDirectory: 'app/theme/' });
@@ -406,11 +408,11 @@ test('S3 DS046 supports media and nested rules, including nested selectors using
       css(
         [
           '@media (min-width: 1px) {',
-          '  .parent > .target { color: red; }',
+          '  .parent > .target { color: inherit; }',
           '}',
           '.wrapper {',
           '  .target {',
-          '    @media (orientation: landscape) { color: blue; }',
+          '    @media (orientation: landscape) { color: inherit; }',
           '    @media (hover: hover) {',
           '      &:hover { opacity: .5; }',
           '    }',
@@ -452,7 +454,7 @@ test('S3 DS046 uses the guard allowlist once per rule and marks unused entries s
 test('T1 verification uses normalized selectors and marks placement-only allowlist entries stale', () => {
   const files = [
     view('import { Button } from \'@egdev/ui\'; const x = <Button className="target placement" />;'),
-    css('.layout\n  >  .target:hover { color: red; }\n.placement { margin: 0; min-width: 0px; }')
+    css('.layout\n  >  .target:hover { color: inherit; }\n.placement { margin: 0; min-width: 0px; }')
   ];
   const entry = { file: 'src/styles.css', issue: 'nexo#12', reason: 'Temporary.' };
   const result = checkDesignSystem(files, [
@@ -470,7 +472,7 @@ test('T1 verification uses normalized selectors and marks placement-only allowli
 test('S3 one allowlist entry covers both DS041 and DS046 on the same rule', () => {
   const files = [
     view('import { Button } from \'@egdev/ui\'; const x = <Button className="eg-button" />;'),
-    css('.eg-button { color: red; }')
+    css('.eg-button { color: inherit; }')
   ];
   const result = checkDesignSystem(files, [
     { file: 'src/styles.css', pattern: '.eg-button', issue: 'nexo#12', reason: 'Temporary.' }
@@ -494,7 +496,7 @@ test('S3 DS046 adds only its exact finding to an existing doctor fixture in text
   );
   write(
     join(app.project, 'src/styles.css'),
-    '/* Recado */\n.compact-note__title { font-size: 1rem; font-weight: 700; }\n'
+    '/* Recado */\n.compact-note__title { font-size: var(--text-body-default); font-weight: var(--text-label-default--font-weight); }\n'
   );
   const before = treeHash(app.root);
   const message =
@@ -539,7 +541,7 @@ test('S5 doctor reports only the offending declarations in text and JSON without
     [
       '.compact-note__content { min-width: 0; }',
       '.local-app-field { min-width: 0; }',
-      '.mixed { min-height: 0px; font-size: 1rem; }',
+      '.mixed { min-height: 0px; font-size: var(--text-body-default); }',
       '.length { min-width: 10px; }',
       '.auto { min-width: auto; }',
       ''
@@ -609,7 +611,7 @@ test('T1 verification doctor skips src/gen, test sources and theme CSS while rep
   write(join(app.project, 'src/theme/extra.css'), '.live { font-size: 1rem; }\n');
   write(
     join(app.project, 'src/styles.css'),
-    '.live { color: red; }\n.generated-only { color: red; }\n.test-only { color: red; }\n'
+    '.live { color: inherit; }\n.generated-only { color: inherit; }\n.test-only { color: inherit; }\n'
   );
   const before = treeHash(app.root);
   const message = '.live on Button sets color: use the component API or add an allowlist entry with an issue.';
@@ -640,7 +642,7 @@ test('S3 doctor reports each same-line rule even when findings have identical te
     join(app.project, 'src/Note.tsx'),
     'import { ListItemTitle } from \'@egdev/ui\'; const note = <ListItemTitle className="title" />;\n'
   );
-  write(join(app.project, 'src/styles.css'), '.title { color: red; } .title { color: blue; }\n');
+  write(join(app.project, 'src/styles.css'), '.title { color: inherit; } .title { color: inherit; }\n');
   const before = treeHash(app.root);
   const message = '.title on ListItemTitle sets color: use the component API or add an allowlist entry with an issue.';
   const entry = { code: 'DS046', severity: 'error', message, file: 'src/styles.css', line: 1 };
@@ -736,11 +738,11 @@ test('S9 vendored component allowances extend DS046 for direct, aliased and name
     join(app.project, 'src/styles.css'),
     [
       '.tiles { grid-template-columns: 1fr; width: 100%; }',
-      '.mixed { grid-template-columns: 1fr; width: 100%; color: red; }',
+      '.mixed { grid-template-columns: 1fr; width: 100%; color: inherit; }',
       '.alias { grid-template-columns: 1fr; width: 100%; }',
-      '.alias-mixed { width: 100%; color: red; }',
+      '.alias-mixed { width: 100%; color: inherit; }',
       '.namespace { grid-template-columns: 1fr; width: 100%; }',
-      '.ns-mixed { width: 100%; color: red; }',
+      '.ns-mixed { width: 100%; color: inherit; }',
       '.button { grid-template-columns: 1fr; width: 100%; }',
       '.tiles > footer { width: 100%; }',
       '.field { MIN-WIDTH: 20px; max-width: 20px; }',
@@ -917,9 +919,12 @@ test('PRESERVE DS047 keeps its UI scope beside a local component', () => {
       ''
     ].join('\n')
   );
-  write(join(app.project, 'src/styles.css'), '.stage > span { color: red; }\n.stage .label { width: 100%; }\n');
+  write(join(app.project, 'src/styles.css'), '.stage > span { color: inherit; }\n.stage .label { width: 100%; }\n');
   assertDoctor(app, baseline, []);
-  write(join(app.project, 'src/styles.css'), '.stage > span { color: red; }\n.control > span { color: red; }\n');
+  write(
+    join(app.project, 'src/styles.css'),
+    '.stage > span { color: inherit; }\n.control > span { color: inherit; }\n'
+  );
   assertDoctor(app, baseline, [
     {
       code: 'DS047',
@@ -942,13 +947,13 @@ test('S3 doctor honors excluded paths and a pending allowlisted DS046, including
     'import { IconButton } from \'@egdev/ui\'; export const Eye = () => <IconButton className="compact-note__eye" />;\n'
   );
   write(join(app.project, 'src/styles.css'), '.compact-note__eye { width: 2rem; height: 2rem; }\n');
-  write(join(app.project, 'src/excluded/ignored.css'), '.compact-note__eye { color: red; }\n');
+  write(join(app.project, 'src/excluded/ignored.css'), '.compact-note__eye { color: inherit; }\n');
   write(
     join(app.project, 'src/excluded/ignored.tsx'),
     'import { IconButton } from \'@egdev/ui\'; const x = <IconButton className="excluded" />;\n'
   );
-  write(join(app.project, 'src/other.css'), '.excluded { color: red; }\n');
-  write(join(app.project, 'src/theme/skin.css'), '.compact-note__eye { color: red; }\n');
+  write(join(app.project, 'src/other.css'), '.excluded { color: inherit; }\n');
+  write(join(app.project, 'src/theme/skin.css'), '.compact-note__eye { color: inherit; }\n');
   write(
     join(app.project, 'src/design-system-allowlist.ts'),
     `export const designSystemAllowlist = ${JSON.stringify([

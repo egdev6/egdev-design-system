@@ -155,7 +155,7 @@ test('AC17 --json prints exactly one document on stdout, also when errors exit 1
 test('AC17 a failing doctor run prints its findings, the summary and exits 1 without writing', () => {
   const fixture = npm();
   editJson(join(fixture.project, 'package.json'), (manifest) => ({ ...manifest, overrides: undefined }));
-  write(join(fixture.project, 'src/view.css'), '.wrapper .eg-button { color: red; }\n');
+  write(join(fixture.project, 'src/view.css'), '.wrapper .eg-button { color: inherit; }\n');
   const before = treeHash(fixture.root);
   assert.deepEqual(runBin(['doctor', 'apps/hub'], fixture.root), {
     status: 1,
@@ -451,8 +451,8 @@ test('AC17 DS031 CSS mode coherence', async () => {
 test('AC17 DS040 raw elements and DS041 internal selectors, with exclusions honoured', async () => {
   const fixture = pnpm();
   write(join(fixture.project, 'src/Raw.tsx'), 'export const Raw = () => <button type="button">Go</button>;\n');
-  write(join(fixture.project, 'src/app/(payload)/admin.css'), '.eg-button { color: red; }\n');
-  write(join(fixture.project, 'src/app/site.css'), '.wrapper [role=tab] { color: red; }\n');
+  write(join(fixture.project, 'src/app/(payload)/admin.css'), '.eg-button { color: inherit; }\n');
+  write(join(fixture.project, 'src/app/site.css'), '.wrapper [role=tab] { color: inherit; }\n');
   assert.deepEqual(await doctor(fixture), {
     status: 1,
     findings: [

@@ -293,8 +293,65 @@ test('S2 #604 npm workspaces: tampered lock, stale lock, wrong version, foreign 
   const overrides = npmWorkspace();
   editJson(join(overrides.root, 'package.json'), (manifest) => ({ ...manifest, overrides: {} }));
   assert.deepEqual((await doctor(overrides)).findings, [
-    'DS016 error ../package.json: Missing npm override: "@egdev/system": "file:./app/vendor/egdev-system-0.4.1-e712915.tgz".'
+    'DS016 error ../package.json: Missing npm override: "@egdev/system": "file:vendor/egdev-system-0.4.1-e712915.tgz".'
   ]);
+});
+
+// #705 step 0 (real npm 11.19.1): npm resolves a root override's relative `file:` path from the folder of the
+// app, so the override is written like the app's own dependency specifier. The root-relative form fails to install.
+test('S4 #705 npm accepts a root override written like the app’s own specifier, with or without ./', async () => {
+  const plain = npmWorkspace();
+  assert.deepEqual(await doctor(plain), { status: 0, findings: [] });
+  const dotted = npmWorkspace();
+  editJson(join(dotted.root, 'package.json'), (manifest) => ({
+    ...manifest,
+    overrides: { '@egdev/system': 'file:./vendor/egdev-system-0.4.1-e712915.tgz' }
+  }));
+  assert.deepEqual(await doctor(dotted), { status: 0, findings: [] });
+  const reference = npmWorkspace();
+  editJson(join(reference.root, 'package.json'), (manifest) => ({
+    ...manifest,
+    overrides: { '@egdev/system': '$@egdev/system' }
+  }));
+  assert.deepEqual(await doctor(reference), { status: 0, findings: [] }, 'the $ reference keeps working');
+});
+
+test('S4 #705 npm flags a root override written relative to the root: npm cannot install it from the app folder', async () => {
+  const rooted = npmWorkspace();
+  editJson(join(rooted.root, 'package.json'), (manifest) => ({
+    ...manifest,
+    overrides: { '@egdev/system': rooted.rootSpec('system') }
+  }));
+  const finding =
+    'DS010 error ../package.json: Unsafe vendored path: @egdev/system (file:./app/vendor/egdev-system-0.4.1-e712915.tgz); npm resolves root override paths from the app folder, not the root: write file:vendor/egdev-system-0.4.1-e712915.tgz.';
+  assert.deepEqual(await doctor(rooted), { status: 1, findings: [finding] }, 'one finding, not a second DS016');
+  const unneeded = npmWorkspace();
+  editJson(join(unneeded.root, 'package.json'), (manifest) => ({
+    ...manifest,
+    overrides: { '@egdev/system': unneeded.spec('system'), '@egdev/tokens': unneeded.rootSpec('tokens') }
+  }));
+  assert.deepEqual(
+    (await doctor(unneeded)).findings,
+    [
+      'DS010 error ../package.json: Unsafe vendored path: @egdev/tokens (file:./app/vendor/egdev-tokens-0.5.0-e712915.tgz); npm resolves root override paths from the app folder, not the root: write file:vendor/egdev-tokens-0.5.0-e712915.tgz.'
+    ],
+    'every @egdev override is checked, whether or not the app needs it'
+  );
+  const nested = npmWorkspace();
+  editJson(join(nested.root, 'package.json'), (manifest) => ({
+    ...manifest,
+    overrides: { '@egdev/system': { '.': nested.rootSpec('system') } }
+  }));
+  assert.deepEqual((await doctor(nested)).findings, [finding], 'the nested `.` form is read too');
+});
+
+test('S4 #705 PRESERVE pnpm root overrides keep their root-relative form; single-package npm keeps $ references', async () => {
+  const pnpm = pnpmWorkspace();
+  assert.deepEqual(await doctor(pnpm), { status: 0, findings: [] });
+  const nexo = track(npmViteFixture());
+  const result = await runInProcess(run, ['doctor', 'apps/hub'], nexo.root);
+  assert.equal(result.status, 0);
+  assert.ok(!result.stdout.includes('DS010') && !result.stdout.includes('DS016'));
 });
 
 test('S2 #604 PRESERVE single-package apps keep their output byte for byte, with or without a repository root', async () => {

@@ -11,6 +11,7 @@ import {
   freshNpmVite,
   freshPnpmNext,
   freshPnpmVite,
+  genericHookStep,
   json,
   MANIFESTS,
   npmViteFixture,
@@ -56,6 +57,7 @@ const nextSteps = (doctorScript) => [
   '  Restart the dev server with --force.',
   '  Regenerate design/system.md with egdev-system-md --write.',
   `  Add ${doctorScript} to CI.`,
+  genericHookStep(doctorScript),
   'Review the diff before committing.'
 ];
 

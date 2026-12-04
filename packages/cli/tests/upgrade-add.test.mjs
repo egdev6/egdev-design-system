@@ -2,7 +2,7 @@
 // packages to an already-vendored app with the same file changes as `init`. Without `--add`,
 // upgrade still adds nothing (upgrade.test.mjs).
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { USAGE_LINE } from '../src/args.mjs';
@@ -13,6 +13,7 @@ import {
   FULL_SET,
   fakeInstaller,
   freshNpmVite,
+  genericHookStep,
   json,
   MANIFESTS,
   MANIFESTS_B,
@@ -240,6 +241,27 @@ test('PRESERVE npm upgrade --add ui wires the runtime dependency and local CSS e
   });
 });
 
+test('PRESERVE npm upgrade --add mcp in a single-package app writes the .mcp.json path below the app', async () => {
+  const fixture = track(freshNpmVite());
+  const init = await runInProcess(
+    run,
+    ['init', fixture.argument, '--from', releaseA(), '--packages', 'tokens,ui,system'],
+    fixture.root,
+    { runner: fakeInstaller().runner }
+  );
+  assert.equal(init.status, 0, init.stderr);
+  assert.ok(!existsSync(join(fixture.project, '.mcp.json')), 'no .mcp.json without mcp');
+  const result = await upgrade(fixture, ['--from', releaseB(), '--add', 'mcp'], fakeInstaller().runner);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes(line('create', '.mcp.json', 'mcpServers.egdev-design-system')));
+  assert.equal(
+    read(join(fixture.project, '.mcp.json')),
+    json({
+      mcpServers: { 'egdev-design-system': { command: 'node', args: ['node_modules/@egdev/mcp/dist/index.js'] } }
+    })
+  );
+});
+
 test('PRESERVE when the entry module imports the DS CSS, --add ui leaves code alone and names the import to add', async () => {
   const fixture = track(npmViteFixture());
   const from = releaseB();
@@ -252,13 +274,14 @@ test('PRESERVE when the entry module imports the DS CSS, --add ui leaves code al
   });
   const result = await upgrade(fixture, ['--from', from, '--add', 'ui', '--no-install'], fakeInstaller().runner);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.split('\n').slice(-9), [
+  assert.deepEqual(result.stdout.split('\n').slice(-10), [
     `Upgraded to ${B7}; integrities unverified (--no-install).`,
     'Next steps:',
     '  Run npm install.',
     '  Restart the dev server with --force.',
     '  Regenerate design/system.md with egdev-system-md --write.',
     '  Add npm run ds:doctor to CI.',
+    genericHookStep('npm run ds:doctor'),
     '  Import @egdev/ui/styles.css in src/main.tsx.',
     'Review the diff before committing.',
     ''

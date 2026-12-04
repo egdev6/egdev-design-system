@@ -1,27 +1,27 @@
 // `egdev-ds status <project>` (#486, odd/tasks/egdev-ds-485-486.md S3): a read-only report of the
 // vendored commit and each vendored package's version, file and specifier style, derived from the
 // vendored file names. It writes nothing, spawns nothing and runs no git; no new state file.
-import { join } from 'node:path';
 import { RefusedError } from './args.mjs';
 import {
-  collectSpecifiers,
+  appSpecifiers,
   DEPENDENCY_FIELDS,
   detectCssMode,
   detectFramework,
-  detectPackageManager,
+  detectStatusContext,
   isVendorPath,
   PACKAGES,
   safeVendorFile,
   vendorState
 } from './detect.mjs';
-import { readManifest, readText } from './init.mjs';
-import { WORKSPACE_FILE } from './pnpm-workspace.mjs';
+import { readManifest } from './init.mjs';
 
 /** @typedef {import('./release.mjs').Release} Release */
 /** @typedef {{ name: string, version: string, file: string, style: string }} StatusPackage */
 /**
+ * `workspaceRoot` is the workspace root relative to the project (`..`), present only for an app in a workspace (#705).
  * @typedef {{
  *   packageManager: 'npm' | 'pnpm' | null,
+ *   workspaceRoot?: string,
  *   framework: 'next' | 'vite' | null,
  *   cssMode: 'tailwind' | 'native',
  *   commit: string,
@@ -46,7 +46,9 @@ const versionOf = (file) =>
  */
 export function readStatus({ argument, project, release }) {
   const { manifest } = readManifest(project, argument);
-  const specs = collectSpecifiers(manifest, readText(join(project, WORKSPACE_FILE)));
+  // An app in a workspace answers for its root's overrides too, and the root's package manager stands in for its own (#705).
+  const { packageManager, workspace } = detectStatusContext(project, manifest);
+  const specs = appSpecifiers(project, manifest, workspace, packageManager);
   if (specs.length === 0) {
     throw new RefusedError(`${argument} has no vendored @egdev packages; run egdev-ds init.`);
   }
@@ -57,7 +59,7 @@ export function readStatus({ argument, project, release }) {
   const foreign = specs.find(({ spec }) => !isVendorPath(spec));
   if (foreign) {
     throw new RefusedError(
-      `${argument} declares ${foreign.name} as ${foreign.spec} (${foreign.source} ${foreign.field}); status reads only vendored tarballs.`
+      `${argument} declares ${foreign.name} as ${foreign.written ?? foreign.spec} (${foreign.source} ${foreign.field}); status reads only vendored tarballs.`
     );
   }
   const [commit] = state.commits;
@@ -81,7 +83,8 @@ export function readStatus({ argument, project, release }) {
     }
   }
   return {
-    packageManager: detectPackageManager(project, manifest).packageManager,
+    packageManager,
+    ...(workspace === null ? {} : { workspaceRoot: workspace.reference }),
     framework: detectFramework(manifest).framework,
     cssMode: detectCssMode(manifest),
     commit: commit.slice(0, 7),

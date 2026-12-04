@@ -1,6 +1,6 @@
 # #704 — Recommend `ds:doctor --fail-on-pending` in the pre-push hook
 
-Status: Draft for owner approval, docs only ([`odd/tasks/tooling-702-705.md`](../../../odd/tasks/tooling-702-705.md) S3, T2). It authorizes no code, test, release or GitHub change. Implementation (T4) starts after the owner answers the [decisions](#owner-decisions).
+Status: **Approved** by the owner on 4 December 2026 with every recommendation ([`odd/tasks/tooling-702-705.md`](../../../odd/tasks/tooling-702-705.md) L3, "Sí, con las recomendaciones"). Implemented in T4; the [implementation record](#implementation-record-t4) lists what could not be verified.
 
 [Issue #704](https://github.com/egdev6/egdev-design-system/issues/704), split from [#530](https://github.com/egdev6/egdev-design-system/issues/530) · contract it extends: [CLI manual §6.7](../../distribution/egdev-ds-cli.md#67-doctor-configuration-mcp-and-install) (Next steps) and [§7](../../distribution/egdev-ds-cli.md#7-upgrade-algorithm) step 11, the [CLI README](../../../packages/cli/README.md) and the [install guide](../../distribution/install.md)
 
@@ -221,3 +221,12 @@ Add `packages/cli/tests/hook-hint.test.mjs`, modelled on `ci-hint.test.mjs`, wit
 - **D8 — Scaffold a `lefthook.yml` behind an opt-in `--hooks` flag?** Recommended: no.
 - **D9 — Keep hook files outside every write exception, including the workspace amendment of #705?** Recommended: yes; hook files are read only.
 - **D10 — Release?** Recommended: a minor bump of `@egdev/cli`, sharing `0.11.0` with #703 when both ship together.
+
+## Implementation record (T4)
+
+- **As proposed:** `detectHookManager` and `hookRunsDoctor` in `detect.mjs`, text only and read only; the step printed by `init` always and by `upgrade` unless a `pre-push` hook in range mentions `ds:doctor`; the five line shapes; no hook file written, no hook installed, no `git`; the install guide section "Run the doctor before every push" with `yaml`, `text` and `json` fences only (the single `sh` fence is untouched); the manual, README and consumer-requests edits.
+- **Golden updates:** the one new line is in the next-step blocks of `init`, `upgrade`, `agents-init`, `upgrade-add` and the new workspace tests, through one shared helper (`genericHookStep` in `tests/helpers.mjs`); two tests that slice the last N lines of stdout grew by one.
+- **Verified offline:** the lefthook form (`jobs` items with `name`, `run` and `root`; the `commands` form; `LEFTHOOK=0`) against the lefthook 2.2.1 schema and binary this repository installs.
+- **Not verified:** the **husky** and **simple-git-hooks** snippets. Neither tool is installed here and the session had no network, so they follow each tool's documented hook form from memory and the guide says so.
+- **Not measured:** the cost of a `doctor` run on Nexo, which the draft asked T4 to write in the guide. Running it would execute the app's project code, which was not authorized; the guide tells the reader to time it on their own app instead.
+- **Not done here:** no `packages/cli/CHANGELOG.md` entry and no version bump.

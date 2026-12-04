@@ -1,6 +1,6 @@
 # #703 — Doctor: warn about hand-written values (DS053)
 
-Status: Draft for owner approval, docs only ([`odd/tasks/tooling-702-705.md`](../../../odd/tasks/tooling-702-705.md) S2, T2). It authorizes no code, token, test, release or GitHub change. Implementation (T4) starts after the owner answers the [decisions](#owner-decisions).
+Status: **Approved** by the owner on 4 December 2026 with every recommendation except `z-index`, which is out until a layer scale exists ([`odd/tasks/tooling-702-705.md`](../../../odd/tasks/tooling-702-705.md) L3, "Aprobar, sin z-index por ahora"; follow-up [#708](https://github.com/egdev6/egdev-design-system/issues/708)). Implemented in T4; the [implementation record](#implementation-record-t4) lists what differs from the draft below.
 
 [Issue #703](https://github.com/egdev6/egdev-design-system/issues/703), split from [#530](https://github.com/egdev6/egdev-design-system/issues/530) (layer 1) · contract it extends: [CLI manual §8](../../distribution/egdev-ds-cli.md#8-doctor-checks) and the [CLI README](../../../packages/cli/README.md#doctor-checks)
 
@@ -264,3 +264,13 @@ Proposed acceptance criteria (numbers continue after AC25; the sibling proposals
 - **D11 — Cache parsed CSS roots in the guard?** Recommended: yes, as part of the same change, with the PRESERVE tests above.
 - **D12 — Name DS053 in the agent block that `init` scaffolds for new apps?** Recommended: yes, in new scaffolds only; existing blocks stay as they are.
 - **D13 — Release?** Recommended: minor bump of `@egdev/cli` (`0.10.0` to `0.11.0`) with the CHANGELOG entry, no token and no dependency change.
+
+## Implementation record (T4)
+
+What shipped, against this proposal:
+
+- **As proposed:** DS053 as a warning that never changes an exit code; the classes, exemptions, finding text and allowlist mechanics above; `value-guard.mjs` wired in `guard.mjs` and `doctor.mjs`; `valueViolations` absent when empty; parsed CSS roots cached per source object and content in `createGuard` (D11), shared by DS041, DS046, DS047 and DS053; the agent block `init` scaffolds for **new** apps names DS053 (D12), with one bullet naming `find_capability` and `draft_consumer_request` ([#702 D14](702-mcp-capability-and-request-tools.md)); `types/index.d.ts` and the `GuardAllowlistEntry` typedef got a comment only.
+- **`z-index`:** not scanned, as approved in L3 (D3). The layer scale is [#708](https://github.com/egdev6/egdev-design-system/issues/708).
+- **PRESERVE was not literally "unchanged".** The proposal said `guard.test.mjs`, `ds040` to `ds049` and `doctor.test.mjs` pass unchanged. 26 existing tests in `barrels`, `ds046`, `ds047` and `doctor` wrote incidental literal values in their CSS fixtures (`color: red`, the Recado `font-size: 1rem; font-weight: 700`) and assert whole guard results or exact doctor output, so DS053 correctly reported them. Their **assertions are untouched**; only those incidental values became non-literal equivalents (`color: inherit`, `var(--text-body-default)`, `var(--text-label-default--font-weight)`), which DS046 and DS047 read the same way because they check property names. The differential check was run the other way round too: the original `HEAD` test files, literals included, pass 158 of 158 against the new source with only DS053's output suppressed.
+- **Not done here:** no `packages/cli/CHANGELOG.md` entry and no version bump (the parent owns the release), and no burn-down of the Nexo and Recado findings.
+- **Verified by a prototype run only:** the fleet figures in the evidence section (16 findings, all `font-weight`) come from the earlier throwaway run; T4 did not rerun the implementation on the four consumers.

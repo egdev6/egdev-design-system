@@ -1,5 +1,6 @@
 // Transactional writes (spec §9.3-§9.5): every target stays inside <project>, with symlinks and
-// multi-link files refused; each file is written to a temporary sibling and renamed into place; any
+// multi-link files refused, except the few files of a workspace root that `init` and `upgrade` may write for an
+// app in a pnpm or npm workspace (#705); each file is written to a temporary sibling and renamed into place; any
 // failure restores every original byte, removes the copied tarballs and the folders it created.
 import { randomUUID } from 'node:crypto';
 import {
@@ -15,6 +16,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { RefusedError } from './args.mjs';
+import { ROOT_FILES } from './detect.mjs';
 import { sha256 } from './release.mjs';
 
 /** @typedef {{ path: string, content: string | Buffer }} FileWrite */
@@ -52,14 +54,16 @@ export const codeOf = (error) =>
   error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : 'error';
 
 /**
- * Refuses a target outside `project`, or one reached through a symlink, a hard link or a non-file.
+ * Refuses a target outside `project`, or one reached through a symlink, a hard link or a non-file. A workspace
+ * root file is checked against the root with its project-relative name as `label` (`../pnpm-workspace.yaml`, #705).
  * @param {string} project
  * @param {string} path project-relative, `/`-separated
+ * @param {string} [label] what the refusal calls the target
  */
-export function assertSafeTarget(project, path) {
+export function assertSafeTarget(project, path, label = path) {
   const parts = path.split('/');
   if (parts.some((part) => part === '' || part === '.' || part === '..')) {
-    throw new RefusedError(`Unsafe target: ${path} is outside the project.`);
+    throw new RefusedError(`Unsafe target: ${label} is outside the project.`);
   }
   let current = project;
   for (const [index, part] of parts.entries()) {
@@ -70,7 +74,7 @@ export function assertSafeTarget(project, path) {
     }
     const last = index === parts.length - 1;
     if (stat.isSymbolicLink() || (last ? !stat.isFile() || stat.nlink !== 1 : !stat.isDirectory())) {
-      throw new RefusedError(`Unsafe target: ${path} is a symlink, a hard link or not a regular file.`);
+      throw new RefusedError(`Unsafe target: ${label} is a symlink, a hard link or not a regular file.`);
     }
   }
 }
@@ -131,27 +135,55 @@ function ensureParent(project, path, created) {
 }
 
 /**
+ * The workspace root files of an app that runs in workspace mode (#705): `writes` are the files to write and `watch`
+ * the ones the install may change (the lockfile), by bare name from `ROOT_FILES`. `reference` is the root relative
+ * to the project (`..`), which names them in refusals and errors.
+ * @typedef {{ directory: string, reference: string, writes: readonly FileWrite[], watch: readonly string[] }} RootFiles
+ */
+
+/**
  * Copies, then writes, then runs `finish`, as one unit. `watch` lists files that `finish` may
- * change (the lockfile); they are restored byte for byte too.
+ * change (the lockfile); they are restored byte for byte too. `root` adds the workspace root files an app in a
+ * workspace may write (#705): the same checks, atomic writes and byte-for-byte restore apply to them.
  * @template T
  * @param {{
  *   project: string,
  *   copies: readonly FileCopy[],
  *   writes: readonly FileWrite[],
  *   watch: readonly string[],
+ *   root?: RootFiles,
  *   finish: () => T | Promise<T>
  * }} input
  * @returns {Promise<T>}
  */
-export async function transact({ project, copies, writes, watch, finish }) {
+export async function transact({ project, copies, writes, watch, root, finish }) {
+  /** @param {string} name */
+  const rootLabel = (name) => `${root?.reference ?? '..'}/${name}`;
+  /** @type {{ path: string, label: string, content?: string | Buffer, write: boolean }[]} */
+  const rootTargets = [
+    ...(root?.writes ?? []).map(({ path, content }) => ({ path, label: rootLabel(path), content, write: true })),
+    ...(root?.watch ?? []).map((path) => ({ path, label: rootLabel(path), write: false }))
+  ];
+  for (const { path, label } of rootTargets) {
+    if (!root || !ROOT_FILES.some((name) => name === path)) {
+      throw new RefusedError(`Unsafe target: ${label} is outside the project.`);
+    }
+    assertSafeTarget(root.directory, path, label);
+  }
   const targets = [...copies.map(({ path }) => path), ...writes.map(({ path }) => path), ...watch];
   for (const path of targets) {
     assertSafeTarget(project, path);
   }
-  /** @type {Map<string, Buffer | null>} */
+  /** @type {Map<string, { label: string, original: Buffer | null }>} */
   const originals = new Map();
   for (const path of [...writes.map((write) => write.path), ...watch]) {
-    originals.set(path, readIfPresent(join(project, path)));
+    originals.set(join(project, path), { label: path, original: readIfPresent(join(project, path)) });
+  }
+  for (const { path, label } of rootTargets) {
+    const absolute = join(root?.directory ?? project, path);
+    if (!originals.has(absolute)) {
+      originals.set(absolute, { label, original: readIfPresent(absolute) });
+    }
   }
   /** @type {string[]} */
   const copied = [];
@@ -171,6 +203,12 @@ export async function transact({ project, copies, writes, watch, finish }) {
       ensureParent(project, write.path, directories);
       atomicWrite(join(project, write.path), write.content);
     }
+    for (const { path, label, content, write } of rootTargets) {
+      if (write && content !== undefined) {
+        current = label;
+        atomicWrite(join(root?.directory ?? project, path), content);
+      }
+    }
     current = null;
     return await finish();
   } catch (error) {
@@ -179,16 +217,16 @@ export async function transact({ project, copies, writes, watch, finish }) {
       : (error instanceof Error ? error.message : String(error)).replace(/\.$/, '');
     /** @type {string[]} */
     const failed = [];
-    for (const [path, original] of originals) {
+    for (const [absolute, { label, original }] of originals) {
       try {
-        const now = readIfPresent(join(project, path));
+        const now = readIfPresent(absolute);
         if (original === null) {
-          rmSync(join(project, path), { force: true });
+          rmSync(absolute, { force: true });
         } else if (now === null || !now.equals(original)) {
-          atomicWrite(join(project, path), original);
+          atomicWrite(absolute, original);
         }
       } catch {
-        failed.push(path);
+        failed.push(label);
       }
     }
     for (const path of copied) {
