@@ -6,6 +6,9 @@ const items = [
   { id: 'home', label: 'Home', href: '#home', icon: 'compass' as const },
   { id: 'tools', label: 'Tools', href: '#tools', icon: 'hammer' as const }
 ] as const;
+/** ## Description
+ * Deprecated: use a collapsible Sidebar with NavList for icon-rail navigation. ModuleRail remains available for now.
+ */
 const meta: Meta<typeof ModuleRail> = {
   title: 'Organisms/ModuleRail',
   component: ModuleRail,
@@ -25,7 +28,7 @@ const meta: Meta<typeof ModuleRail> = {
 };
 export default meta;
 type Story = StoryObj<typeof ModuleRail>;
-export const Default: Story = {};
+export const Default: Story = { name: 'Default (Deprecated)' };
 export const CurrentAndStates: Story = {
   args: {
     items: [

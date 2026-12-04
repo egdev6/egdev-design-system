@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Icon } from '../../atoms/icon';
 import { IconButton } from '../../atoms/icon-button';
+import { Sidebar } from '../../index';
 import { NavList } from '../../molecules/nav-list';
-import { Sidebar } from './Sidebar';
 
 class ResizeObserverMock {
   observe() {
@@ -41,7 +41,123 @@ describe('Sidebar', () => {
     expect(screen.getByText('W')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Account' })).toBeInTheDocument();
-    expect(within(root as HTMLElement).queryByRole('button', { name: /collapse/i })).toBeNull();
+    expect(root).not.toHaveAttribute('role');
+  });
+
+  it('toggles the same native control with Tab, Enter and Space, keeping the controlled body mounted', async () => {
+    const user = userEvent.setup();
+    const onCollapsedChange = vi.fn();
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <form onSubmit={onSubmit}>
+        <Sidebar onCollapsedChange={onCollapsedChange}>
+          <NavList label='Workspace' items={[{ id: 'home', label: 'Home', href: '#home', icon: 'compass' }]} />
+        </Sidebar>
+      </form>
+    );
+    const root = container.querySelector('.eg-sidebar');
+    const toggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    const controlledId = toggle.getAttribute('aria-controls');
+    const body = document.getElementById(controlledId ?? '');
+    const nav = screen.getByRole('navigation', { name: 'Workspace' });
+    expect(toggle).toHaveClass('eg-icon-btn');
+    expect(toggle).toHaveAttribute('type', 'button');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(body).toContainElement(nav);
+    expect(root).toHaveAttribute('data-state', 'expanded');
+    expect(onCollapsedChange).not.toHaveBeenCalled();
+
+    await user.tab();
+    expect(toggle).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBe(toggle);
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', controlledId);
+    expect(root).toHaveAttribute('data-state', 'collapsed');
+    expect(body).toContainElement(nav);
+    expect(onCollapsedChange).toHaveBeenCalledExactlyOnceWith(true);
+
+    await user.keyboard(' ');
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBe(toggle);
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(root).toHaveAttribute('data-state', 'expanded');
+    expect(onCollapsedChange.mock.calls).toEqual([[true], [false]]);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('reads defaultCollapsed once, keeps rail identity and makes width motion opt out under reduced motion', async () => {
+    const user = userEvent.setup();
+    const sidebar = (defaultCollapsed: boolean) => (
+      <Sidebar
+        defaultCollapsed={defaultCollapsed}
+        className='w-80'
+        product={{ name: 'Workspace', node: <span>W</span>, href: '#home' }}
+        footer={<button type='button'>Account</button>}
+      >
+        Body
+      </Sidebar>
+    );
+    const { container, rerender } = render(sidebar(true));
+    const root = container.firstElementChild as HTMLElement;
+    const toggle = within(root).getByRole('button', { name: 'Expand sidebar' });
+    const product = within(root).getByRole('link', { name: 'Workspace' });
+    const account = within(root).getByRole('button', { name: 'Account' });
+    expect(root).toHaveAttribute('data-state', 'collapsed');
+    expect(root).toHaveClass(
+      'w-80',
+      'data-[state=collapsed]:w-19',
+      'transition-[width]',
+      'duration-[var(--duration-base)]',
+      'motion-reduce:transition-none'
+    );
+    expect(product).toHaveAttribute('href', '#home');
+    expect(screen.queryByText('Workspace')).not.toBeInTheDocument();
+    rerender(sidebar(false));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(root).toHaveAttribute('data-state', 'expanded');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Workspace')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Workspace' })).toBe(product);
+    expect(screen.getByRole('button', { name: 'Account' })).toBe(account);
+  });
+
+  it('requests controlled changes, respects explicit false and resolves localized labels per state', async () => {
+    const user = userEvent.setup();
+    const onCollapsedChange = vi.fn();
+    const sidebar = (collapsed: boolean, expand?: string) => (
+      <Sidebar
+        collapsed={collapsed}
+        defaultCollapsed={true}
+        onCollapsedChange={onCollapsedChange}
+        messages={{ collapse: 'Shrink navigation', expand }}
+      >
+        Body
+      </Sidebar>
+    );
+    const { rerender } = render(sidebar(false));
+    const control = screen.getByRole('button', { name: 'Shrink navigation' });
+    expect(control).toHaveAttribute('aria-expanded', 'true');
+    expect(onCollapsedChange).not.toHaveBeenCalled();
+    await user.click(control);
+    expect(onCollapsedChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(control).toHaveAttribute('aria-expanded', 'true');
+    expect(control).toHaveAccessibleName('Shrink navigation');
+    expect(control).toHaveFocus();
+
+    rerender(sidebar(true, ' '));
+    expect(control).toHaveAttribute('aria-expanded', 'false');
+    expect(control).toHaveAccessibleName('Expand sidebar');
+    rerender(sidebar(true, 'Widen navigation'));
+    expect(control).toHaveAccessibleName('Widen navigation');
+    expect(control).toHaveFocus();
+    expect(onCollapsedChange).toHaveBeenCalledOnce();
+    await user.click(control);
+    expect(onCollapsedChange.mock.calls).toEqual([[true], [false]]);
+    expect(control).toHaveAttribute('aria-expanded', 'false');
+    expect(control).toHaveAccessibleName('Widen navigation');
   });
 
   it('spaces adjacent md footer actions while keeping them after body content', async () => {

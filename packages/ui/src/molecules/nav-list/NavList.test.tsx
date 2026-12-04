@@ -4,9 +4,22 @@ import userEvent from '@testing-library/user-event';
 import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { NavListAction, NavListCollapsibleGroup, NavListEntry, NavListItem, NavListLink } from '../../index';
-import { Icon, NavList } from '../../index';
+import { Icon, NavList, Sidebar } from '../../index';
 import { useNavList } from '../nav-list/useNavList';
 import meta, { SectionActions } from './NavList.stories';
+
+class ResizeObserverMock {
+  observe() {
+    /* jsdom has no layout observer */
+  }
+  unobserve() {
+    /* jsdom has no layout observer */
+  }
+  disconnect() {
+    /* jsdom has no layout observer */
+  }
+}
+vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 
 const home: NavListLink = { id: 'home', label: 'Home', href: '#home', icon: 'compass' };
 const group = (overrides: Partial<NavListCollapsibleGroup> = {}): NavListCollapsibleGroup => ({
@@ -765,6 +778,155 @@ describe('NavList action entries v0.4', () => {
       expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
       expect(row).toHaveAttribute('aria-current', 'true');
     }
+  });
+});
+
+describe('NavList v0.5 in the Sidebar rail', () => {
+  it('keeps links and actions natively operable, with hidden names and dots and supplementary tooltips', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn((_item: NavListLink, event: ReactMouseEvent<HTMLAnchorElement>) => event.preventDefault());
+    const onSelect = vi.fn();
+    render(
+      <Sidebar defaultCollapsed={true}>
+        <NavList
+          label='Settings'
+          items={[
+            { ...home, count: 0, tag: { children: 'Beta' }, lang: 'en', hrefLang: 'fr', 'aria-current': 'page' },
+            { kind: 'action', id: 'providers', label: 'Providers', count: 3, onSelect },
+            {
+              kind: 'action',
+              id: 'shortcuts',
+              label: 'Shortcuts',
+              icon: 'keyboard',
+              count: 5,
+              warning: 'Needs attention',
+              onSelect
+            },
+            { id: 'untracked', label: 'Untracked', href: '#untracked', count: -1, warning: ' ' }
+          ]}
+          onNavigate={onNavigate}
+        />
+      </Sidebar>
+    );
+    const nav = screen.getByRole('navigation', { name: 'Settings' });
+    const link = within(nav).getByRole('link', { name: 'Home, Beta, 0' });
+    const providers = within(nav).getByRole('button', { name: 'Providers, 3' });
+    const shortcuts = within(nav).getByRole('button', { name: 'Shortcuts, 5, Needs attention' });
+    expect(link).toHaveAttribute('href', '#home');
+    expect(link).toHaveAttribute('lang', 'en');
+    expect(link).toHaveAttribute('hreflang', 'fr');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveClass('eg-surface', 'motion-reduce:transition-none');
+    for (const [row, name] of [
+      [link, 'Home, Beta, 0'],
+      [providers, 'Providers, 3'],
+      [shortcuts, 'Shortcuts, 5, Needs attention']
+    ] as const) {
+      expect(row).toHaveClass('size-14');
+      expect(within(row).getByText(name)).toHaveStyle({ clip: 'rect(0px, 0px, 0px, 0px)' });
+      expect(row.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+      expect(row.querySelector('.rounded-full')).toHaveAttribute('aria-hidden', 'true');
+      expect(row).not.toHaveAttribute('aria-describedby');
+    }
+    expect(providers).toHaveAttribute('type', 'button');
+    expect(shortcuts.querySelector('.rounded-full')).toHaveClass('bg-status-warning');
+    expect(within(nav).getByRole('link', { name: 'Untracked' }).querySelector('.rounded-full')).toBeNull();
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveFocus();
+    await user.tab();
+    expect(link).toHaveFocus();
+    const linkTooltip = await screen.findByRole('tooltip', { name: 'Home' });
+    expect(nav).not.toContainElement(linkTooltip);
+    expect(link).toHaveAccessibleDescription('Home');
+    expect(link).toHaveAccessibleName('Home, Beta, 0');
+    await user.keyboard('{Escape}');
+    expect(link).toHaveFocus();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onNavigate).toHaveBeenCalledOnce();
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await user.tab();
+    expect(providers).toHaveFocus();
+    await user.keyboard(' {Enter}');
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onNavigate).toHaveBeenCalledOnce();
+    await user.hover(shortcuts);
+    expect(await screen.findByRole('tooltip', { name: 'Shortcuts' })).toBeVisible();
+    expect(shortcuts).toHaveAccessibleDescription('Shortcuts');
+    expect(shortcuts).toHaveAccessibleName('Shortcuts, 5, Needs attention');
+  });
+
+  it('replaces group headings and disclosure controls with decorative hairlines while keeping named lists and state', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const onControlledChange = vi.fn();
+    render(
+      <>
+        <Sidebar defaultCollapsed={true}>
+          <NavList
+            label='Workspace'
+            items={[
+              { kind: 'group', id: 'tools', label: 'Tools', items: [home] },
+              group({ onOpenChange }),
+              group({
+                id: 'archive',
+                label: 'Archive',
+                signal: { state: 'standby', text: 'Queue ready' },
+                count: 0,
+                open: false,
+                onOpenChange: onControlledChange,
+                items: [{ id: 'saved', label: 'Saved', href: '#saved' }]
+              })
+            ]}
+          />
+        </Sidebar>
+        <NavList label='Standalone' items={[home]} />
+      </>
+    );
+    const sidebarNav = screen.getByRole('navigation', { name: 'Workspace' });
+    const nav = within(sidebarNav);
+    const divider = '.bg-border-hairline[aria-hidden="true"]';
+    for (const [name, child] of [
+      ['Tools', 'Home'],
+      ['Content', 'Drafts'],
+      ['Archive, Queue ready, 0', 'Saved']
+    ] as const) {
+      const list = nav.getByRole('list', { name });
+      expect(list.closest('li')?.querySelector(divider)).toHaveClass('w-8', 'h-(--border-width)', 'my-1.5');
+      expect(nav.getByText(name)).toHaveStyle({ clip: 'rect(0px, 0px, 0px, 0px)' });
+      expect(within(list).getByRole('link', { name: child })).toBeInTheDocument();
+    }
+    expect(nav.queryByRole('button')).not.toBeInTheDocument();
+    expect(nav.queryByRole('separator')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Standalone' })).getByText('Home')).not.toHaveStyle({
+      clip: 'rect(0px, 0px, 0px, 0px)'
+    });
+    await user.tab();
+    await user.tab();
+    expect(nav.getByRole('link', { name: 'Home' })).toHaveFocus();
+
+    const toggle = screen.getByRole('button', { name: 'Expand sidebar' });
+    await user.click(toggle);
+    expect(sidebarNav.querySelector(divider)).toBeNull();
+    expect(nav.getByText('Tools')).toBeVisible();
+    expect(nav.getByText('Tools')).not.toHaveStyle({ clip: 'rect(0px, 0px, 0px, 0px)' });
+    expect(nav.queryByRole('link', { name: 'Drafts' })).not.toBeInTheDocument();
+    expect(nav.queryByRole('link', { name: 'Saved' })).not.toBeInTheDocument();
+
+    await user.click(nav.getByRole('button', { name: 'Content' }));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+    await user.click(toggle);
+    expect(nav.getByRole('list', { name: 'Content' })).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: 'Saved' })).toBeInTheDocument();
+    await user.click(toggle);
+    expect(nav.getByRole('button', { name: 'Content' })).toHaveAttribute('aria-expanded', 'true');
+    expect(nav.getByRole('button', { name: /Archive.*Queue ready.*0/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(nav.getByRole('link', { name: 'Drafts' })).toBeInTheDocument();
+    expect(nav.queryByRole('link', { name: 'Saved' })).not.toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenCalledOnce();
+    expect(onControlledChange).not.toHaveBeenCalled();
   });
 });
 

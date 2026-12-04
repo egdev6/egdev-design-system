@@ -1,4 +1,6 @@
+import { useId, useState } from 'react';
 import { cn } from '@/lib/cn';
+import type { IconName } from '../../atoms/icon';
 import { surfaceVariants } from '../../primitives/surface';
 import {
   type SidebarProps,
@@ -9,12 +11,36 @@ import {
   sidebarNameVariants,
   sidebarScrollbarVariants,
   sidebarThumbVariants,
+  sidebarToggleVariants,
   sidebarVariants,
   sidebarViewportVariants
 } from './types';
 
-/** Resolve the passive slots and static material recipes; navigation remains consumer-owned. */
-export function useSidebar({ product, children, footer, className, ...native }: SidebarProps) {
+/** Resolve width state, public slots and token-backed part recipes. */
+export function useSidebar({
+  product,
+  children,
+  footer,
+  collapsed,
+  defaultCollapsed = false,
+  onCollapsedChange,
+  messages,
+  className,
+  ...native
+}: SidebarProps) {
+  const [uncontrolled, setUncontrolled] = useState(defaultCollapsed);
+  const isCollapsed = collapsed ?? uncontrolled;
+  const bodyId = useId();
+  const message = isCollapsed ? messages?.expand : messages?.collapse;
+  const toggleLabel = message?.trim() ? message : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  const toggleIcon: IconName = isCollapsed ? 'plus' : 'minus';
+  const toggle = () => {
+    const next = !isCollapsed;
+    if (collapsed === undefined) {
+      setUncontrolled(next);
+    }
+    onCollapsedChange?.(next);
+  };
   const validProduct = product && typeof product.name === 'string' && product.name.trim() ? product : undefined;
   if (product && !validProduct && (typeof process === 'undefined' || process.env.NODE_ENV !== 'production')) {
     console.warn('Sidebar: product name must not be blank.');
@@ -34,8 +60,19 @@ export function useSidebar({ product, children, footer, className, ...native }: 
     scrollDirection,
     children,
     footer,
+    collapsed: isCollapsed,
+    bodyId,
+    toggleIcon,
+    toggleProps: {
+      label: toggleLabel,
+      'aria-expanded': !isCollapsed,
+      'aria-controls': bodyId,
+      className: cn(sidebarToggleVariants()),
+      onClick: toggle
+    },
     rootProps: {
       ...safeNative,
+      'data-state': isCollapsed ? 'collapsed' : 'expanded',
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }),
         sidebarVariants(),
@@ -46,7 +83,7 @@ export function useSidebar({ product, children, footer, className, ...native }: 
     nameClass: cn(sidebarNameVariants()),
     bodyClass: cn(sidebarBodyVariants()),
     viewportClass: cn(sidebarViewportVariants()),
-    contentClass: cn(sidebarContentVariants({ header: !!validProduct })),
+    contentClass: cn(sidebarContentVariants()),
     scrollbarClass: cn(sidebarScrollbarVariants()),
     thumbClass: cn(sidebarThumbVariants()),
     footerClass: cn(

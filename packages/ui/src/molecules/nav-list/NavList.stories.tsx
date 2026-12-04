@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
+import { Sidebar } from '../../organisms/sidebar';
 import { NavList } from './NavList';
 import type { NavListAction, NavListLink, NavListProps } from './types';
 
@@ -37,7 +38,8 @@ function ControlledExample(props: NavListProps) {
  *
  * ## Dependencies
  * Radix Collapsible owns disclosure state and relationships. Icon, Badge, StatusDot and
- * VisuallyHidden provide decorative metadata; Surface's public recipe gives the current row a sheen and light edge.
+ * VisuallyHidden provide metadata; Surface gives the current row a sheen and light edge.
+ * In the Sidebar rail, Tooltip describes each icon row without naming it.
  *
  * ## Usage guidelines
  * The host owns the panel, routing and current section. Mark at most one entry current:
@@ -46,6 +48,9 @@ function ControlledExample(props: NavListProps) {
  * Optional lang and hrefLang describe each anchor independently, with no inferred values.
  * Intercept only unmodified primary clicks for client routing. External closure while a child
  * is focused requires application-owned focus restoration before hiding it.
+ * A collapsed Sidebar supplies compact presentation without a NavList prop: group captions
+ * become decorative divider lines, groups keep their accessible names, and all their rows are shown.
+ * Expanding the Sidebar restores the original disclosures.
  */
 const meta: Meta<typeof NavList> = {
   title: 'Molecules/NavList',
@@ -138,7 +143,7 @@ export const CollapsibleGroups: Story = {
   }
 };
 
-/** Compact rows and two caption types show spacing, muted counts, and alignment after a standalone link. */
+/** Expanded rows and two caption types show spacing, muted counts, and alignment after a standalone link. */
 export const CompactGroups: Story = {
   args: {
     items: [
@@ -151,6 +156,49 @@ export const CompactGroups: Story = {
         count: 12,
         defaultOpen: true,
         items: [{ id: 'saved', label: 'Saved', href: '#saved', icon: 'compass' }]
+      }
+    ]
+  }
+};
+
+/** Both group captions become divider lines in the rail; focus or hover an icon to read its label. */
+export const CompactRail: Story = {
+  decorators: [
+    (Story) => (
+      <div className='h-96'>
+        <Sidebar defaultCollapsed={true}>
+          <Story />
+        </Sidebar>
+      </div>
+    )
+  ],
+  args: {
+    label: 'Settings',
+    items: [
+      { id: 'overview', label: 'Overview', href: '#overview', icon: 'compass', 'aria-current': 'page' },
+      {
+        kind: 'group',
+        id: 'connections',
+        label: 'Connections',
+        items: [
+          { kind: 'action', id: 'providers', label: 'Providers', icon: 'plug', count: 3, onSelect: action('onSelect') }
+        ]
+      },
+      {
+        kind: 'collapsible-group',
+        id: 'controls',
+        label: 'Controls',
+        items: [
+          {
+            kind: 'action',
+            id: 'shortcuts',
+            label: 'Shortcuts',
+            icon: 'keyboard',
+            count: 5,
+            warning: 'Some shortcuts need attention',
+            onSelect: action('onSelect')
+          }
+        ]
       }
     ]
   }
