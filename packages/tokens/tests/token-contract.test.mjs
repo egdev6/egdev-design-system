@@ -429,7 +429,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     assert.equal(defaults.has('--color-surface-pulso-card'), false);
     assert.equal(defaults.has('--shadow-pulso-glow'), false);
     assert.deepEqual(toDeclarationMap(css, { selector: ':root[data-eg-register="unknown"]' }), defaults);
-    assert.equal(scoped.length, 91, '89 scoped roles, one desktop revaluation and one runtime fallback');
+    assert.equal(scoped.length, 95, '93 scoped roles, one desktop revaluation and one runtime fallback');
   }
 });
 
