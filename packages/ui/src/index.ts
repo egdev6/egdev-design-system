@@ -198,7 +198,6 @@ export {
   LiveBandStreams,
   LiveBandVod
 } from './organisms/live-band';
-export * from './organisms/module-rail';
 export type { NotesBoardListProps, NotesBoardProps, NotesBoardSideProps } from './organisms/notes-board';
 export { NotesBoard, NotesBoardList, NotesBoardSide } from './organisms/notes-board';
 export type { NowStripProps } from './organisms/now-strip';

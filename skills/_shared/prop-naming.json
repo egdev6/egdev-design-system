@@ -2202,16 +2202,6 @@
         }
       },
       {
-        "component": "ModuleRail",
-        "type": "string (required landmark name)",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailProps",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
-        }
-      },
-      {
         "component": "ProjectCardCode",
         "type": "string (required)",
         "status": "existing",
@@ -2909,16 +2899,6 @@
           "path": "packages/ui/src/atoms/field-message/types.ts",
           "symbol": "FieldMessageProps",
           "revision": "sha256:6799c86b9ce4de8ed03752e308f768d8a31327c1391b4bda55bb50ba5d7662f1"
-        }
-      },
-      {
-        "component": "ModuleRail",
-        "type": "ModuleRailLink.icon (required decorative IconName)",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailLink",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
         }
       },
       {
@@ -4244,16 +4224,6 @@
         }
       },
       {
-        "component": "ModuleRail",
-        "type": "ModuleRailEntry[] (links and separators)",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailProps",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
-        }
-      },
-      {
         "component": "ProjectCardTags",
         "type": "string[]",
         "status": "existing",
@@ -4418,16 +4388,6 @@
           "path": "packages/ui/src/organisms/calendar-grid/types.ts",
           "symbol": "CalendarGridProps",
           "revision": "sha256:a2b239f6d4a1d4985c726cc28ddc04c588f79e99891dda60e59749bd033b5d8d"
-        }
-      },
-      {
-        "component": "ModuleRail",
-        "type": "ModuleRailMessages (add and state words)",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailProps",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
         }
       },
       {
@@ -5309,16 +5269,6 @@
           "symbol": "MenuEntry",
           "revision": "sha256:cb8c2b9b492e09c5493e3c8354846284bdccc309b8d1afde2d8e9015b4e0f329"
         }
-      },
-      {
-        "component": "ModuleRail",
-        "type": "ModuleRailEntry ('link' optional; 'separator')",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailEntry",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
-        }
       }
     ]
   },
@@ -5459,16 +5409,6 @@
           "path": "packages/ui/src/organisms/calendar-grid/types.ts",
           "symbol": "CalendarGridProps",
           "revision": "sha256:a2b239f6d4a1d4985c726cc28ddc04c588f79e99891dda60e59749bd033b5d8d"
-        }
-      },
-      {
-        "component": "ModuleRail",
-        "type": "(item: ModuleRailLink, event: MouseEvent<HTMLAnchorElement>) => void",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailProps",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
         }
       },
       {
@@ -7923,16 +7863,6 @@
           "symbol": "SidebarProps",
           "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
         }
-      },
-      {
-        "component": "ModuleRail",
-        "type": "ProductIdentity (consumer node, name, optional href)",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailProps",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
-        }
       }
     ]
   },
@@ -7950,18 +7880,7 @@
       "scope": "convention:end-items",
       "contentHash": "sha256:9a95c86f3155874b006075dfa97f7e397b6b78bb2d93506cff5dc37c29fe4b74"
     },
-    "usages": [
-      {
-        "component": "ModuleRail",
-        "type": "ModuleRailLink[]",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailProps",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
-        }
-      }
-    ]
+    "usages": []
   },
   {
     "id": "add-request",
@@ -7986,16 +7905,6 @@
           "path": "packages/ui/src/organisms/calendar-grid/types.ts",
           "symbol": "CalendarGridProps",
           "revision": "sha256:a2b239f6d4a1d4985c726cc28ddc04c588f79e99891dda60e59749bd033b5d8d"
-        }
-      },
-      {
-        "component": "ModuleRail",
-        "type": "(event: MouseEvent<HTMLButtonElement>) => void",
-        "status": "existing",
-        "source": {
-          "path": "packages/ui/src/organisms/module-rail/types.ts",
-          "symbol": "ModuleRailProps",
-          "revision": "sha256:a21f7c5ee39eb148b115ea95a82bd820c692ba3a4f855af380ffc20f3b4f95bd"
         }
       }
     ]

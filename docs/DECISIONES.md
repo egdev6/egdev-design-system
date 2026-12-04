@@ -154,5 +154,6 @@ Recorded by the owner, approved from the egdev-website session after the #645/#6
 - **Rediseño de overlays y widgets** de egdev-live en registro Show.
 - **Marcas de producto:** Mando, Cadencia, egdev-live, Criterio, el media-tool y Quorb usan letras sobre neón («M», «C», «L», «Cr», «Mt», «Q»); con seis productos conviene decidir un sistema de marcas propio.
 - **Marca de Mando:** de momento es una «M» sobre neón en ModuleRail; falta decidir si Mando tiene logo propio.
+  - **2026-12-04:** [ModuleRail was removed from `@egdev/ui`](components/module-rail/RETIRED.md) by owner decision (#676). The supported replacement is the collapsible Sidebar with NavList; this does not change legacy CSS or Mando's branding.
 - **Logos de terceros en Gauge:** Quorb enseña los logos reales de Claude, ChatGPT, Gemini, Cursor y NaN Builders en blanco; los proveedores sin logo (Copilot, OpenRouter, APIs) llevan iniciales. Decidir si se tratan todos igual (monocromo) y revisar las condiciones de uso de cada marca.
 - **Historial de Quorb:** la gráfica del panel es un SVG dibujado a mano; si aparece en otro producto, merece un componente Sparkline.

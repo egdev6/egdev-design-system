@@ -438,7 +438,7 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 ### AppShell
 catalog[] · docs/catalog.json · @egdev/ui · template · —
 - AppShell (components[] · packages/ui/src/templates/app-shell/types.ts)
-  - Catalog composition / slots: Sidebar, ModuleRail, TabBar (catalog[] · docs/catalog.json)
+  - Catalog composition / slots: Sidebar, TabBar (catalog[] · docs/catalog.json)
   - Composes: Button (packages/ui/src/templates/app-shell/AppShell.tsx)
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - appShellBodyVariants base: flex →
@@ -734,27 +734,6 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · —
   - media: ReactNode; Decorative, non-focusable media, never interactive or the sole source of meaning. (components[] · packages/ui/src/organisms/lab-stage/types.ts)
   - title: string; Main heading text; supply trailing whitespace before an accent when needed. (components[] · packages/ui/src/organisms/lab-stage/types.ts)
   - titleVariant: enum; Display recipe of the scene's own heading: `hero` (default) or the smaller `show` step, so a long title can fit its column. Independent of `level`; the accent glows only with `hero`. (components[] · packages/ui/src/organisms/lab-stage/types.ts)
-### ModuleRail
-catalog[] · docs/catalog.json · @egdev/ui · organism · Tooltip + VisuallyHidden
-- ModuleRail (components[] · packages/ui/src/organisms/module-rail/types.ts)
-  - Catalog composition / slots: Icon, IconButton, StatusDot, Surface recipe; consumer identity (catalog[] · docs/catalog.json)
-  - Composes: Icon (packages/ui/src/organisms/module-rail/ModuleRail.tsx), IconButton (packages/ui/src/organisms/module-rail/ModuleRail.tsx), StatusDot (packages/ui/src/organisms/module-rail/ModuleRail.tsx), Tooltip (packages/ui/src/organisms/module-rail/ModuleRail.tsx), VisuallyHidden (packages/ui/src/organisms/module-rail/ModuleRail.tsx)
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - moduleRailVariants base: gap-2 → --spacing-2
-    - moduleRailVariants base: py-4 → --spacing-4
-    - railLinkVariants base: rounded-md → --radius-md
-    - railLinkVariants base: focus-visible:shadow-focus → --shadow-focus
-    - railListVariants base: gap-2 → --spacing-2
-    - railListVariants base: p-0 → --spacing-0
-    - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
-    - surfaceVariants({ tone: 'surface-3', elevation: 1, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
-  - endItems: ModuleRailLink[]; Pinned destinations after the add action. (components[] · packages/ui/src/organisms/module-rail/types.ts)
-  - items: ModuleRailEntry[]; Ordered destinations and separators. (components[] · packages/ui/src/organisms/module-rail/types.ts)
-  - label: string; Accessible navigation landmark name. (components[] · packages/ui/src/organisms/module-rail/types.ts)
-  - messages: ModuleRailMessages; Localized add and state words. (components[] · packages/ui/src/organisms/module-rail/types.ts)
-  - onAdd: ((event: MouseEvent<HTMLButtonElement, MouseEvent>) => void); Requests creation; omitted when creation is unavailable. (components[] · packages/ui/src/organisms/module-rail/types.ts)
-  - onNavigate: ((item: ModuleRailLink, event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void); Called on native link click; the consumer owns routing. (components[] · packages/ui/src/organisms/module-rail/types.ts)
-  - product: ProductIdentity; Consumer artwork and optional product home. (components[] · packages/ui/src/organisms/module-rail/types.ts)
 ### NotesBoard
 catalog[] · docs/catalog.json · @egdev/ui · organism · — (native ordered list)
 - NotesBoard (components[] · packages/ui/src/organisms/notes-board/types.ts)
@@ -2922,8 +2901,6 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · Slot
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
-    - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
-    - surfaceVariants({ tone: 'surface-3', elevation: 1, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'lg' }) · packages/ui/src/organisms/preview-frame/usePreviewFrame.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-0', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
@@ -3651,8 +3628,6 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
-    - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
-    - surfaceVariants({ tone: 'surface-3', elevation: 1, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'lg' }) · packages/ui/src/organisms/preview-frame/usePreviewFrame.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-0', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/sidebar/useSidebar.ts; see Surface anatomy
@@ -3837,13 +3812,6 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - menuVariants base: font-sans → --font-sans
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'full' }) · packages/ui/src/molecules/menu/types.ts; see Surface anatomy
     - surfaceVariants({ tone: 'overlay', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/menu/useMenu.ts; see Surface anatomy
-### moduleRailVariants
-- moduleRailVariants (components[] · packages/ui/src/organisms/module-rail/types.ts · @egdev/ui)
-  - Visual anatomy (source classes; unresolved is not a guessed value):
-    - moduleRailVariants base: gap-2 → --spacing-2
-    - moduleRailVariants base: py-4 → --spacing-4
-    - surfaceVariants({ tone: 'surface-1', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
-    - surfaceVariants({ tone: 'surface-3', elevation: 1, padding: 'none', radius: 'md' }) · packages/ui/src/organisms/module-rail/useModuleRail.ts; see Surface anatomy
 ### navListVariants
 - navListVariants (components[] · packages/ui/src/molecules/nav-list/types.ts · @egdev/ui)
   - Visual anatomy (source classes; unresolved is not a guessed value):
@@ -3963,6 +3931,7 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - No statically extracted anatomy.
 Not exported:
 - LiveBand (catalog[] · docs/catalog.json)
+- ModuleRail (catalog[] · docs/catalog.json)
 - GaugeDock (catalog[] · docs/catalog.json)
 - HoverCard (catalog[] · docs/catalog.json)
 - ListItem row variant (catalog[] · docs/catalog.json)
@@ -3981,11 +3950,11 @@ Not exported:
 - absolute-deadline-text: deadlineText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
 - accent-line-break: accentBreak; approved; Heading, SectionHeader, Text (propNaming[] · skills/_shared/prop-naming.json)
 - accepted-file-types: acceptedTypes; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
-- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, ModuleRail, NavList, NavListAction, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
+- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, NavList, NavListAction, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation (propNaming[] · skills/_shared/prop-naming.json)
 - action-alternative-text: actionAltText; approved; Toast (propNaming[] · skills/_shared/prop-naming.json)
 - active-row: activeRowId; approved; Table (propNaming[] · skills/_shared/prop-naming.json)
 - active-section-id: activeId; approved; SectionNav (propNaming[] · skills/_shared/prop-naming.json)
-- add-request: onAdd; approved; CalendarGrid, ModuleRail (propNaming[] · skills/_shared/prop-naming.json)
+- add-request: onAdd; approved; CalendarGrid (propNaming[] · skills/_shared/prop-naming.json)
 - anchor-corner-position: position; approved; Indicator (propNaming[] · skills/_shared/prop-naming.json)
 - anchor-zone-binding: zone; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - animation-paused: animationPaused; approved;  (propNaming[] · skills/_shared/prop-naming.json)
@@ -4006,7 +3975,7 @@ Not exported:
 - collapsed-change: onCollapsedChange; approved; Sidebar (propNaming[] · skills/_shared/prop-naming.json)
 - collapsed-state: collapsed; approved; Sidebar (propNaming[] · skills/_shared/prop-naming.json)
 - collection-filtering: filtering; approved; CommandPalette (propNaming[] · skills/_shared/prop-naming.json)
-- collection-items: items; approved; Breadcrumb, CalendarGrid, Carousel, CommandPalette, FooterNavigation, GaugeGroup, LanguageSwitcher, Menu, MenuSubmenuItem, ModuleRail, NavList, ProjectCardCode, ProjectCardTags, SectionNav, SocialLinks, TabBar, Tabs, TerminalCardList, Timeline, TopBar (propNaming[] · skills/_shared/prop-naming.json)
+- collection-items: items; approved; Breadcrumb, CalendarGrid, Carousel, CommandPalette, FooterNavigation, GaugeGroup, LanguageSwitcher, Menu, MenuSubmenuItem, NavList, ProjectCardCode, ProjectCardTags, SectionNav, SocialLinks, TabBar, Tabs, TerminalCardList, Timeline, TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - committed-value-change: onValueCommit; approved; Slider (propNaming[] · skills/_shared/prop-naming.json)
 - compact-presentation: compact; approved; SearchTrigger (propNaming[] · skills/_shared/prop-naming.json)
 - condition-description: stateText; approved; Gauge, GaugeGroupRing (propNaming[] · skills/_shared/prop-naming.json)
@@ -4039,7 +4008,7 @@ Not exported:
 - effect-profile: profile; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - effect-progress: progress; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - effect-scene: scene; approved;  (propNaming[] · skills/_shared/prop-naming.json)
-- end-items: endItems; approved; ModuleRail (propNaming[] · skills/_shared/prop-naming.json)
+- end-items: endItems; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - entrance-delay: delay; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - entry-action-select: onSelect; approved; Menu, NavListAction (propNaming[] · skills/_shared/prop-naming.json)
 - expired-deadline-message: expiredText; approved; Countdown (propNaming[] · skills/_shared/prop-naming.json)
@@ -4097,21 +4066,21 @@ Not exported:
 - layout-collapse-below: collapseBelow; approved; Grid (propNaming[] · skills/_shared/prop-naming.json)
 - layout-gap: gap; approved; Cluster, Grid, SocialLinks, Stack (propNaming[] · skills/_shared/prop-naming.json)
 - layout-orientation: orientation; approved; Divider, RadioGroup (propNaming[] · skills/_shared/prop-naming.json)
-- leading-icon: icon; approved; Badge, Button, Chip, ChipGroupOption, CommandPaletteItem, EmptyState, FieldMessage, IconButton, Input, LanguageSwitcherItem, MenuEntry, ModuleCard, ModuleRail, NavList, NavListAction, Notice, SocialLinkItem, TabBarItem, Timeline, Toast, Toggle (propNaming[] · skills/_shared/prop-naming.json)
+- leading-icon: icon; approved; Badge, Button, Chip, ChipGroupOption, CommandPaletteItem, EmptyState, FieldMessage, IconButton, Input, LanguageSwitcherItem, MenuEntry, ModuleCard, NavList, NavListAction, Notice, SocialLinkItem, TabBarItem, Timeline, Toast, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - leading-status-badge: statusBadge; approved; NowCard, ProjectCard (propNaming[] · skills/_shared/prop-naming.json)
 - leading-status-presentation: statusPresentation; approved; NowCard (propNaming[] · skills/_shared/prop-naming.json)
 - line-particle-direction: lineDirection; approved;  (propNaming[] · skills/_shared/prop-naming.json)
 - live-presentation: live; approved; SelectTileOption (propNaming[] · skills/_shared/prop-naming.json)
-- localized-messages: messages; approved; AppShell, AttachmentField, CalendarGrid, Carousel, CommandPalette, DetailHeader, MeterRow, ModuleCard, ModuleRail, Pagination, ShortcutRecorder, Sidebar, TabBar, Table, Timeline, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
+- localized-messages: messages; approved; AppShell, AttachmentField, CalendarGrid, Carousel, CommandPalette, DetailHeader, MeterRow, ModuleCard, Pagination, ShortcutRecorder, Sidebar, TabBar, Table, Timeline, WebTemplate (propNaming[] · skills/_shared/prop-naming.json)
 - main-axis-distribution: justifyContent; approved; Cluster, Stack (propNaming[] · skills/_shared/prop-naming.json)
 - max-file-bytes: maxFileBytes; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
 - max-file-count: maxFiles; approved; AttachmentField (propNaming[] · skills/_shared/prop-naming.json)
 - measurement-text-equivalent: valueText; approved; Gauge, GaugeGroupRing, MeterRow, ProgressBar, Slider (propNaming[] · skills/_shared/prop-naming.json)
-- menu-entry-kind: kind; approved; MenuEntry, ModuleRail, NavList (propNaming[] · skills/_shared/prop-naming.json)
+- menu-entry-kind: kind; approved; MenuEntry, NavList (propNaming[] · skills/_shared/prop-naming.json)
 - message-summary: summary; approved; Notice, Toast (propNaming[] · skills/_shared/prop-naming.json)
 - modal-action-pending: pending; approved; AlertDialog, Dialog (propNaming[] · skills/_shared/prop-naming.json)
 - move-intent: onMove; approved; CalendarGrid (propNaming[] · skills/_shared/prop-naming.json)
-- navigation-intent: onNavigate; approved; Breadcrumb, CalendarGrid, Menu, ModuleRail, NavList, Pagination, SectionNav, TabBar, TopBar (propNaming[] · skills/_shared/prop-naming.json)
+- navigation-intent: onNavigate; approved; Breadcrumb, CalendarGrid, Menu, NavList, Pagination, SectionNav, TabBar, TopBar (propNaming[] · skills/_shared/prop-naming.json)
 - new-tab-navigation: external; approved; Chip, Link, SocialLinkItem (propNaming[] · skills/_shared/prop-naming.json)
 - new-tab-notice: newTabText; approved; Chip, DetailHeader, Link, SocialLinks (propNaming[] · skills/_shared/prop-naming.json)
 - numeric-display-help: help; approved; MeterRow (propNaming[] · skills/_shared/prop-naming.json)
@@ -4133,7 +4102,7 @@ Not exported:
 - pressed-state: pressed; approved; Chip, Toggle (propNaming[] · skills/_shared/prop-naming.json)
 - preview-thumbnail: thumb; approved; SelectTileOption (propNaming[] · skills/_shared/prop-naming.json)
 - primary-value: value; approved; AttachmentField, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, Gauge, GaugeGroupRing, MeterRow, Pagination, ProgressBar, RadioGroup, SectionNav, Select, SelectTile, SelectTileOption, ShortcutRecorder, Slider, Stat, StepMeter, Table, Tabs (propNaming[] · skills/_shared/prop-naming.json)
-- product-identity: product; approved; ModuleRail, Sidebar (propNaming[] · skills/_shared/prop-naming.json)
+- product-identity: product; approved; Sidebar (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-source: source; approved; PullQuote (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-text: text; approved; PullQuote (propNaming[] · skills/_shared/prop-naming.json)
 - recording-duration-text: durationText; approved; LiveBandVod (propNaming[] · skills/_shared/prop-naming.json)

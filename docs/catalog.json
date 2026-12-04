@@ -459,7 +459,7 @@
     "radix": "Tooltip",
     "compone": "Portal",
     "accion": "nuevo",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/75): supplementary plain text for one asChild trigger on Radix Tooltip, with its own provider, Radix default delays and its own portal (no separate Portal primitive). Material overlay bubble with solid surface-2 under reduced transparency, opacity fade without transform. Needed by IconButton, ModuleRail and Gauge. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/75): supplementary plain text for one asChild trigger on Radix Tooltip, with its own provider, Radix default delays and its own portal (no separate Portal primitive). Material overlay bubble with solid surface-2 under reduced transparency, opacity fade without transform. Needed by IconButton, compact NavList and Gauge. No stylesheet."
   },
   {
     "actual": "—",
@@ -1086,7 +1086,7 @@
     "radix": "Tooltip + VisuallyHidden",
     "compone": "Icon, IconButton, StatusDot, Surface recipe; consumer identity",
     "accion": "mantener",
-    "notas": "Deprecated (#676): use the collapsible [Sidebar v0.4](components/sidebar/v0.4/spec.md) with NavList. See the [deprecation record](components/module-rail/DEPRECATED.md). ModuleRail still exports and keeps its behavior until a separate removal in the next minor after Sidebar v0.4 ships. Compact navigation under the approved #124 plan: native links, consumer-selected current page, grouped items and optional pinned identity, add action and end links. Consumer owns routing and responsive switching. Browser visual and accessibility verification pending."
+    "notas": "Retired from @egdev/ui by owner decision ([#676](https://github.com/egdev6/egdev-design-system/issues/676), 2026-12-04) after deprecation in @egdev/ui 0.19.0: exports, stories, tests and implementation removed. See the [retirement record](components/module-rail/RETIRED.md) and use the collapsible [Sidebar v0.4](components/sidebar/v0.4/spec.md) with compact [NavList v0.5](components/nav-list/v0.5/spec.md). Historical #124 v0.1 record: native links, consumer-selected current page, grouped items and optional pinned identity, add action and end links. Legacy rail CSS is unchanged."
   },
   {
     "actual": "StageFrame",
@@ -1348,9 +1348,9 @@
     "nivel": "template",
     "destino": "ui",
     "radix": "—",
-    "compone": "Sidebar, ModuleRail, TabBar",
+    "compone": "Sidebar + TabBar",
     "accion": "nuevo",
-    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/130) and its [implementation plan](components/app-shell/v0.1/implementation-plan.md): slot-based application region layout that docks a consumer-supplied Sidebar or ModuleRail beside the single main landmark and a TabBar at the bottom below the 56rem viewport threshold, with a built-in localized skip link. Owns placement, sticky in-flow docking, document scroll and responsive visibility only; navigation data, routing, current page and region Material stay with the organisms and consumer. No stylesheet, no new token and no new dependency; browser visual and accessibility verification pending."
+    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/130) and its [implementation plan](components/app-shell/v0.1/implementation-plan.md): slot-based application region layout that docks a consumer-supplied Sidebar beside the single main landmark and a TabBar at the bottom below the 56rem viewport threshold, with a built-in localized skip link. See [wide and narrow navigation composition](components/app-shell/navigation-composition.md). Owns placement, sticky in-flow docking, document scroll and responsive visibility only; navigation data, routing, current page and region Material stay with the organisms and consumer. No stylesheet, no new token and no new dependency; browser visual and accessibility verification pending."
   },
   {
     "actual": "—",

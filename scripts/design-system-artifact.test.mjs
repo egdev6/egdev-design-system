@@ -836,7 +836,7 @@ test('artifact identifies the design system and its package version set', () => 
   const artifact = read('packages/system/design-system.json');
   assert.equal(artifact.name, 'egdev-design-system');
   assert.equal(artifact.schemaVersion, '1.0.0');
-  assert.equal(artifact.components.length, 194);
+  assert.equal(artifact.components.length, 192);
   assert.equal(artifact.catalog.length, 117);
   assert.equal(artifact.propNaming.length, 211);
   assert.deepEqual(
@@ -994,7 +994,7 @@ test('NavList documents mixed native rows without changing the root schema (#605
   assert.ok(catalog.notas.includes('[v0.5 (#676)](components/nav-list/v0.5/spec.md)'));
 });
 
-test('artifact publishes the Quorb prop contracts and the continued availability of deprecated ModuleRail', () => {
+test('artifact publishes the Quorb prop contracts and records ModuleRail retirement', () => {
   const { components, catalog, propNaming } = read('packages/system/design-system.json');
   const props = (component) => components.find(({ name }) => name === component).props;
   const rows = (component) => props(component).map(({ name, required, default: value }) => [name, required, value]);
@@ -1057,7 +1057,25 @@ test('artifact publishes the Quorb prop contracts and the continued availability
     );
   }
   assert.ok(propNaming.find(({ id }) => id === 'localized-messages').components.includes('Sidebar'));
-  assert.equal(catalog.find(({ name }) => name === 'ModuleRail').available, true);
+  assert.equal(catalog.find(({ name }) => name === 'ModuleRail').available, false);
+  assert.equal(
+    components.some(({ name }) => name === 'ModuleRail' || name === 'moduleRailVariants'),
+    false
+  );
+  assert.equal(
+    propNaming.some(({ components }) => components.includes('ModuleRail')),
+    false
+  );
+  assert.deepEqual(
+    propNaming.find(({ id }) => id === 'end-items'),
+    {
+      id: 'end-items',
+      name: 'endItems',
+      status: 'approved',
+      components: []
+    }
+  );
+  assert.deepEqual(catalog.find(({ name }) => name === 'AppShell').composes, ['Sidebar', 'TabBar']);
   const docs = read('docs/catalog.json');
   for (const [name, path] of [
     ['Sidebar', 'sidebar/v0.4/spec.md'],
@@ -1068,10 +1086,11 @@ test('artifact publishes the Quorb prop contracts and the continued availability
   ]) {
     assert.ok(docs.find(({ nombre }) => nombre === name).notas.includes(`](components/${path})`), path);
   }
-  assert.match(
-    docs.find(({ nombre }) => nombre === 'ModuleRail').notas,
-    /Deprecated \(#676\): use the collapsible \[Sidebar v0\.4\]\(components\/sidebar\/v0\.4\/spec\.md\)/
-  );
+  const retirement = docs.find(({ nombre }) => nombre === 'ModuleRail').notas;
+  assert.match(retirement, /^Retired from @egdev\/ui by owner decision .*2026-12-04/);
+  for (const path of ['module-rail/RETIRED.md', 'sidebar/v0.4/spec.md', 'nav-list/v0.5/spec.md']) {
+    assert.ok(retirement.includes(`](components/${path})`), path);
+  }
 });
 
 test('ShortcutRecorder publishes its own prop contract, composition and five naming usages (#686)', () => {
