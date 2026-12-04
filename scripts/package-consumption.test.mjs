@@ -7088,7 +7088,9 @@ function assertTopBarConsumerCSS(css) {
 function assertPulsoTopBarCSS(css) {
   const root = ':root[data-eg-register=pulso]';
   const certified = `${root}[data-eg-pulso-glass=bounded]`;
-  const preference = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  // #698 S1: glass applies by default inside the support gate; reduced transparency and forced colors override it.
+  const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+  const either = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
   const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
   const scope = `[${root}_&]`;
   const state = 'data-[state=glass]';
@@ -7114,11 +7116,31 @@ function assertPulsoTopBarCSS(css) {
   ]) {
     assertConsumerRule(
       css,
-      `${preference}:${support}:[${certified}_&]:${state}:${utility}`,
+      `${support}:[${certified}_&]:${state}:${utility}`,
       `${certified} &[data-state="glass"]`,
       declaration
     );
   }
+  // Reduced transparency restores the opaque fill and drops the filter; forced colors, alone or with it, restore
+  // system paint on the same selector chain.
+  for (const [gates, utility, declaration] of [
+    [`${reduced}:${support}`, 'bg-primitive-neutral-950', /background-color:\s*var\(--color-primitive-neutral-950[,)]/],
+    [`forced-colors:${support}`, 'bg-[color:Canvas]', /background-color:\s*Canvas/i],
+    [`forced-colors:${reduced}:${support}`, 'bg-[color:Canvas]', /background-color:\s*Canvas/i],
+    [`${either}:${support}`, '[backdrop-filter:none]', /backdrop-filter:\s*none;/]
+  ]) {
+    assertConsumerRule(
+      css,
+      `${gates}:[${certified}_&]:${state}:${utility}`,
+      `${certified} &[data-state="glass"]`,
+      declaration
+    );
+  }
+  assert.doesNotMatch(
+    css,
+    /not\s*\(\s*prefers-reduced-transparency/,
+    'The stylesheet must never negate the preference'
+  );
 }
 
 function assertSectionShellConsumerCSS(css) {
@@ -7236,15 +7258,30 @@ function assertCommunityPulsoCSS(css) {
     assertConsumerRule(css, `[${root}_&]:${utility}`, `${root} &`, declaration);
   }
   const host = '[data-eg-pulso-glass=bounded]';
-  const preference = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+  // #698 S1: glass applies by default inside the support gate; reduced transparency and forced colors override it.
   const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
-  const glass = `${preference}:${support}:[${root}_&:is(${host},${host}_*)]`;
+  const glass = `${support}:[${root}_&:is(${host},${host}_*)]`;
   for (const [utility, declaration] of [
     ['bg-bg-glass', /background-color:\s*var\(--color-bg-glass[,)]/],
     ['backdrop-blur-[var(--blur-glass)]', /blur\(var\(--blur-glass\)\)/],
     ['shadow-[var(--shadow-card)]', /--tw-shadow:\s*var\(--shadow-card\)/]
   ]) {
     assertConsumerRule(css, `${glass}:${utility}`, `${root} &:is(${host}, ${host} *)`, declaration);
+  }
+  for (const [gates, utility, declaration] of [
+    [
+      '[@media(prefers-reduced-transparency:reduce)]',
+      'bg-primitive-neutral-950',
+      /background-color:\s*var\(--color-primitive-neutral-950[,)]/
+    ],
+    ['forced-colors', 'bg-[color:Canvas]', /background-color:\s*Canvas/i]
+  ]) {
+    assertConsumerRule(
+      css,
+      `${gates}:${support}:[${root}_&:is(${host},${host}_*)]:${utility}`,
+      `${root} &:is(${host}, ${host} *)`,
+      declaration
+    );
   }
   for (const [utility, declaration] of [
     ['max-w-(--measure-pulso-community-copy)', /max-width:\s*var\(--measure-pulso-community-copy\)/],
@@ -8591,8 +8628,12 @@ try {
   for (const paint of ['border-b-alpha-red-22', 'bg-primitive-neutral-950', 'shadow-none', '[backdrop-filter:none]']) {
     assert.ok(header.classList.contains(scope + paint), paint);
   }
-  const bounded = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:';
+  const bounded = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:';
   assert.ok(header.classList.contains(bounded + 'bg-[color:var(--color-surface-pulso-topbar)]'));
+  // Reduced transparency and forced colors restore the opaque and system fills on the same chain.
+  assert.ok(header.classList.contains('[@media(prefers-reduced-transparency:reduce)]:' + bounded + 'bg-primitive-neutral-950'));
+  assert.ok(header.classList.contains('forced-colors:' + bounded + 'bg-[color:Canvas]'));
+  assert.ok(!header.className.includes('not_(prefers-reduced-transparency'));
   assert.ok([...header.querySelector('nav').parentElement.classList].some((name) => name.endsWith(':max-w-[calc(var(--content-max)+2*var(--gutter))]')));
   const launcher = header.querySelector('button[aria-haspopup="dialog"]');
   assert.equal(launcher.textContent, 'Open packed navigation');
@@ -13603,8 +13644,12 @@ const typeOverrides = (css) => extractTokenDeclarations(css)
   .map(({ name, value, conditions }) => [name, value.replace(/\\s+/g, ''), conditions])
   .sort(([first], [second]) => first.localeCompare(second));
 const scopedType = typeOverrides(shipped);
-// The 31-row budget already includes the four scoped dock declarations.
-assert.equal(scopedType.length, 31);
+// The 33-row budget already includes the four scoped dock declarations and the two TopBar nav-link declarations (#698).
+assert.equal(scopedType.length, 33);
+assert.deepEqual(scopedType.filter(([name]) => name.startsWith('--text-pulso-nav-link')), [
+  ['--text-pulso-nav-link', '15px', []],
+  ['--text-pulso-nav-link--font-weight', '600', []]
+]);
 assert.deepEqual(scopedType.filter(([name]) => name.startsWith('--text-pulso-dock-')), [
   ['--text-pulso-dock-name', '19px', []],
   ['--text-pulso-dock-name--line-height', '22px', []],
@@ -13679,11 +13724,12 @@ const pulsoRoot = ':root[data-eg-register=pulso]';
 const pulsoClass = '[' + pulsoRoot + '_&]:';
 const nowCardHost = '[data-eg-pulso-glass=bounded]';
 const nowCardBackdrop = '[' + pulsoRoot + '_&:is(' + nowCardHost + ',' + nowCardHost + '_*)]:';
-const nowCardCertified = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:' + nowCardBackdrop;
+const nowCardSupport = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:';
+const nowCardCertified = nowCardSupport + nowCardBackdrop;
 const nowCardFoot = '[' + pulsoRoot + '_.eg-now-card_&]:';
 for (const [mode, css] of [['native', emitted], ['Tailwind', twCss]]) {
   for (const candidate of [
-    pulsoClass + 'sr-only', pulsoClass + 'rotate-180',
+    pulsoClass + 'rotate-180',
     pulsoClass + 'text-[length:var(--text-pulso-dock-name)]',
     pulsoClass + 'text-[length:var(--text-pulso-dock-number)]',
     '[' + pulsoRoot + '_.eg-section-nav_&]:border-alpha-red-22'
@@ -13694,6 +13740,9 @@ for (const [mode, css] of [['native', emitted], ['Tailwind', twCss]]) {
   assertConsumerRule(css, pulsoClass + 'bg-primitive-neutral-950', pulsoRoot + ' &', /background-color:\\s*var\\(--color-primitive-neutral-950[,)]/);
   assertConsumerRule(css, nowCardCertified + 'bg-bg-glass', pulsoRoot + ' &:is(' + nowCardHost + ', ' + nowCardHost + ' *)', /background-color:\\s*var\\(--color-bg-glass[,)]/);
   assertConsumerRule(css, nowCardCertified + 'hover:shadow-[var(--shadow-glow-active)]', pulsoRoot + ' &:is(' + nowCardHost + ', ' + nowCardHost + ' *):hover', /--tw-shadow:\\s*var\\(--shadow-glow-active\\)/);
+  // #698 S1: reduced transparency restores the opaque fill and forced colors the system paint on the same chain.
+  assertConsumerRule(css, '[@media(prefers-reduced-transparency:reduce)]:' + nowCardCertified + 'bg-primitive-neutral-950', pulsoRoot + ' &:is(' + nowCardHost + ', ' + nowCardHost + ' *)', /background-color:\\s*var\\(--color-primitive-neutral-950[,)]/);
+  assertConsumerRule(css, 'forced-colors:' + nowCardCertified + 'bg-[color:Canvas]', pulsoRoot + ' &:is(' + nowCardHost + ', ' + nowCardHost + ' *)', /background-color:\\s*Canvas/i);
   assertConsumerRule(css, nowCardFoot + 'bg-transparent', pulsoRoot + ' .eg-now-card &', /background-color:\\s*transparent/);
   assertConsumerRule(css, nowCardFoot + 'border-t-border-subtle', pulsoRoot + ' .eg-now-card &', /border-top-color:\\s*var\\(--color-border-subtle[,)]/);
   // Assert the tonal role bindings independently of the resolved Pulso glass paint.
@@ -13870,7 +13919,7 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
 }
 writeFileSync('footer-native.css', emitted);
 writeFileSync('footer-tailwind.css', twCss);
-assert.equal(scoped.length, 89, 'Packed native artifact must expose 89 Pulso roles');
+assert.equal(scoped.length, 93, 'Packed native artifact must expose 93 Pulso roles');
 assert.deepEqual(scoped.filter((name) => !names.includes(name)), ${JSON.stringify(
   [
     '--color-surface-pulso-card',
@@ -14215,7 +14264,9 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
             frame.getComputedStyle(pixel).display,
             frame.getComputedStyle(position).position,
             frame.getComputedStyle(label).textTransform,
-            frame.getComputedStyle(link).textDecorationLine
+            frame.getComputedStyle(link).textDecorationLine,
+            frame.getComputedStyle(link).minHeight,
+            link.getBoundingClientRect().height
           ];
         })
       };
@@ -14258,11 +14309,16 @@ async function checkSectionNavBrowser({ page, evaluate, product }, origin, conte
           ['03 Resources for ongoing collaboration and documentation', 'location']
         ]
       );
-      for (const [index, [, , pixel, position, casing, decoration]] of panel.rows.entries()) {
-        assert.equal(pixel, pulso ? 'none' : 'block');
-        assert.equal(position, pulso ? 'absolute' : 'static');
+      for (const [index, [, , pixel, position, casing, decoration, minHeight, height]] of panel.rows.entries()) {
+        // #698 S6: the Pulso row shows its Pixel and zone number as Grafito does.
+        assert.equal(pixel, 'block');
+        assert.equal(position, 'static');
         assert.equal(casing, pulso ? 'none' : 'uppercase');
         assert.equal(decoration, index === 2 ? 'underline' : 'none');
+        // #698 S6, L4: without a fine pointer (headless Chrome reports none) the Pulso row keeps the 56px minimum,
+        // and its insets sit inside it (border-box) with no reset in this document; Grafito rows are unchanged.
+        assert.equal(minHeight, pulso ? '56px' : '44.8px');
+        assert.ok(Math.abs(height - (pulso ? 56 : 44.8)) < 0.1, register + ' row ' + index + ' is ' + height + 'px');
       }
       const escapeKey = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
       await page('Input.dispatchKeyEvent', { type: 'keyDown', ...escapeKey });

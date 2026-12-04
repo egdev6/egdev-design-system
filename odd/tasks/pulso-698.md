@@ -14,12 +14,15 @@ egdev-website consumer request #698 (DS 27d1e8a; ui 0.21.0 adopted). Full text a
 
 ## Tasks
 
-- T1 — S1 Firefox gate fix across all glass recipes — worker — in progress
-- T2 — S2–S6 visual parity fixes (after T1) — worker(s) — pending
-- T3 — integration + full Verify — parent — pending
+- T1 — S1 Firefox gate fix across all glass recipes — worker — done (41 gates, 13 recipes; Chromium 0 diffs, Firefox glass)
+- T2 — S2–S6 visual parity fixes — workers — done (L3/L4 tokens; dock rows box-border fix: rows measured 72px)
+- T3 — integration + full Verify — worker — done (15/15 green, 4769 tests; dts excludes src/test)
 - T4 — PR, CI, merge, release, close #698, notify website — parent — pending
 
 ## Log
 
 - L1: egdev-website session (correlation e11a47db22ec0c4d8cb40baa55f4ea71): "New consumer request approved by Enrique: https://github.com/egdev6/egdev-design-system/issues/698. Most important: Pulso glass NEVER applies in Firefox ..." Also: "an incremental Next build reused stale @egdev/ui CSS; consumers should rebuild from a clean .next".
 - L2: Owner in this session, 2026-12-04: "pues vamos con la 698". Plans in the commit (pulso-parity L19 precedent).
+- L3: Owner 2026-12-04 approved two new pulso-scoped tokens ("Crear los dos tokens nuevos bajo pulso"): --color-bg-pulso-icon-button: rgba(255, 255, 255, .03) (S2) and --text-pulso-nav-link: 15px with --text-pulso-nav-link--font-weight: 600 (S4).
+- L4: Owner 2026-12-04: dock row height "Token nuevo de 41px, solo con mouse": --size-pulso-dock-row-min: 41px applied only under pointer: fine (touch keeps 56px for the 44px minimum). Worker A had reused --color-bg-pulso-topic and --text-row-label; replaced by the L3 tokens.
+- L5: Integration found Pulso dock rows rendering 72px (content-box min-h + padding); added a pulso-scoped box-border to the row recipe (trigger already had it).

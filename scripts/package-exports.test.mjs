@@ -881,9 +881,11 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
     };
     const scope = '[:root[data-eg-register=pulso]_&]';
     const state = `${scope}:data-[state=glass]:`;
-    const preferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+    // #698 S1: glass applies by default inside the support gate; reduced transparency and forced colors override it.
+    const reduced = '[@media(prefers-reduced-transparency:reduce)]';
+    const either = '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]';
     const support = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
-    const bounded = `${preferences}:${support}:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:`;
+    const bounded = `${support}:[:root[data-eg-register=pulso][data-eg-pulso-glass=bounded]_&]:data-[state=glass]:`;
     const cap = recipe(row, `${scope}:max-w-[calc(var(--content-max)+2*var(--gutter))]`);
     assert.match(cap.declaration, /max-width:\s*calc\(var\(--content-max\) \+ 2 \* var\(--gutter\)\)/);
     const alpha = recipe(header, `${bounded}bg-[color:var(--color-surface-pulso-topbar)]`);
@@ -907,17 +909,42 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
       const unblurred = recipe(header, `${state}[${property}:none]`);
       assert.ok(unblurred.declaration.includes(`${property}: none;`));
     }
+    const supports = '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))';
+    const guards = (recipeRule) =>
+      recipeRule.conditions
+        .filter((value) => /^@(?:media|supports)\b/.test(value))
+        .map((value) => value.replace(/\s/g, ''));
     for (const guarded of [alpha, ...optics]) {
-      assert.deepEqual(
-        guarded.conditions
-          .filter((value) => /^@(?:media|supports)\b/.test(value))
-          .map((value) => value.replace(/\s/g, '')),
-        [
-          '@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))',
-          '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))'
-        ]
-      );
+      assert.deepEqual(guards(guarded), [supports]);
     }
+    // Reduced transparency restores the opaque fill and drops the filter; forced colors, alone or with it, restore
+    // system paint. Each override repeats the glass chain, so it is emitted after the glass rule it replaces.
+    const reducedFill = recipe(header, `${reduced}:${bounded}bg-primitive-neutral-950`);
+    assert.match(reducedFill.declaration, /background-color:\s*var\(--color-primitive-neutral-950[,)]/);
+    assert.deepEqual(guards(reducedFill), ['@media(prefers-reduced-transparency:reduce)', supports]);
+    const systemFill = recipe(header, `forced-colors:${bounded}bg-[color:Canvas]`);
+    const bothFill = recipe(header, `forced-colors:${reduced}:${bounded}bg-[color:Canvas]`);
+    for (const forcedFill of [systemFill, bothFill]) {
+      assert.match(forcedFill.declaration, /background-color:\s*Canvas/i);
+    }
+    assert.deepEqual(guards(systemFill), ['@media(forced-colors:active)', supports]);
+    assert.deepEqual(guards(bothFill), [
+      '@media(forced-colors:active)',
+      '@media(prefers-reduced-transparency:reduce)',
+      supports
+    ]);
+    assert.ok(utilities.indexOf(reducedFill.declaration) > utilities.indexOf(alpha.declaration));
+    assert.ok(utilities.indexOf(bothFill.declaration) > utilities.indexOf(systemFill.declaration));
+    assert.ok(utilities.indexOf(bothFill.declaration) > utilities.indexOf(reducedFill.declaration));
+    for (const property of ['backdrop-filter', '-webkit-backdrop-filter']) {
+      const unfiltered = recipe(header, `${either}:${bounded}[${property}:none]`);
+      assert.ok(unfiltered.declaration.includes(`${property}: none;`));
+      assert.deepEqual(guards(unfiltered), [
+        '@media(prefers-reduced-transparency:reduce),(forced-colors:active)',
+        supports
+      ]);
+    }
+    assert.doesNotMatch(utilities, /not\s*\(\s*prefers-reduced-transparency/);
     const matchesPaint = () => [alpha.matches(), edge.matches(), opaque.matches()];
     header.dataset.state = 'glass';
     assert.deepEqual([cap.matches(), ...matchesPaint()], [false, false, false, false]);
@@ -4057,10 +4084,11 @@ test('SectionNav ships every recipe utility in the bounded compact block', () =>
   const scope = '[:root[data-eg-register=pulso]_&]:';
   for (const name of [
     `${scope}rotate-180`,
-    `${scope}sr-only`,
     `${scope}motion-safe:starting:opacity-0`,
     `${scope}text-[length:var(--text-pulso-dock-number)]`,
     `${scope}text-[length:var(--text-pulso-dock-name)]`,
+    // #698 S6, L4: the open list shows the number (no Pulso sr-only) and fine pointers read the 41px row.
+    `${scope}pointer-fine:min-h-(--size-pulso-dock-row-min)`,
     '[:root[data-eg-register=pulso]_.eg-section-nav_&]:border-alpha-red-22',
     '[:root[data-eg-register=pulso]_&.eg-popover]:border-alpha-red-22'
   ]) {
@@ -10132,8 +10160,12 @@ test('TipCard ships passive 2:3 poster SSR and keeps its composition recipes pri
 const pulsoPaint = '[:root[data-eg-register=pulso]_&]:';
 const mixSupport = '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]:';
 const mixGuard = '@supports(color:color-mix(insrgb,currentcolor,transparent))';
-const glassPreferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]:';
-const glassPreferenceGuard = '@media(not(prefers-reduced-transparency:reduce))and(not(forced-colors:active))';
+// #698 S1: glass applies by default inside its support gate. Reduced transparency restores the opaque fill and
+// forced colors the system paint, both on the same selector chain, so no preference wraps the glass rule.
+const glassReduced = '[@media(prefers-reduced-transparency:reduce)]:';
+const glassReducedGuard = '@media(prefers-reduced-transparency:reduce)';
+const glassForced = 'forced-colors:';
+const glassForcedGuard = '@media(forced-colors:active)';
 
 function assertPulsoPaint(css, utility, declaration, { suffix = '', guards = [] } = {}) {
   const selector = `${pulsoSelector(utility)}${suffix}`;
@@ -10195,7 +10227,8 @@ test('ArticleFeature ships scanned token utilities without a new stylesheet', ()
   assert.match(ring, /--tw-shadow/);
   const bounded = '[data-eg-pulso-glass=bounded]';
   const blurSupport = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]:';
-  const glass = `${glassPreferences}${blurSupport}[:root[data-eg-register=pulso]_&:is(${bounded},${bounded}_*)]:`;
+  const glass = `${blurSupport}[:root[data-eg-register=pulso]_&:is(${bounded},${bounded}_*)]:`;
+  const backdropGuard = '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))';
   for (const [utility, declaration] of [
     ['bg-bg-glass', /background-color:\s*var\(--color-bg-glass[,)]/],
     ['backdrop-blur-[var(--blur-glass)]', /--tw-backdrop-blur:\s*blur\(var\(--blur-glass\)\)/],
@@ -10204,7 +10237,22 @@ test('ArticleFeature ships scanned token utilities without a new stylesheet', ()
   ]) {
     assertPulsoPaint(utilities, glass + utility, declaration, {
       suffix: `:is(${bounded}, ${bounded} *)`,
-      guards: [glassPreferenceGuard, '@supports((backdrop-filter:blur(0px))or(-webkit-backdrop-filter:blur(0px)))']
+      guards: [backdropGuard]
+    });
+  }
+  // The same chain restores the opaque fill under reduced transparency and system paint under forced colors.
+  for (const [prefix, utility, declaration, guards] of [
+    [
+      glassReduced,
+      'bg-primitive-neutral-950',
+      /background-color:\s*var\(--color-primitive-neutral-950[,)]/,
+      [glassReducedGuard]
+    ],
+    [glassForced, 'bg-[color:Canvas]', /background-color:\s*Canvas/i, [glassForcedGuard]]
+  ]) {
+    assertPulsoPaint(utilities, prefix + glass + utility, declaration, {
+      suffix: `:is(${bounded}, ${bounded} *)`,
+      guards: [...guards, backdropGuard]
     });
   }
   for (const [utility, declaration] of [
@@ -10294,8 +10342,8 @@ test('TipCard emits its raised frame, in-flow caption and legacy resets without 
       suffix: '::before'
     });
   }
-  const scrim = `${glassPreferences}${mixSupport}${pulsoPaint}`;
-  const guards = [glassPreferenceGuard, mixGuard];
+  const scrim = `${mixSupport}${pulsoPaint}`;
+  const guards = [mixGuard];
   assertPulsoPaint(
     utilities,
     `${scrim}[--eg-tip-caption-scrim:color-mix(in_srgb,var(--color-primitive-black)_85%,transparent)]`,
@@ -10308,6 +10356,16 @@ test('TipCard emits its raised frame, in-flow caption and legacy resets without 
     /background-image:\s*linear-gradient\(transparent,\s*var\(--eg-tip-caption-scrim\) 55%\)/,
     { suffix: '::before', guards }
   );
+  // Reduced transparency or forced colors restore the plain near-black caption and drop the fade.
+  const plainCaption = `[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:${mixSupport}${pulsoPaint}`;
+  const plainGuards = ['@media(prefers-reduced-transparency:reduce),(forced-colors:active)', mixGuard];
+  assertPulsoPaint(utilities, `${plainCaption}[--eg-tip-caption-scrim:initial]`, /--eg-tip-caption-scrim:\s*initial/, {
+    guards: plainGuards
+  });
+  assertPulsoPaint(utilities, `${plainCaption}before:bg-none`, /background-image:\s*none/, {
+    suffix: '::before',
+    guards: plainGuards
+  });
   for (const [utility, declaration] of [
     ['bg-[color:Canvas]', /background-color:\s*Canvas/],
     ['text-[color:CanvasText]', /color:\s*CanvasText/],

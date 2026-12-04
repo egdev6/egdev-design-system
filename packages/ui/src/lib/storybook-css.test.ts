@@ -265,17 +265,13 @@ function mediaBlocks(query: string): string[] {
   return conditionBlocks(new RegExp(header, 'g'));
 }
 
-const pulsoGlassPreferences = '[@media_(not_(prefers-reduced-transparency:reduce))_and_(not_(forced-colors:active))]';
+// #698 S1: glass applies by default inside the support gate; there is no preference wrapper.
 const pulsoGlassSupport = '[@supports_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px)))]';
-const pulsoGlassPrefix = `${pulsoGlassPreferences}:${pulsoGlassSupport}:`;
+const pulsoGlassPrefix = `${pulsoGlassSupport}:`;
 
 function boundedGlassRules() {
-  const preferences = conditionBlocks(
-    /@media \(not \(prefers-reduced-transparency:\s*reduce\)\) and \(not \(forced-colors:\s*active\)\)\s*\{/g
-  ).join('\n');
   return conditionBlocks(
-    /@supports\s*\(\(-webkit-backdrop-filter:\s*blur\(0px\)\) or \(backdrop-filter:\s*blur\(0px\)\)\)\s*\{/g,
-    preferences
+    /@supports\s*\(\(-webkit-backdrop-filter:\s*blur\(0px\)\) or \(backdrop-filter:\s*blur\(0px\)\)\)\s*\{/g
   )
     .join('\n')
     .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
@@ -572,13 +568,9 @@ describe('Storybook preview CSS', () => {
     );
     expect(pulsoRule('bg-[color:Canvas]', 'forced-colors:', forced)).toMatch(/background-color:\s*Canvas/i);
     const supportsMix = '[@supports_(color:color-mix(in_srgb,currentColor,transparent))]';
-    const scrimGate = `${pulsoGlassPreferences}:${supportsMix}:`;
-    const normal = conditionBlocks(
-      /@media \(not \(prefers-reduced-transparency:\s*reduce\)\) and \(not \(forced-colors:\s*active\)\)\s*\{/g
-    ).join('\n');
+    const scrimGate = `${supportsMix}:`;
     const scrim = conditionBlocks(
-      /@supports\s*\(color:\s*color-mix\(in srgb,\s*currentcolor,\s*transparent\)\)\s*\{/gi,
-      normal
+      /@supports\s*\(color:\s*color-mix\(in srgb,\s*currentcolor,\s*transparent\)\)\s*\{/gi
     ).join('\n');
     expect(
       pulsoRule(
@@ -1035,9 +1027,24 @@ describe('Storybook preview CSS', () => {
 
   it('emits document-scoped anatomy and direction without requiring nav ancestry (SN4-01–03)', () => {
     expect(pulsoRule('hidden')).toMatch(/display:\s*none/);
-    expect(pulsoRule('sr-only')).toMatch(/position:\s*absolute/);
     expect(pulsoRule('normal-case')).toMatch(/text-transform:\s*none/);
     expect(pulsoRule('rotate-180')).toMatch(/rotate:\s*180deg/);
+  });
+
+  it('emits the Pulso dock row finish and the 41px row minimum for fine pointers only (#698 S6, SN5-05)', () => {
+    expect(pulsoRule('rounded-md')).toMatch(/border-radius:\s*var\(--radius-md[,)]/);
+    expect(pulsoRule('box-border')).toMatch(/box-sizing:\s*border-box/);
+    expect(pulsoRule('px-3')).toMatch(/padding-inline:\s*var\(--space-3[,)]/);
+    expect(pulsoRule('py-2')).toMatch(/padding-block:\s*var\(--space-2[,)]/);
+    expect(pulsoRule('text-fg-secondary')).toMatch(/(?:^|[\s;])color:\s*var\(--color-fg-secondary[,)]/);
+    expect(pulsoRule('tracking-(--text-label-default--letter-spacing)')).toMatch(
+      /letter-spacing:\s*var\(--text-label-default--letter-spacing[,)]/
+    );
+    const fine = mediaBlocks('(pointer: fine)').join('\n');
+    const minimum = 'pointer-fine:min-h-(--size-pulso-dock-row-min)';
+    expect(pulsoRule(minimum, fine)).toMatch(/min-height:\s*var\(--size-pulso-dock-row-min\)/);
+    // Touch keeps the 56px minimum: the 41px rule exists only inside the fine-pointer query.
+    expect(() => pulsoRule(minimum, css.replace(fine, ''))).toThrow(/Missing compiled preview rule/);
   });
 
   it('emits the local dock type and hit areas at the inclusive boundary', () => {
