@@ -1,8 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { GaugeGroup } from './GaugeGroup';
-import type { GaugeGroupItems, GaugeGroupProps } from './types';
+import { GaugeGroup, type GaugeGroupItems, type GaugeGroupProps, type GaugeGroupSize } from './index';
 
 const readings: GaugeGroupItems = [
   { label: 'Session', value: 42.5, state: 'warning', stateText: 'Review' },
@@ -13,7 +12,10 @@ describe('GaugeGroup', () => {
   it('renders independent named meters and a visible ordered list without aggregate semantics', () => {
     const { container } = render(<GaugeGroup label='Usage' items={readings} />);
     const group = screen.getByRole('group', { name: 'Usage' });
-    const rows = within(group).getAllByRole('listitem');
+    const list = within(group).getByRole('list');
+    expect(list).toBeVisible();
+    expect(list).not.toHaveClass('sr-only');
+    const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Outer');
     expect(rows[1]).toHaveTextContent('Inner');
@@ -23,6 +25,59 @@ describe('GaugeGroup', () => {
     expect(group).not.toHaveAttribute('aria-valuenow');
     expect(group).not.toHaveAttribute('aria-live');
     expect(container.querySelectorAll('.eg-gauge-arc')).toHaveLength(2);
+  });
+
+  it('labels one independent outermost reading Single', () => {
+    const { container } = render(<GaugeGroup label='Usage' items={[readings[0]]} center='42' />);
+    const group = screen.getByRole('group', { name: 'Usage' });
+    const list = within(group).getByRole('list');
+    const row = within(list).getByRole('listitem');
+    expect(within(row).getByText('Single')).toBeVisible();
+    const meter = within(group).getByRole('meter', { name: 'Session' });
+    expect(within(row).getByRole('meter')).toBe(meter);
+    expect(meter).toHaveAttribute('aria-valuenow', '42.5');
+    expect(meter).toHaveAccessibleDescription('Review');
+    expect(container.querySelectorAll('.eg-gauge-arc')).toHaveLength(1);
+    expect(container.querySelector('.eg-gauge-group-slot')).toHaveClass('[--eg-gauge-group-slot-inset:var(--space-0)]');
+    expect(container.querySelector('.eg-gauge-group-center')).toHaveClass(
+      '[--eg-gauge-group-center-inset:var(--space-1)]'
+    );
+  });
+
+  it('hides the list visually without dropping any reading or description', () => {
+    const items: GaugeGroupItems = [readings[0], readings[1], { label: 'Daily', value: NaN }];
+    const { rerender } = render(<GaugeGroup label='Usage' items={items} />);
+    const group = screen.getByRole('group', { name: 'Usage' });
+    const list = within(group).getByRole('list');
+    const cueId = within(list).getByRole('meter', { name: 'Session' }).getAttribute('aria-describedby');
+
+    rerender(<GaugeGroup label='Usage' items={items} hideList={true} />);
+    expect(within(group).getByRole('list')).toBe(list);
+    expect(list).toHaveClass('sr-only');
+    expect(list).not.toHaveAttribute('hidden');
+    expect(list).not.toHaveAttribute('aria-hidden');
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    const session = within(rows[0] as HTMLElement).getByRole('meter', { name: 'Session' });
+    expect(session).toHaveAttribute('aria-valuemin', '0');
+    expect(session).toHaveAttribute('aria-valuemax', '100');
+    expect(session).toHaveAttribute('aria-valuenow', '42.5');
+    expect(session).toHaveAttribute('aria-valuetext', '42.5 / 100');
+    expect(session).toHaveAttribute('aria-describedby', cueId);
+    expect(session).toHaveAccessibleDescription('Review');
+    const weekly = within(rows[1] as HTMLElement).getByRole('meter', { name: 'Weekly' });
+    expect(weekly).toHaveAttribute('aria-valuenow', '100');
+    expect(weekly).not.toHaveAccessibleDescription();
+    expect(rows[2]).toHaveTextContent('InnerDailyData unavailable');
+    expect(within(group).getAllByRole('meter')).toEqual([session, weekly]);
+    expect(within(group).queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(group).not.toHaveAttribute('aria-valuenow');
+    expect(group).not.toHaveAttribute('hidelist');
+
+    rerender(<GaugeGroup label='Usage' items={items} hideList={false} />);
+    expect(within(group).getByRole('list')).toBe(list);
+    expect(list).not.toHaveClass('sr-only');
+    expect(session).toHaveAccessibleDescription('Review');
   });
 
   it('keeps unavailable slots and independently recovers them with stable descriptions', () => {
@@ -133,11 +188,9 @@ describe('GaugeGroup', () => {
 
   it('keeps tuple and root public type boundaries', () => {
     expectTypeOf<{ label: string; items: GaugeGroupItems }>().toExtend<GaugeGroupProps>();
-    expectTypeOf<{
-      label: string;
-      items: readonly [{ label: string; value: number }];
-    }>().not.toExtend<GaugeGroupProps>();
-    expectTypeOf<{ label: string; items: GaugeGroupItems; size: number }>().not.toExtend<GaugeGroupProps>();
+    expectTypeOf<GaugeGroupItems['length']>().toEqualTypeOf<1 | 2 | 3>();
+    expectTypeOf<GaugeGroupProps['size']>().toEqualTypeOf<GaugeGroupSize | number | undefined>();
+    expectTypeOf<GaugeGroupProps['hideList']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<{ label: string; value: number; state: 'warning' }>().not.toExtend<GaugeGroupItems[number]>();
     expectTypeOf<
       Extract<keyof GaugeGroupProps, 'ref' | 'asChild' | 'children' | 'role' | 'style' | 'onClick'>
@@ -154,6 +207,7 @@ describe('GaugeGroup', () => {
     const frame = container.querySelector('[aria-hidden="true"]');
     expect(frame).toHaveClass(`w-[var(--space-${token})]`, `h-[var(--space-${token})]`);
     expect(frame).toHaveClass('[--eg-gauge-stroke:var(--space-1)]');
+    expect(frame).not.toHaveAttribute('style');
     const slots = container.querySelectorAll('.eg-gauge-group-slot');
     expect(slots).toHaveLength(3);
     expect(slots[0]?.className).toContain('[--eg-gauge-group-slot-inset:var(--space-0)]');
@@ -162,6 +216,48 @@ describe('GaugeGroup', () => {
     expect(container.querySelector('.eg-gauge-group-center')).toHaveClass(
       '[--eg-gauge-group-center-inset:var(--space-5)]'
     );
+  });
+
+  it.each([0.5, 32, 64.5, 80, 1000])('preserves finite positive diameter %s without a cap', (size) => {
+    const { container } = render(<GaugeGroup label='Usage' items={readings} size={size} />);
+    const frame = container.querySelector<HTMLDivElement>('[aria-hidden="true"]');
+    expect(frame).toHaveClass('w-[var(--eg-gauge-group-size)]', 'h-[var(--eg-gauge-group-size)]');
+    expect(frame?.style.getPropertyValue('--eg-gauge-group-size')).toBe(`${size}px`);
+    expect(frame?.style).toHaveLength(1);
+    expect(screen.getByRole('meter', { name: 'Session' })).toHaveAttribute('aria-valuenow', '42.5');
+  });
+
+  it('scales stroke, ring insets and the innermost hole at a 32 px diameter', () => {
+    const items: GaugeGroupItems = [readings[0], { label: 'Daily', value: 40 }, readings[1]];
+    const { container, rerender } = render(<GaugeGroup label='Usage' items={items} size={32} center='42' />);
+    const frame = container.querySelector('[aria-hidden="true"]');
+    expect(frame).toHaveClass('[--eg-gauge-stroke:calc(var(--eg-gauge-group-size)/14)]');
+    expect(frame).not.toHaveClass('[--eg-gauge-stroke:var(--space-1)]');
+    const slots = container.querySelectorAll('.eg-gauge-group-slot');
+    expect(slots).toHaveLength(3);
+    expect(slots[0]).toHaveClass('[--eg-gauge-group-slot-inset:var(--space-0)]');
+    expect(slots[1]).toHaveClass('[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*2)]');
+    expect(slots[2]).toHaveClass('[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*4)]');
+    expect(container.querySelector('.eg-gauge-group-center')).toHaveClass(
+      '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*5)]'
+    );
+
+    rerender(<GaugeGroup label='Usage' items={readings} size={32} center='42' />);
+    expect(container.querySelector('.eg-gauge-group-center')).toHaveClass(
+      '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*3)]'
+    );
+    rerender(<GaugeGroup label='Usage' items={[readings[0]]} size={32} center='42' />);
+    expect(container.querySelector('.eg-gauge-group-center')).toHaveClass(
+      '[--eg-gauge-group-center-inset:var(--eg-gauge-stroke)]'
+    );
+  });
+
+  it.each([0, -1, NaN, Infinity, -Infinity])('falls back to md for invalid numeric diameter %s', (size) => {
+    const { container } = render(<GaugeGroup label='Usage' items={readings} size={size} />);
+    const frame = container.querySelector('[aria-hidden="true"]');
+    expect(frame).toHaveClass('w-[var(--space-20)]', 'h-[var(--space-20)]', '[--eg-gauge-stroke:var(--space-1)]');
+    expect(frame).not.toHaveAttribute('style');
+    expect(screen.getByRole('meter', { name: 'Session' })).toHaveAttribute('aria-valuenow', '42.5');
   });
 
   it('uses the two-slot center inset', () => {
@@ -213,17 +309,38 @@ describe('GaugeGroup', () => {
   });
 
   it.each([
+    { name: 'a non-array', items: null },
+    { name: 'zero readings', items: [] },
+    { name: 'four readings', items: [...readings, ...readings] }
+  ])('rejects $name before rendering the group', ({ items }) => {
+    const container = document.createElement('div');
+    expect(() =>
+      render(<GaugeGroup label='Usage' items={items as unknown as GaugeGroupItems} />, { container })
+    ).toThrow(
+      expect.objectContaining({ name: 'TypeError', message: 'GaugeGroup: items must contain one to three readings' })
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('rejects an unsupported preset or a numeric string without coercion', () => {
+    const container = document.createElement('div');
+    for (const size of ['huge', '32']) {
+      expect(() =>
+        render(<GaugeGroup label='Usage' items={readings} size={size as GaugeGroupSize} />, { container })
+      ).toThrow(
+        expect.objectContaining({ name: 'TypeError', message: 'GaugeGroup: size must be sm, md, lg or a number' })
+      );
+      expect(container).toBeEmptyDOMElement();
+    }
+  });
+
+  it.each([
     { label: '', items: readings },
-    { label: 'Usage', items: [] },
     { label: 'Usage', items: [null, readings[1]] },
     { label: 'Usage', items: [{ label: ' ', value: 1 }, readings[1]] },
     { label: 'Usage', items: [{ label: 'X', value: '2' }, readings[1]] },
     { label: 'Usage', items: [{ label: 'X', value: 2, state: 'warning' }, readings[1]] },
     { label: 'Usage', items: [{ label: 'X', value: 2, valueText: ' ' }, readings[1]] },
-    { label: 'Usage', items: readings, size: 'huge' },
-    { label: 'Usage', items: null },
-    { label: 'Usage', items: [readings[0]] },
-    { label: 'Usage', items: [readings[0], readings[1], readings[0], readings[1]] },
     { label: 'Usage', items: [[], readings[1]] },
     { label: 'Usage', items: [{ value: 1 }, readings[1]] },
     { label: 'Usage', items: [{ label: 'X' }, readings[1]] },

@@ -7,7 +7,7 @@ export const GaugeGroup: FC<GaugeGroupProps> = (props) => {
   const group = useGaugeGroup(props);
   return (
     <div {...group.rootProps}>
-      <div className={group.frameClassName} aria-hidden='true'>
+      <div className={group.frameClassName} style={group.frameStyle} aria-hidden='true'>
         {group.rows.map(
           (row, index) =>
             row.available && (
@@ -18,7 +18,8 @@ export const GaugeGroup: FC<GaugeGroupProps> = (props) => {
         )}
         {group.showCenter && <span className={group.centerClassName}>{group.center}</span>}
       </div>
-      <ol className={group.listClassName}>
+      {/* Keep list semantics in Safari even with list-style: none. */}
+      <ol className={group.listClassName} role='list'>
         {group.rows.map((row, index) => (
           <li className={row.rowClassName} data-state={row.state} key={index}>
             <span className={group.positionClassName}>{row.position}</span>
