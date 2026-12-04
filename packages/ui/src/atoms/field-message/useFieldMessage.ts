@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import type { IconName } from '../icon';
 import {
@@ -17,9 +17,16 @@ const toneIcons: Record<FieldMessageTone, IconName | undefined> = {
   error: 'circle-alert'
 };
 
+/** Share the omission rule with Field so it only references descriptions that render. */
+export function hasFieldMessageContent(children: ReactNode): boolean {
+  return children != null && typeof children !== 'boolean' && children !== '';
+}
+
 export type UseFieldMessageResult = {
   visible: boolean;
-  children: string;
+  rootTag: 'p' | 'div';
+  contentTag: 'span' | 'div';
+  children: ReactNode;
   icon: IconName | undefined;
   rootProps: ComponentPropsWithoutRef<'p'>;
   iconProps: { className: string };
@@ -34,8 +41,11 @@ export function useFieldMessage({
   className,
   ...rest
 }: FieldMessageProps): UseFieldMessageResult {
+  const plainText = typeof children === 'string';
   return {
-    visible: children !== '',
+    visible: hasFieldMessageContent(children),
+    rootTag: plainText ? 'p' : 'div',
+    contentTag: plainText ? 'span' : 'div',
     children,
     icon: icon ?? toneIcons[tone],
     rootProps: { ...rest, className: cn(fieldMessageVariants({ tone }), className) },

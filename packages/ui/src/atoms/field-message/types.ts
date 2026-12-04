@@ -1,30 +1,48 @@
 import { cva } from 'class-variance-authority';
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import type { IconName } from '../icon';
 
 /** Message presentation, independent of validation and announcement priority. */
 export type FieldMessageTone = 'description' | 'info' | 'warning' | 'success' | 'error';
 
-/** One passive plain-text annotation; id and native attributes reach its paragraph. */
+/** One control annotation; id and native attributes reach the root. */
 export type FieldMessageProps = Omit<ComponentPropsWithoutRef<'p'>, 'children'> & {
-  /**
-   * Consumer-authored message; an empty string renders nothing.
-   * @control text
-   */
-  children: string;
-  /**
-   * Semantic text treatment; does not set control validity or a live-region role.
-   * @control select
-   * @default description
-   */
-  tone?: FieldMessageTone;
   /**
    * Optional decorative glyph override. When omitted, semantic tones derive their
    * status glyph; description has no glyph. No accessible label is added to the icon.
    * @control select
    */
   icon?: IconName;
-};
+} & (
+    | {
+        /**
+         * Plain text works with every tone. An empty string renders nothing.
+         * @control false
+         * @controlReason The description tone also accepts ReactNode, which a text input cannot represent; see RichDescription.
+         */
+        children: string;
+        /**
+         * Semantic text treatment; does not set control validity or a live-region role.
+         * @control select
+         * @default description
+         */
+        tone?: FieldMessageTone;
+      }
+    | {
+        /**
+         * Rich description, such as code, a link or a supplemental button.
+         * Null, undefined, booleans and the empty string render nothing.
+         * @control false
+         * @controlReason The description tone also accepts ReactNode, which a text input cannot represent; see RichDescription.
+         */
+        children: ReactNode;
+        /**
+         * Rich content is available only in the description tone, including when tone is omitted.
+         * @control select
+         */
+        tone?: 'description';
+      }
+  );
 
 /** Plain annotation, not a surfaced notification; controls retain their own Material. */
 export const fieldMessageVariants = cva(

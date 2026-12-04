@@ -1,0 +1,8 @@
+# FieldMessage v0.3 — implementation plan
+
+**Scope:** [#682](https://github.com/egdev6/egdev-design-system/issues/682) / [ODD T3, S7, L2](../../../../odd/tasks/quorb-requests-676-677-682.md#log). Include this plan with the code under the owner's L2 procedure; review remains in the PR. See the [v0.3 spec](spec.md).
+
+1. **RED and compatibility.** Extend `packages/ui/src/atoms/field-message/FieldMessage.test.tsx` through public exports. Prove that the old paragraph loses nested flow content when parsed and that scalar empty nodes wrongly leave a shell. Pin the four semantic paragraphs and type-check the description-only boundary, including the prior dynamic-tone string call.
+2. **Types and rendering.** In `types.ts`, pair text with the full tone union and ReactNode with the description tone/default. Document the full public content type in metadata without a text widget for rich JSX. Keep native attributes, icon defaults and exports. In `useFieldMessage.ts` derive the container tags, content visibility and existing recipes. Reuse its visibility rule inside Field. In `FieldMessage.tsx` render the computed tags with the existing classes and glyph policy.
+3. **Story and docs.** Add `RichDescription` in `FieldMessage.stories.tsx` with example code and a link. Leave `index.ts` unchanged. The six-file structure is retained; no stylesheet.
+4. **GREEN.** Run the two focused component suites, `pnpm typecheck` and `pnpm lint`. Record observed evidence separately. The owner handles S8 registry re-pins, shared docgen baseline and artifact checks; packed consumer, real browser/Controls and visual checks are separate from local evidence.

@@ -1,8 +1,8 @@
 import { render, renderHook, screen } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { FieldMessage } from './FieldMessage';
-import type { FieldMessageProps, FieldMessageTone } from './types';
+import { FieldMessage, type FieldMessageProps, type FieldMessageTone } from '../../index';
 import { useFieldMessage } from './useFieldMessage';
 
 const cases = [
@@ -107,14 +107,59 @@ describe('FieldMessage', () => {
     expect(root).toHaveClass('text-status-danger');
   });
 
-  it('exposes only the approved tone/content/native shape without ref or asChild', () => {
+  it('keeps rich content inside the description after HTML parsing', () => {
+    const html = renderToStaticMarkup(
+      <FieldMessage id='storage' tone='description'>
+        <p>
+          Use <code>~/.config/quorb</code> or see <a href='#storage-guide'>the guide</a>.
+        </p>
+      </FieldMessage>
+    );
+    const description = new DOMParser().parseFromString(html, 'text/html').getElementById('storage');
+    // Parsed documents have no browsing context; inspect their DOM without jest-dom window checks.
+    expect(description?.querySelector('code')?.textContent).toBe('~/.config/quorb');
+    expect(description?.querySelector('a')?.getAttribute('href')).toBe('#storage-guide');
+    expect(description?.className.split(' ')).toEqual(
+      expect.arrayContaining(['eg-field-message', 'text-fg-muted', 'text-label-default'])
+    );
+    expect(description?.querySelector('svg')).toBeNull();
+    expect(description?.hasAttribute('aria-live')).toBe(false);
+    expect(description?.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('omits empty description nodes without dropping numeric content', () => {
+    const { container, rerender } = render(
+      <>
+        <FieldMessage>{null}</FieldMessage>
+        <FieldMessage>{undefined}</FieldMessage>
+        <FieldMessage>{false}</FieldMessage>
+        <FieldMessage>{true}</FieldMessage>
+      </>
+    );
+    expect(container).toBeEmptyDOMElement();
+    rerender(<FieldMessage>{0}</FieldMessage>);
+    expect(screen.getByText('0')).toBeVisible();
+  });
+
+  it.each(['info', 'warning', 'success', 'error'] as const)('keeps the plain-text paragraph for %s', (tone) => {
+    render(<FieldMessage tone={tone}>Message in text</FieldMessage>);
+    expect(screen.getByRole('paragraph')).toHaveTextContent('Message in text');
+  });
+
+  it('accepts rich content only for default or explicit description, without exposing ref or asChild', () => {
+    type Rich = { children: ReactElement };
     expectTypeOf<ComponentProps<typeof FieldMessage>>().toEqualTypeOf<FieldMessageProps>();
-    // @ts-expect-error Message content is required plain text, not an interactive node.
-    const rich: FieldMessageProps = { children: <button type='button'>Action</button> };
+    expectTypeOf<Rich>().toExtend<FieldMessageProps>();
+    expectTypeOf<Rich & { tone: 'description' }>().toExtend<FieldMessageProps>();
+    expectTypeOf<Rich & { tone: 'info' }>().not.toExtend<FieldMessageProps>();
+    expectTypeOf<Rich & { tone: 'warning' }>().not.toExtend<FieldMessageProps>();
+    expectTypeOf<Rich & { tone: 'success' }>().not.toExtend<FieldMessageProps>();
+    expectTypeOf<Rich & { tone: 'error' }>().not.toExtend<FieldMessageProps>();
+    expectTypeOf<{ children: string; tone?: FieldMessageTone }>().toExtend<FieldMessageProps>();
     // @ts-expect-error No asChild API is exposed.
     const slotted: FieldMessageProps = { children: 'Text', asChild: true };
     // @ts-expect-error The tone enum is closed.
     const unsupported: FieldMessageTone = 'danger';
-    void [rich, slotted, unsupported];
+    void [slotted, unsupported];
   });
 });

@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority';
-import type { ComponentPropsWithoutRef, ReactElement } from 'react';
+import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 import type { FieldMessageTone } from '../../atoms/field-message';
 
 /** Placement of one control relative to its label; not a keyboard orientation. */
@@ -58,6 +58,13 @@ export type FieldProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
    * @control text
    */
   error?: string;
+  /**
+   * Secondary description content, visible even with an error. Interactive content stays
+   * separately focusable after the control; never put the only route to an action here.
+   * @control false
+   * @controlReason ReactNode cannot be represented by a scalar control; see WithAside.
+   */
+  aside?: ReactNode;
   /** Consumer-derived length and limit, shown alone on the stacked bottom row; never invents an error.
    * @control false
    * @controlReason Structured FieldCounter is not a scalar control; see Counter and Invalid.
@@ -95,8 +102,8 @@ export const fieldVariants = cva('eg-field group min-w-0 font-sans', {
   defaultVariants: { layout: 'stacked' }
 });
 
-/** Dim each Field-owned part once, never its Label/readout descendants or the control. */
-const disabledPart = 'group-has-[:disabled]:opacity-45 group-has-[[data-disabled]]:opacity-45';
+/** Dim Field's primary annotations once, without reacting to disabled controls in the aside. */
+const disabledPart = 'group-has-[:is(:disabled,[data-disabled]):not([data-field-aside]_*)]:opacity-45';
 
 /** Label owns typography; this wrapper owns alignment, choice cursor and disabled opacity. */
 export const fieldLabelRowVariants = cva(['flex justify-between gap-2', disabledPart], {
@@ -122,10 +129,13 @@ export const fieldLabelVariants = cva('', {
   defaultVariants: { layout: 'stacked' }
 });
 
-/** Field owns layout and disabled dimming; FieldMessage owns paragraph appearance. */
-export const fieldMessageVariants = cva(['min-w-0', disabledPart], {
-  variants: { layout: { stacked: '', choice: 'col-start-2', 'choice-trailing': 'col-start-1' } },
-  defaultVariants: { layout: 'stacked' }
+/** Field places both annotations, but only the hint/error wrapper follows the control's dimming. */
+export const fieldMessageVariants = cva('min-w-0', {
+  variants: {
+    dim: { true: disabledPart },
+    layout: { stacked: '', choice: 'col-start-2', 'choice-trailing': 'col-start-1' }
+  },
+  defaultVariants: { layout: 'stacked', dim: true }
 });
 
 /** Stacked bottom row: the message takes the start and the counter the end, like the label/readout row. */

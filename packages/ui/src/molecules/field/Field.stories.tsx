@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Checkbox, Input, Select, Slider, Switch, Textarea } from '../../index';
+import { useState } from 'react';
+import { Button, Checkbox, Input, Link, Select, Slider, Switch, Textarea } from '../../index';
 import { Field } from './Field';
 
 /**
  * ## Description
- * A label, FieldMessage hint or error and optional counter/readout for one consumer-owned form control.
+ * A label, FieldMessage hint or error, and optional secondary description, counter and readout
+ * for one consumer-owned form control.
  *
  * ## Dependencies
  * Label and VisuallyHidden provide naming and hidden text. FieldMessage owns message appearance. Radix Slot merges attributes onto
@@ -12,6 +14,8 @@ import { Field } from './Field';
  *
  * ## Usage guidelines
  * Validation and value state belong to the consumer. Error replaces hint, without a live region.
+ * The aside stays visible and described independently of an error. Its links and buttons can
+ * be focused after the control; never put the only route to an action in the aside.
  * hintTone changes only guidance presentation; semantic messages include decorative icons.
  * With an error, the child must omit aria-invalid entirely or supply true/'true'; explicit
  * undefined, null, false and other conflicts are unsupported and retain Slot child precedence.
@@ -45,6 +49,34 @@ export const Invalid: Story = {
     error: 'Shorten the post to 280 characters.',
     counter: { value: 294, max: 280 },
     children: <Input defaultValue='A post that exceeds the limit' />
+  }
+};
+
+/** The path, guide and working reset stay available while the field reports an error. */
+export const WithAside: Story = {
+  args: { label: 'Settings path', hint: 'Enter a path or type the default shown below.' },
+  render: function SettingsPath(args) {
+    const defaultPath = '~/.config/quorb/settings.json';
+    const [path, setPath] = useState('');
+    return (
+      <Field
+        {...args}
+        error={path.trim() ? undefined : 'Enter a settings path.'}
+        aside={
+          <>
+            Default: <code>{defaultPath}</code>.{' '}
+            <Link href='https://specifications.freedesktop.org/basedir-spec/latest/' arrow={false}>
+              Configuration directory guide
+            </Link>{' '}
+            <Button type='button' variant='neutral' size='lg' onClick={() => setPath(defaultPath)}>
+              Reset to default
+            </Button>
+          </>
+        }
+      >
+        <Input value={path} onChange={(event) => setPath(event.currentTarget.value)} />
+      </Field>
+    );
   }
 };
 
