@@ -8753,7 +8753,13 @@ try {
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   const home = document.getElementById(toggle.getAttribute('aria-controls')).querySelector('a[href="#home"]');
   assert.equal(home.getAttribute('aria-current'), 'page');
-  assert.ok(home.classList.contains('size-14'));
+  // A compact row keeps the expanded row's padding and takes its minimum height (a current row adds its border box); the 44.8px square is gone.
+  for (const name of ['gap-0', 'px-[calc(var(--space-1)*2.5)]', 'min-h-[calc(var(--space-1)*4.375_+_var(--text-nav-row)*var(--text-label-default--line-height)_+_var(--border-width)*2)]']) {
+    assert.ok(home.classList.contains(name), name);
+  }
+  for (const name of ['size-14', 'mx-auto']) {
+    assert.equal(home.classList.contains(name), false, name);
+  }
   assert.equal(home.textContent, 'Home, New, 0');
 } finally { sidebarDOM.window.close(); }
 const waveHTML = renderToString(createElement(IndicatorConsumerSamples));

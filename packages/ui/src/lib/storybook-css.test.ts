@@ -49,6 +49,12 @@ import {
   emptyStateVariants
 } from '../molecules/empty-state/types';
 import {
+  navListCompactDotVariants,
+  navListCompactRowVariants,
+  navListDividerVariants,
+  navListListVariants
+} from '../molecules/nav-list/types';
+import {
   paginationEllipsisVariants,
   paginationIconVariants,
   paginationItemVariants,
@@ -57,6 +63,7 @@ import {
   paginationPlaceholderVariants,
   paginationVariants
 } from '../molecules/pagination/types';
+import { sidebarFooterVariants, sidebarVariants } from '../organisms/sidebar/types';
 import { gridItemVariants, gridVariants } from '../primitives/grid/types';
 import { proseVariants } from '../primitives/prose/types';
 import { surfaceVariants } from '../primitives/surface/types';
@@ -288,6 +295,12 @@ function specificity(selector: string): number {
 // A class name as a CSS selector: every character outside [\w-] is backslash-escaped, as the installed utility does.
 function classSelector(token: string): string {
   return `.${token.replace(/[^\w-]/g, (character) => `\\${character}`)}`;
+}
+
+// The utility tokens of a production recipe string, to prove a pinned class is one the component itself composes
+// instead of one that an unrelated component happens to emit.
+function recipeTokens(recipe: string): string[] {
+  return recipe.split(/\s+/);
 }
 
 // Index of the first rule whose selector is exactly this one, or -1; the same delimiters as `rule()`.
@@ -774,9 +787,22 @@ describe('Storybook preview CSS', () => {
   });
 
   it('emits the Sidebar width transition and NavList rail geometry', () => {
-    const collapsed = classSelector('data-[state=collapsed]:w-19');
+    // Every pinned utility is read from the production recipe that composes it, so a pin cannot pass on a class that
+    // only an unrelated component emits.
+    const railWidth = 'data-[state=collapsed]:w-[calc(var(--space-16)_+_var(--border-width)*2)]';
+    for (const token of [
+      railWidth,
+      'transition-[width]',
+      'duration-[var(--duration-base)]',
+      'ease-[var(--ease-out)]',
+      'motion-reduce:transition-none'
+    ]) {
+      expect(recipeTokens(sidebarVariants()), token).toContain(token);
+    }
     const flat = css.replaceAll('data-state="collapsed"', 'data-state=collapsed');
-    expect(rule(`${collapsed}[data-state=collapsed]`, flat)).toMatch(/width:\s*calc\(var\(--space-1\)\s*\*\s*19\)/);
+    expect(rule(`${classSelector(railWidth)}[data-state=collapsed]`, flat)).toMatch(
+      /width:\s*calc\(var\(--space-16\)\s*\+\s*var\(--border-width\)\s*\*\s*2\)/
+    );
     expect(rule(classSelector('transition-[width]'))).toMatch(/transition-property:\s*width\s*;/);
     expect(rule(classSelector('duration-[var(--duration-base)]'))).toMatch(
       /transition-duration:\s*var\(--duration-base\)/
@@ -788,12 +814,69 @@ describe('Storybook preview CSS', () => {
         mediaBlocks('(prefers-reduced-motion: reduce)').join('\n')
       )
     ).toMatch(/transition-property:\s*none/);
-    expect(emitted('.size-14')).toMatch(/width:\s*var\(--space-14[,)]/);
-    expect(emitted('.size-14')).toMatch(/height:\s*var\(--space-14[,)]/);
-    expect(emitted('.size-2')).toMatch(/width:\s*var\(--space-2[,)]/);
-    expect(emitted('.w-8')).toMatch(/width:\s*var\(--space-8[,)]/);
-    expect(emitted(classSelector('h-(--border-width)'))).toMatch(/height:\s*var\(--border-width\)/);
-    expect(emitted('.bg-border-hairline')).toMatch(/background-color:\s*var\(--color-border-hairline[,)]/);
+    for (const [recipe, utility, declaration] of [
+      [navListListVariants(), 'gap-1', /gap:\s*var\(--space-1[,)]/],
+      [navListCompactDotVariants(), 'size-2', /width:\s*var\(--space-2[,)]/],
+      [navListCompactDotVariants(), 'size-2', /height:\s*var\(--space-2[,)]/],
+      [navListCompactDotVariants(), 'end-1', /inset-inline-end:\s*var\(--space-1[,)]/],
+      [navListCompactDotVariants(), 'bottom-1', /bottom:\s*var\(--space-1[,)]/],
+      [navListDividerVariants(), 'bg-clip-content', /background-clip:\s*content-box/],
+      [navListDividerVariants(), 'bg-border-hairline', /background-color:\s*var\(--color-border-hairline[,)]/]
+    ] as const) {
+      expect(recipeTokens(recipe), utility).toContain(utility);
+      expect(emitted(`.${utility}`), utility).toMatch(declaration);
+    }
+  });
+
+  it('emits the compact NavList row heights, the divider blocks and the Sidebar footer column geometry', () => {
+    for (const [recipe, utility, declaration] of [
+      [
+        navListCompactRowVariants(),
+        'min-h-[calc(var(--space-1)*4.375_+_var(--text-nav-row)*var(--text-label-default--line-height))]',
+        /min-height:\s*calc\(var\(--space-1\)\s*\*\s*4\.375\s*\+\s*var\(--text-nav-row\)\s*\*\s*var\(--text-label-default--line-height\)\)/
+      ],
+      [
+        navListCompactRowVariants({ current: true }),
+        'min-h-[calc(var(--space-1)*4.375_+_var(--text-nav-row)*var(--text-label-default--line-height)_+_var(--border-width)*2)]',
+        /min-height:\s*calc\(var\(--space-1\)\s*\*\s*4\.375\s*\+\s*var\(--text-nav-row\)\s*\*\s*var\(--text-label-default--line-height\)\s*\+\s*var\(--border-width\)\s*\*\s*2\)/
+      ],
+      [
+        navListDividerVariants(),
+        'h-[calc(var(--text-nav-group)*var(--text-nav-group--line-height))]',
+        /height:\s*calc\(var\(--text-nav-group\)\s*\*\s*var\(--text-nav-group--line-height\)\)/
+      ],
+      [
+        navListDividerVariants(),
+        'py-[calc((var(--text-nav-group)*var(--text-nav-group--line-height)_-_var(--border-width))_/_2)]',
+        /padding-block:\s*calc\(\(var\(--text-nav-group\)\s*\*\s*var\(--text-nav-group--line-height\)\s*-\s*var\(--border-width\)\)\s*\/\s*2\)/
+      ],
+      [
+        navListDividerVariants({ kind: 'collapsible-group' }),
+        'h-[calc(var(--text-nav-group)*var(--text-nav-group--line-height)_+_var(--space-1)*3.125)]',
+        /height:\s*calc\(var\(--text-nav-group\)\s*\*\s*var\(--text-nav-group--line-height\)\s*\+\s*var\(--space-1\)\s*\*\s*3\.125\)/
+      ],
+      [
+        navListDividerVariants({ kind: 'collapsible-group' }),
+        'py-[calc((var(--text-nav-group)*var(--text-nav-group--line-height)_+_var(--space-1)*3.125_-_var(--border-width))_/_2)]',
+        /padding-block:\s*calc\(\(var\(--text-nav-group\)\s*\*\s*var\(--text-nav-group--line-height\)\s*\+\s*var\(--space-1\)\s*\*\s*3\.125\s*-\s*var\(--border-width\)\)\s*\/\s*2\)/
+      ],
+      [
+        sidebarFooterVariants(),
+        'px-[calc(var(--space-3)_-_var(--border-width))]',
+        /padding-inline:\s*calc\(var\(--space-3\)\s*-\s*var\(--border-width\)\)/
+      ]
+    ] as const) {
+      expect(recipeTokens(recipe), utility).toContain(utility);
+      expect(emitted(classSelector(utility)), utility).toMatch(declaration);
+    }
+    const collapsedSidebar = String.raw`:is(:where(.group\/sidebar)[data-state="collapsed"] *)`;
+    for (const [utility, declaration] of [
+      ['group-data-[state=collapsed]/sidebar:flex-col', /flex-direction:\s*column/],
+      ['group-data-[state=collapsed]/sidebar:items-start', /align-items:\s*flex-start/]
+    ] as const) {
+      expect(recipeTokens(sidebarFooterVariants()), utility).toContain(utility);
+      expect(emitted(`${classSelector(utility)}${collapsedSidebar}`), utility).toMatch(declaration);
+    }
   });
 
   it('emits the NavList typography, Surface and attribute-driven hover/current paint', () => {

@@ -202,7 +202,9 @@ const expectedIconNames = [
   'layout-grid',
   'palette',
   'keyboard',
-  'refresh-cw'
+  'refresh-cw',
+  'panel-left-close',
+  'panel-left-open'
 ];
 const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', import.meta.url)), {
   ...config.typescript?.reactDocgenTypescriptOptions
@@ -2014,8 +2016,8 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       const glyph = argTypes[prop];
       expect(glyph?.type?.required === true).toBe(required);
       expect(glyph?.control).toEqual({ type: 'select' });
-      expect(glyph?.options, `${name}.${prop}`).toHaveLength(52);
-      expect(new Set(glyph?.options).size).toBe(52);
+      expect(glyph?.options, `${name}.${prop}`).toHaveLength(54);
+      expect(new Set(glyph?.options).size).toBe(54);
       expect([...(glyph?.options ?? [])].sort()).toEqual([...expectedIconNames].sort());
       expect(glyph?.options).not.toContain('external');
       expect(glyph?.options).toEqual(story(name, false).argTypes[prop]?.options);

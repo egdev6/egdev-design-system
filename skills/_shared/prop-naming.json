@@ -898,7 +898,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
+          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
         }
       },
       {
@@ -1493,7 +1493,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListTag",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -1858,7 +1858,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -1868,7 +1868,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListAction",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -1998,7 +1998,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
+          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
         }
       },
       {
@@ -2758,7 +2758,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListLink",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -2768,7 +2768,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListAction",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -3403,12 +3403,12 @@
     "usages": [
       {
         "component": "Icon",
-        "type": "IconName (closed 52-name glyph set)",
+        "type": "IconName (closed 54-name glyph set)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
+          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
         }
       }
     ]
@@ -3435,7 +3435,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:72bf619c26353559206b39752e15a899a0779a4e7f93f59efd04429ba7066541"
+          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
         }
       }
     ]
@@ -4140,7 +4140,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -4437,7 +4437,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps.messages",
-          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+          "revision": "sha256:48f11c03c5a5d440044c29fb3e5ba4a28671399d8a5cfd7e3885e19b78790bec"
         }
       },
       {
@@ -4959,7 +4959,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -5056,7 +5056,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -5153,7 +5153,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListCollapsibleGroup",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -5257,7 +5257,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListEntry",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -5294,7 +5294,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListAction",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -5388,7 +5388,7 @@
         "source": {
           "path": "packages/ui/src/molecules/nav-list/types.ts",
           "symbol": "NavListProps",
-          "revision": "sha256:c13d06ddb1daed8f07ce6f0e095de94be2395721e1969224164649e2da274581"
+          "revision": "sha256:844777c659e8fa30717f4ab1f4285808c513d6e1e50d1e1bb44ac3c4e2eb36e9"
         }
       },
       {
@@ -6064,7 +6064,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps",
-          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+          "revision": "sha256:48f11c03c5a5d440044c29fb3e5ba4a28671399d8a5cfd7e3885e19b78790bec"
         }
       },
       {
@@ -7861,7 +7861,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps",
-          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+          "revision": "sha256:48f11c03c5a5d440044c29fb3e5ba4a28671399d8a5cfd7e3885e19b78790bec"
         }
       }
     ]
@@ -9770,7 +9770,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps.collapsed",
-          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+          "revision": "sha256:48f11c03c5a5d440044c29fb3e5ba4a28671399d8a5cfd7e3885e19b78790bec"
         }
       }
     ]
@@ -9797,7 +9797,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps.defaultCollapsed",
-          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+          "revision": "sha256:48f11c03c5a5d440044c29fb3e5ba4a28671399d8a5cfd7e3885e19b78790bec"
         }
       }
     ]
@@ -9824,7 +9824,7 @@
         "source": {
           "path": "packages/ui/src/organisms/sidebar/types.ts",
           "symbol": "SidebarProps.onCollapsedChange",
-          "revision": "sha256:c5754dee7327d63b1d994c45ef7967bb468c58d370edc2a728c1769ac35375f5"
+          "revision": "sha256:48f11c03c5a5d440044c29fb3e5ba4a28671399d8a5cfd7e3885e19b78790bec"
         }
       }
     ]

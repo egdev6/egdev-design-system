@@ -119,7 +119,7 @@ test('Icon name remains a required enum without inventing a glyph-value list', (
   assert.ok(icon);
   const name = icon.props.find((prop) => prop.name === 'name');
   assert.ok(name);
-  assert.equal(name.description, 'Glyph to draw from the closed 52-name system icon set.');
+  assert.equal(name.description, 'Glyph to draw from the closed 54-name system icon set.');
   assert.equal(name.type, 'enum');
   assert.equal(name.required, true);
   assert.equal(name.default, null);

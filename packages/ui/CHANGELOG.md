@@ -4,6 +4,35 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Draw a panel with a left divider and an inward or outward chevron with the new `Icon` names
+  `panel-left-close` and `panel-left-open`. Both are physical glyphs and never mirror in RTL.
+  `IconName` grows from 52 to 54 names, so code that keeps an exhaustive `Record<IconName, …>`
+  must add both. (#676)
+
+### Changed
+
+- Move the `Sidebar` collapse toggle from beside the product name to its own icon-only row at the
+  bottom, always above the footer with spacing. It shows `panel-left-close` while expanded and
+  `panel-left-open` while collapsed instead of `minus` and `plus`, and keeps its tooltip and
+  accessible name in both states. A `Sidebar` without a `product` no longer renders a header. (#676)
+- Keep every rail part of the collapsed `Sidebar` at the same inline-start position as when it is
+  expanded, so collapsing only narrows the width: the product mark, navigation icons, count dots,
+  toggle and footer items no longer re-center or shift sideways. The rail is `--space-16` plus the
+  panel borders wide, and its footer items stack and start-align. The expanded header and footer
+  inline padding are 3.2px and 4.2px smaller under default tokens. (#676)
+- Change the `Sidebar` tab order: the toggle now follows the navigation body and precedes the
+  footer controls, instead of coming right after the product link. (#676)
+- Separate `NavList` entries by one spacing step in both presentations, so neighboring hover fills
+  no longer touch. A group that follows another entry now starts one step lower. (#676)
+- Compact `NavList` rows in the collapsed `Sidebar` keep the expanded row's padding and height, so
+  they are 32px-wide chips instead of 44.8px squares, and the count or warning dot sits closer to
+  the icon. Compact dividers take the block size of the caption or trigger they replace, so
+  entries no longer move vertically when the rail collapses or expands. (#676)
+
 ## 0.20.0
 
 ### Added
