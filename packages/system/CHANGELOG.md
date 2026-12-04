@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.22.0
+
+### Added
+
+- Look up `Sidebar` collapse controls, numeric `GaugeGroup` sizing and `hideList`, and the
+  `Field` `aside` slot in the artifact and generated reference, alongside their approved
+  prop-naming conventions.
+
+### Changed
+
+- The component reference documents compact `NavList` navigation, the `AppShell` bottom
+  navigation composition and rich `FieldMessage` descriptions. The artifact schema is unchanged.
+
 ## 0.21.0
 
 ### Added

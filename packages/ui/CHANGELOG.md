@@ -4,12 +4,44 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.19.0
+
+### Added
+
+- Free horizontal space by collapsing `Sidebar` to an icon rail. Inside a collapsed `Sidebar`,
+  `NavList` switches to compact navigation automatically: links and actions keep their accessible
+  names and gain tooltips, `count` and `warning` show as dots with visually hidden text, and group
+  captions become dividers while group names stay accessible. (#676)
+- Show one to three independent readings in one `GaugeGroup`, reusing the same diagram in a
+  compact widget and its Appearance preview. Numeric `size` sets the diameter in CSS pixels and
+  scales ring insets and strokes. `hideList` hides the list visually without removing it from the
+  accessibility tree. The readings are not an aggregate meter. (#677)
+- Add rich secondary content such as links, buttons or code to `Field` with `aside`. It stays
+  visible when an error appears and is included in the control's accessible description. (#682)
 
 ### Deprecated
 
 - `ModuleRail` is deprecated. Use the collapsible `Sidebar` with `NavList` for icon-rail
   navigation. `ModuleRail` remains available until the next minor after Sidebar v0.4 ships. (#676)
+
+### Upgrade notes
+
+- Install this tarball with `@egdev/tokens` 0.12.0 from the same release set. The packed Tokens
+  peer is exact.
+- Use `collapsed` and `onCollapsedChange` to control and persist `Sidebar` state, or
+  `defaultCollapsed` to set its uncontrolled initial state. Localize the built-in toggle with
+  `messages.collapse` and `messages.expand`. The width transition respects `prefers-reduced-motion`.
+- For narrow windows, supply a link-based `TabBar` to `AppShell`'s `bottomNavigation`. This is
+  a composition, not a separate `NavList` mode.
+- Keep the named `GaugeGroup` size presets or pass a finite positive numeric `size`. Enforce
+  product-specific bounds (such as Quorb's 32–80 px widget range) in the app.
+- Keep `Field`'s `hint` and `error` as strings. Interactive content in `aside` stays separately
+  focusable after the control; never put the only route to an action there.
+
+### Not yet verified
+
+- Collapsed Sidebar behavior at consumer browser widths and with reduced motion has not been
+  measured in Quorb.
 
 ## 0.18.0
 
