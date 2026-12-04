@@ -13,11 +13,13 @@ Owner request 2026-12-04: "si, vamos con ellas" (the four open tooling issues). 
 
 - T1 — S1 MCP proposal (docs only) — worker — done (14 decisions)
 - T2 — S2–S4 CLI proposals (docs only) — worker — done (13 + 10 + 14 decisions)
-- T3 — owner approval batch — parent — in progress
-- T4 — implementation (MCP; CLI) — workers — pending
+- T3 — owner approval batch — parent — done (L3)
+- T4 — implementation (MCP; CLI) — workers — in progress
 - T5 — integration, Verify, PR, release, close issues — parent — pending
 
 ## Log
 
 - L1: Owner 2026-12-04: "si, vamos con ellas" (after being offered #702, #703, #704, #705).
 - L2: Parent ran #705 step 0 with real npm 11.19.1: root-relative file: override fails (ENOENT app/app/…); app-relative file:./vendor/egdev/<file> works incl. a transitive dependency; recorded in the 705 proposal. The #604 doctor npm override rule accepts the failing form — revisit in T4.
+- L3: Owner 2026-12-04 approved the batch with all recommendations: #702 "Sí, con las recomendaciones" (incl. D2 amend #346 to seven tools; D12 ship on current artifact, enrichment as a separate issue); #703 "Aprobar, sin z-index por ahora" (layer scale as a separate issue); #704 "Sí, con las recomendaciones"; #705 "Sí, pnpm y npm" (app-relative npm overrides per step 0; fix the #604 doctor npm override rule).
+- L4: Follow-ups opened: https://github.com/egdev6/egdev-design-system/issues/708 (z-index layer scale, from #703 D3) and https://github.com/egdev6/egdev-design-system/issues/709 (artifact enrichment, from #702 D12).
