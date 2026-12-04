@@ -31,4 +31,4 @@ it('typechecks the exact SectionHeader packed fixture against the public source 
   expect(
     ts.getPreEmitDiagnostics(program).map((item) => ts.flattenDiagnosticMessageText(item.messageText, '\n'))
   ).toEqual([]);
-}, 30_000);
+});

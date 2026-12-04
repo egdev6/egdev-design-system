@@ -64,7 +64,7 @@ const theme = readFileSync(join(import.meta.dirname, '..', '..', '..', 'tokens',
 let css: string;
 beforeAll(async () => {
   css = await buildProductionCss();
-}, 60_000);
+});
 
 // Tailwind resolves a theme color to `var(--token, fallback)`, so match the token reference, not the fallback.
 const reference = (name: string) => new RegExp(`^var\\(--${name}[,)]`);

@@ -122,7 +122,7 @@ pnpm build
 | `pnpm system:docs` | Regenera `system.md`. |
 | `pnpm props:check` | Valida el registro de nombres de props. |
 
-`pnpm test` usa por defecto un presupuesto de dos workers, también cuando lo invoca el hook pre-push sin cambios. La selección de tests, las aserciones y los timeouts no cambian; los comandos de watch y coverage mantienen su comportamiento.
+`pnpm test` usa por defecto un presupuesto de dos workers. El hook pre-push ejecuta `pnpm test:prepush`, que lo invoca con un timeout por defecto de 30 s para tests y hooks, para que una máquina cargada no bloquee un push correcto; los tests pesados de TypeScript, docgen y build de CSS tienen un presupuesto mayor compartido en todas las ejecuciones. CI y `pnpm test` mantienen el timeout por defecto de Vitest para el resto. Los comandos de watch y coverage mantienen su comportamiento.
 
 La CI (`.github/workflows/build-and-test.yml`) ejecuta dos jobs: **Verify** (lint, nombres de props, typecheck, build y tests unitarios, de CLI, de tokens y de paquetes) y **egdev-ds end to end**.
 

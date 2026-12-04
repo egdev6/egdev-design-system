@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { mapJSDocControls } from '../../../../.storybook/jsdoc-controls';
 import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
+import { heavyTestTimeoutMs } from '../test/timeouts';
 
 const path = (name: string) => fileURLToPath(new URL(`../molecules/carousel/${name}`, import.meta.url));
 
@@ -57,7 +58,7 @@ describe('Carousel Storybook contract', () => {
   });
 
   it('passes real extraction, registered enhancement and native inference without owned diagnostics', {
-    timeout: 20_000
+    timeout: heavyTestTimeoutMs
   }, () => {
     const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', import.meta.url)), {
       ...config.typescript?.reactDocgenTypescriptOptions

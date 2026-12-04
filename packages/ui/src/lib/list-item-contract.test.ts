@@ -21,7 +21,7 @@ let docs: ReturnType<typeof parser.parse>;
 
 beforeAll(() => {
   docs = parser.parse(source);
-}, 60_000);
+});
 
 describe('ListItem delivery contract', () => {
   it('exports exactly the approved compound API, with no public recipes or hook', () => {

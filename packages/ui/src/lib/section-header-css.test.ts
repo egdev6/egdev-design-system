@@ -39,4 +39,4 @@ it('compiles SectionHeader layout and Text lede utilities from production source
   expect(css).toMatch(/\.text-fg-secondary\s*\{[^}]*color:\s*var\(--color-fg-secondary/);
   expect(css).toMatch(/@media\s*\(width >= 860px\)/);
   expect(css).toContain(String.raw`.section-header-split\:grid-cols-`);
-}, 30_000);
+});

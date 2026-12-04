@@ -42,7 +42,7 @@ const expected = {
 describe('Dialog Storybook metadata and CSS', () => {
   beforeAll(() => {
     docs = parser.parse(path('Dialog.tsx'));
-  }, 20_000);
+  });
   it.each(['Dialog', 'DialogTrigger', 'DialogClose', 'DialogContent'] as const)(
     '%s extracts real controls through the registered pipeline',
     (name) => {
@@ -137,5 +137,5 @@ describe('Dialog Storybook metadata and CSS', () => {
     const css = String(asset.source);
     expect(css).toMatch(/\.absolute\s*\{[^}]*position:\s*absolute/);
     expect(css).toMatch(/\.p-\\\[var\\\(--space-3\\\)\\\]\s*\{[^}]*padding:\s*var\(--space-3\)/);
-  }, 30_000);
+  });
 });

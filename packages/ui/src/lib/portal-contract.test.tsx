@@ -60,5 +60,5 @@ describe('Portal server, public types and metadata', () => {
       expect(story.argTypes[name]?.control).toBe(false);
       expect(story.argTypes[name]?.table?.disable).toBeUndefined();
     }
-  }, 20_000);
+  });
 });

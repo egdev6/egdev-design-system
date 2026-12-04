@@ -53,5 +53,5 @@ describe('Menu production CSS', () => {
     expect(css).toContain('var(--shadow-edge-strong), var(--shadow-elev-3)');
     expect(css).toContain('var(--color-surface-2)');
     expect(css).not.toMatch(/@(source|reference|tailwind|theme)\b/);
-  }, 30_000);
+  });
 });

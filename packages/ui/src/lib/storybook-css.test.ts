@@ -68,6 +68,7 @@ import { gridItemVariants, gridVariants } from '../primitives/grid/types';
 import { proseVariants } from '../primitives/prose/types';
 import { surfaceVariants } from '../primitives/surface/types';
 import { textBodyVariants, textVariants } from '../primitives/text/types';
+import { heavyTestTimeoutMs } from '../test/timeouts';
 
 let css: string;
 
@@ -498,7 +499,7 @@ describe('Storybook preview CSS', () => {
   });
 
   it('compiles Text flood ink and AlertDialog placement and scrim without scanning stories', {
-    timeout: 30_000
+    timeout: heavyTestTimeoutMs
   }, async () => {
     const result = await build({
       configFile: false,
@@ -736,7 +737,7 @@ describe('Storybook preview CSS', () => {
       throw new Error('The actual Storybook preview must emit a CSS asset');
     }
     css = String(stylesheet.source).replace(/\/\*[\s\S]*?\*\//g, '');
-  }, 30_000);
+  });
 
   it('compiles the marked ArticleFeature cover spacing, flexible word clip and fixed mark', () => {
     expect(rule('.gap-2')).toMatch(/gap:\s*var\(--space-2[,)]/);
@@ -1518,6 +1519,11 @@ describe('Storybook preview CSS', () => {
     const weight = 'font-weight:\\s*var\\(--text-heading-small--font-weight\\)';
     const focus = 'box-shadow:\\s*var\\(--shadow-focus\\)';
     const noOutline = 'outline-style:\\s*none';
+    // #553: the system-color line that stands in for the box-shadow ring in forced colors.
+    const forcedStyle = 'outline-style:\\s*solid';
+    const forcedWidth = 'outline-width:\\s*var\\(--focus-width\\)';
+    const forcedOffset = 'outline-offset:\\s*var\\(--focus-offset\\)';
+    const forcedColor = 'outline-color:\\s*[Hh]ighlight';
     const rows: readonly (readonly [token: string, target: string, declaration: string])[] = [
       ['max-w-prose', '', 'max-width:\\s*var\\(--container-prose,\\s*65ch\\)'],
       ['box-border', '', 'box-sizing:\\s*border-box'],
@@ -1563,6 +1569,10 @@ describe('Storybook preview CSS', () => {
       ['[&_a:focus-visible]:outline-none', 'a:focus-visible', noOutline],
       ['[&_a:focus-visible]:rounded-sm', 'a:focus-visible', 'border-radius:\\s*var\\(--radius-sm[,)]'],
       ['[&_a:focus-visible]:[box-shadow:var(--shadow-focus)]', 'a:focus-visible', focus],
+      ['forced-colors:[&_a:focus-visible]:outline-solid', 'a:focus-visible', forcedStyle],
+      ['forced-colors:[&_a:focus-visible]:outline-(length:--focus-width)', 'a:focus-visible', forcedWidth],
+      ['forced-colors:[&_a:focus-visible]:outline-offset-(--focus-offset)', 'a:focus-visible', forcedOffset],
+      ['forced-colors:[&_a:focus-visible]:outline-[color:Highlight]', 'a:focus-visible', forcedColor],
       ['[&_strong]:[font-weight:var(--text-heading-small--font-weight)]', 'strong', weight],
       ['[&_ul]:m-0', 'ul', `margin:\\s*${space('0')}`],
       ['[&_ul]:mb-5', 'ul', `margin-bottom:\\s*${space('5')}`],
@@ -1602,6 +1612,10 @@ describe('Storybook preview CSS', () => {
       ['[&_pre]:text-fg-secondary', 'pre', color('fg-secondary')],
       ['[&_pre:focus-visible]:outline-none', 'pre:focus-visible', noOutline],
       ['[&_pre:focus-visible]:[box-shadow:var(--shadow-focus)]', 'pre:focus-visible', focus],
+      ['forced-colors:[&_pre:focus-visible]:outline-solid', 'pre:focus-visible', forcedStyle],
+      ['forced-colors:[&_pre:focus-visible]:outline-(length:--focus-width)', 'pre:focus-visible', forcedWidth],
+      ['forced-colors:[&_pre:focus-visible]:outline-offset-(--focus-offset)', 'pre:focus-visible', forcedOffset],
+      ['forced-colors:[&_pre:focus-visible]:outline-[color:Highlight]', 'pre:focus-visible', forcedColor],
       ['[&_img]:block', 'img', 'display:\\s*block'],
       ['[&_img]:h-auto', 'img', 'height:\\s*auto'],
       ['[&_img]:max-w-full', 'img', 'max-width:\\s*100%'],
@@ -1650,6 +1664,13 @@ describe('Storybook preview CSS', () => {
     for (const [token, target, declaration] of rows) {
       const selector = target === '' ? escapeClass(token) : `${escapeClass(token)} ${target}`;
       expect(rule(selector), token).toMatch(new RegExp(declaration));
+    }
+    // The forced-colors utilities must also be emitted inside the forced-colors block, so normal mode is untouched.
+    const forced = mediaBlocks('(forced-colors: active)').join('\n');
+    const forcedRows = rows.filter(([token]) => token.startsWith('forced-colors:'));
+    expect(forcedRows).toHaveLength(8);
+    for (const [token, target, declaration] of forcedRows) {
+      expect(rule(`${escapeClass(token)} ${target}`, forced), token).toMatch(new RegExp(declaration));
     }
     // The root marker is public API but carries no rule of its own: Prose has no stylesheet.
     expect(css).not.toMatch(/\.eg-prose\b/);

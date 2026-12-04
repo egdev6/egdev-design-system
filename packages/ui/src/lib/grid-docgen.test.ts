@@ -141,7 +141,7 @@ describe('Grid and GridItem Storybook contract', () => {
     beforeAll(() => {
       // Both parts live in Grid.tsx, so one parse yields both component docs.
       docs = parser.parse(path('Grid.tsx'));
-    }, 60_000);
+    });
 
     it('discovers exactly the two exported parts', () => {
       expect(docs.map((doc) => doc.displayName).sort()).toEqual(['Grid', 'GridItem']);

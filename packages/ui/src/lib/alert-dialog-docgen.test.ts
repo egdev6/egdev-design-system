@@ -33,7 +33,7 @@ const expected = {
 describe('AlertDialog Storybook metadata', () => {
   beforeAll(() => {
     docs = parser.parse(path('AlertDialog.tsx'));
-  }, 20_000);
+  });
   it.each([
     'AlertDialog',
     'AlertDialogTrigger',

@@ -11,6 +11,7 @@ import preview from '../../../../.storybook/preview';
 import type { NavListProps } from '../molecules/nav-list';
 import { NavList } from '../molecules/nav-list';
 import meta, { Default } from '../molecules/nav-list/NavList.stories';
+import { heavyTestTimeoutMs } from '../test/timeouts';
 
 const source = (file: string) => fileURLToPath(new URL(`../molecules/nav-list/${file}`, import.meta.url));
 
@@ -54,7 +55,7 @@ describe('NavList public metadata', () => {
   });
 
   it('extracts the real component and runs registered Storybook Controls with zero diagnostics', {
-    timeout: 20_000
+    timeout: heavyTestTimeoutMs
   }, () => {
     const parser = withCustomConfig(fileURLToPath(new URL('../../tsconfig.json', import.meta.url)), {
       ...config.typescript?.reactDocgenTypescriptOptions
