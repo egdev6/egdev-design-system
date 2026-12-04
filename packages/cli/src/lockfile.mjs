@@ -1,8 +1,8 @@
 // Lockfile integrity checks (spec §8 DS010, DS012): every vendored lock entry must carry the
 // tarball's sha512, and every vendored specifier must already be in the lockfile.
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { isVendorPath, LEGACY_EFFECTS, safeVendorFile } from './detect.mjs';
+import { join, relative } from 'node:path';
+import { isVendorPath, LEGACY_EFFECTS, rebaseSpec, safeVendorFile, toPosix } from './detect.mjs';
 import { isRecord, sri } from './release.mjs';
 
 /** @typedef {{ code: 'DS010' | 'DS012', message: string, file: string }} LockProblem */
@@ -23,25 +23,39 @@ function digest(project, file) {
 /**
  * Integrity of each vendored lock entry and presence of each expected vendored file. With
  * `exclusive`, a vendored lock entry for a file outside `expected` is stale (upgrade, spec §7.8).
+ * `root` is the folder that holds the lockfile when it is not `project`: a workspace root (#604), whose lock
+ * paths are relative to it (`file:app/vendor/…` for the app at `app`). Only the entries below the app count, and
+ * problems name the lockfile relative to `project` (`../pnpm-lock.yaml`).
  * @param {{
  *   project: string,
  *   packageManager: 'npm' | 'pnpm',
  *   expected: { name: string, file: string, spec: string }[],
- *   exclusive?: boolean
+ *   exclusive?: boolean,
+ *   root?: string
  * }} input
  * @returns {LockProblem[]}
  */
-export function checkLockfile({ project, packageManager, expected, exclusive = false }) {
+export function checkLockfile({ project, packageManager, expected, exclusive = false, root = project }) {
   const lockName = packageManager === 'npm' ? 'package-lock.json' : 'pnpm-lock.yaml';
+  const lockFile = toPosix(relative(project, join(root, lockName)));
+  const prefix = toPosix(relative(root, project));
   const install = `${packageManager} install`;
   /** @type {string} */
   let text;
   try {
-    text = readFileSync(join(project, lockName), 'utf8');
+    text = readFileSync(join(root, lockName), 'utf8');
   } catch {
-    return [{ code: 'DS012', message: `Missing lockfile: run ${install}.`, file: lockName }];
+    return [{ code: 'DS012', message: `Missing lockfile: run ${install}.`, file: lockFile }];
   }
-  /** @type {{ name: string, resolved: string, integrity: unknown }[]} */
+  /**
+   * The app-relative `file:` form of a lock path, or null when it belongs to another workspace package.
+   * @param {string} resolved
+   */
+  const local = (resolved) => {
+    const rebased = rebaseSpec(resolved, prefix);
+    return prefix === '' || rebased !== resolved ? rebased : null;
+  };
+  /** @type {{ name: string, resolved: string, path: string, integrity: unknown }[]} */
   const entries = [];
   if (packageManager === 'npm') {
     /** @type {unknown} */
@@ -49,14 +63,19 @@ export function checkLockfile({ project, packageManager, expected, exclusive = f
     try {
       lock = JSON.parse(text);
     } catch {
-      return [{ code: 'DS012', message: `Cannot read ${lockName}: invalid JSON.`, file: lockName }];
+      return [{ code: 'DS012', message: `Cannot read ${lockName}: invalid JSON.`, file: lockFile }];
     }
     const packages = isRecord(lock) && isRecord(lock.packages) ? lock.packages : {};
     for (const [key, entry] of Object.entries(packages)) {
-      if (isRecord(entry) && typeof entry.resolved === 'string' && isVendorPath(entry.resolved)) {
+      if (!isRecord(entry) || typeof entry.resolved !== 'string') {
+        continue;
+      }
+      const path = local(entry.resolved);
+      if (path !== null && isVendorPath(path)) {
         entries.push({
           name: key.replace(/^.*node_modules\//, ''),
           resolved: entry.resolved,
+          path,
           integrity: entry.integrity
         });
       }
@@ -64,29 +83,30 @@ export function checkLockfile({ project, packageManager, expected, exclusive = f
   } else {
     for (const match of text.matchAll(/resolution: \{integrity: ([^,}\s]+), tarball: (file:[^}\s]+)\}/g)) {
       const resolved = match[2] ?? '';
-      if (isVendorPath(resolved)) {
+      const path = local(resolved);
+      if (path !== null && isVendorPath(path)) {
         const pkg = resolved.match(/egdev-([a-z]+)-[^/]*\.tgz$/)?.[1] ?? '?';
-        entries.push({ name: `@egdev/${pkg}`, resolved, integrity: match[1] });
+        entries.push({ name: `@egdev/${pkg}`, resolved, path, integrity: match[1] });
       }
     }
   }
   /** @type {LockProblem[]} */
   const problems = [];
   const locked = new Set();
-  for (const { name, resolved, integrity } of entries) {
+  for (const { name, resolved, path, integrity } of entries) {
     if (name === LEGACY_EFFECTS) {
       continue;
     }
-    const file = safeVendorFile(resolved);
+    const file = safeVendorFile(path);
     if (!file) {
-      problems.push({ code: 'DS010', message: `Unsafe vendored path: ${name} (${resolved}).`, file: lockName });
+      problems.push({ code: 'DS010', message: `Unsafe vendored path: ${name} (${resolved}).`, file: lockFile });
       continue;
     }
     locked.add(file);
     const actual = digest(project, file);
     // A missing tarball is DS011's finding; only present bytes are compared.
     if (actual !== null && actual !== integrity) {
-      problems.push({ code: 'DS012', message: `Integrity mismatch: ${name} (${resolved}).`, file: lockName });
+      problems.push({ code: 'DS012', message: `Integrity mismatch: ${name} (${resolved}).`, file: lockFile });
     }
   }
   for (const { name, file, spec } of expected) {
@@ -94,19 +114,19 @@ export function checkLockfile({ project, packageManager, expected, exclusive = f
       problems.push({
         code: 'DS012',
         message: `Not in the lockfile: ${name} (${spec}); run ${install}.`,
-        file: lockName
+        file: lockFile
       });
     }
   }
   if (exclusive) {
     const wanted = new Set(expected.map(({ file }) => file));
-    for (const { name, resolved } of entries) {
+    for (const { name, resolved, path } of entries) {
       if (name === LEGACY_EFFECTS) {
         continue;
       }
-      const file = safeVendorFile(resolved);
+      const file = safeVendorFile(path);
       if (file && !wanted.has(file)) {
-        problems.push({ code: 'DS012', message: `Stale lock entry: ${name} (${resolved}).`, file: lockName });
+        problems.push({ code: 'DS012', message: `Stale lock entry: ${name} (${resolved}).`, file: lockFile });
       }
     }
   }

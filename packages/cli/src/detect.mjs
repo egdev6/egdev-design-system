@@ -1,16 +1,20 @@
 // Read-only detection (spec §5): package manager, framework, CSS mode and the vendored state.
-import { existsSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, sep } from 'node:path';
 import { isRecord } from './release.mjs';
 
 /** @typedef {'npm' | 'pnpm'} PackageManager */
 /** @typedef {'next' | 'vite'} Framework */
 /**
+ * `source` is the file the specifier is written in: `package.json` or `pnpm-workspace.yaml` of the project,
+ * or, for a workspace root's overrides, its project-relative path (`../pnpm-workspace.yaml`, #604). `written`
+ * is the text as it stands in that file when it was rebased to the project (`rebaseSpec`).
  * @typedef {{
  *   name: string,
  *   spec: string,
- *   source: 'package.json' | 'pnpm-workspace.yaml',
- *   field: string
+ *   source: string,
+ *   field: string,
+ *   written?: string
  * }} Specifier
  */
 
@@ -39,11 +43,15 @@ export function field(manifest, field) {
  */
 export const declares = (manifest, name) => DEPENDENCY_FIELDS.some((key) => Object.hasOwn(field(manifest, key), name));
 
+/** @param {string} path a path built with the platform separator */
+export const toPosix = (path) => path.split(sep).join('/');
+
 /**
- * Package manager (spec §5.1).
+ * Package manager (spec §5.1). `undetected` marks the one failure that is only a lack of signals (rule 4),
+ * which a workspace root may still answer (`detectWorkspacePackageManager`).
  * @param {string} project
  * @param {Record<string, unknown>} manifest
- * @returns {{ packageManager: PackageManager | null, error?: string }}
+ * @returns {{ packageManager: PackageManager | null, error?: string, undetected?: true }}
  */
 export function detectPackageManager(project, manifest) {
   const npm = existsSync(join(project, 'package-lock.json'));
@@ -75,7 +83,64 @@ export function detectPackageManager(project, manifest) {
   if (pinned) {
     return unsupported(pinned);
   }
-  return { packageManager: null, error: 'Cannot detect the package manager: add a lockfile or packageManager.' };
+  return {
+    packageManager: null,
+    error: 'Cannot detect the package manager: add a lockfile or packageManager.',
+    undetected: true
+  };
+}
+
+/**
+ * Whether `directory` roots a workspace (#604): it holds a `pnpm-workspace.yaml`, or a `package.json` whose
+ * `workspaces` is an array of patterns (npm) or an object with a `packages` array (Yarn's form, also npm's).
+ * @param {string} directory
+ */
+function isWorkspaceRoot(directory) {
+  if (existsSync(join(directory, 'pnpm-workspace.yaml'))) {
+    return true;
+  }
+  try {
+    const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
+    const workspaces = isRecord(manifest) ? manifest.workspaces : undefined;
+    return Array.isArray(workspaces) || (isRecord(workspaces) && Array.isArray(workspaces.packages));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The workspace root of `project` (#604, odd/tasks/backlog-553-604-513.md S2): the nearest directory from
+ * `project` upwards, `project` included, that roots a pnpm or npm workspace, never above the repository root (the
+ * nearest `.git` ancestor; only `project` without one, as for design/system.md). It is `project` itself when
+ * nothing roots a workspace, so a single-package app, including a one-package workspace (`packages: [.]`), is its
+ * own root and behaves as before. Reads only those two file names and no git data (spec §9.1).
+ * @param {string} project an absolute path
+ * @returns {string} an absolute path
+ */
+export function findWorkspaceRoot(project) {
+  const repository = findRepoRoot(project) ?? project;
+  for (let directory = project; ; directory = dirname(directory)) {
+    if (isWorkspaceRoot(directory)) {
+      return directory;
+    }
+    if (directory === repository || dirname(directory) === directory) {
+      return project;
+    }
+  }
+}
+
+/**
+ * Package manager for doctor in a workspace (#604): the app's own signals first (§5.1), and only when it has none,
+ * those of its workspace root, where a workspace keeps its lockfile and `packageManager` pin. An ambiguous or
+ * unsupported signal of the app is reported as it is.
+ * @param {string} project
+ * @param {Record<string, unknown>} manifest
+ * @param {{ root: string, manifest: Record<string, unknown> }} workspace
+ * @returns {{ packageManager: PackageManager | null, error?: string }}
+ */
+export function detectWorkspacePackageManager(project, manifest, workspace) {
+  const own = detectPackageManager(project, manifest);
+  return own.undetected && workspace.root !== project ? detectPackageManager(workspace.root, workspace.manifest) : own;
 }
 
 /**
@@ -119,6 +184,30 @@ export function safeVendorFile(spec) {
 
 /** @param {string} spec */
 export const isVendorPath = (spec) => /^file:(?:\.\/)?vendor\//.test(spec);
+
+/**
+ * A `file:` specifier or lock path written relative to a workspace root, as relative to the app at `prefix`
+ * (#604): for the app at `app`, `file:./app/vendor/egdev/x.tgz` and `file:app/vendor/egdev/x.tgz` are
+ * `file:./vendor/egdev/x.tgz`. Anything else, such as a registry range, a `$` reference or a path outside the app,
+ * comes back as it is; without a prefix the text is already the app's.
+ * @param {string} spec
+ * @param {string} prefix the app path below the root with `/` separators, or ''
+ */
+export function rebaseSpec(spec, prefix) {
+  const path = prefix === '' ? undefined : spec.match(/^file:(?:\.\/)?(.*)$/s)?.[1];
+  return path?.startsWith(`${prefix}/`) ? `file:./${path.slice(prefix.length + 1)}` : spec;
+}
+
+/**
+ * The inverse of `rebaseSpec`, for a message that names what to write in a root file: the app's
+ * `file:./vendor/egdev/x.tgz` is `file:./app/vendor/egdev/x.tgz` for the app at `app`.
+ * @param {string} spec
+ * @param {string} prefix
+ */
+export function rootRelativeSpec(spec, prefix) {
+  const path = prefix === '' ? undefined : spec.match(/^file:(?:\.\/)?(.*)$/s)?.[1];
+  return path === undefined ? spec : `file:./${prefix}/${path}`;
+}
 
 /**
  * The 7-40 hex DS commit in `egdev-<pkg>-<version>-<commit>.tgz`, or null for legacy names.
@@ -271,6 +360,41 @@ export function findRepoRoot(project) {
       return null;
     }
   }
+}
+
+/**
+ * Whether a GitHub Actions workflow already runs the doctor script (S4b, odd/tasks/backlog-553-604-513.md): a
+ * `.yml` or `.yaml` file under `.github/workflows` of the app, its workspace root or its repository root, where
+ * GitHub reads workflows, mentions `ds:doctor` outside a YAML comment. Unreadable folders and files count as no
+ * mention. Read only (spec §9.3).
+ * @param {string} project an absolute path
+ */
+export function workflowRunsDoctor(project) {
+  const folders = new Set([project, findWorkspaceRoot(project), findRepoRoot(project)]);
+  for (const folder of folders) {
+    if (folder === null) {
+      continue;
+    }
+    const workflows = join(folder, '.github', 'workflows');
+    /** @type {string[]} */
+    let names = [];
+    try {
+      names = readdirSync(workflows).filter((name) => /\.ya?ml$/i.test(name));
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      try {
+        const lines = readFileSync(join(workflows, name), 'utf8').split(/\r?\n/);
+        if (lines.some((line) => line.replace(/(?:^|\s)#.*/, '').includes('ds:doctor'))) {
+          return true;
+        }
+      } catch {
+        // Not a readable file (a folder named like a workflow): it mentions nothing.
+      }
+    }
+  }
+  return false;
 }
 
 /**

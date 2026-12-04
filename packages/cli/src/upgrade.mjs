@@ -21,6 +21,7 @@ import {
   PACKAGES,
   safeVendorFile,
   vendorState,
+  workflowRunsDoctor,
   workspaceOverrides
 } from './detect.mjs';
 import { ALLOWLIST_FILE, findInstalled, loadAllowlist, readConfig, resolvedMitigations } from './doctor.mjs';
@@ -687,10 +688,12 @@ export async function runUpgrade({ argument, project, from, releaseDir, release,
     }
     const verified =
       count === null ? 'integrities unverified (--no-install)' : `${count} vendored integrities verified`;
+    // S4b: the CI line only when no workflow of the app, its workspace root or its repository root runs ds:doctor.
+    const ciRunsDoctor = workflowRunsDoctor(project);
     stdout(
       [
         `Upgraded to ${short}; ${verified}.`,
-        ...nextSteps({ packageManager, install, noInstall: options.noInstall, extra: extraSteps }),
+        ...nextSteps({ packageManager, install, noInstall: options.noInstall, extra: extraSteps, ciRunsDoctor }),
         ''
       ].join('\n')
     );

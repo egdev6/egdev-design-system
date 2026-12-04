@@ -27,11 +27,13 @@ export const hasErrors = (findings) => findings.some((finding) => finding.severi
  * @returns {string}
  */
 export function formatDoctorText({ project, report }) {
-  const { packageManager, framework, cssMode, findings } = report;
+  const { packageManager, framework, cssMode, workspaceRoot, findings } = report;
   /** @param {import('./doctor.mjs').Severity} severity */
   const count = (severity) => findings.filter((finding) => finding.severity === severity).length;
+  // A workspace app names its root: `(pnpm workspace: .., next, tailwind)` (#604).
+  const manager = `${packageManager ?? 'unknown'}${workspaceRoot === undefined ? '' : ` workspace: ${workspaceRoot}`}`;
   return [
-    `egdev-ds doctor ${project} (${packageManager ?? 'unknown'}, ${framework ?? 'unknown'}, ${cssMode ?? 'unknown'})`,
+    `egdev-ds doctor ${project} (${manager}, ${framework ?? 'unknown'}, ${cssMode ?? 'unknown'})`,
     ...findings.map(formatFinding),
     `${plural(count('error'), 'error')}, ${plural(count('warning'), 'warning')}, ${count('skipped')} skipped.`,
     ''
@@ -48,6 +50,7 @@ export function formatDoctorJson({ project, report, release }) {
     command: 'doctor',
     project,
     packageManager: report.packageManager,
+    ...(report.workspaceRoot === undefined ? {} : { workspaceRoot: report.workspaceRoot }),
     framework: report.framework,
     cssMode: report.cssMode,
     release,
