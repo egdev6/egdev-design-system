@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.26.0
+
+### Added
+
+- Look up `--color-bg-pulso-icon-button`, `--text-pulso-nav-link`,
+  `--text-pulso-nav-link--font-weight` and `--size-pulso-dock-row-min` in the Pulso scope of the
+  artifact and generated reference.
+
+### Changed
+
+- Component entries and the generated reference describe Pulso glass that applies by default
+  inside its bounded and support gates, with reduced transparency and forced colors as
+  overrides. They also describe the flat Pulso outline `IconButton` and the Pulso finishes of
+  `PhotoFrame`, `TopBar`, `LanguageSwitcher` and `SectionNav`. The artifact now reports
+  `@egdev/tokens` 0.13.0 and `@egdev/ui` 0.23.0, and the `SectionNav` entry no longer lists
+  `sectionNavRowNumberVariants`. The artifact schema is unchanged. Refs #698.
+
 ## 0.25.0
 
 ### Changed
