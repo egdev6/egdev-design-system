@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `components[].composedOf` now includes public parts rendered through a namespace import, such as
+  `<SlotPrimitive.Slot>`: Button, IconButton, Link, ArticleFeature and ArticleFeatureCover list
+  `Slottable`, and Field lists `Slot`.
+
 ## 0.28.0
 
 ### Added
