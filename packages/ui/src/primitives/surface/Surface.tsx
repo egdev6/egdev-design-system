@@ -1,4 +1,4 @@
-import { Slot } from '@radix-ui/react-slot';
+import * as SlotPrimitive from '@radix-ui/react-slot';
 import { forwardRef, type Ref } from 'react';
 import type { SurfaceComponent, SurfaceProps } from './types';
 import { useSurface } from './useSurface';
@@ -7,7 +7,11 @@ import { useSurface } from './useSurface';
 const SurfaceRoot = forwardRef<HTMLElement, SurfaceProps>((props, ref) => {
   const { asChild, rootProps } = useSurface(props);
   // The default branch renders a real div, so its HTMLElement ref only ever receives a div.
-  return asChild ? <Slot {...rootProps} ref={ref} /> : <div {...rootProps} ref={ref as Ref<HTMLDivElement>} />;
+  return asChild ? (
+    <SlotPrimitive.Slot {...rootProps} ref={ref} />
+  ) : (
+    <div {...rootProps} ref={ref as Ref<HTMLDivElement>} />
+  );
 });
 
 SurfaceRoot.displayName = 'Surface';

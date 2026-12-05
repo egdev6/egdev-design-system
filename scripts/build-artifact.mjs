@@ -497,8 +497,10 @@ function composedOf(entry) {
   function visit(node) {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName;
-      if (ts.isIdentifier(tag)) {
-        const symbol = checker.getSymbolAtLocation(tag);
+      // Namespace members such as <SlotPrimitive.Slot> resolve through their property name.
+      const name = ts.isIdentifier(tag) ? tag : ts.isPropertyAccessExpression(tag) ? tag.name : null;
+      if (name) {
+        const symbol = checker.getSymbolAtLocation(name);
         const target = symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
         const match = publicValues.find((item) => item.symbol === target && item.name !== entry.name);
         if (match) {

@@ -381,6 +381,16 @@ function trackExpressions(checker, inUnit, visit) {
   return read;
 }
 
+// A CVA whose only argument is a literal of stable eg-* markers emits no utilities, so it needs no @source.
+function isMarkerOnlyCva(node) {
+  const [first, ...rest] = node.arguments;
+  if (!first || rest.length > 0 || !ts.isStringLiteralLike(first)) {
+    return false;
+  }
+  const tokens = first.text.trim().split(/\s+/).filter(Boolean);
+  return tokens.length > 0 && tokens.every((token) => /^eg-[a-z0-9-]+$/.test(token));
+}
+
 function classPieces(expression, literal, dynamic, isCall, checker, seen = new Set()) {
   const node = unwrap(expression);
   if (!node || seen.has(node)) {
@@ -1017,7 +1027,7 @@ function audit(root, selected) {
           if (posix.basename(file) !== 'types.ts') {
             noteNode(unit, node, 'cva-location', 'mismatch', 'CVA declaration is outside types.ts.');
           }
-          if (explicitSources && !registered(file)) {
+          if (explicitSources && !registered(file) && !isMarkerOnlyCva(node)) {
             noteNode(
               unit,
               node,

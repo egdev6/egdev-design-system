@@ -1,4 +1,4 @@
-import { Slot } from '@radix-ui/react-slot';
+import * as SlotPrimitive from '@radix-ui/react-slot';
 import type { FC } from 'react';
 import type { GridItemProps, GridProps } from './types';
 import { useGrid, useGridItem } from './useGrid';
@@ -9,7 +9,7 @@ import { useGrid, useGridItem } from './useGrid';
  */
 export const Grid: FC<GridProps> = (props) => {
   const { asChild, rootProps } = useGrid(props);
-  return asChild ? <Slot {...rootProps} /> : <div {...rootProps} />;
+  return asChild ? <SlotPrimitive.Slot {...rootProps} /> : <div {...rootProps} />;
 };
 
 Grid.displayName = 'Grid';
@@ -20,7 +20,7 @@ Grid.displayName = 'Grid';
  */
 export const GridItem: FC<GridItemProps> = (props) => {
   const { asChild, rootProps } = useGridItem(props);
-  return asChild ? <Slot {...rootProps} /> : <div {...rootProps} />;
+  return asChild ? <SlotPrimitive.Slot {...rootProps} /> : <div {...rootProps} />;
 };
 
 GridItem.displayName = 'GridItem';

@@ -1,4 +1,4 @@
-import { Slot, Slottable } from '@radix-ui/react-slot';
+import * as SlotPrimitive from '@radix-ui/react-slot';
 import type { FC } from 'react';
 import type { TextProps } from './types';
 import { useText } from './useText';
@@ -15,10 +15,10 @@ export const Text: FC<TextProps> = (props) => {
   const { asChild, children, accent, rootProps } = useText(props);
   const accentPart = accent ? <span className={accent.className}>{accent.text}</span> : null;
   return asChild ? (
-    <Slot {...rootProps}>
-      <Slottable>{children}</Slottable>
+    <SlotPrimitive.Slot {...rootProps}>
+      <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>
       {accentPart}
-    </Slot>
+    </SlotPrimitive.Slot>
   ) : (
     <p {...rootProps}>
       {children}
