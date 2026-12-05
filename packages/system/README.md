@@ -2,7 +2,7 @@
 
 This data-only package carries `design-system.json`, the generated description of the exact `@egdev/tokens` and `@egdev/ui` versions. Import `@egdev/system/design-system.json` with the JSON support of your runtime or bundler.
 
-The generated JSON is compact and retains schema `1.0.0` and the same import path. `pnpm test:artifact` checks an 832 KiB budget for each shipped JSON and separately requires the artifact to stay below 1 MiB. Pretty-print locally for inspection.
+The generated JSON is compact and retains schema `1.0.0` and the same import path. The repository's `pnpm test:artifact` requires each shipped JSON file to stay strictly below 1 MiB. Pretty-print locally for inspection.
 
 The artifact and generated `system.md` give enum values from the declared props, one-line component summaries, catalog statuses for unavailable rows (including retirement replacements and records), and prop-naming meanings. The JSON also retains renamed catalog labels and lists naming aliases when the registry defines any; neither is an exported API name.
 

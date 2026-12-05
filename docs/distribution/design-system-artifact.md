@@ -2,7 +2,19 @@
 
 `@egdev/system/design-system.json` is generated from repository sources and committed for offline consumers. Run `pnpm artifact --write` to regenerate it and `pnpm artifact --check` to detect drift. The `@egdev/system` build also generates it before packing. It has no timestamps or machine-specific paths.
 
-The artifact uses compact, deterministic JSON to preserve the existing single-file schema and consumer imports. `pnpm test:artifact` enforces an 832 KiB budget for each JSON file shipped by `@egdev/system` and separately requires `design-system.json` to stay below 1 MiB. The generated artifact is exempt from formatting, not JSON checking. For human inspection, parse and pretty-print it locally. If growth reaches the budget, revisit the representation rather than removing data.
+## Size and growth
+
+`pnpm test:artifact` requires `design-system.json` and each other shipped System JSON file to stay **strictly below 1 MiB** (1,048,576 bytes per file). This is a backstop against runaway generator output, not a limit imposed by MCP, a tarball size cap, or a context budget. MCP reads, parses, and retains the whole JSON at startup. In the [local loader measurements](../proposals/tooling-2026-12/717-artifact-growth-and-limits.md#mcp-startup-and-responses), 792,350 B of compact JSON took 3.66 ms to load from resident text (warm median) and retained 1.39 MiB of JS heap. With roughly twice the JSON, that rose to 6.60 ms and 2.71 MiB. The cap bounds raw input; it does not guarantee a particular startup time or memory footprint.
+
+Schema `1.0.0` stays compact and deterministic, with the same import path and values. Do not strip published defaults or empty lists, deduplicate recipe occurrences, or retune gzip for embedded assets. The generated artifact is exempt from formatting, not JSON checking. Parse and pretty-print a copy for human inspection.
+
+From the repository root, run `pnpm artifact:growth` to compare the working tree with the local `origin/main` ref, or use `pnpm artifact:growth --base <ref>` to choose another base. The Markdown report lists raw bytes for each shipped JSON and their total, raw `system.md` bytes, and gzip bytes for `design-system.json` as a proxy for tarball growth, not a measurement of the actual package. It also measures the compact JSON value of each top-level key and the ten largest absolute byte changes to existing export rows (matched by package and name), plus all additions and removals. A file absent at the base counts as zero bytes.
+
+Verify adds this advisory report to the job summary on PRs that change either generated artifact. Growth deltas do not fail the report step; the per-file hard cap is enforced separately by `pnpm test:artifact`. If the report cannot read its inputs, it prints a warning. Only invalid command usage exits nonzero.
+
+For agent use, prefer scoped lookup: use MCP's `find_capability` for discovery, then a targeted lookup such as `get_component`, or read only the relevant section of [`system.md`](system-md.md). The full reference remains available on demand. Do not impose a hard `system.md` or MCP response cap until a reader budget is measured.
+
+## Schema and source facts
 
 The additive `assets` array contains source-rendered Logo `mark` and `wordmark` SVGs with `component`, `variant`, source paths, color token names and losslessly gzip/base64-encoded markup in `svgGzipBase64`. Decode as UTF-8 after base64 and gzip decoding; the generated reference already supplies copyable inline SVG. The SVG geometry comes from the actual Logo source; shape classes are mapped to their token-backed fills. `--check` detects artwork changes. Consumers must define those CSS custom properties from `tokens[]`; the wordmark is intended for canvas or surface backgrounds. The inline SVG is a named image and does not implement the component's link behavior.
 

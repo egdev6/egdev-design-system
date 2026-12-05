@@ -3274,7 +3274,7 @@ test('mixed known and unknown token references are explicitly unresolved', () =>
   assert.equal(fact.unresolved, true);
 });
 
-test('every shipped system JSON stays within the 832 KiB budget', () => {
+test('shipped system JSON siblings stay strictly below one MiB each', () => {
   const root = new URL('../packages/system/', import.meta.url);
   const manifest = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
   const shipped = ['package.json'];
@@ -3289,16 +3289,16 @@ test('every shipped system JSON stays within the 832 KiB budget', () => {
       );
     }
   }
-  for (const path of shipped) {
+  for (const path of shipped.filter((path) => path !== 'design-system.json')) {
     const bytes = readFileSync(new URL(path, root));
-    assert.ok(bytes.length <= 832 * 1024, `${path}: ${bytes.length} bytes exceeds 832 KiB`);
+    assert.ok(bytes.length < 1_048_576, `${path}: ${bytes.length} bytes must be below 1 MiB`);
   }
 });
 
 test('anatomy utilities are shared and the artifact stays below one MiB', () => {
   const bytes = readFileSync(new URL('../packages/system/design-system.json', import.meta.url));
+  assert.ok(bytes.length < 1_048_576, `design-system.json: ${bytes.length} bytes must be below 1 MiB`);
   const artifact = JSON.parse(bytes);
-  assert.ok(bytes.length < 1_048_576, `${bytes.length} bytes`);
   assert.equal(
     new Set(artifact.anatomyUtilities.map(({ className }) => className)).size,
     artifact.anatomyUtilities.length
