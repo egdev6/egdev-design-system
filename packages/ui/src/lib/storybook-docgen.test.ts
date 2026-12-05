@@ -1613,6 +1613,45 @@ describe('Storybook TypeScript docgen contract', () => {
       'viewport'
     ]);
   });
+  it('extracts ColorSwatchGroup compact size and hidden-value metadata', () => {
+    const doc = parser
+      .parse(source('molecules/color-swatch-group/ColorSwatchGroup.tsx'))
+      .find((item) => item.displayName === 'ColorSwatchGroup');
+    expect(doc?.props.size).toMatchObject({
+      required: false,
+      tags: { control: 'select' },
+      defaultValue: { value: 'md' },
+      type: { name: 'enum' }
+    });
+    expect(doc?.props.size?.type.value.map(({ value }: { value: string }) => normalize(value)).sort()).toEqual([
+      'md',
+      'sm'
+    ]);
+    expect(doc?.props.hideValue).toMatchObject({
+      required: false,
+      tags: { control: 'boolean' },
+      defaultValue: { value: 'false' }
+    });
+    expect(exportedStoryNames(ast(source('molecules/color-swatch-group/ColorSwatchGroup.stories.tsx')))).toEqual([
+      'Presets',
+      'Compact',
+      'HiddenValue',
+      'Custom',
+      'Keyboard',
+      'Wrapped',
+      'FocusAndSelection',
+      'Controlled',
+      'ConsumerControlled',
+      'EmptyOptions',
+      'NoCustom',
+      'Disabled',
+      'InvalidInput',
+      'ColorExtremes',
+      'States',
+      'Comparison',
+      'RTL'
+    ]);
+  });
   it('extracts GaugeGroup required inputs and bounded controls', () => {
     const doc = parser
       .parse(source('molecules/gauge-group/GaugeGroup.tsx'))
@@ -1625,6 +1664,16 @@ describe('Storybook TypeScript docgen contract', () => {
       tags: { control: 'false', controlReason: 'Mixed preset and numeric diameter union; see Sizes and NumericSizes.' },
       defaultValue: { value: 'md' }
     });
+    expect(doc?.props.density).toMatchObject({
+      required: false,
+      tags: { control: 'select' },
+      defaultValue: { value: 'default' },
+      type: { name: 'enum' }
+    });
+    expect(doc?.props.density?.type.value.map(({ value }: { value: string }) => normalize(value)).sort()).toEqual([
+      'compact',
+      'default'
+    ]);
     expect(doc?.props.hideList).toMatchObject({
       required: false,
       tags: { control: 'boolean' },
@@ -1642,6 +1691,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'Sizes',
       'NumericSizes',
       'DiagramOnly',
+      'CompactOrb',
       'CenterContent',
       'TransparentHosts',
       'IndependentReadings',

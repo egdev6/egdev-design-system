@@ -210,6 +210,13 @@ export const colorSwatchProps: ColorSwatchGroupProps = {
   id: 'packed-color-swatches', dir: 'rtl', 'aria-describedby': 'accent-hint', className: 'w-full mt-2'
 };
 export function ColorSwatchGroupSamples() { return createElement(ColorSwatchGroup, colorSwatchProps); }
+export function compactColorSwatchGroupSample() {
+  return createElement(ColorSwatchGroup, { ...colorSwatchProps, id: 'packed-compact-color-swatches', size: 'sm', hideValue: true });
+}
+// @ts-expect-error Only md and sm are supported.
+const colorSwatchInvalidSize: ColorSwatchGroupProps = { ...colorSwatchProps, size: 'lg' };
+// @ts-expect-error Hiding the current value takes a boolean.
+const colorSwatchInvalidHideValue: ColorSwatchGroupProps = { ...colorSwatchProps, hideValue: 'true' };
 // @ts-expect-error A visible localized group label is required.
 const colorSwatchMissingLabel: ColorSwatchGroupProps = { options: [], value: '#123456', onValueChange: () => {} };
 // @ts-expect-error A controlled value is required.
@@ -244,7 +251,7 @@ const colorSwatchRef: ColorSwatchGroupProps = { ...colorSwatchProps, ref: null }
 const colorSwatchSlot: ColorSwatchGroupProps = { ...colorSwatchProps, asChild: true };
 // @ts-expect-error The internal hook is not public.
 type ColorSwatchPrivateHook = (typeof import('@egdev/ui'))['useColorSwatchGroup'];
-export type ColorSwatchNegatives = [typeof colorSwatchMissingLabel, typeof colorSwatchMissingValue, typeof colorSwatchMissingChange, typeof colorSwatchOptionNoLabel, typeof colorSwatchDefault, typeof colorSwatchName, typeof colorSwatchRequired, typeof colorSwatchChildren, typeof colorSwatchRole, typeof colorSwatchAriaLabel, typeof colorSwatchAriaLabelledBy, typeof colorSwatchStyle, typeof colorSwatchOnChange, typeof colorSwatchHtml, typeof colorSwatchRef, typeof colorSwatchSlot, ColorSwatchPrivateHook];
+export type ColorSwatchNegatives = [typeof colorSwatchMissingLabel, typeof colorSwatchMissingValue, typeof colorSwatchMissingChange, typeof colorSwatchOptionNoLabel, typeof colorSwatchDefault, typeof colorSwatchName, typeof colorSwatchRequired, typeof colorSwatchChildren, typeof colorSwatchRole, typeof colorSwatchAriaLabel, typeof colorSwatchAriaLabelledBy, typeof colorSwatchStyle, typeof colorSwatchOnChange, typeof colorSwatchHtml, typeof colorSwatchRef, typeof colorSwatchSlot, typeof colorSwatchInvalidSize, typeof colorSwatchInvalidHideValue, ColorSwatchPrivateHook];
 import { createAccentTheme } from '@egdev/tokens/accent';
 import type { CSSProperties } from 'react';
 export const packedAccentTheme = createAccentTheme(' #123456 ');
@@ -1850,6 +1857,15 @@ export function gaugeGroupNumericSample() {
   const items: GaugeGroupItems = [gaugeGroupRing];
   return createElement(GaugeGroup, { id: 'gaugeGroup-numeric', label: 'Packed compact usage', items, size: 32, hideList: true });
 }
+export function gaugeGroupCompactSample() {
+  const items: GaugeGroupItems = [gaugeGroupRing, { label: 'Daily quota', value: 65 }, { label: 'Weekly quota', value: 18 }];
+  return createElement(GaugeGroup, {
+    id: 'gaugeGroup-compact', label: 'Packed three-ring usage', items, size: 32,
+    density: 'compact', hideList: true, center: 'Provider mark'
+  });
+}
+// @ts-expect-error Density accepts only default and compact.
+const gaugeGroupInvalidDensity: GaugeGroupProps = { ...gaugeGroupProps, density: 'dense' };
 // @ts-expect-error A non-normal ring requires condition text.
 const gaugeGroupInvalidRing: GaugeGroupRing = { label: 'Session', value: 1, state: 'warning' };
 // @ts-expect-error GaugeGroup requires at least one reading.
@@ -4709,6 +4725,8 @@ function assertColorSwatchGroupCSS(css) {
   const end = css.indexOf('}', start);
   assert.ok(end > start, 'The swatch utility must have a complete CSS rule');
   assert.match(css.slice(start, end + 1), /background-color:\s*var\(--eg-swatch-color\)/);
+  assert.match(css, /\.size-10\s*\{/);
+  assert.match(css, /\.sr-only\s*\{[^}]*clip-path:\s*inset\(50%\)/);
   assert.doesNotMatch(css, /\.eg-color-swatch-group\s*[,{]/, 'The public marker must not become a stylesheet recipe');
 }
 
@@ -4719,6 +4737,10 @@ function assertGaugeCSS(css) {
   assert.match(css, /--eg-gauge-group-slot-inset:\s*var\(--space-0\)/);
   assert.match(css, /--eg-gauge-group-slot-inset:\s*calc\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)/);
   assert.match(css, /--eg-gauge-group-slot-inset:\s*calc\(\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)\s*\*\s*2\)/);
+  assert.match(css, /--eg-gauge-group-slot-inset:\s*calc\(var\(--eg-gauge-stroke\)\s*\*\s*1\.5\)/);
+  assert.match(css, /--eg-gauge-group-slot-inset:\s*calc\(var\(--eg-gauge-stroke\)\s*\*\s*3\)/);
+  assert.match(css, /--eg-gauge-group-center-inset:\s*calc\(var\(--eg-gauge-stroke\)\s*\*\s*2\.5\)/);
+  assert.match(css, /--eg-gauge-group-center-inset:\s*calc\(var\(--eg-gauge-stroke\)\s*\*\s*4\)/);
   for (const selector of ['.eg-gauge-arc', '.eg-gauge-center', '.inline-flex', '.gap-2', '.text-label-default']) {
     assert.ok(css.includes(selector), 'Missing Gauge selector ' + selector);
   }
@@ -8033,7 +8055,7 @@ ${assertCommunityMarkImage.toString()}
 const communityMarkup = new JSDOM(renderToString(createElement(CommunityCardSamples)));
 try { assertCommunityMarkImage(communityMarkup.window.document); }
 finally { communityMarkup.window.close(); }
-const { ColorSwatchGroupSamples } = await import('./consumer.ts');
+const { ColorSwatchGroupSamples, compactColorSwatchGroupSample } = await import('./consumer.ts');
 const { ComposedButtonLinkSamples } = await import('./consumer.ts');
 ${assertComposedButtonLinkDOM.toString()}
 const composedLinkDOM = new JSDOM(renderToString(createElement(ComposedButtonLinkSamples)));
@@ -8065,14 +8087,33 @@ try {
   assert.equal(input.value, '#aa00bb');
   assert.match(root.querySelector('output').textContent, /Accent.*#aa00bb/);
   assert.equal(root.querySelector('output').getAttribute('aria-live'), 'polite');
+  assert.equal(root.querySelector('output').classList.contains('sr-only'), false);
+  assert.ok(group.classList.contains('gap-3'));
+  assert.ok(radios[0].classList.contains('size-14'));
   const patches = [...root.querySelectorAll('[style]')].filter((node) => node.style.getPropertyValue('--eg-swatch-color'));
   assert.deepEqual(patches.map((node) => node.style.getPropertyValue('--eg-swatch-color')), ['#aa00bb', '#001122']);
   for (const patch of patches) {
     assert.equal(patch.getAttribute('aria-hidden'), 'true');
     assert.ok(patch.classList.contains('bg-[color:var(--eg-swatch-color)]'));
+    assert.ok(patch.classList.contains('size-12'));
   }
   assert.ok(!root.textContent.includes('Unsafe') && !root.textContent.includes('Duplicate'));
 } finally { colorSwatchDOM.window.close(); }
+const compactSwatchDOM = new JSDOM(renderToString(createElement(compactColorSwatchGroupSample)));
+try {
+  const root = compactSwatchDOM.window.document.getElementById('packed-compact-color-swatches');
+  const group = root.querySelector('[role="radiogroup"]');
+  const radio = group.querySelector('[role="radio"]');
+  assert.ok(group.classList.contains('gap-2'));
+  assert.ok(group.parentElement.classList.contains('gap-2'));
+  assert.ok(radio.classList.contains('size-12'));
+  assert.ok(radio.querySelector('[style]').classList.contains('size-10'));
+  const output = root.querySelector('output');
+  assert.equal(output.textContent, 'Accent: #aa00bb');
+  assert.equal(output.getAttribute('aria-live'), 'polite');
+  assert.equal(output.hasAttribute('aria-hidden'), false);
+  assert.ok(output.classList.contains('sr-only'));
+} finally { compactSwatchDOM.window.close(); }
 const { AppIconSamples } = await import('./consumer.ts');
 const appIconDocument = new JSDOM(renderToString(createElement(AppIconSamples, { src: 'logo.png' })));
 for (const [size, utility] of [['sm', 'size-8'], ['md', 'size-10'], ['lg', 'size-12']]) {
@@ -8751,7 +8792,7 @@ try {
   assert.ok(embedWarnings.includes('Embed requires a non-empty label. Nothing was rendered.'));
   assert.ok(embedWarnings.includes('Embed ignored a src that is not an http(s) URL. The fallback state was rendered.'));
 }
-const { gaugeGroupSample, gaugeGroupNumericSample, sidebarRailSample } = await import('./consumer.ts');
+const { gaugeGroupSample, gaugeGroupNumericSample, gaugeGroupCompactSample, sidebarRailSample } = await import('./consumer.ts');
 const gaugeGroupHTML = renderToString(createElement(gaugeGroupSample));
 writeFileSync(new URL('./gauge-group-hydration.html', import.meta.url), gaugeGroupHTML);
 const gaugeGroupDOM = new JSDOM(gaugeGroupHTML);
@@ -8782,6 +8823,30 @@ try {
   assert.equal(list.firstElementChild.firstElementChild.textContent, 'Single');
   assert.equal(list.querySelector('[role="meter"]').getAttribute('aria-label'), 'Session quota');
 } finally { numericGroupDOM.window.close(); }
+const compactGroupDOM = new JSDOM(renderToString(createElement(gaugeGroupCompactSample)));
+try {
+  const document = compactGroupDOM.window.document;
+  const group = document.getElementById('gaugeGroup-compact');
+  const frame = group.querySelector('[aria-hidden="true"]');
+  const list = group.querySelector('ol[role="list"]');
+  assert.equal(group.getAttribute('aria-label'), 'Packed three-ring usage');
+  assert.equal(group.hasAttribute('density'), false);
+  assert.equal(frame.style.getPropertyValue('--eg-gauge-group-size'), '32px');
+  const slots = [...frame.querySelectorAll('.eg-gauge-group-slot')];
+  assert.deepEqual(slots.map((slot) => [...slot.classList].filter((name) => name.startsWith('[--eg-gauge-group-slot-inset:'))), [
+    ['[--eg-gauge-group-slot-inset:var(--space-0)]'],
+    ['[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*1.5)]'],
+    ['[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*3)]']
+  ]);
+  const center = frame.querySelector('.eg-gauge-group-center');
+  assert.equal(center.textContent, 'Provider mark');
+  assert.ok(center.classList.contains('[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*4)]'));
+  assert.ok(list.classList.contains('sr-only'));
+  assert.equal(list.hasAttribute('aria-hidden'), false);
+  const meters = [...list.querySelectorAll('[role="meter"]')];
+  assert.deepEqual(meters.map((meter) => meter.getAttribute('aria-label')), ['Session quota', 'Daily quota', 'Weekly quota']);
+  assert.equal(document.getElementById(meters[0].getAttribute('aria-describedby')).textContent, 'Review session');
+} finally { compactGroupDOM.window.close(); }
 const sidebarDOM = new JSDOM(renderToString(createElement(sidebarRailSample)));
 try {
   const document = sidebarDOM.window.document;

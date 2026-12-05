@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Look up compact swatches, visually hidden value output, and compact rings in
+  `design-system.json` and `system.md`. The artifact documents ColorSwatchGroup `size` and
+  `hideValue` and GaugeGroup `density`, including defaults and supported enum values. (#710)
+
 ## 0.27.0
 
 ### Added

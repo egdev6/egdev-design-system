@@ -39,6 +39,8 @@ const withDisabled: ColorSwatchGroupOption[] = options.map((option) =>
  * ## Usage guidelines
  * Supply localized nonblank names and unique opaque six-digit #RRGGBB colors. Invalid
  * options are omitted; an invalid current value shows an em dash and disables the picker.
+ * Use size="sm" for tighter rows and hideValue when nearby content already shows the
+ * accepted color. The hidden output remains a polite live status.
  * Values and callback payloads are not normalized. The consumer owns persistence, reset,
  * form serialization and color contrast. `className` supports root margins, width and parent
  * placement only, not part appearance. No ref, asChild, stylesheet or custom renderer.
@@ -81,6 +83,12 @@ function AcceptingExample({
 
 /** Eight circular presets with the selected red ring and the spectrum custom control last. */
 export const Presets: Story = { args: { customLabel: 'Custom color' } };
+
+/** Compact preset and picker circles use the 32px patch step on the default spacing scale. */
+export const Compact: Story = { args: { size: 'sm', customLabel: 'Custom color' } };
+
+/** The group keeps a polite live value without taking space for a duplicate visible line. */
+export const HiddenValue: Story = { args: { hideValue: true, customLabel: 'Custom color' } };
 
 /** A non-preset value leaves every radio unchecked and rings the spectrum custom control. */
 export const Custom: Story = { args: { value: '#8233cc', customLabel: 'Custom color' } };

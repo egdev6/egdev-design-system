@@ -307,7 +307,7 @@
         "source": {
           "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
           "symbol": "ColorSwatchGroupProps.value",
-          "revision": "sha256:2d388517b084716cfb50c655d4ee8369454c608c192573f545b8fc3f4fed20d8"
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
         }
       },
       {
@@ -317,7 +317,7 @@
         "source": {
           "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
           "symbol": "ColorSwatchGroupOption.value",
-          "revision": "sha256:2d388517b084716cfb50c655d4ee8369454c608c192573f545b8fc3f4fed20d8"
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
         }
       },
       {
@@ -337,7 +337,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -671,7 +671,7 @@
         "source": {
           "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
           "symbol": "ColorSwatchGroupProps.onValueChange",
-          "revision": "sha256:2d388517b084716cfb50c655d4ee8369454c608c192573f545b8fc3f4fed20d8"
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
         }
       },
       {
@@ -818,7 +818,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -1069,6 +1069,16 @@
           "path": "packages/ui/src/atoms/switch/types.ts",
           "symbol": "SwitchProps",
           "revision": "sha256:5e08ece392228f9c704bf35c43e8ca3514b06a79e73f0b230b96bf1362168e33"
+        }
+      },
+      {
+        "component": "ColorSwatchGroup",
+        "type": "'md' | 'sm'",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
+          "symbol": "ColorSwatchGroupProps.size",
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
         }
       }
     ]
@@ -1748,7 +1758,7 @@
         "source": {
           "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
           "symbol": "ColorSwatchGroupProps.label",
-          "revision": "sha256:2d388517b084716cfb50c655d4ee8369454c608c192573f545b8fc3f4fed20d8"
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
         }
       },
       {
@@ -1758,7 +1768,7 @@
         "source": {
           "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
           "symbol": "ColorSwatchGroupOption.label",
-          "revision": "sha256:2d388517b084716cfb50c655d4ee8369454c608c192573f545b8fc3f4fed20d8"
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
         }
       },
       {
@@ -1828,7 +1838,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -1838,7 +1848,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -2345,7 +2355,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -2402,7 +2412,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -2439,7 +2449,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -2506,7 +2516,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -2543,7 +2553,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -3690,7 +3700,7 @@
         "source": {
           "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
           "symbol": "ColorSwatchGroupProps.options",
-          "revision": "sha256:2d388517b084716cfb50c655d4ee8369454c608c192573f545b8fc3f4fed20d8"
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
         }
       },
       {
@@ -4130,7 +4140,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       },
       {
@@ -9851,7 +9861,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:4d66990850b03a7fc6bdf88b541005c0876f68d803c8cba65790a3a285ba158e"
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       }
     ]
@@ -9879,6 +9889,52 @@
           "path": "packages/ui/src/molecules/field/types.ts",
           "symbol": "FieldProps",
           "revision": "sha256:0543cf82826a4dce8380f97a26976d2d3bc305e5fe0fcd426c9211969e0a9e8d"
+        }
+      }
+    ]
+  },
+  {
+    "id": "visually-hidden-value",
+    "name": "hideValue",
+    "meaning": "Visually hides a current-value output while preserving it and its live announcement in the accessibility tree.",
+    "whenToUse": "The surrounding layout already presents the current value and does not need a duplicate visible value line.",
+    "avoid": "Removing the current value, hiding it from assistive technology or suppressing its live updates.",
+    "status": "proposed",
+    "approval": null,
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "ColorSwatchGroup",
+        "type": "boolean",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
+          "symbol": "ColorSwatchGroupProps.hideValue",
+          "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ring-density",
+    "name": "density",
+    "meaning": "Selects the radial spacing between concentric measurement rings without changing the diagram diameter or stroke.",
+    "whenToUse": "A concentric measurement diagram offers a compact half-stroke gap to leave more room inside the innermost ring.",
+    "avoid": "Overall dimensions (use size), general layout gaps (use gap), hiding readings, or independently resizing center content.",
+    "status": "proposed",
+    "aliases": [],
+    "exceptions": [],
+    "approval": null,
+    "usages": [
+      {
+        "component": "GaugeGroup",
+        "type": "'default' | 'compact'",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/gauge-group/types.ts",
+          "symbol": "GaugeGroupProps",
+          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
         }
       }
     ]

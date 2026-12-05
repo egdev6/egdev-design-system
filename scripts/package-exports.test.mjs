@@ -7116,13 +7116,14 @@ test('UI ships GaugeGroup slot and center geometry and static insets', async () 
   assert.match(css, /--eg-gauge-stroke:\s*calc\(var\(--eg-gauge-group-size\)\s*\/\s*14\)/);
   assert.match(css, /--eg-gauge-group-center-inset:\s*var\(--eg-gauge-stroke\)/);
   for (const [part, factors] of [
-    ['slot', [2, 4]],
-    ['center', [3, 5]]
+    ['slot', [2, 4, 1.5, 3]],
+    ['center', [3, 5, 2.5, 4]]
   ]) {
     for (const factor of factors) {
+      const multiplier = String(factor).replace('.', '\\.');
       assert.match(
         css,
-        new RegExp(`--eg-gauge-group-${part}-inset:\\s*calc\\(var\\(--eg-gauge-stroke\\)\\s*\\*\\s*${factor}\\)`)
+        new RegExp(`--eg-gauge-group-${part}-inset:\\s*calc\\(var\\(--eg-gauge-stroke\\)\\s*\\*\\s*${multiplier}\\)`)
       );
     }
   }

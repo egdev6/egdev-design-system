@@ -536,7 +536,7 @@
     "radix": "RadioGroup",
     "compone": "Icon; native color input; --gradient-spectrum token",
     "accion": "nuevo",
-    "notas": "Working-tree controlled color choice under the [approved v0.1 contract](components/color-swatch-group/v0.1/spec.md): named preset radios and an optional sibling native picker share one consumer-owned hex value. Only validated six-digit colors paint decorative patches through the bounded static utility; no stylesheet, native form API, ref, asChild or dependency change. v0.2 ([picker look](components/color-swatch-group/v0.2/picker-look-amendment.md)) adopts the Quorb/Nexo accent-picker look: 38.4px circles in 44.8px targets, visually hidden labels, a neutral double selection ring (no check), a distinct offset focus outline and a spectrum custom control."
+    "notas": "Working-tree controlled color choice under the [approved v0.1 contract](components/color-swatch-group/v0.1/spec.md): named preset radios and an optional sibling native picker share one consumer-owned hex value. Only validated six-digit colors paint decorative patches through the bounded static utility; no stylesheet, native form API, ref, asChild or dependency change. v0.2 ([picker look](components/color-swatch-group/v0.2/picker-look-amendment.md)) adopts the Quorb/Nexo accent-picker look: 38.4px circles in 44.8px targets, visually hidden labels, a neutral double selection ring (no check), a distinct offset focus outline and a spectrum custom control. [v0.3 (#710)](components/color-swatch-group/v0.3/spec.md) adds an optional 32px patch step with tighter spacing and a visually hidden, still live current-value output."
   },
   {
     "actual": "—",
@@ -1020,7 +1020,7 @@
     "radix": "— (native group and meters)",
     "compone": "Shared private Gauge geometry",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui under [v0.2 (#677)](components/gauge-group/v0.2/spec.md): one to three independent passive readings with a decorative transparent concentric diagram and ordered list. A finite positive numeric size sets the diameter in CSS pixels and scales ring inset and stroke; `hideList` visually hides the list without removing it from the accessibility tree. No aggregate or GaugeDock extension."
+    "notas": "Implemented in @egdev/ui under [v0.3 (#710)](components/gauge-group/v0.3/spec.md): one to three independent passive readings with a decorative transparent concentric diagram and ordered list. A finite positive numeric size sets the diameter in CSS pixels and scales ring inset and stroke; `hideList` visually hides the list without removing it from the accessibility tree. Compact density halves the inter-ring gap without changing the diameter or stroke. No aggregate or GaugeDock extension."
   },
   {
     "actual": "—",

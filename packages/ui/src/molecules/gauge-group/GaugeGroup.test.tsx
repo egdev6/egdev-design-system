@@ -7,6 +7,11 @@ const readings: GaugeGroupItems = [
   { label: 'Session', value: 42.5, state: 'warning', stateText: 'Review' },
   { label: 'Weekly', value: 101 }
 ];
+const threeReadings: GaugeGroupItems = [readings[0], { label: 'Daily', value: 40 }, readings[1]];
+
+function declarations(element: Element | null, property: string): string[] {
+  return [...(element?.classList ?? [])].filter((className) => className.startsWith(`[${property}:`));
+}
 
 describe('GaugeGroup', () => {
   it('renders independent named meters and a visible ordered list without aggregate semantics', () => {
@@ -190,11 +195,94 @@ describe('GaugeGroup', () => {
     expectTypeOf<{ label: string; items: GaugeGroupItems }>().toExtend<GaugeGroupProps>();
     expectTypeOf<GaugeGroupItems['length']>().toEqualTypeOf<1 | 2 | 3>();
     expectTypeOf<GaugeGroupProps['size']>().toEqualTypeOf<GaugeGroupSize | number | undefined>();
+    expectTypeOf<GaugeGroupProps['density']>().toEqualTypeOf<'default' | 'compact' | undefined>();
     expectTypeOf<GaugeGroupProps['hideList']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<{ label: string; value: number; state: 'warning' }>().not.toExtend<GaugeGroupItems[number]>();
     expectTypeOf<
-      Extract<keyof GaugeGroupProps, 'ref' | 'asChild' | 'children' | 'role' | 'style' | 'onClick'>
+      Extract<
+        keyof GaugeGroupProps,
+        'ref' | 'asChild' | 'children' | 'role' | 'style' | 'onClick' | 'centerScale' | 'centerSize'
+      >
     >().toEqualTypeOf<never>();
+  });
+
+  it.each(['md', 32] as const)('renders identical markup for omitted and explicit default density at %s', (size) => {
+    const props = { label: 'Usage', items: threeReadings, size, center: '42' };
+    const { container, rerender } = render(<GaugeGroup {...props} />);
+    const implicit = container.innerHTML;
+
+    rerender(<GaugeGroup {...props} density='default' />);
+    expect(screen.getByRole('group', { name: 'Usage' })).not.toHaveAttribute('density');
+    expect(container.innerHTML).toBe(implicit);
+  });
+
+  describe.each([
+    { size: 'sm', diameter: 'var(--space-14)', stroke: 'var(--space-1)' },
+    { size: 'md', diameter: 'var(--space-20)', stroke: 'var(--space-1)' },
+    { size: 'lg', diameter: 'var(--space-24)', stroke: 'var(--space-1)' },
+    { size: 64.5, diameter: 'var(--eg-gauge-group-size)', stroke: 'calc(var(--eg-gauge-group-size)/14)' }
+  ] as const)('compact geometry at $size', ({ size, diameter, stroke }) => {
+    const readingCounts = [
+      { count: 1, items: [readings[0]] },
+      { count: 2, items: readings },
+      { count: 3, items: threeReadings }
+    ] satisfies { count: 1 | 2 | 3; items: GaugeGroupItems }[];
+
+    it.each(readingCounts)('fits $count readings and their clear center', ({ count, items }) => {
+      const { container } = render(
+        <GaugeGroup label='Usage' items={items} size={size} density='compact' center='42' />
+      );
+      const frame = container.querySelector<HTMLElement>('[aria-hidden="true"]');
+      expect(frame).toHaveClass(`w-[${diameter}]`, `h-[${diameter}]`, `[--eg-gauge-stroke:${stroke}]`);
+      if (typeof size === 'number') {
+        expect(frame?.style.getPropertyValue('--eg-gauge-group-size')).toBe(`${size}px`);
+        expect(frame?.style).toHaveLength(1);
+      } else {
+        expect(frame).not.toHaveAttribute('style');
+      }
+
+      const slots = container.querySelectorAll('.eg-gauge-group-slot');
+      expect([...slots].map((slot) => declarations(slot, '--eg-gauge-group-slot-inset'))).toEqual(
+        [
+          ['[--eg-gauge-group-slot-inset:var(--space-0)]'],
+          ['[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*1.5)]'],
+          ['[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*3)]']
+        ].slice(0, count)
+      );
+      const centerInsets = {
+        1: typeof size === 'number' ? 'var(--eg-gauge-stroke)' : 'var(--space-1)',
+        2: 'calc(var(--eg-gauge-stroke)*2.5)',
+        3: 'calc(var(--eg-gauge-stroke)*4)'
+      };
+      expect(declarations(container.querySelector('.eg-gauge-group-center'), '--eg-gauge-group-center-inset')).toEqual([
+        `[--eg-gauge-group-center-inset:${centerInsets[count]}]`
+      ]);
+    });
+  });
+
+  it('keeps compact geometry and the accessible readings when the list is visually hidden', () => {
+    const props = { label: 'Usage', items: threeReadings, size: 32, density: 'compact', center: '42' } as const;
+    const { container, rerender } = render(<GaugeGroup {...props} />);
+    const list = screen.getByRole('list');
+    const meters = within(list).getAllByRole('meter');
+    const center = container.querySelector('.eg-gauge-group-center');
+    const centerInset = '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*4)]';
+    const diagram = () => container.querySelector('[aria-hidden="true"]')?.outerHTML;
+    const before = diagram();
+    expect(list).not.toHaveClass('sr-only');
+    expect(center).toHaveClass(centerInset);
+
+    rerender(<GaugeGroup {...props} hideList={true} />);
+    expect(screen.getByRole('group', { name: 'Usage' })).not.toHaveAttribute('density');
+    expect(screen.getByRole('list')).toBe(list);
+    expect(list).toHaveClass('sr-only');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(list).getAllByRole('meter')).toEqual(meters);
+    expect(within(list).getByRole('meter', { name: 'Session' })).toHaveAccessibleDescription('Review');
+    expect(within(list).getByRole('meter', { name: 'Daily' })).toHaveAttribute('aria-valuenow', '40');
+    expect(within(list).getByRole('meter', { name: 'Weekly' })).toHaveAttribute('aria-valuetext', '100 / 100');
+    expect(diagram()).toBe(before);
+    expect(center).toHaveTextContent('42');
   });
 
   it.each([

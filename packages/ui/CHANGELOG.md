@@ -4,6 +4,15 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Fit accent choices into tighter layouts with ColorSwatchGroup `size="sm"`, and avoid a
+  duplicate visible value with `hideValue` while keeping the polite announcement. (#710)
+- Leave more space for decorative content inside GaugeGroup with `density="compact"`, which
+  narrows the ring gaps without changing the diagram diameter or stroke. (#710)
+
 ## 0.24.0
 
 ### Changed

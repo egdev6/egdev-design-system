@@ -75,6 +75,8 @@ export function useColorSwatchGroup({
   value,
   onValueChange,
   customLabel,
+  size = 'md',
+  hideValue = false,
   disabled = false,
   dir,
   className,
@@ -83,6 +85,7 @@ export function useColorSwatchGroup({
   const id = useId();
   const legendId = `${id}-legend`;
   const inputId = `${id}-custom`;
+  const geometry = { size };
   const validValue = isHexColor(value);
   const current = validValue ? value.toLowerCase() : null;
   const choices = acceptedOptions(options);
@@ -116,9 +119,9 @@ export function useColorSwatchGroup({
           frameProps: {
             // The same ring marks the custom control only for an accepted non-preset color.
             'data-state': customState,
-            className: cn(colorSwatchGroupVariants.customFrame())
+            className: cn(colorSwatchGroupVariants.customFrame(geometry))
           },
-          spectrumProps: { 'aria-hidden': true, className: cn(colorSwatchGroupVariants.spectrum()) },
+          spectrumProps: { 'aria-hidden': true, className: cn(colorSwatchGroupVariants.spectrum(geometry)) },
           badgeProps: { 'aria-hidden': true, className: cn(colorSwatchGroupVariants.badge()) },
           labelProps: {
             htmlFor: inputId,
@@ -149,29 +152,29 @@ export function useColorSwatchGroup({
       disabled,
       value: selected?.value ?? '',
       onValueChange: requestPreset,
-      className: cn(colorSwatchGroupVariants.group())
+      className: cn(colorSwatchGroupVariants.group(geometry))
     },
-    rowClass: cn(colorSwatchGroupVariants.row()),
+    rowClass: cn(colorSwatchGroupVariants.row(geometry)),
     items: choices.map((option) => ({
       key: option.value.toLowerCase(),
       label: option.label,
       itemProps: {
         value: option.value,
         disabled: disabled || (option.disabled ?? false),
-        className: cn(colorSwatchGroupVariants.item())
+        className: cn(colorSwatchGroupVariants.item(geometry))
       },
       patchProps: {
         'aria-hidden': true,
-        className: cn(colorSwatchGroupVariants.patch()),
+        className: cn(colorSwatchGroupVariants.patch(geometry)),
         style: { '--eg-swatch-color': option.value.toLowerCase() }
       }
     })),
     optionLabelClass: cn(colorSwatchGroupVariants.optionLabel()),
-    ringClass: cn(colorSwatchGroupVariants.ring()),
+    ringClass: cn(colorSwatchGroupVariants.ring(geometry)),
     custom,
     outputProps: {
       'aria-live': 'polite',
-      className: cn(colorSwatchGroupVariants.output()),
+      className: cn(colorSwatchGroupVariants.output({ hideValue })),
       children: `${label}: ${validValue ? value : '—'}`
     }
   };

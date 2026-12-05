@@ -7,6 +7,7 @@ import type { GaugeGroupItems } from './types';
  * One to three independent measurements share a decorative concentric diagram, not a total or condition.
  *
  * ## Usage guidelines
+ * Use compact density to tighten the ring spacing without changing the diameter or stroke.
  * Use hideList for a diagram-only layout; the list, meters and condition text remain accessible.
  * Keep center content decorative. Provide a visible non-color cue elsewhere when condition matters without the list.
  */
@@ -94,13 +95,28 @@ export const NumericSizes: Story = {
     </div>
   )
 };
-/** A compact orb leaves each provider reading and its condition in the accessibility tree. */
+/** A diagram-only orb leaves each provider reading and its condition in the accessibility tree. */
 export const DiagramOnly: Story = {
   args: {
     label: 'Provider limits',
     items: [{ ...three[0], state: 'warning', stateText: 'Review session quota' }, three[1], three[2]],
     size: 32,
     hideList: true
+  }
+};
+/** Three compact rings leave room for a decorative provider mark in a 32 px orb. */
+export const CompactOrb: Story = {
+  args: {
+    label: 'Provider limits',
+    items: three,
+    size: 32,
+    density: 'compact',
+    hideList: true,
+    center: (
+      <svg aria-hidden='true' className='size-full fill-current' viewBox='0 0 24 24'>
+        <path fillRule='evenodd' d='M12 0 24 12 12 24 0 12Z M12 7 7 12l5 5 5-5Z' />
+      </svg>
+    )
   }
 };
 /** Center content is decorative and has an equivalent in the readings. */
