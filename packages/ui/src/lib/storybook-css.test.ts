@@ -1350,6 +1350,22 @@ describe('Storybook preview CSS', () => {
     expect(gaugeCircleVariants().split(/\s+/)).toContain(utility);
   });
 
+  it('compiles both ColorSwatchGroup sizes and the visually hidden live output', () => {
+    for (const step of [10, 12, 14]) {
+      const size = rule(`.size-${step}`);
+      const length = String.raw`(?:var\(--space-${step}\)|calc\(var\(--(?:spacing|space-1)\)\s*\*\s*${step}\))`;
+      expect(size).toMatch(new RegExp(String.raw`width:\s*${length}\s*;`));
+      expect(size).toMatch(new RegExp(String.raw`height:\s*${length}\s*;`));
+    }
+    for (const gap of [2, 3]) {
+      expect(rule(`.gap-${gap}`)).toMatch(new RegExp(`gap:\\s*var\\(--space-${gap}[,)]`));
+    }
+    const hidden = rule('.sr-only');
+    expect(hidden).toMatch(/position:\s*absolute\s*;/);
+    expect(hidden).toMatch(/clip-path:\s*inset\(50%\)\s*;/);
+    expect(hidden).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+  });
+
   it('compiles GaugeGroup slot and shared-center geometry alongside the Gauge engine', () => {
     expect(rule('.eg-gauge-group-slot')).toMatch(/position:\s*absolute\s*;/);
     expect(rule('.eg-gauge-group-slot')).toMatch(/inset:\s*var\(--eg-gauge-group-slot-inset\)/);
@@ -1368,14 +1384,13 @@ describe('Storybook preview CSS', () => {
       /--eg-gauge-stroke:\s*calc\(var\(--eg-gauge-group-size\)\s*\/\s*14\)/
     );
     for (const [part, factors] of [
-      ['slot', [2, 4]],
-      ['center', [3, 5]]
+      ['slot', [2, 4, 1.5, 3]],
+      ['center', [3, 5, 2.5, 4]]
     ] as const) {
       const inset = `--eg-gauge-group-${part}-inset`;
       for (const factor of factors) {
-        expect(rule(classSelector(`[${inset}:calc(var(--eg-gauge-stroke)*${factor})]`))).toMatch(
-          new RegExp(`${inset}:\\s*calc\\(var\\(--eg-gauge-stroke\\)\\s*\\*\\s*${factor}\\)`)
-        );
+        const declaration = `${inset}:calc(var(--eg-gauge-stroke)*${factor})`;
+        expect(rule(classSelector(`[${declaration}]`)).replace(/\s+/g, '')).toContain(`${declaration};`);
       }
     }
     expect(rule(classSelector('[--eg-gauge-group-center-inset:var(--eg-gauge-stroke)]'))).toContain(

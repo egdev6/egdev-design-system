@@ -871,7 +871,7 @@ test('artifact identifies the design system and its package version set', () => 
   assert.equal(artifact.schemaVersion, '1.0.0');
   assert.equal(artifact.components.length, 192);
   assert.equal(artifact.catalog.length, 117);
-  assert.equal(artifact.propNaming.length, 211);
+  assert.equal(artifact.propNaming.length, 213);
   assert.deepEqual(
     artifact.packages,
     ['tokens', 'ui'].map((name) => {
@@ -1037,8 +1037,18 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
     ['onCollapsedChange', false, null],
     ['product', false, null]
   ]);
+  assert.deepEqual(rows('ColorSwatchGroup'), [
+    ['customLabel', false, null],
+    ['hideValue', false, 'false'],
+    ['label', true, null],
+    ['onValueChange', true, null],
+    ['options', true, null],
+    ['size', false, 'md'],
+    ['value', true, null]
+  ]);
   assert.deepEqual(rows('GaugeGroup'), [
     ['center', false, null],
+    ['density', false, 'default'],
     ['hideList', false, 'false'],
     ['items', true, null],
     ['label', true, null],
@@ -1064,8 +1074,11 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
   for (const [component, prop, type] of [
     ['Sidebar', 'messages', 'SidebarMessages'],
     ['Sidebar', 'onCollapsedChange', '((collapsed: boolean) => void)'],
+    ['ColorSwatchGroup', 'hideValue', 'boolean'],
+    ['ColorSwatchGroup', 'size', 'enum'],
     ['GaugeGroup', 'size', 'number | GaugeGroupSize'],
     ['GaugeGroup', 'hideList', 'boolean'],
+    ['GaugeGroup', 'density', 'enum'],
     ['Field', 'aside', 'ReactNode'],
     ['Field', 'hint', 'string'],
     ['Field', 'error', 'string'],
@@ -1078,6 +1091,8 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
     ['initial-uncontrolled-collapsed', 'defaultCollapsed', 'Sidebar', 'approved'],
     ['collapsed-change', 'onCollapsedChange', 'Sidebar', 'approved'],
     ['visually-hidden-list', 'hideList', 'GaugeGroup', 'approved'],
+    ['visually-hidden-value', 'hideValue', 'ColorSwatchGroup', 'proposed'],
+    ['ring-density', 'density', 'GaugeGroup', 'proposed'],
     ['field-aside', 'aside', 'Field', 'approved'],
     ['field-message-content', 'children', 'FieldMessage', 'proposed']
   ]) {
@@ -1089,6 +1104,7 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
     });
   }
   assert.ok(propNaming.find(({ id }) => id === 'localized-messages').components.includes('Sidebar'));
+  assert.ok(propNaming.find(({ id }) => id === 'preset-dimensions').components.includes('ColorSwatchGroup'));
   assert.equal(catalog.find(({ name }) => name === 'ModuleRail').available, false);
   assert.equal(
     components.some(({ name }) => name === 'ModuleRail' || name === 'moduleRailVariants'),
@@ -1108,7 +1124,8 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
   const docs = read('docs/catalog.json');
   for (const [name, path] of [
     ['Sidebar', 'sidebar/v0.4/spec.md'],
-    ['GaugeGroup', 'gauge-group/v0.2/spec.md'],
+    ['ColorSwatchGroup', 'color-swatch-group/v0.3/spec.md'],
+    ['GaugeGroup', 'gauge-group/v0.3/spec.md'],
     ['Field', 'field/v0.7/spec.md'],
     ['Field', 'field/v0.8/spec.md'],
     ['FieldMessage', 'field-message/v0.3/spec.md']
@@ -3727,8 +3744,10 @@ test('enum values are complete, typed and sorted independently of recipe axes', 
       }
     }
   }
-  assert.equal(enumCount, 171);
-  assert.equal(axisCount, 92);
+  assert.equal(enumCount, 173);
+  assert.equal(axisCount, 94);
+  assert.deepEqual(propValues(artifact, 'ColorSwatchGroup', 'size'), ['md', 'sm']);
+  assert.deepEqual(propValues(artifact, 'GaugeGroup', 'density'), ['compact', 'default']);
   assert.deepEqual(propValues(artifact, 'Heading', 'level'), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(propValues(artifact, 'Text', 'variant'), [
     'body',

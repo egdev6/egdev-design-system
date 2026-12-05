@@ -89,7 +89,9 @@ const postReceiptUsages = [
     ['primary-value', 'ColorSwatchGroupProps.value'],
     ['interactive-value-change', 'ColorSwatchGroupProps.onValueChange'],
     ['accessible-name', 'ColorSwatchGroupOption.label'],
-    ['primary-value', 'ColorSwatchGroupOption.value']
+    ['primary-value', 'ColorSwatchGroupOption.value'],
+    ['preset-dimensions', 'ColorSwatchGroupProps.size'],
+    ['visually-hidden-value', 'ColorSwatchGroupProps.hideValue']
   ].map(([conventionId, symbol]) => ({
     conventionId,
     source: `packages/ui/src/molecules/color-swatch-group/types.ts#${symbol}`
@@ -220,7 +222,8 @@ const postReceiptUsages = [
     'collection-items',
     'preset-dimensions',
     'decorative-center-content',
-    'visually-hidden-list'
+    'visually-hidden-list',
+    'ring-density'
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/gauge-group/types.ts#GaugeGroupProps'
@@ -992,7 +995,10 @@ const postReceiptProposals = [
   'initial-uncontrolled-collapsed',
   'collapsed-change',
   'visually-hidden-list',
-  'field-aside'
+  'field-aside',
+  // #710 approves the component props, not these two registry proposals.
+  'visually-hidden-value',
+  'ring-density'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -3767,13 +3773,15 @@ test('ColorSwatchGroup binds its scoped naming exception and reviewed usages wit
       'ColorSwatchGroup',
       '(value: string) => void (required user-request callback)',
       'ColorSwatchGroupProps.onValueChange'
-    ]
+    ],
+    ['preset-dimensions', 'ColorSwatchGroup', "'md' | 'sm'", 'ColorSwatchGroupProps.size'],
+    ['visually-hidden-value', 'ColorSwatchGroup', 'boolean', 'ColorSwatchGroupProps.hideValue']
   ]) {
-    const actual = registry.find((item) => item.id === id).usages.filter((usage) => usage.component === component);
-    assert.deepEqual(actual, [{ component, type, status: 'existing', source: { path, symbol, revision } }]);
+    const actual = registry.find((item) => item.id === id)?.usages.filter((usage) => usage.component === component);
+    assert.deepEqual(actual, [{ component, type, status: 'existing', source: { path, symbol, revision } }], id);
   }
   const own = registry.flatMap((item) => item.usages.filter((usage) => usage.source.path === path));
-  assert.equal(own.length, 6);
+  assert.equal(own.length, 8);
   assert.equal(
     historicalRegistry(registry)
       .flatMap((item) => item.usages)
@@ -3793,6 +3801,44 @@ test('ColorSwatchGroup binds its scoped naming exception and reviewed usages wit
   changed.exceptions.find((item) => item.scope === 'ColorSwatchGroup').reason += ' Broadened.';
   assert.throws(() => validate(broadened), /approval/i);
   assert.notEqual(props.conventionHash(changed), receipt.entries[0].contentHash);
+});
+
+test('Quorb #710 records the new prop names without granting global convention approval', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  for (const [id, name, component, type, path, symbol] of [
+    [
+      'visually-hidden-value',
+      'hideValue',
+      'ColorSwatchGroup',
+      'boolean',
+      'packages/ui/src/molecules/color-swatch-group/types.ts',
+      'ColorSwatchGroupProps.hideValue'
+    ],
+    [
+      'ring-density',
+      'density',
+      'GaugeGroup',
+      "'default' | 'compact'",
+      'packages/ui/src/molecules/gauge-group/types.ts',
+      'GaugeGroupProps'
+    ]
+  ]) {
+    const entry = registry.find((item) => item.id === id);
+    assert.ok(entry, id);
+    assert.equal(entry.name, name);
+    assert.equal(entry.status, 'proposed');
+    assert.equal(entry.approval, null);
+    assert.deepEqual(entry.aliases, []);
+    assert.deepEqual(entry.exceptions, []);
+    assert.deepEqual(entry.usages, [
+      {
+        component,
+        type,
+        status: 'existing',
+        source: { path, symbol, revision: digest(fs.readFileSync(resolve(root, path))) }
+      }
+    ]);
+  }
 });
 
 test('Pixel widens the existing condition convention with recoverable approved history', () => {
@@ -4052,8 +4098,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // SectionShell v0.2 adds one approved sizing policy.
   // NavList v0.4 adds one approved entry-action callback convention.
   // Quorb adds five approved Sidebar, GaugeGroup and Field naming conventions.
-  assert.equal(actual.length, 211);
-  assert.equal(beforeIndicatorConventions(actual).length, 208);
+  // #710 proposes visually-hidden-value and ring-density.
+  assert.equal(actual.length, 213);
+  assert.equal(beforeIndicatorConventions(actual).length, 210);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

@@ -9,6 +9,7 @@ import { jsdocControlsEnhancer, mapJSDocControls } from '../../../../.storybook/
 import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
 import * as switchStories from '../atoms/switch/Switch.stories';
+import { Default as GaugeGroupDefault } from '../molecules/gauge-group/GaugeGroup.stories';
 import { Banded, Default, WithEyebrow } from '../molecules/section-panel/SectionPanel.stories';
 import { heavyTestTimeoutMs as heavyDocgenTimeoutMs } from '../test/timeouts';
 
@@ -149,7 +150,8 @@ const components = [
   ['Prose', 'primitives/prose'],
   ['EmptyState', 'molecules/empty-state'],
   ['Breadcrumb', 'molecules/breadcrumb'],
-  ['Embed', 'atoms/embed']
+  ['Embed', 'atoms/embed'],
+  ['ColorSwatchGroup', 'molecules/color-swatch-group']
 ] as const;
 const expectedIconNames = [
   'github',
@@ -353,7 +355,16 @@ const expected: Record<string, Record<string, string | false>> = {
   topbarsearchcompact: { children: false },
   topbarsearchfull: { children: false },
   topbarusermenu: { children: false },
-  gaugegroup: { label: 'text', items: false, size: false, hideList: 'boolean', center: false },
+  colorswatchgroup: {
+    label: 'text',
+    options: false,
+    value: 'text',
+    onValueChange: false,
+    customLabel: 'text',
+    size: 'select',
+    hideValue: 'boolean'
+  },
+  gaugegroup: { label: 'text', items: false, size: false, density: 'select', hideList: 'boolean', center: false },
   articlefeature: {
     title: 'text',
     href: 'text',
@@ -851,7 +862,8 @@ const ownPropCounts: Record<string, number> = {
   topbarsearchcompact: 1,
   topbarsearchfull: 1,
   topbarusermenu: 1,
-  gaugegroup: 5,
+  colorswatchgroup: 7,
+  gaugegroup: 6,
   articlefeature: 10,
   articlefeaturecover: 4,
   terminalcard: 3,
@@ -1563,14 +1575,34 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.state?.table?.jsDocTags).toBeUndefined();
   });
 
+  it('installs ColorSwatchGroup size and hidden-value controls without setting args', () => {
+    const { argTypes, args } = story('ColorSwatchGroup');
+    expect(argTypes.size?.control).toEqual({ type: 'select' });
+    expect([...(argTypes.size?.options ?? [])].sort()).toEqual(['md', 'sm']);
+    expect(argTypes.size?.type?.required).not.toBe(true);
+    expect(argTypes.size?.table?.defaultValue?.summary).toBe('"md"');
+    expect(argTypes.hideValue?.control).toEqual({ type: 'boolean' });
+    expect(argTypes.hideValue?.type?.required).not.toBe(true);
+    expect(argTypes.hideValue?.table?.defaultValue?.summary).toBe('false');
+    expect(args).not.toHaveProperty('size');
+    expect(args).not.toHaveProperty('hideValue');
+  });
+
   it('retains GaugeGroup root metadata and passive native rows', () => {
-    const { argTypes } = story('GaugeGroup');
+    const { argTypes, args } = story('GaugeGroup');
     expect(argTypes.label?.type).toMatchObject({ name: 'string', required: true });
     expect(argTypes.items?.control).toBe(false);
     expect(argTypes.center?.control).toBe(false);
     expect(argTypes.size?.control).toBe(false);
     expect(argTypes.size?.table?.disable).toBeUndefined();
     expect(argTypes.size?.table?.defaultValue?.summary).toBe('md');
+    expect(argTypes.density?.control).toEqual({ type: 'select' });
+    expect([...(argTypes.density?.options ?? [])].sort()).toEqual(['compact', 'default']);
+    expect(argTypes.density?.type?.required).not.toBe(true);
+    // Installed Docs quotes string enum defaults; the docgen @default is bare.
+    expect(argTypes.density?.table?.defaultValue?.summary).toBe('"default"');
+    expect(args).not.toHaveProperty('density');
+    expect(Object.keys(GaugeGroupDefault.args ?? {})).toEqual(['label', 'items']);
     expect(argTypes.hideList?.control).toEqual({ type: 'boolean' });
     expect(argTypes.hideList?.type?.required).not.toBe(true);
     expect(argTypes.hideList?.table?.defaultValue?.summary).toBe('false');

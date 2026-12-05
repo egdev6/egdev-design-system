@@ -1243,21 +1243,25 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · RadioGroup
     - badge base: rounded-full → --radius-full
     - customFrame base: rounded-full → --radius-full
     - customInput base: rounded-full → --radius-full
-    - group base: gap-3 → --spacing-3
+    - group size=md: gap-3 → --spacing-3
+    - group size=sm: gap-2 → --spacing-2
     - item base: rounded-full → --radius-full
     - item base: p-0 → --spacing-0
     - legend base: text-label-default → --text-label-default
-    - output base: text-label-default → --text-label-default
+    - output hideValue=false: text-label-default → --text-label-default
     - patch base: rounded-full → --radius-full
     - ring base: rounded-full → --radius-full
     - root base: p-0 → --spacing-0
     - root base: font-sans → --font-sans
-    - row base: gap-3 → --spacing-3
+    - row size=md: gap-3 → --spacing-3
+    - row size=sm: gap-2 → --spacing-2
     - spectrum base: rounded-full → --radius-full
   - customLabel: string; Localized accessible name for the separate native picker, visually hidden in the spectrum control; absent or blank omits it. (components[] · packages/ui/src/molecules/color-swatch-group/types.ts)
+  - hideValue: boolean; Visually hides the group-level current-value output while retaining its polite announcement. (components[] · packages/ui/src/molecules/color-swatch-group/types.ts)
   - label: string; Nonblank localized visible legend, radio-group name and current-value prefix. (components[] · packages/ui/src/molecules/color-swatch-group/types.ts)
   - onValueChange: (value: string) => void; Requests a user-driven color change without normalizing or persisting it. (components[] · packages/ui/src/molecules/color-swatch-group/types.ts)
   - options: ColorSwatchGroupOption[]; Ordered named presets. Invalid colors, blank labels and later case-insensitive duplicates are skipped. (components[] · packages/ui/src/molecules/color-swatch-group/types.ts)
+  - size: enum (md, sm); Circle and target size. sm uses the 32px patch step on the default spacing scale. (components[] · packages/ui/src/molecules/color-swatch-group/types.ts)
   - value: string; Authoritative #RRGGBB color, including colors not present among the presets. (components[] · packages/ui/src/molecules/color-swatch-group/types.ts)
 ### CommandPalette
 catalog[] · docs/catalog.json · @egdev/ui · molecule · Dialog (native D4 combobox)
@@ -1434,6 +1438,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native group and
     - groupRowVariants base: text-body-default → --text-body-default
     - groupValueVariants base: text-body-default → --text-body-default
   - center: ReactNode; Decorative, non-interactive content already represented in the readings. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
+  - density: enum (compact, default); Controls the radial gap between rings. Compact uses half the stroke without changing the diameter. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
   - hideList: boolean; Visually hides the readings list without removing it or its cues from the accessibility tree. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
   - items: GaugeGroupItems; One to three independent ordered readings. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
   - label: string; Required non-empty collection name. (components[] · packages/ui/src/molecules/gauge-group/types.ts)
@@ -4132,7 +4137,7 @@ Not exported:
 - pending-activity: loading; approved; Button, Input; The control has started an operation that is still pending; it stays focusable but cannot be activated again. (propNaming[] · skills/_shared/prop-naming.json)
 - pointer-tilt: pointerTilt; approved; ; Whether a decorative effect may apply a bounded pointer-relative tilt when its motion and input policy permits it. (propNaming[] · skills/_shared/prop-naming.json)
 - portal-container: container; approved; AlertDialogContent, DialogContent, Portal; The DOM node that a component's portalled content is rendered into instead of the document body. (propNaming[] · skills/_shared/prop-naming.json)
-- preset-dimensions: size; approved; AppIcon, Avatar, Button, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle; Component-specific dimensions through supported presets or custom dimensions. (propNaming[] · skills/_shared/prop-naming.json)
+- preset-dimensions: size; approved; AppIcon, Avatar, Button, ColorSwatchGroup, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle; Component-specific dimensions through supported presets or custom dimensions. (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-change: onPressedChange; approved; Chip, Toggle; Notification of a user-driven change of a toggle control's pressed state, with the next boolean. (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-state: pressed; approved; Chip, Toggle; Controlled on/off pressed state of a toggle control, exposed as aria-pressed. (propNaming[] · skills/_shared/prop-naming.json)
 - preview-thumbnail: thumb; approved; SelectTileOption; Decorative preview image data for a selectable option whose identity is already supplied by its visible label. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4144,6 +4149,7 @@ Not exported:
 - recording-thumbnail: thumbnail; approved; LiveBandVod; Image descriptor for the preview of a linked recording. (propNaming[] · skills/_shared/prop-naming.json)
 - render-mode: mode; approved; Chip; The semantic role and rendered element of a component whose behavior differs per role, when the role is not a visual treatment. (propNaming[] · skills/_shared/prop-naming.json)
 - results-busy: busy; approved; CommandPalette; The consumer is refreshing a collection's results; the component shows its loading message, marks the collection aria-busy and announces the pending state. (propNaming[] · skills/_shared/prop-naming.json)
+- ring-density: density; proposed; GaugeGroup; Selects the radial spacing between concentric measurement rings without changing the diagram diameter or stroke. (propNaming[] · skills/_shared/prop-naming.json)
 - row-selection: selectable; approved; Table; Enables the component-owned multiple row selection controls of a data collection, including a select-all control. (propNaming[] · skills/_shared/prop-naming.json)
 - rule-reference: rule; approved; ; Short code or letter of the review rule that flagged a piece of content, shown next to it. (propNaming[] · skills/_shared/prop-naming.json)
 - safe-area-guide: safeArea; approved; PreviewFrame; Whether a fixed-ratio preview canvas shows a decorative inset rectangle marking the area safe from edge cropping on output devices. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4191,6 +4197,7 @@ Not exported:
 - visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, SectionHeader, SectionPanel, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard; Visual treatment within a component's responsibility. (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-label: hideLabel; approved; Field, Table; Hides a required visible label visually while keeping it in the accessibility tree as the control's name. (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-list: hideList; approved; GaugeGroup; Visually hides a passive reading list while preserving it and its per-reading semantics in the accessibility tree. (propNaming[] · skills/_shared/prop-naming.json)
+- visually-hidden-value: hideValue; proposed; ColorSwatchGroup; Visually hides a current-value output while preserving it and its live announcement in the accessibility tree. (propNaming[] · skills/_shared/prop-naming.json)
 - web-section-body-slot: body; approved; WebSection; Consumer-supplied body content of a neutral section. (propNaming[] · skills/_shared/prop-naming.json)
 - zone-change: onZoneChange; approved; ; Notify initial/current active-zone identity changes, not per-frame progress. (propNaming[] · skills/_shared/prop-naming.json)
 

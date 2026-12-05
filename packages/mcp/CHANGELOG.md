@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Use README examples that match the refreshed system artifact, including search totals for
+  the expanded ColorSwatchGroup and GaugeGroup APIs. Refs #710.
+
 ## 0.6.0
 
 ### Changed
