@@ -1,13 +1,13 @@
-// DS053 (#703, odd/tasks/tooling-702-705.md S2): hand-written values in app CSS where `@egdev/tokens` ships a token
-// family: colors, font size and weight, and px or rem spacing and radius. It reads declarations parsed by the
-// project's own postcss and classifies each value by property; a text search would count comments, media
+// DS053 (#703, #708): hand-written values in app CSS where `@egdev/tokens` ships a token family:
+// colors, font size and weight, px or rem spacing and radius, and z-index layers. It reads declarations parsed by
+// the project's own postcss and classifies each value by property; a text search would count comments, media
 // conditions and one-pixel hairlines. The value reader is hand-written because the CLI has no dependencies and
 // `postcss-value-parser` is not a dependency of `postcss`, so the consumer is not guaranteed to have it.
 
 /** @typedef {import('./guard.mjs').GuardSource} GuardSource */
 /** @typedef {import('./guard.mjs').PostcssDeclaration} PostcssDeclaration */
 /** @typedef {{ file: string, line: number, snippet: string, kinds: string[], families: string[] }} ValueViolation */
-/** @typedef {'color' | 'size' | 'weight' | 'spacing' | 'radius'} Kind */
+/** @typedef {'color' | 'size' | 'weight' | 'spacing' | 'radius' | 'layer'} Kind */
 
 /** The kinds in the order a finding lists them, with their label and the token family that resolves them. */
 const KINDS = /** @type {const} */ ([
@@ -15,7 +15,8 @@ const KINDS = /** @type {const} */ ([
   ['size', 'font size', '--text-*'],
   ['weight', 'font weight', '--text-*--font-weight'],
   ['spacing', 'spacing', '--space-*'],
-  ['radius', 'radius', '--radius-*']
+  ['radius', 'radius', '--radius-*'],
+  ['layer', 'z-index', '--z-index-*']
 ]);
 
 /** The 148 CSS Color Level 4 named colors. `transparent`, `currentColor` and the system colors are keywords. */
@@ -147,6 +148,8 @@ const SIZE_KEYWORDS = new Set([
 
 const NUMBER = String.raw`(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?`;
 const LENGTH = new RegExp(String.raw`(?<![\w.%-])([+-]?${NUMBER})(px|rem)(?![\w-])`, 'gi');
+// Match whole unsigned or +signed integers, not digits inside a negative, a dimension or an exponent.
+const Z_INDEX_INTEGER = /(?<![\w.#%+-])\+?\d+(?![\w.%-])/g;
 const WEIGHT_NUMBER = new RegExp(`^[+-]?${NUMBER}$`, 'i');
 const DIMENSION = new RegExp(`^[+-]?${NUMBER}(?:[a-z]+|%)$`, 'i');
 
@@ -365,7 +368,7 @@ function literalsOf(property, value) {
   const clean = strip(value);
   const masked = maskVars(clean);
   /** @type {Record<Kind, string[]>} */
-  const found = { color: [], size: [], weight: [], spacing: [], radius: [] };
+  const found = { color: [], size: [], weight: [], spacing: [], radius: [], layer: [] };
   if (name.startsWith('--') || COLOR_PROPERTIES.has(name)) {
     found.color = colorLiterals(clean);
   } else if (name === 'font-size') {
@@ -378,6 +381,10 @@ function literalsOf(property, value) {
     found.spacing = lengthLiterals(masked);
   } else if (RADIUS_PROPERTIES.has(name)) {
     found.radius = lengthLiterals(masked);
+  } else if (name === 'z-index') {
+    found.layer = [...masked.matchAll(Z_INDEX_INTEGER)]
+      .map(([literal]) => literal)
+      .filter((literal) => Number(literal) >= 10);
   }
   return found;
 }

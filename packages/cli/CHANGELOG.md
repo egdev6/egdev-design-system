@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The agent block `egdev-ds init` writes for new apps no longer names the MCP command
+  `node node_modules/@egdev/mcp/dist/index.js`, which does not exist from an app of an npm workspace,
+  because npm hoists `@egdev/mcp` to the workspace root. It now points agents to the
+  `egdev-design-system` server configured in `.mcp.json` and, as the stdio fallback, to the `command`
+  and `args` of that entry, run from the folder that holds the file. The text is the same in every
+  layout and the path stays in the one place `init` and `doctor` already keep right. Existing marked
+  blocks are never rewritten: an app that has the earlier wording keeps it, and an npm workspace app
+  should replace that command with the pointer to `.mcp.json` by hand. (#711)
+
+### Added
+
+- DS053 warns on positive integer `z-index` literals of 10 or more, including in `calc()` outside
+  `var()` and its fallbacks. Use `--z-index-*` tokens for layers; `0` to `9` and negative integers
+  remain available for local stacking. The warning uses the existing allowlist and exit rules, and
+  newly scaffolded agent rules now name stacking layers. (#708)
+
 ## 0.11.0
 
 ### Added

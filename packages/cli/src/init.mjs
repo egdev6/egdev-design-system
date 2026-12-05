@@ -74,14 +74,16 @@ const CONTRIBUTING_BLOCK = [
 const AGENTS_FILE = 'AGENTS.md';
 const AGENTS_START = '<!-- egdev-ds:agents -->';
 const AGENTS_END = '<!-- /egdev-ds:agents -->';
+// The MCP rule names no script path (#711): the server entry in `.mcp.json` (`mcpEntry`) holds the path that is right
+// for the layout, so the block points to that entry instead of repeating a path that an npm workspace makes wrong.
 const AGENTS_BLOCK = [
   AGENTS_START,
   '## EGDEV design system',
   '',
-  "- Before writing UI, use `@egdev/ui` and `@egdev/tokens`; query the `egdev-design-system` MCP server when available, otherwise use the vendored `@egdev/mcp` over stdio (`node node_modules/@egdev/mcp/dist/index.js`) or the project's `design/system.md`.",
+  "- Before writing UI, use `@egdev/ui` and `@egdev/tokens`; query the `egdev-design-system` MCP server configured in `.mcp.json` when available, otherwise use the vendored `@egdev/mcp` over stdio (the `command` and `args` of that `.mcp.json` entry, run from the folder that holds the file) or the project's `design/system.md`.",
   "- Classes passed to DS components may set only CSS properties in their `className` contract (placement plus the component's published `classNameAllows`); anything else is DS046.",
   '- Do not select component internals (DS041, DS047) or look up `.eg-*` markup in code (DS048).',
-  '- Do not hand-write colors, font sizes or weights, spacing or radii (DS053).',
+  '- Do not hand-write colors, font sizes or weights, spacing, radii or z-index layers (DS053).',
   '- Through the MCP server, ask `find_capability` whether the DS already has a component, variant or prop for a need; when it says "not available", `draft_consumer_request` writes the Consumer request text.',
   '- If the DS lacks something, stop that part and open a Consumer request describing the need: https://github.com/egdev6/egdev-design-system/issues/new?template=consumer_request.yml',
   '- Mitigate only by composing DS parts with `// TODO(egdev-design-system#N)` and an issue-backed allowlist entry.',
