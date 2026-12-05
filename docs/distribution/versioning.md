@@ -89,6 +89,9 @@ Bump procedure for one package:
 6. Commit the manifest, the changelog and the refreshed README together, so the packed version, its
    section and the examples that document it land in the same review.
 
+On PRs that change `design-system.json` or `system.md`, Verify includes the advisory
+[`pnpm artifact:growth` report](design-system-artifact.md#size-and-growth). It is not a release gate.
+
 When several packages change together, bump each one that changed. Packages that did not change
 keep their version and their tarball name.
 

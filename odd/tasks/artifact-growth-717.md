@@ -10,11 +10,12 @@ Follow-up from #714 (owner decision: do not deduplicate; rethink the limit). Ana
 
 ## Tasks
 
-- T1 — S1–S2 analysis and proposal (docs only) — worker — in progress
-- T2 — owner decision — parent — pending
-- T3 — S3 implementation (docs, size tests, any non-breaking redundancy removal) — worker — pending
-- T4 — Verify, PR, release if needed, close #717 — parent — pending
+- T1 — S1–S2 analysis and proposal (docs only) — worker — done (792,350 B; MCP load 3.66 ms / 1.39 MiB)
+- T2 — owner decision — parent — done (L2: approve D1–D4)
+- T3 — S3 implementation (docs, size tests, advisory growth report) — worker — done (106 artifact tests, report + advisory CI summary)
+- T4 — Verify, PR, close #717 (no package release: repo tooling and README only) — parent — in progress
 
 ## Log
 
 - L1: Owner 2026-12-05: "encaramos" (start #717).
+- L2: Owner 2026-12-05 approved all four recommendations of docs/proposals/tooling-2026-12/717-artifact-growth-and-limits.md: D1 keep the strict 1 MiB check on design-system.json, retire the 832 KiB per-file failure; D2 advisory per-key, per-export, shipped JSON, compressed tarball and system.md byte deltas on artifact-changing PRs; D3 keep compact schema 1.0.0 and its values (no stripping defaults, no dedupe, no gzip retune); D4 prefer scoped lookup, no hard system.md or response cap until a reader budget is measured.
