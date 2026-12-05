@@ -1,14 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 ### Changed
 
-- `find_capability` uses published enum values and catalog statuses when available, names the replacement and record for retired components, resolves legacy labels as pointers rather than exports, and includes component excerpts and prop-naming meanings. `list_components` includes published catalog statuses. Refs #709.
+- `find_capability` checks published enum values and explains why catalog entries are not
+  exported, with replacement exports and record links for retired entries. Legacy labels point
+  to successors rather than exports. Lookup results include component excerpts and prop-naming
+  meanings, and `list_components` reports published catalog statuses. These details come from
+  `@egdev/system` 0.27.0. Refs #709.
 
 ### Fixed
 
-- `Text` with `variant=eyebrow` now returns `found` instead of `not_found`. `Gauge` with `size=banana` now returns `unverifiable` instead of `found`, as do value claims on other non-enum unions with a named type. Refs #709.
+- `find_capability` now returns `found` instead of `not_found` for `Text.variant=eyebrow`.
+  `Gauge.size=banana` and other value claims on non-enum unions with a named type now return
+  `unverifiable` instead of `found`. Refs #709.
 
 ## 0.5.0
 

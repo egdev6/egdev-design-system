@@ -1,10 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.27.0
 
 ### Added
 
-- `design-system.json` publishes complete enum prop value lists, one-line component summaries, reasons for unavailable catalog rows with family exports or retirement records, legacy catalog labels, and prop-naming meanings and non-empty aliases. `system.md` renders these component, catalog and naming facts. The schema remains `1.0.0`. (#709)
+- Look up complete enum prop value lists, one-line component summaries, and prop-naming meanings
+  in `design-system.json` and `system.md`. The catalog distinguishes compositions, absorbed rows,
+  families and retired rows, with family exports, replacements, retirement record paths and legacy
+  labels where applicable. The JSON also includes prop-naming aliases when non-empty. The fields
+  are additive; `schemaVersion` stays `1.0.0`. (#709)
+
+### Changed
+
+- The artifact and reference include the named stacking layers and report `@egdev/tokens` 0.14.0
+  and `@egdev/ui` 0.24.0.
 
 ## 0.26.1
 

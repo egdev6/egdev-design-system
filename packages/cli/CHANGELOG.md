@@ -1,24 +1,22 @@
 # Changelog
 
-## Unreleased
-
-### Fixed
-
-- The agent block `egdev-ds init` writes for new apps no longer names the MCP command
-  `node node_modules/@egdev/mcp/dist/index.js`, which does not exist from an app of an npm workspace,
-  because npm hoists `@egdev/mcp` to the workspace root. It now points agents to the
-  `egdev-design-system` server configured in `.mcp.json` and, as the stdio fallback, to the `command`
-  and `args` of that entry, run from the folder that holds the file. The text is the same in every
-  layout and the path stays in the one place `init` and `doctor` already keep right. Existing marked
-  blocks are never rewritten: an app that has the earlier wording keeps it, and an npm workspace app
-  should replace that command with the pointer to `.mcp.json` by hand. (#711)
+## 0.12.0
 
 ### Added
 
-- DS053 warns on positive integer `z-index` literals of 10 or more, including in `calc()` outside
-  `var()` and its fallbacks. Use `--z-index-*` tokens for layers; `0` to `9` and negative integers
-  remain available for local stacking. The warning uses the existing allowlist and exit rules, and
-  newly scaffolded agent rules now name stacking layers. (#708)
+- `egdev-ds doctor` helps catch raw stacking values: DS053 warns on integer `z-index` literals
+  of 10 or more in app CSS outside `themeDirectory`, including in `calc()`. Values within
+  `var()`, including fallbacks, are exempt. Use `--z-index-*` tokens for shared layers; `0` to
+  `9` and negative integers remain available for local stacking. The existing allowlist and
+  exit rules still apply. New agent rules also name the stacking layers. (#708)
+
+### Fixed
+
+- New `egdev-ds init` agent instructions point to the `egdev-design-system` server in `.mcp.json`,
+  so the same wording works when npm hoists `@egdev/mcp` to the workspace root. For a stdio
+  fallback, run the configured `command` and `args` from the directory containing `.mcp.json`.
+  Existing marked blocks are never rewritten; update an older block by hand if its fallback
+  points below the app in an npm workspace. (#711)
 
 ## 0.11.0
 
