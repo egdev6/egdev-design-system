@@ -1,5 +1,5 @@
 import type { CapabilityIndex, ExportEntry, PropEntry } from './build-index.js';
-import { catalogDraft, exportDraft, propDraft, recipeDraft, variantDraft } from './matches.js';
+import { catalogDraft, clip, exportDraft, legacyMatch, propDraft, recipeDraft, variantDraft } from './matches.js';
 import { compareCodeUnits, wordKey, words } from './normalize.js';
 import { type Check, type CheckResult, LIMITS, type MatchDraft, type Status } from './types.js';
 
@@ -41,6 +41,19 @@ function withParts(index: CapabilityIndex, entries: readonly ExportEntry[]): Exp
 type ComponentCheck = { check: Check; drafts: MatchDraft[]; scope?: Scope; nonComponent: boolean };
 
 function checkComponent(index: CapabilityIndex, hint: string): ComponentCheck {
+  const legacy = legacyMatch(index, hint);
+  if (legacy !== undefined) {
+    return {
+      check: {
+        hint: 'component',
+        value: hint,
+        result: legacy.absorbed ? 'not_exported' : 'found_elsewhere',
+        detail: `legacy name for ${legacy.successor}`
+      },
+      drafts: legacy.drafts,
+      nonComponent: false
+    };
+  }
   const key = wordKey(hint);
   const entry = index.exportsByKey.get(key);
   if (entry !== undefined) {
@@ -75,6 +88,8 @@ function checkComponent(index: CapabilityIndex, hint: string): ComponentCheck {
       detail = composes === '' ? 'a documented composition of existing components' : `composes: ${composes}`;
     } else if (row.class === 'absorbed') {
       detail = composes === '' ? 'absorbed into another component' : `absorbed into: ${composes}`;
+    } else if (row.class === 'retired') {
+      detail = row.replacement.length ? `retired; use ${listOf(row.replacement, 5)}` : 'retired';
     }
     return {
       check: { hint: 'component', value: hint, result, detail },
@@ -101,13 +116,39 @@ function checkComponent(index: CapabilityIndex, hint: string): ComponentCheck {
 
 type PropCheck = { check: Check; rows: PropEntry[]; elsewhere: boolean; drafts: MatchDraft[] };
 
+function checkPropAlias(entries: readonly PropEntry[], hint: string, key: string): PropCheck | undefined {
+  if (key === '') {
+    return undefined;
+  }
+  const matches = entries.filter((entry) => entry.aliases.some((alias) => wordKey(alias) === key));
+  if (matches.length === 0) {
+    return undefined;
+  }
+  const names = matches.map((row) => `${row.component}.${row.name}`);
+  return {
+    check: { hint: 'prop', value: hint, result: 'found_elsewhere', detail: `naming alias for ${listOf(names, 6)}` },
+    rows: [],
+    elsewhere: true,
+    drafts: matches
+      .slice(0, LIMITS.otherComponents)
+      .map((row, i) => propDraft(row, 'partial', [clip(`prop hint matches a naming alias for ${names[i]}`)]))
+  };
+}
+
 function checkProp(index: CapabilityIndex, hint: string, component: ComponentCheck | undefined): PropCheck {
   const key = wordKey(hint);
   const matching = (entries: readonly PropEntry[]) => entries.filter((entry) => wordKey(entry.name) === key);
   if (component === undefined) {
     const rows = matching(index.props);
     if (rows.length === 0) {
-      return { check: { hint: 'prop', value: hint, result: 'not_found' }, rows, elsewhere: true, drafts: [] };
+      return (
+        checkPropAlias(index.props, hint, key) ?? {
+          check: { hint: 'prop', value: hint, result: 'not_found' },
+          rows,
+          elsewhere: true,
+          drafts: []
+        }
+      );
     }
     const owners = [...new Set(rows.map((row) => row.component))];
     return {
@@ -116,7 +157,7 @@ function checkProp(index: CapabilityIndex, hint: string, component: ComponentChe
       elsewhere: true,
       drafts: rows
         .slice(0, LIMITS.otherComponents)
-        .map((row) => propDraft(index, row, 'partial', [`prop hint equals prop "${row.name}" of "${row.component}"`]))
+        .map((row) => propDraft(row, 'partial', [`prop hint equals prop "${row.name}" of "${row.component}"`]))
     };
   }
   const scope = component.scope;
@@ -129,8 +170,13 @@ function checkProp(index: CapabilityIndex, hint: string, component: ComponentChe
       drafts: []
     };
   }
-  const found = matching(scope.entries.flatMap((entry) => entry.props));
+  const scopedProps = scope.entries.flatMap((entry) => entry.props);
+  const found = matching(scopedProps);
   if (found.length === 0) {
+    const alias = checkPropAlias(scopedProps, hint, key);
+    if (alias !== undefined) {
+      return alias;
+    }
     const known = [...new Set(scope.entries.flatMap((entry) => entry.props.map((row) => row.name)))].sort(
       compareCodeUnits
     );
@@ -156,12 +202,23 @@ function checkProp(index: CapabilityIndex, hint: string, component: ComponentChe
     elsewhere: false,
     drafts: rows.slice(0, LIMITS.otherComponents).map((row) => {
       const part = owner !== undefined && row.component !== owner ? ` (part of "${owner}")` : '';
-      return propDraft(index, row, 'exact', [`prop hint equals prop "${row.name}" of "${row.component}"${part}`]);
+      return propDraft(row, 'exact', [`prop hint equals prop "${row.name}" of "${row.component}"${part}`]);
     })
   };
 }
 
 type VariantCheck = { check: Check; drafts: MatchDraft[] };
+
+// The word normalizer drops punctuation; do not let an invented signed number match an unsigned enum value.
+function variantKey(value: string): string {
+  const text = value.trim();
+  return /^[-+]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(text) ? `#${text}` : wordKey(text);
+}
+
+function hasNamedUnionMember(type: string): boolean {
+  const members = type.split(' | ');
+  return members.length > 1 && members.some((member) => /^[A-Z][\w$]*(?:\.[A-Z][\w$]*)*$/.test(member));
+}
 
 const valueWhy = (component: string, axis: string, value: string): string =>
   `value "${value}" exists on axis "${axis}" of "${component}"`;
@@ -180,7 +237,7 @@ function elsewhereDrafts(index: CapabilityIndex, key: string, excluded: Readonly
   const drafts: MatchDraft[] = [];
   const seen = new Set<string>();
   for (const entry of index.variants) {
-    if (wordKey(entry.value) !== key || excluded.has(entry.component) || seen.has(entry.component)) {
+    if (variantKey(entry.value) !== key || excluded.has(entry.component) || seen.has(entry.component)) {
       continue;
     }
     seen.add(entry.component);
@@ -205,7 +262,7 @@ function checkVariant(
   component: ComponentCheck | undefined,
   prop: PropCheck | undefined
 ): VariantCheck {
-  const key = wordKey(hint);
+  const key = variantKey(hint);
   const base = { hint: 'variant' as const, value: hint };
   if (prop !== undefined) {
     if (prop.rows.length === 0) {
@@ -214,13 +271,13 @@ function checkVariant(
         drafts: []
       };
     }
-    const holders = prop.rows.filter((row) => row.values?.some((value) => wordKey(value) === key));
+    const holders = prop.rows.filter((row) => row.values?.some((value) => variantKey(value) === key));
     if (holders.length > 0) {
       const drafts = holders.slice(0, LIMITS.otherComponents).flatMap((row) => {
         const axisValue = index.exportsByName
           .get(row.component)
           ?.axes.get(row.name)
-          ?.find((v) => wordKey(v) === key);
+          ?.find((v) => variantKey(v) === key);
         return axisValue === undefined ? [] : [axisDraft(index, row.component, row.name, axisValue, !prop.elsewhere)];
       });
       if (prop.elsewhere) {
@@ -241,6 +298,11 @@ function checkVariant(
       const detail = `${unpublishedList(prop.rows)} is an enum whose values are not published in the artifact`;
       return { check: { ...base, result: 'unverifiable', detail }, drafts: [] };
     }
+    const opaque = prop.rows.find((row) => row.values === undefined && hasNamedUnionMember(row.type));
+    if (opaque !== undefined) {
+      const detail = `${opaque.name} is of type ${opaque.type}; the artifact does not publish the named union's values`;
+      return { check: { ...base, result: 'unverifiable', detail }, drafts: [] };
+    }
     const published = [...new Set(prop.rows.flatMap((row) => row.values ?? []))];
     if (published.length === 0) {
       const row = prop.rows[0];
@@ -259,7 +321,7 @@ function checkVariant(
       return { check: { ...base, result: 'unverifiable', detail: 'no exported component to look on' }, drafts: [] };
     }
     const names = new Set(scope.entries.map((entry) => entry.name));
-    const holders = index.variants.filter((entry) => names.has(entry.component) && wordKey(entry.value) === key);
+    const holders = index.variants.filter((entry) => names.has(entry.component) && variantKey(entry.value) === key);
     const first = holders[0];
     if (first !== undefined) {
       return {
@@ -283,7 +345,7 @@ function checkVariant(
         : `known values: ${listOf(published, 20)}`;
     return { check: { ...base, result: 'not_found', detail }, drafts: elsewhereDrafts(index, key, names) };
   }
-  const holders = index.variants.filter((entry) => wordKey(entry.value) === key);
+  const holders = index.variants.filter((entry) => variantKey(entry.value) === key);
   const first = holders[0];
   if (first === undefined) {
     return { check: { ...base, result: 'not_found' }, drafts: [] };

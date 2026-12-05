@@ -21,6 +21,13 @@ const names = [
   'list_components'
 ];
 const invalidArguments = (tool) => `MCP error -32602: Input validation error: Invalid arguments for tool ${tool}`;
+const catalogFields = ({ name, package: pkg, level, available, status }) => ({
+  name,
+  package: pkg,
+  level,
+  available,
+  ...(status === undefined ? {} : { status })
+});
 
 test('stdio tools project the installed artifact, validate inputs, and survive errors', async () => {
   const client = new Client({ name: 'test', version: '1.0.0' });
@@ -34,13 +41,14 @@ test('stdio tools project the installed artifact, validate inputs, and survive e
     }
     const call = async (name, args = {}) => client.callTool({ name, arguments: args });
     const value = async (name, args) => JSON.parse((await call(name, args)).content[0].text);
-    const components = artifact.catalog.map(({ name, package: pkg, level, available }) => ({
-      name,
-      package: pkg,
-      level,
-      available
-    }));
-    assert.deepEqual(await value('list_components'), { designSystem, components, total: components.length });
+    const components = artifact.catalog.map(catalogFields);
+    const listed = await value('list_components');
+    for (const name of ['Toast', 'LiveBand']) {
+      const row = listed.components.find((entry) => entry.name === name);
+      assert.equal(row.status, 'family', name);
+      assert.equal(row.available, false, name);
+    }
+    assert.deepEqual(listed, { designSystem, components, total: components.length });
     const selected = components.filter(
       (entry) => entry.package === components[0].package && entry.level === components[0].level
     );
@@ -219,9 +227,7 @@ test('artifact-derived component assertions detect a removed component', async (
     try {
       const result = await client.callTool({ name: 'list_components', arguments: {} });
       const actual = JSON.parse(result.content[0].text);
-      const expected = artifact.catalog
-        .filter((entry) => entry.name !== removed.name)
-        .map(({ name, package: pkg, level, available }) => ({ name, package: pkg, level, available }));
+      const expected = artifact.catalog.filter((entry) => entry.name !== removed.name).map(catalogFields);
       assert.throws(() => assert.deepEqual(actual.components, expected), assert.AssertionError);
       assert.equal(actual.total, artifact.catalog.length);
     } finally {

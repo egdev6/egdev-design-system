@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { type Artifact, versionBlock } from './artifact.js';
+import { readCatalogStatus } from './capability/build-index.js';
 import {
   draftConsumerRequest,
   draftConsumerRequestDescription,
@@ -24,7 +25,7 @@ export function createServer(data: Artifact) {
     'list_components',
     {
       description:
-        'List the components in the design-system catalog with package, level and whether `@egdev/ui` exports them. Optional filters: `package`, `level`.',
+        'List the components in the design-system catalog with package, level, whether `@egdev/ui` exports them and the catalog status of unavailable rows when published. Optional filters: `package`, `level`.',
       inputSchema: { package: z.string().optional(), level: z.string().optional() },
       annotations
     },
@@ -35,7 +36,10 @@ export function createServer(data: Artifact) {
             (args.package === undefined || entry.package === args.package) &&
             (args.level === undefined || entry.level === args.level)
         )
-        .map(({ name, package: pkg, level, available }) => ({ name, package: pkg, level, available }));
+        .map(({ name, package: pkg, level, available, status: rawStatus }) => {
+          const status = readCatalogStatus(rawStatus);
+          return { name, package: pkg, level, available, ...(status === undefined ? {} : { status }) };
+        });
       return result({ designSystem, components, total: components.length });
     }
   );

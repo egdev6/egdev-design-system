@@ -6,11 +6,11 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 
 const executable = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 // #702 D13: the five original tools gain one-line descriptions and the full read-only annotation set.
-// `tools/list` changes; no tool result does (stdio.test.mjs and the README examples keep pinning those).
+// The list_components description includes the optional catalog status added by #709.
 const descriptions = new Map([
   [
     'list_components',
-    'List the components in the design-system catalog with package, level and whether `@egdev/ui` exports them. Optional filters: `package`, `level`.'
+    'List the components in the design-system catalog with package, level, whether `@egdev/ui` exports them and the catalog status of unavailable rows when published. Optional filters: `package`, `level`.'
   ],
   [
     'get_component',

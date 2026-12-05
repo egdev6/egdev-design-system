@@ -7,10 +7,14 @@ import type {
   TokenEntry,
   VariantEntry
 } from './build-index.js';
+import { wordKey } from './normalize.js';
 import { type Availability, type Confidence, LIMITS, type Match, type MatchDraft } from './types.js';
 
 // A synonym that was needed to reach an entry: `modal` was read as `dialog`.
 export type SynonymUse = { term: string; target: string };
+
+export const repositoryFileUrl = (path: string): string =>
+  `https://github.com/egdev6/egdev-design-system/blob/main/${path}`;
 
 export const clip = (text: string, length: number = LIMITS.whyLength): string =>
   text.length <= length ? text : `${text.slice(0, length - 1).trimEnd()}…`;
@@ -89,6 +93,7 @@ export function exportDraft(
     component: entry.name,
     level: entry.level,
     source: entry.source,
+    excerpt: excerptOf(entry.summary),
     confidence,
     ...scores,
     why,
@@ -96,20 +101,14 @@ export function exportDraft(
   };
 }
 
-export function propDraft(
-  index: CapabilityIndex,
-  entry: PropEntry,
-  confidence: Confidence,
-  why: string[],
-  scores: Scores = {}
-): MatchDraft {
+export function propDraft(entry: PropEntry, confidence: Confidence, why: string[], scores: Scores = {}): MatchDraft {
   return {
     kind: 'prop',
     component: entry.component,
     prop: entry.name,
     excerpt: excerptOf(entry.description),
     valuesKnown: entry.type === 'enum' ? entry.values !== undefined : undefined,
-    convention: index.conventions.get(`${entry.component}\u0000${entry.name}`),
+    convention: entry.convention,
     deprecated: entry.deprecated ? true : undefined,
     confidence,
     ...scores,
@@ -154,6 +153,12 @@ export function catalogAvailability(row: CatalogRow): Availability {
       return { state: 'composition', composes: row.composes };
     case 'absorbed':
       return { state: 'absorbed', composes: row.composes };
+    case 'retired':
+      return {
+        state: 'retired',
+        replacement: row.replacement,
+        ...(row.specPath === undefined ? {} : { recordUrl: repositoryFileUrl(row.specPath) })
+      };
     default:
       return { state: 'not_exported' };
   }
@@ -169,6 +174,30 @@ export function catalogDraft(row: CatalogRow, confidence: Confidence, why: strin
     why,
     availability: catalogAvailability(row)
   };
+}
+
+// Match a legacy label by the same normalized key as a catalog name, but keep exact current spellings
+// usable when they normalize to the same words (FieldMessage vs the legacy label "Field message").
+export function legacyMatch(index: CapabilityIndex, text: string, scores: Scores = {}) {
+  const key = wordKey(text);
+  const name = text.trim();
+  if (index.exportsByName.has(name) || index.catalogRowsByKey.get(key)?.name === name) {
+    return undefined;
+  }
+  const row = index.legacyRowsByKey.get(key);
+  if (row === undefined) {
+    return undefined;
+  }
+  const why = [clip(`legacy name "${row.name}" points to "${row.successor}"`)];
+  const absorbed = row.catalog?.class === 'absorbed';
+  const drafts =
+    row.catalog === undefined
+      ? row.successor.split(/\s*\/\s*/).flatMap((name) => {
+          const entry = index.exportsByName.get(name);
+          return entry === undefined ? [] : [exportDraft(entry, 'partial', why, scores)];
+        })
+      : [catalogDraft(row.catalog, absorbed ? 'exact' : 'partial', why, scores)];
+  return drafts.length ? { drafts, absorbed, successor: row.successor } : undefined;
 }
 
 export function recipeDraft(

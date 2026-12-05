@@ -212,7 +212,7 @@ function exportCandidates(index: CapabilityIndex, query: Query): Candidate[] {
 // Only rows that are not exported: a row for an exported component only adds its level to the export match.
 function catalogCandidates(index: CapabilityIndex, query: Query): Candidate[] {
   const candidates: Candidate[] = [];
-  for (const row of index.catalogRows) {
+  for (const row of index.catalogRowsByKey.values()) {
     const hit = hitEntry(row.words, 'catalog', query);
     if (hit === undefined) {
       continue;
@@ -256,6 +256,37 @@ function recipeCandidates(index: CapabilityIndex, query: Query): Candidate[] {
   return candidates;
 }
 
+function mentionedTerms(query: Query, descriptionWords: ReadonlySet<string>): string[] {
+  return query.terms.filter((_term, i) => {
+    const forms = query.forms[i];
+    return forms !== undefined && [...forms].some((form) => descriptionWords.has(form));
+  });
+}
+
+function summaryCandidates(index: CapabilityIndex, query: Query): Candidate[] {
+  const candidates: Candidate[] = [];
+  for (const entry of index.exports) {
+    const mentioned = mentionedTerms(query, entry.summaryWords);
+    if (mentioned.length < 2) {
+      continue;
+    }
+    candidates.push({
+      confidence: 'weak',
+      hits: mentioned.length,
+      field: FIELD.description,
+      kind: entry.kind,
+      unmatched: entry.words.length,
+      name: entry.name,
+      synonyms: [],
+      draft: exportDraft(entry, 'weak', [clip(`summary of "${entry.name}" mentions: ${mentioned.join(', ')}`)], {
+        coverage: round2(mentioned.length / query.terms.length),
+        matchedTerms: mentioned
+      })
+    });
+  }
+  return candidates;
+}
+
 // Prop names are matched like identifiers. A prop with no identifier hit can still be a weak match through its
 // description, which needs min(2, terms) distinct term hits: one hit for a one-word need, two otherwise.
 function propCandidates(index: CapabilityIndex, query: Query): Candidate[] {
@@ -263,32 +294,37 @@ function propCandidates(index: CapabilityIndex, query: Query): Candidate[] {
   const needed = Math.min(2, query.terms.length);
   for (const entry of index.props) {
     const name = `${entry.component}.${entry.name}`;
-    const hit = hitEntry(entry.words, 'prop', query);
+    const direct = hitEntry(entry.words, 'prop', query);
+    const alias =
+      direct === undefined
+        ? entry.aliases
+            .map((name) => {
+              const terms = words(name);
+              return { name, terms, hit: hitEntry(terms, 'prop', query) };
+            })
+            .find((candidate) => candidate.hit !== undefined)
+        : undefined;
+    const hit = direct ?? alias?.hit;
     if (hit !== undefined) {
-      const confidence = confidenceOf(hit, entry.words, 'prop', query);
-      const subject = `prop name "${entry.name}" of "${entry.component}"`;
+      const spelling = alias?.terms ?? entry.words;
+      const confidence = alias === undefined ? confidenceOf(hit, spelling, 'prop', query) : 'partial';
+      const subject =
+        alias === undefined
+          ? `prop name "${entry.name}" of "${entry.component}"`
+          : `naming alias "${alias.name}" for "${name}"`;
       candidates.push({
         confidence,
         hits: hit.matchedTerms.length,
         field: FIELD.prop,
         kind: 'prop',
-        unmatched: entry.words.length - hit.matchedWords,
+        unmatched: spelling.length - hit.matchedWords,
         name,
         synonyms: hit.synonyms,
-        draft: propDraft(
-          index,
-          entry,
-          confidence,
-          reasons(subject, hit.matchedTerms, hit.synonyms),
-          scoresOf(hit, query)
-        )
+        draft: propDraft(entry, confidence, reasons(subject, hit.matchedTerms, hit.synonyms), scoresOf(hit, query))
       });
       continue;
     }
-    const mentioned = query.terms.filter((_term, i) => {
-      const forms = query.forms[i];
-      return forms !== undefined && [...forms].some((form) => entry.descriptionWords.has(form));
-    });
+    const mentioned = mentionedTerms(query, entry.descriptionWords);
     if (mentioned.length >= needed) {
       candidates.push({
         confidence: 'weak',
@@ -299,7 +335,6 @@ function propCandidates(index: CapabilityIndex, query: Query): Candidate[] {
         name,
         synonyms: [],
         draft: propDraft(
-          index,
           entry,
           'weak',
           [clip(`description of prop "${entry.name}" of "${entry.component}" mentions: ${mentioned.join(', ')}`)],
@@ -382,6 +417,7 @@ export function discover(index: CapabilityIndex, query: Query): Discovery {
   });
   const candidates = [
     ...parts,
+    ...summaryCandidates(index, query),
     ...catalogCandidates(index, query),
     ...recipeCandidates(index, query),
     ...propCandidates(index, query),
