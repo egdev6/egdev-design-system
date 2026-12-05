@@ -34,6 +34,8 @@ Read the following authorities before inspection; audit only, never infer approv
 
 ## Execution Steps
 
+Optional first step: run `pnpm audit:prepass --unit <Name>` from the workspace root (or omit the filter for the catalog). Its findings are advisory source evidence, not an audit verdict or authorization to change components.
+
 Audit new/changed own props against the [registry source](../_shared/prop-naming.json), [generated view](../../docs/prop-naming.md), [shared workflow](../_shared/component-contract.md#prop-naming-registry) and approved spec: verify meaning/name/alias lookup, exact entry-ID coverage, component types, separate convention approval and reviewed exception scope/reason. Do not demand mass registration of unrelated/native props or infer approval from existing usages. `pnpm props:check` and `pnpm test:props` validate registry tooling, not AST/semantic API conformance; report that review separately.
 
 1. **Scope:** directory, API/exports, approved recoverable spec/version, plan and applicable criteria. Without a recoverable spec, continue general-contract inspection, mark individual criteria Not evaluated and recommend [component-spec-proposer](../component-spec-proposer/SKILL.md) without executing it or inventing approval. Cite paths/lines and real tests/fixtures; uninspected means Not evaluated.

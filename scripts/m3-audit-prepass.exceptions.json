@@ -1,0 +1,66 @@
+[
+  {
+    "rule": "css-role",
+    "file": "packages/ui/src/atoms/gauge/gauge.css",
+    "subject": "stylesheet",
+    "spec": "docs/components/gauge/v0.10/transparent-interior-amendment.md",
+    "reason": "The preserved conic arc, radial mask and inner-edge smoothing have an approved geometry-only stylesheet role."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/atoms/gauge/useGauge.ts",
+    "subject": "'--eg-gauge-size': customSize ? `${size}px` : undefined",
+    "spec": "docs/specs/gauge.md (v0.8), as amended through v0.10",
+    "reason": "Only the validated numeric CSS-pixel diameter is allowed; the CVA width and height utilities are static."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/molecules/gauge-group/useGaugeGroup.ts",
+    "subject": "'--eg-gauge-group-size': `${size}px`",
+    "spec": "docs/components/gauge-group/v0.3/spec.md; odd/tasks/quorb-requests-676-677-682.md#log (L2)",
+    "reason": "The group can set only its validated numeric CSS-pixel diameter under the diameter exception."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/molecules/color-swatch-group/useColorSwatchGroup.ts",
+    "subject": "'--eg-swatch-color': option.value.toLowerCase()",
+    "spec": "docs/components/color-swatch-group/v0.3/spec.md#6-appearance",
+    "reason": "The approved aria-hidden preset patch consumes only the validated opaque six-digit sRGB color."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/organisms/preview-frame/usePreviewFrame.ts",
+    "subject": "'--eg-zone-x': `${x}%`",
+    "spec": "docs/components/preview-frame/v0.1/implementation-plan.md (L15)",
+    "reason": "The approved zone left utility reads a validated, clamped percent."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/organisms/preview-frame/usePreviewFrame.ts",
+    "subject": "'--eg-zone-y': `${y}%`",
+    "spec": "docs/components/preview-frame/v0.1/implementation-plan.md (L15)",
+    "reason": "The approved zone top utility reads a validated, clamped percent."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/organisms/preview-frame/usePreviewFrame.ts",
+    "subject": "'--eg-zone-w': `${width}%`",
+    "spec": "docs/components/preview-frame/v0.1/implementation-plan.md (L15)",
+    "reason": "The approved zone width utility reads a validated, clamped percent."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/organisms/preview-frame/usePreviewFrame.ts",
+    "subject": "'--eg-zone-h': `${height}%`",
+    "spec": "docs/components/preview-frame/v0.1/implementation-plan.md (L15)",
+    "reason": "The approved zone height utility reads a validated, clamped percent."
+  },
+  {
+    "rule": "state-mirror",
+    "file": "packages/ui/src/styles/legacy/bundle.css",
+    "subject": "legacy .is-* selector",
+    "spec": "skills/_shared/component-contract.md#estilos-egdev (M3 legacy parity rule)",
+    "reason": "Preserve the compatibility selector until parity and migration approval are confirmed.",
+    "effect": "review"
+  }
+]
