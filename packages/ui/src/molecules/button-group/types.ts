@@ -41,7 +41,7 @@ export const buttonGroupVariants = cva('eg-button-group inline-flex items-center
     variant: {
       spaced: 'flex-wrap gap-3',
       attached:
-        'flex-nowrap items-stretch gap-0.5 *:not-first:rounded-s-sm *:not-last:rounded-e-sm *:focus-visible:relative *:focus-visible:z-10'
+        'flex-nowrap items-stretch gap-0.5 *:not-first:rounded-s-sm *:not-last:rounded-e-sm *:focus-visible:relative *:focus-visible:z-raised'
     }
   },
   defaultVariants: { variant: 'spaced' }

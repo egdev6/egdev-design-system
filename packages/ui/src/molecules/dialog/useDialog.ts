@@ -97,7 +97,7 @@ export function useDialogContent(props: DialogContentProps) {
     overlayClass: cn('eg-dialog-backdrop', dialogScrimVariants(), dialogOverlayVariants({ flush, scope })),
     panelClass: cn(
       'eg-dialog',
-      dialogPanelVariants({ variant, size: sheet ? undefined : size }),
+      dialogPanelVariants({ variant, size: sheet ? undefined : size, scope }),
       sheet && size === 'full' && dialogSheetFullVariants(),
       exceptionalScroll && dialogSheetOverflowVariants(),
       className

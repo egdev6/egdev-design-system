@@ -608,7 +608,7 @@ describe('Dialog sheet layout opt-ins', () => {
 });
 
 describe('Dialog placement and compact body', () => {
-  it.each(['omitted', 'null'] as const)('keeps %s host in the body with viewport defaults', (host) => {
+  it.each(['omitted', 'null'] as const)('layers the body portal above chrome with %s host', (host) => {
     render(
       <Dialog defaultOpen={true}>
         <DialogContent title='Defaults' {...(host === 'null' ? { container: null } : {})}>
@@ -619,10 +619,10 @@ describe('Dialog placement and compact body', () => {
     const panel = screen.getByRole('dialog', { name: 'Defaults' });
     const overlay = panel.closest('.eg-dialog-backdrop');
     expect(overlay?.parentElement).toBe(document.body);
-    expect(overlay).toHaveClass('fixed', 'inset-0');
+    expect(overlay).toHaveClass('fixed', 'inset-0', 'z-modal');
     expect(overlay).not.toHaveClass('absolute');
     expect(panel.querySelector('.eg-dialog__body')).toHaveClass('min-h-0', 'overflow-y-auto', 'p-[var(--space-6)]');
-    expect(panel).toHaveClass('eg-dialog', 'bg-surface-2');
+    expect(panel).toHaveClass('eg-dialog', 'bg-surface-2', 'z-modal');
   });
 
   it.each(['derived', 'container'] as const)('mounts %s container scope in the host', async (scope) => {
@@ -635,6 +635,8 @@ describe('Dialog placement and compact body', () => {
     expect(overlay).toContainElement(panel);
     expect(overlay).toHaveClass('absolute', 'inset-0');
     expect(overlay).not.toHaveClass('fixed');
+    expect(overlay).not.toHaveClass('z-modal');
+    expect(panel).not.toHaveClass('z-modal');
     for (const node of [overlay, panel, ...panel.querySelectorAll('*')]) {
       for (const attribute of ['container', 'overlayscope', 'bodypadding']) {
         expect(node).not.toHaveAttribute(attribute);
@@ -642,14 +644,16 @@ describe('Dialog placement and compact body', () => {
     }
   });
 
-  it('keeps a custom viewport-scoped portal fixed', async () => {
+  it('applies the viewport layer without changing a custom portal target', async () => {
     const user = userEvent.setup();
     render(<HostedExample overlayScope='viewport' />);
     await user.click(screen.getByRole('button', { name: 'Open hosted dialog' }));
-    const overlay = screen.getByRole('dialog').closest('.eg-dialog-backdrop');
+    const panel = screen.getByRole('dialog');
+    const overlay = panel.closest('.eg-dialog-backdrop');
     expect(overlay?.parentElement).toBe(screen.getByLabelText('Dialog host', { selector: 'div' }));
-    expect(overlay).toHaveClass('fixed', 'inset-0');
+    expect(overlay).toHaveClass('fixed', 'inset-0', 'z-modal');
     expect(overlay).not.toHaveClass('absolute');
+    expect(panel).toHaveClass('z-modal');
   });
 
   it('blocks untyped container scope with a null host instead of portalling into body', () => {

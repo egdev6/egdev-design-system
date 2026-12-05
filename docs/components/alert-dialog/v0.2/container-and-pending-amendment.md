@@ -6,6 +6,12 @@
 - **Snapshot identity:** `version: v0.2`; `contentSHA256: 5da2ef0668cbc5f4348a13cc55083f0c9cae3c09dbf623df41be9b2254c7e9df`; `visualHashes: VIS-01 3d348ff39c64508416135197066439add03ac484256180484994e8495df996f4 (historical v0.1); VIS-02 Pending; VIS-03 Pending`; `approvalReference: owner session 2026-11-23 (odd/tasks/consumer-request-specs.md L35)`; `canonicalIssue: https://github.com/egdev6/egdev-design-system/issues/120`; `latestPublishedComment: Pending` (this snapshot is unpublished; remote AlertDialog history was not checked). [#544](https://github.com/egdev6/egdev-design-system/issues/544) is the follow-up request, not a replacement component issue.
 - **Hash definition:** SHA-256 of the UTF-8 payload from the line-start `## 1. Purpose and scope` through EOF, with LF line endings and the final newline; tracking metadata above that heading is excluded.
 
+## Amendment (#708 stage 2)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). This replaces the [v0.1 decision](../v0.1/implementation-plan.md) that AlertDialog sets no z-index and leaves viewport stacking to the consumer. The viewport overlay and panel use `z-modal` (400). They sit above fixed chrome and share Dialog's modal layer; among peers in the same stacking context, the later portal paints on top.
+
+Container-scoped overlays and panels retain `z-index: auto` by default. The supported same-host confirmation over a sheet still uses portal DOM order; the host owns external stacking and clipping. Portal targets, modality and pending behavior are unchanged. This separately approved amendment leaves the v0.2 snapshot below intact.
+
 ## 1. Purpose and scope
 
 **Proposal.** Permit an AlertDialog confirmation to mount and lay out within the same positioned host as a Dialog sheet, above the sheet's own chrome. Add a consumer-declared pending-action state to **both** modal roots so an in-flight operation can temporarily prevent the components' user-initiated dismissal paths, including Dialog's built-in close. Both capabilities are opt-in; existing behavior without the new inputs is unchanged. This is a draft contract, not evidence that the implementation exists.

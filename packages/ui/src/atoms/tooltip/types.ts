@@ -39,7 +39,7 @@ export type TooltipProps = {
  * with an opacity fade, no transform; reduced motion removes the transition.
  */
 export const tooltipVariants = cva([
-  'eg-tooltip box-border px-2 py-1 rounded-sm',
+  'eg-tooltip z-tooltip box-border px-2 py-1 rounded-sm',
   'bg-surface-overlay backdrop-blur-[var(--blur-overlay)] backdrop-saturate-150',
   'border border-border-hairline-strong shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)]',
   'text-label-default font-sans text-fg-default max-w-[var(--radix-tooltip-content-available-width)]',

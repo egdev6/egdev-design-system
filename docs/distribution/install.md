@@ -110,8 +110,8 @@ egdev-ds doctor . --json
 `doctor` checks the vendored install (paths, files, lockfile integrities, no `workspace:` links,
 one commit), the overrides, the internal and external peers, the CSS imports, the design-system
 guard (raw `<button>`, `<input>`, `<a>`, `<label>` and `.eg-*` selectors outside the theme folder),
-the MCP wiring, and warns about hand-written colors, type and spacing values in app CSS (DS053). Each
-finding has a stable `DS0xx` code; errors exit 1, warnings do not. With `--from`, it also compares the
+the MCP wiring, and warns about hand-written colors, type, spacing, radii and z-index layers in app
+CSS (DS053). Each finding has a stable `DS0xx` code; errors exit 1, warnings do not. With `--from`, it also compares the
 app with that release. Add `ds:doctor` to the app's CI, on Node 24, and to the app's `pre-push` hook
 ([below](#run-the-doctor-before-every-push)).
 
@@ -257,6 +257,21 @@ Load `@egdev/ui/styles.css` after the tokens when using UI:
 
 `doctor` reports DS030 for missing required imports and DS031 for mixing token modes or omitting
 the Tailwind import before the theme. The UI stylesheet carries the TopBar container queries.
+
+## Stacking in apps
+
+Use the [stacking scale](../tokens-reference.md#stacking-layers) by role: for example, use
+`z-modal` in Tailwind or `z-index: var(--z-index-modal)` in CSS for an app drawer and its scrim.
+Keep `0`–`9` and negative integers for local stacking in a context you own. Equal layers in the
+same context follow DOM order. A layer cannot lift descendants out of a stacking context created
+by a transformed, filtered or isolated host.
+
+If the app needs an intermediate layer not supplied by the design system, declare
+`--z-index-app-<name>` in the configured `themeDirectory` and use `var(--z-index-app-<name>)` in
+app CSS. Use `@theme` there if you also want a Tailwind utility. If several apps need the
+same layer, [request a shared token](consumer-requests.md). DS053 warns about `z-index` integer
+literals of 10 or more outside `themeDirectory` and `var()` in scanned CSS; it does not scan
+Tailwind class strings or JSX inline styles.
 
 ## WebTemplate canvas
 

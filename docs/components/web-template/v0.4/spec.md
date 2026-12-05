@@ -79,3 +79,7 @@ Other [v0.3 criteria](../v0.3/spec.md#7-acceptance-criteria) are unchanged. This
 ## Amendment (3 December 2026)
 
 The skip row lifts above the fixed TopBar while it holds focus (`focus-within:relative focus-within:z-20`), in every register. Wave 2 made the Pulso TopBar backing opaque, and the package pilot (WR-05) caught the focused "Skip to content" link hidden under it. This keeps keyboard focus unobscured (WCAG 2.4.11) without changing the opaque fallback or the unfocused layout.
+
+## Amendment (#708)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). Replace the previous numeric lift with `focus-within:z-skip-link` (300), keeping `focus-within:relative`. In the same stacking context, the focused row sits above fixed chrome and below modal overlays in both registers. When focus is outside the row there is no explicit lift. No change to link semantics or clearance, and no new cross-context stacking guarantee.

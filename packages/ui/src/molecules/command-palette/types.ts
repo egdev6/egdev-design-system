@@ -60,7 +60,9 @@ export type CommandPaletteProps = {
   className?: string;
 };
 
-export const paletteOverlay = cva('eg-palette fixed inset-0 flex items-start justify-center px-(--gutter) pt-[12vh]');
+export const paletteOverlay = cva(
+  'eg-palette fixed inset-0 z-modal flex items-start justify-center px-(--gutter) pt-[12vh]'
+);
 export const palettePanel = cva(
   'w-full max-w-150 p-2 text-fg-default motion-safe:transition-[opacity,transform] duration-(--duration-fast) ease-(--ease-out) motion-safe:data-[state=open]:starting:translate-y-1.5 data-[state=open]:starting:opacity-0 motion-reduce:transition-none'
 );

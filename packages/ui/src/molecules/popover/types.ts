@@ -122,7 +122,7 @@ export type PopoverContentProps = Omit<
 
 /** Static token geometry, Radix available-space bounds, opacity-only entry and fallback focus outline. */
 export const popoverContentVariants = cva([
-  'eg-popover w-[calc(var(--space-24)*4)]',
+  'eg-popover z-popover w-[calc(var(--space-24)*4)]',
   'max-w-[var(--radix-popover-content-available-width)] max-h-[var(--radix-popover-content-available-height)]',
   'overflow-y-auto break-words font-sans text-body-default',
   'transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',

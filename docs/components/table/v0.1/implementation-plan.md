@@ -80,3 +80,7 @@ Use real `Meta`/`StoryObj` from `@storybook/react-vite`, autodocs, `storybook/ac
 2. **Native `style` boundary — resolved:** Owner decision, 2026-11-01 (`odd/tasks/organisms-build.md` L13): “Mantener style, no soportado (Recomendado)”. Keep native typing and forwarding; appearance use remains unsupported.
 3. The approved recipe assumes available Surface, Checkbox, VisuallyHidden and Icon APIs and exact well/CVA compatibility. Verify current public exports and dependency declarations; if any prerequisite or required utility is missing, stop and return the precise gap for approval rather than substituting an implementation or new token.
 4. Contract scenarios require composed consumer controls and browser/AT evidence; availability or environment gaps are reported, not treated as visual or accessibility passes. SSR locale-sensitive ordering, unvirtualized large data and unsupported duplicate IDs/non-finite keys remain documented limits.
+
+## Amendment (#708)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). A sticky column header uses `z-sticky` (100) in a capped viewport. It remains above raised content and below fixed chrome when they share a stacking context. Uncapped tables have no new stacking rule; sort, scroll ownership and placement are unchanged.

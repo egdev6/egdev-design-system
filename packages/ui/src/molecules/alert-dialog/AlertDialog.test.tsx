@@ -102,7 +102,7 @@ describe('AlertDialog placement', () => {
     actions: <AlertDialogCancel>Cancel</AlertDialogCancel>
   };
 
-  it.each(['omitted', 'null'] as const)('retains the body portal with %s host', (host) => {
+  it.each(['omitted', 'null'] as const)('uses the modal layer in the body portal with %s host', (host) => {
     render(
       <AlertDialog defaultOpen={true}>
         <AlertDialogContent {...content} {...(host === 'null' ? { container: null } : {})} />
@@ -111,8 +111,9 @@ describe('AlertDialog placement', () => {
     const panel = screen.getByRole('alertdialog', { name: 'Placement', description: 'Choose.' });
     const overlay = panel.closest('.eg-alert-dialog-backdrop');
     expect(overlay?.parentElement).toBe(document.body);
-    expect(overlay).toHaveClass('fixed', 'inset-0');
+    expect(overlay).toHaveClass('fixed', 'inset-0', 'z-modal');
     expect(overlay).not.toHaveClass('absolute');
+    expect(panel).toHaveClass('z-modal');
   });
 
   it.each(['derived', 'container', 'viewport'] as const)(
@@ -130,6 +131,13 @@ describe('AlertDialog placement', () => {
       expect(overlay?.parentElement).toBe(host);
       expect(overlay).toHaveClass(scope === 'viewport' ? 'fixed' : 'absolute', 'inset-0');
       expect(overlay).not.toHaveClass(scope === 'viewport' ? 'absolute' : 'fixed');
+      if (scope === 'viewport') {
+        expect(overlay).toHaveClass('z-modal');
+        expect(panel).toHaveClass('z-modal');
+      } else {
+        expect(overlay).not.toHaveClass('z-modal');
+        expect(panel).not.toHaveClass('z-modal');
+      }
       for (const node of [overlay, panel, ...panel.querySelectorAll('*')]) {
         expect(node).not.toHaveAttribute('container');
         expect(node).not.toHaveAttribute('overlayscope');
@@ -174,7 +182,7 @@ describe('AlertDialog placement', () => {
 });
 
 describe('AlertDialog public behavior', () => {
-  it('preserves baseline overlay and body classes', () => {
+  it('preserves the baseline body and pins the modal overlay classes', () => {
     render(
       <AlertDialog defaultOpen={true}>
         <AlertDialogContent
@@ -188,7 +196,7 @@ describe('AlertDialog public behavior', () => {
     );
     const overlay = document.querySelector('.eg-alert-dialog-backdrop');
     const body = document.querySelector('.eg-alert-dialog__body');
-    expect(overlay).toHaveClass('fixed', 'inset-0');
+    expect(overlay).toHaveClass('fixed', 'inset-0', 'z-modal');
     expect(body).toHaveClass('min-h-0', 'overflow-y-auto', 'p-[var(--space-6)]');
     expect([
       createHash('sha256')
@@ -198,7 +206,7 @@ describe('AlertDialog public behavior', () => {
         .update(body?.className ?? '')
         .digest('hex')
     ]).toEqual([
-      '5555eba62384a77e5a02623fc9286f945a2ff56add76e858db41b7134fde6d65',
+      '7c6eefce0a9623d994b2bccbb9fab364d69977b51e67d386bd32542cbef31a18',
       '35e32c4255b8acef72e2dcc93f2623d8c08bbace6a59111c1b82cdb46f840141'
     ]);
   });

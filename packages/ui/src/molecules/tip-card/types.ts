@@ -126,7 +126,7 @@ export const tipCardCapVariants = cva(
       variant: {
         default: '',
         overlay: [
-          'z-10 col-start-1 row-start-2 row-end-4 self-end flex-row flex-wrap items-center justify-start px-2 py-1 bg-surface-0 forced-colors:bg-[color:Canvas] forced-colors:text-[color:CanvasText]',
+          'z-raised col-start-1 row-start-2 row-end-4 self-end flex-row flex-wrap items-center justify-start px-2 py-1 bg-surface-0 forced-colors:bg-[color:Canvas] forced-colors:text-[color:CanvasText]',
           // The local fade ends where the full-strength backing begins; wrapped text never enters the fade.
           '[:root[data-eg-register=pulso]_&]:bg-[color:var(--eg-tip-caption-scrim,var(--color-primitive-neutral-950))]',
           '[:root[data-eg-register=pulso]_&]:before:absolute [:root[data-eg-register=pulso]_&]:before:bottom-full [:root[data-eg-register=pulso]_&]:before:inset-x-0 [:root[data-eg-register=pulso]_&]:before:h-10 [:root[data-eg-register=pulso]_&]:before:pointer-events-none',

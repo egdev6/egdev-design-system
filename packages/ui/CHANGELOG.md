@@ -4,6 +4,28 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Changed
+
+- Move existing stacking to named layers (stage 1): TopBar and SectionNav use `fixed`, the Table
+  sticky header uses `sticky`, the focused WebTemplate skip row uses `skip-link`, and the TopBar sheet
+  overlay and CommandPalette share `modal`. PhotoFrame, TipCard, Panel and ButtonGroup use `raised`
+  and still resolve to 10. `cn()` merges named layers with numeric and arbitrary z-index utilities,
+  keeping the last conflicting utility. Legacy CSS and the default stacking of other floating
+  components are unchanged. (#708)
+- Floating components adopt named layers (stage 2): viewport Dialog and AlertDialog use `z-modal`;
+  Popover, Menu and Select use `z-popover`; the Toast viewport uses `z-toast`; Tooltip uses
+  `z-tooltip`. Container-scoped modals keep host-owned stacking. (#708)
+
+### Upgrade notes
+
+- Update tests that assert exact class strings and ship the new token and UI CSS together. Within
+  the same stacking context, sticky headers and local lifts now sit below fixed chrome; the focused
+  skip row sits above it, and the sheet and palette tie on the modal layer (DOM order decides).
+- Drop app-owned `z-index` overrides on these floating overlays if they are no longer needed, or
+  align them with the [named layers](../../docs/tokens-reference.md#stacking-layers).
+
 ## 0.23.1
 
 ### Fixed

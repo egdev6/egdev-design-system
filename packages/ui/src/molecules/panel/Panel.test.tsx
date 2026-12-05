@@ -25,7 +25,7 @@ const accentBase = [
   'relative',
   'before:absolute',
   'before:pointer-events-none',
-  'before:z-10',
+  'before:z-raised',
   "before:content-['']",
   'before:[inline-size:var(--space-1)]',
   'before:bg-fg-brand-default'
@@ -871,15 +871,15 @@ describe('Panel fill contract', () => {
     if (root === undefined) {
       throw new Error('Expected Panel root classes');
     }
-    // #608 adds exactly one guard pair to the overlay returned by Surface. The old oracle
-    // still checks every other byte of every zone, including the overlay's unguarded classes.
+    // Keep checking every byte apart from the approved #608 overlay guards and #708 layer rename.
     expect(root.split(pulsoGuards).length - 1).toBe(tone === 'overlay' ? 1 : 0);
+    const baseline = root.replace(pulsoGuards, '').replace(' before:z-raised ', ' before:z-10 ');
     return createHash('sha256')
-      .update(JSON.stringify([root.replace(pulsoGuards, ''), ...parts]))
+      .update(JSON.stringify([baseline, ...parts]))
       .digest('hex');
   }
 
-  it('preserves base class bytes apart from the approved overlay guard pair', () => {
+  it('preserves base class bytes apart from the approved overlay guards and raised layer', () => {
     for (const { tone, variant } of matrix) {
       for (const accentEdge of edges) {
         const key = `${tone}|${variant}|${accentEdge ?? 'none'}`;

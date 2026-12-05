@@ -6,6 +6,12 @@
 - **Snapshot identity:** `version: v0.4`; `contentSHA256: 76666ef717749c13bb16742ef7f064ee547591a79599b6bc12a04471aedc3048`; `visualHashes: VIS-01 Pending, VIS-02 Pending, VIS-03 Pending`; `approvalReference: owner session 2026-11-23 (odd/tasks/consumer-request-specs.md L35)`; `canonicalIssue: https://github.com/egdev6/egdev-design-system/issues/119`; `latestPublishedComment: Pending verification`. #543 is the request, not a replacement canonical component issue; no issue or comment is published by this draft.
 - **Hash definition:** SHA-256 of the UTF-8 payload from the line-start `## 1. Purpose and scope` through EOF, with LF line endings and the final newline. Tracking metadata above that heading is excluded.
 
+## Amendment (#708 stage 2)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). This replaces the [v0.1 decision](../v0.1/implementation-plan.md) that the consumer owns viewport stacking and Dialog uses no z-index token. The viewport overlay and panel use `z-modal` (400) above fixed chrome and below anchored popups, toasts and tooltips in the same stacking context. This includes `overlayScope='viewport'` with a custom portal host; ancestors can still constrain it.
+
+With `overlayScope='container'`, including the default derived from a non-null `container`, the overlay and panel retain `z-index: auto` by default. The positioned host still owns their bounds and external stacking. Radix portal targets, DOM structure and modality are unchanged. This separately approved amendment leaves the v0.4 snapshot below intact.
+
 ## 1. Purpose and scope
 
 **Proposal.** Independently opt a `DialogContent variant="sheet"` into filling its layout boundary's width, limiting a long title, and rendering the existing supplied actions in a top area while the body is the normal scroll region. The existing capped sheet, unbounded header and footer actions remain the defaults. The three choices are independent: none implies another or changes a centered dialog. All exact API and fallback choices below remain open for the owner.

@@ -77,6 +77,15 @@ Keep global CSS minimal and justified. Approved hand-authored component recipes 
 
 Desde `@egdev/tokens` 0.3.0 se retira el export `tokens.json`. Los imports CSS públicos no cambian; el consumo nativo requiere el paquete construido, no interpretar `@theme` en el navegador. Las [13 recetas tipográficas](tokens-reference.md) tienen tamaño, interlineado, peso y tracking en `--text-*`; familia y mayúsculas se componen aparte. El espaciado nativo y Tailwind se vincula explícitamente en px, incluso con raíz distinta de 16px. La referencia conserva procedencia y muestras, no es una segunda fuente de tokens. Una futura consulta MCP queda fuera de T1/T2.
 
+#### Stacking layers
+
+The [stacking scale](tokens-reference.md#stacking-layers) is declared as `--z-index-*` in
+`@theme static`, like `--radius-*` and `--shadow-*`, with no alias. Choose `z-<layer>` (or
+`var(--z-index-<layer>)` in CSS) by role. Local stacking uses `0`–`9` or negative integers in a
+context the component or app owns. A layer does not escape its context; transforms, filters
+and positioned ancestors with a z-index can trap descendants. Radix portal targets are
+unchanged, and container-scoped modals leave stacking to their host.
+
 ### Uso en una app
 
 ```css

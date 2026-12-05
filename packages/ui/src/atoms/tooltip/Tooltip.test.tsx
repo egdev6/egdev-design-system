@@ -20,6 +20,7 @@ function placeTrigger(trigger: HTMLElement, top: number) {
 
 const recipe = [
   'eg-tooltip',
+  'z-tooltip',
   'box-border',
   'px-2',
   'py-1',
@@ -260,10 +261,10 @@ describe('Tooltip', () => {
     expect(tooltip.className.split(' ')[0]).toBe('eg-tooltip');
   }, 10_000);
 
-  it('declares the overlay recipe in a static CVA base without arrow, z-index or transforms (D8-D12)', () => {
+  it('declares the overlay recipe with the tooltip layer but no arrow or transforms (D8-D12, #708 stage 2)', () => {
     const classes = tooltipVariants().split(' ');
     expect(classes).toEqual(recipe);
-    expect(tooltipVariants()).not.toMatch(/\bz-|translate|scale|animate-|arrow/);
+    expect(tooltipVariants()).not.toMatch(/translate|scale|animate-|arrow/);
   });
 
   it('derives Radix content props in the hook and leaves the trigger untouched', () => {

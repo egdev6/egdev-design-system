@@ -287,7 +287,7 @@ describe('SectionNav', () => {
       />
     );
     const root = screen.getByRole('navigation', { name: props.label });
-    expect(root).toHaveClass('eg-section-nav', 'before:content-none', 'mt-4');
+    expect(root).toHaveClass('eg-section-nav', 'fixed', 'z-fixed', 'before:content-none', 'mt-4');
     expect(root).not.toHaveAttribute('role');
     expect(container.querySelector('[class*="eg-section-nav__"]')).toBeNull();
     expect(root.querySelector('button a, a button')).toBeNull();

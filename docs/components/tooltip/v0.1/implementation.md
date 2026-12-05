@@ -53,3 +53,7 @@ Storybook metadata: docgen and Controls tests map `content` and `className` to `
 - jsdom testing: Testing Library's async wrapper awaits a real `setTimeout`, so `userEvent` calls deadlock under Vitest fake timers. The delay tests use synchronous `fireEvent` pointer events instead. jsdom also reports a 0×0 viewport, which makes floating-ui flip every side, so placement tests stub `documentElement.clientWidth/clientHeight` and the trigger rectangle. The packed CSR harness stubs `ResizeObserver`, which Radix Popper needs.
 - The packed fixture import lines get back `ComponentProps`, `Surface` and `surfaceVariants`, which the fixture already used but no longer imported.
 - Visual conformity with VIS-01, browser computed styles, real collision behaviour and Controls widgets are Not evaluated. They are pending the owner's Storybook review on `main`.
+
+## Amendment (#708 stage 2)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). This replaces D12's “No z-index utility” decision. Portalled Content uses `z-tooltip` (700), above fixed chrome, viewport modals, anchored popups and toasts in the root stacking context. Radix Popper carries the layer onto its positioning wrapper. The `document.body` portal, positioning, dismissal and focus behavior are unchanged.

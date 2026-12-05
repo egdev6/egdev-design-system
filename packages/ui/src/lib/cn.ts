@@ -34,10 +34,14 @@ const tokenTypographySizes = [
   'quote-display'
 ];
 
+// Keep the names in sync with the --z-index-* tokens through the cn.test.ts drift guard.
+const tokenStackingLayers = ['base', 'raised', 'sticky', 'fixed', 'skip-link', 'modal', 'popover', 'toast', 'tooltip'];
+
 const mergeClasses = extendTailwindMerge({
   extend: {
     classGroups: {
-      'font-size': [{ text: tokenTypographySizes }]
+      'font-size': [{ text: tokenTypographySizes }],
+      z: [{ z: tokenStackingLayers }]
     }
   }
 });

@@ -129,6 +129,30 @@ Animation tokens live in the `@theme static` block of `packages/tokens/src/theme
 | `--animate-pulse` | `pulse 2s var(--ease-snappy) infinite` | `pulse`: 50% opacity 0.5 | Decorative opacity pulse for placeholders and signals (Skeleton v0.2, [#102](https://github.com/egdev6/egdev-design-system/issues/102)). |
 | `--animate-spin` | `spin 1s linear infinite` | `spin`: to rotate(360deg) | Indeterminate activity rotation, one linear turn per second (Spinner v0.1, [#69](https://github.com/egdev6/egdev-design-system/issues/69)). |
 
+## Stacking layers
+
+[`packages/tokens/src/theme.css`](../packages/tokens/src/theme.css) is the source of truth. Layers
+are unitless, ordinal and the same in Grafito and Pulso. Use a named utility in Tailwind or
+`z-index: var(--z-index-<layer>)` in CSS.
+
+| Token | Utility | Value | Role |
+| --- | --- | ---: | --- |
+| `--z-index-base` | `z-base` | 0 | Baseline or reset of an explicit lift |
+| `--z-index-raised` | `z-raised` | 10 | Lifted content, such as a caption or focus indicator over a sibling |
+| `--z-index-sticky` | `z-sticky` | 100 | In-flow content pinned in a scroll container |
+| `--z-index-fixed` | `z-fixed` | 200 | Fixed chrome, such as TopBar or the SectionNav dock |
+| `--z-index-skip-link` | `z-skip-link` | 300 | Focused skip links above fixed chrome |
+| `--z-index-modal` | `z-modal` | 400 | Viewport dialog, sheet or command palette with its scrim |
+| `--z-index-popover` | `z-popover` | 500 | Anchored floating content, including Popover, Menu and Select opened from a modal |
+| `--z-index-toast` | `z-toast` | 600 | Toast viewport above modals and anchored popups |
+| `--z-index-tooltip` | `z-tooltip` | 700 | Transient hints above other floating content |
+
+Use `0`–`9` or a negative integer for local stacking inside a context you own, not to pick an
+app-level layer. Equal layers in the same context follow DOM order; when an explicit offset is
+needed, keep it within nine steps, for example `calc(var(--z-index-modal) + 1)`. Layers do not let an
+element escape its stacking context. See [app guidance](distribution/install.md#stacking-in-apps)
+for app-owned layer tokens and DS053.
+
 ## Notas y muestras originales
 
 - **display-hero**: Typography / Display / Hero. Barlow Condensed 800 en MAYÚSCULAS. Penpot: 56 / 700 / 1.1. (Penpot: pendiente de sincronizar la familia.)

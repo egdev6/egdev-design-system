@@ -125,6 +125,16 @@ Recorded by the owner, approved from the egdev-website session after the #645/#6
 - **Owner choices:** Isotipo3D moves too; the site does not run `egdev-ds upgrade` until the CLI drops effects.
 - **After extraction:** egdev-website maintains the component specs, examples and probes. Earlier hash-bound plans and receipts remain historical; their original local paths are archival citations, not current links. The naming registry uses the byte-identical [initial choreography receipt](decisions/prop-naming-approval.json), [placement receipt](decisions/home-template-prop-naming-approval.json) and [entrance receipt](decisions/scroll-reveal-prop-naming-approval.json).
 
+### Stacking layer scale (5 December 2026)
+
+- **Decision:** the owner approved both stages of [#708](https://github.com/egdev6/egdev-design-system/issues/708)
+  ([L2](../odd/tasks/followups-708-711.md#log)): add the nine register-independent
+  [stacking tokens](tokens-reference.md#stacking-layers), migrate existing stacking, and assign named layers
+  to floating components. Container-scoped modals keep host-owned stacking.
+- **App policy:** use a named layer for cross-component stacking. Keep `0`–`9` and negative integers
+  local. DS053 warns on hand-written `z-index` integers of 10 or more in app CSS outside `themeDirectory`
+  and outside `var()`, subject to the existing exemptions.
+
 ## Descartado
 
 - El degradado del CTA (#FF1A4B → #CC0030): da 3.82:1 con texto blanco. (Material v2 sí usa un degradado, #FF2D57 → #FF0036 → #EE0031, porque el texto es negro: ≥4,7:1 en todo el botón.)
