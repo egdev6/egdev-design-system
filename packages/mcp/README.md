@@ -40,7 +40,7 @@ Run `pi mcp list` to check the configured connection. The repository's `pnpm tes
 
 ## Usage examples
 
-These examples use `@egdev/mcp` 0.4.30 and `@egdev/system` 0.26.1 from the same release. Pass each request object to an MCP SDK client's `callTool(request)` after connecting to the server. The responses show the MCP envelope: successful `content[0].text` is a JSON-serialized string, so parse that string to access the result; it is not a top-level result or `structuredContent`. The complete `designSystem` identity identifies the artifact used for these examples. Responses from a different release can differ.
+These examples use `@egdev/mcp` 0.5.0 and `@egdev/system` 0.26.1 from the same release. Pass each request object to an MCP SDK client's `callTool(request)` after connecting to the server. The responses show the MCP envelope: successful `content[0].text` is a JSON-serialized string, so parse that string to access the result; it is not a top-level result or `structuredContent`. The complete `designSystem` identity identifies the artifact used for these examples. Responses from a different release can differ.
 
 ### Get a component
 

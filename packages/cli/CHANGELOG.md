@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 ### Added
 
@@ -56,6 +56,8 @@
 - `init` and `upgrade` no longer stop with the DS002 message for an app that has no lockfile or
   `packageManager` of its own inside a workspace. When the app is listed in the workspace packages
   they run in workspace mode; when it is not, they stop with exit 2 and name the workspace root.
+- In an npm workspace app, the fallback command in the agent block `init` writes points below the
+  app, where npm does not install `@egdev/mcp`; use the server path in `.mcp.json`. Tracked in #711.
 
 ## 0.10.0
 
