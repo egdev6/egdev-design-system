@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 ### Changed
 
-- Use README examples that match the refreshed system artifact, including search totals for
-  the expanded ColorSwatchGroup and GaugeGroup APIs. Refs #710.
+- Look up the expanded ColorSwatchGroup and GaugeGroup APIs with the pinned `@egdev/system`
+  0.28.0 artifact. The README examples and search totals match; tools and schemas are unchanged.
+  Refs #710.
 
 ## 0.6.0
 
