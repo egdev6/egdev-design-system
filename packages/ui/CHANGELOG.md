@@ -4,25 +4,27 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.24.0
 
 ### Changed
 
-- Move existing stacking to named layers (stage 1): TopBar and SectionNav use `fixed`, the Table
-  sticky header uses `sticky`, the focused WebTemplate skip row uses `skip-link`, and the TopBar sheet
-  overlay and CommandPalette share `modal`. PhotoFrame, TipCard, Panel and ButtonGroup use `raised`
-  and still resolve to 10. `cn()` merges named layers with numeric and arbitrary z-index utilities,
-  keeping the last conflicting utility. Legacy CSS and the default stacking of other floating
-  components are unchanged. (#708)
-- Floating components adopt named layers (stage 2): viewport Dialog and AlertDialog use `z-modal`;
-  Popover, Menu and Select use `z-popover`; the Toast viewport uses `z-toast`; Tooltip uses
-  `z-tooltip`. Container-scoped modals keep host-owned stacking. (#708)
+- Sticky headers and raised controls now stack below fixed navigation in the same stacking
+  context, while the focused skip row sits above it. TopBar and SectionNav use `z-fixed`, the
+  Table sticky header uses `z-sticky`, and the focused WebTemplate skip row uses `z-skip-link`.
+  PhotoFrame, TipCard, Panel and ButtonGroup use `z-raised` and still resolve to 10. Legacy CSS
+  is unchanged. (#708)
+- Floating UI follows the shared layers: the TopBar sheet overlay, CommandPalette, and
+  viewport Dialog and AlertDialog use `z-modal`; Popover, Menu and Select use `z-popover`;
+  the Toast viewport uses `z-toast`; Tooltip uses `z-tooltip`. Container-scoped modals keep
+  host-owned stacking. (#708)
+- `cn()` keeps the last conflicting utility when mixing named, numeric and arbitrary
+  `z-index` utilities. (#708)
 
 ### Upgrade notes
 
-- Update tests that assert exact class strings and ship the new token and UI CSS together. Within
-  the same stacking context, sticky headers and local lifts now sit below fixed chrome; the focused
-  skip row sits above it, and the sheet and palette tie on the modal layer (DOM order decides).
+- Ship UI CSS with `@egdev/tokens` 0.14.0 and update tests that assert exact class strings.
+  The TopBar sheet and CommandPalette share the modal layer; DOM order decides when they are
+  in the same stacking context.
 - Drop app-owned `z-index` overrides on these floating overlays if they are no longer needed, or
   align them with the [named layers](../../docs/tokens-reference.md#stacking-layers).
 
