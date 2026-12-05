@@ -1,4 +1,4 @@
-import { Slot } from '@radix-ui/react-slot';
+import * as SlotPrimitive from '@radix-ui/react-slot';
 import type { FC } from 'react';
 import type { ClusterProps } from './types';
 import { useCluster } from './useCluster';
@@ -9,7 +9,7 @@ import { useCluster } from './useCluster';
  */
 export const Cluster: FC<ClusterProps> = (props) => {
   const { asChild, rootProps } = useCluster(props);
-  return asChild ? <Slot {...rootProps} /> : <div {...rootProps} />;
+  return asChild ? <SlotPrimitive.Slot {...rootProps} /> : <div {...rootProps} />;
 };
 
 Cluster.displayName = 'Cluster';
