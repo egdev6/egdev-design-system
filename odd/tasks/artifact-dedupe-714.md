@@ -9,11 +9,12 @@ Follow-up from #709 D12. Breaking schema change for artifact readers; needs a sp
 
 ## Tasks
 
-- T1 — S1–S2 proposal with measured savings (docs only) — worker — in progress
-- T2 — owner approval — parent — pending
-- T3 — implementation (builder, readers, tests, docs) — worker — pending
-- T4 — integration, Verify, PR, release, close #714 — parent — pending
+- T1 — S1–S2 proposal with measured savings (docs only) — worker — done (design A saves 30,817 B; 92,317 B headroom; 7–28 days runway)
+- T2 — owner decision — parent — done (L2: do not deduplicate)
+- T3 — implementation — dropped (L2)
+- T4 — record proposal, close #714, open growth follow-up — parent — in progress
 
 ## Log
 
 - L1: Owner 2026-12-05: "714".
+- L2: Owner 2026-12-05: "No deduplicar; replantear el límite". #714 closed as not planned (one-time 30,817 B saving does not justify a breaking schema 2.0.0); proposal kept as the measurement record. Follow-up: https://github.com/egdev6/egdev-design-system/issues/717 (growth analysis and what the size limits protect).
