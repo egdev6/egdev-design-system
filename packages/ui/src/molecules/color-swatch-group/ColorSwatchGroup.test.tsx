@@ -11,6 +11,8 @@ type TestProps = Omit<ComponentPropsWithoutRef<'fieldset'>, 'onChange' | 'childr
   value: string;
   onValueChange: (value: string) => void;
   customLabel?: string;
+  size?: 'md' | 'sm';
+  hideValue?: boolean;
 };
 
 // Look up the public barrel at runtime so RED reports the missing export as a test failure,
@@ -49,7 +51,24 @@ const ringClasses = [
   'group-data-[state=checked]:outline-solid',
   'group-data-[state=checked]:outline-(length:--focus-width)',
   'group-data-[state=checked]:outline-fg-default',
-  'group-data-[state=checked]:outline-offset-(--focus-width)'
+  'group-data-[state=checked]:outline-offset-(--focus-width)',
+  'forced-colors:group-data-[state=checked]:outline-[color:CanvasText]'
+];
+
+const presetFocusClasses = [
+  'focus-visible:outline-solid',
+  'focus-visible:outline-(length:--focus-width)',
+  'focus-visible:outline-focus-ring',
+  'focus-visible:outline-offset-(--focus-offset)',
+  'forced-colors:focus-visible:outline-[color:Highlight]'
+];
+
+const customFocusClasses = [
+  'has-[:focus-visible]:outline-solid',
+  'has-[:focus-visible]:outline-(length:--focus-width)',
+  'has-[:focus-visible]:outline-focus-ring',
+  'has-[:focus-visible]:outline-offset-(--focus-offset)',
+  'forced-colors:has-[:focus-visible]:outline-[color:Highlight]'
 ];
 
 function rings(container: Element) {
@@ -673,6 +692,125 @@ describe('ColorSwatchGroup public contract', () => {
     expect(picker()).toHaveAccessibleName('Custom color');
   });
 
+  it('preserves the default geometry and visible value when the variants are omitted or explicitly defaulted (S1–S2)', () => {
+    const props = { label: 'Accent', options, value: '#AA0000', customLabel: 'Custom color', onValueChange: vi.fn() };
+    const { rerender } = render(<ColorSwatchGroup {...props} />);
+    const expectDefault = () => {
+      const fieldset = screen.getByRole('group', { name: 'Accent' });
+      const group = screen.getByRole('radiogroup', { name: 'Accent' });
+      expect(group).toHaveClass('gap-3');
+      expect(group.parentElement).toHaveClass('gap-3');
+      expect(radio('Red')).toHaveClass('size-14');
+      expect(customFrame()).toHaveClass('size-14');
+      expect(patches(fieldset)[0]).toHaveClass('size-12');
+      expect(rings(fieldset)[0]).toHaveClass('size-12');
+      expect(currentValue()).toBeVisible();
+      expect(currentValue()).toHaveClass('mt-2', 'block');
+      expect(currentValue()).not.toHaveClass('sr-only');
+      expect(currentValue()).toHaveTextContent(/^Accent: #AA0000$/);
+      expect(currentValue()).toHaveAttribute('aria-live', 'polite');
+      expect(props.onValueChange).not.toHaveBeenCalled();
+    };
+    expectDefault();
+    rerender(<ColorSwatchGroup {...props} size='md' hideValue={false} />);
+    expectDefault();
+  });
+
+  it('uses the 32px-scale patch and compact gaps while preserving rings and focus (S1)', async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(
+      <ColorSwatchGroup
+        label='Accent'
+        options={options}
+        value='#AA0000'
+        customLabel='Custom color'
+        size='sm'
+        onValueChange={change}
+      />
+    );
+    const fieldset = screen.getByRole('group', { name: 'Accent' });
+    const group = screen.getByRole('radiogroup', { name: 'Accent' });
+    const found = patches(fieldset);
+    expect(found).toHaveLength(options.length);
+    for (const patch of found) {
+      expect(patch).toHaveClass('size-10');
+      expect(patch).not.toHaveClass('size-12');
+    }
+    for (const row of [group, group.parentElement]) {
+      expect(row).toHaveClass('gap-2');
+      expect(row).not.toHaveClass('gap-3');
+    }
+    for (const option of options) {
+      const item = radio(option.label);
+      expect(item).toHaveClass('size-12', ...presetFocusClasses);
+      expect(item).not.toHaveClass('size-14');
+    }
+    const frame = customFrame();
+    expect(frame).toHaveClass('size-12', ...customFocusClasses);
+    expect(frame).not.toHaveClass('size-14');
+    expect(frame.querySelector('.bg-\\[image\\:var\\(--gradient-spectrum\\)\\]')).toHaveClass('size-10');
+    expect(picker()).toHaveClass('absolute', 'inset-0', 'size-full');
+    const outlines = rings(fieldset);
+    expect(outlines).toHaveLength(options.length + 1);
+    for (const ring of outlines) {
+      expect(ring).toHaveClass('size-10', ...ringClasses);
+      expect(ring).not.toHaveClass('size-12');
+    }
+    expect(fieldset).not.toHaveAttribute('size');
+    await user.tab();
+    expect(radio('Red')).toHaveFocus();
+    expect(radio('Red')).toBeChecked();
+    await user.tab();
+    expect(picker()).toHaveFocus();
+    expect(currentValue()).toHaveTextContent(/^Accent: #AA0000$/);
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('visually hides only the accepted-value output without removing its live status (S2)', async () => {
+    const user = userEvent.setup();
+    const props = { label: 'Accent', options, value: '#AA0000', customLabel: 'Custom color', onValueChange: vi.fn() };
+    const originalOptions = structuredClone(options);
+    const { rerender } = render(<ColorSwatchGroup {...props} hideValue={true} />);
+    const fieldset = screen.getByRole('group', { name: 'Accent' });
+    const output = currentValue();
+    expect(output.tagName).toBe('OUTPUT');
+    expect(output).toHaveClass('sr-only');
+    expect(output).not.toHaveAttribute('hidden');
+    expect(output).not.toHaveAttribute('aria-hidden');
+    expect(output).toHaveAttribute('aria-live', 'polite');
+    expect(output).toHaveTextContent(/^Accent: #AA0000$/);
+    expect(fieldset).not.toHaveAttribute('hidevalue');
+    expect(within(fieldset).getByText('Accent', { selector: 'legend' })).toBeVisible();
+    expect(screen.getByRole('radiogroup', { name: 'Accent' })).toBeVisible();
+    expect(picker()).toHaveAccessibleName('Custom color');
+    expect(props.onValueChange).not.toHaveBeenCalled();
+
+    await user.click(radio('Ocean'));
+    expect(props.onValueChange.mock.calls).toEqual([['#00AACC']]);
+    expect(radio('Red')).toBeChecked();
+    expect(radio('Ocean')).not.toBeChecked();
+    expect(picker()).toHaveValue('#aa0000');
+    expect(output).toHaveTextContent(/^Accent: #AA0000$/);
+    expect(options).toEqual(originalOptions);
+
+    rerender(<ColorSwatchGroup {...props} value='#00AACC' hideValue={true} />);
+    expect(currentValue()).toBe(output);
+    expect(output).toHaveClass('sr-only');
+    expect(output).toHaveAttribute('aria-live', 'polite');
+    expect(output).toHaveTextContent(/^Accent: #00AACC$/);
+    expect(radio('Ocean')).toBeChecked();
+    expect(picker()).toHaveValue('#00aacc');
+
+    rerender(<ColorSwatchGroup {...props} value='#00AACC' hideValue={false} />);
+    expect(currentValue()).toBe(output);
+    expect(output).toBeVisible();
+    expect(output).not.toHaveClass('sr-only');
+    expect(output).toHaveAttribute('aria-live', 'polite');
+    expect(output).toHaveTextContent(/^Accent: #00AACC$/);
+    expect(props.onValueChange.mock.calls).toEqual([['#00AACC']]);
+  });
+
   it('marks selection with a decorative ring and no check icon (v0.2 AC-03, AC-09)', () => {
     render(<ColorSwatchGroup label='Accent' options={options} value='#aa0000' onValueChange={vi.fn()} />);
     for (const option of options) {
@@ -703,25 +841,13 @@ describe('ColorSwatchGroup public contract', () => {
       />
     );
     const item = radio('Red');
-    expect(item).toHaveClass(
-      'focus-visible:outline-solid',
-      'focus-visible:outline-(length:--focus-width)',
-      'focus-visible:outline-focus-ring',
-      'focus-visible:outline-offset-(--focus-offset)',
-      'forced-colors:focus-visible:outline-[color:Highlight]'
-    );
+    expect(item).toHaveClass(...presetFocusClasses);
     expect(item).not.toHaveClass('focus-visible:shadow-focus');
     const [ring] = rings(item);
     expect(ring).toHaveClass('forced-colors:group-data-[state=checked]:outline-[color:CanvasText]');
     expect([...(ring?.classList ?? [])].some((name) => name.includes('focus-ring'))).toBe(false);
     const frame = customFrame();
-    expect(frame).toHaveClass(
-      'has-[:focus-visible]:outline-solid',
-      'has-[:focus-visible]:outline-(length:--focus-width)',
-      'has-[:focus-visible]:outline-focus-ring',
-      'has-[:focus-visible]:outline-offset-(--focus-offset)',
-      'forced-colors:has-[:focus-visible]:outline-[color:Highlight]'
-    );
+    expect(frame).toHaveClass(...customFocusClasses);
     expect(picker()).toHaveClass('absolute', 'inset-0', 'size-full', 'opacity-0', 'focus-visible:outline-none');
     const adjusted = [...container.querySelectorAll('[class*="forced-color-adjust-none"]')];
     expect(adjusted).toEqual(patches(container));
