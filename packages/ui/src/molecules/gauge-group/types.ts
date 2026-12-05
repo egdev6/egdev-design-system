@@ -91,6 +91,11 @@ export type GaugeGroupProps = Omit<
    * @default md
    */
   size?: GaugeGroupSize | number;
+  /** Controls the radial gap between rings. Compact uses half the stroke without changing the diameter.
+   * @control select
+   * @default default
+   */
+  density?: 'default' | 'compact';
   /** Visually hides the readings list without removing it or its cues from the accessibility tree.
    * @control boolean
    * @default false
@@ -126,11 +131,14 @@ export const groupSlotVariants = cva('eg-gauge-group-slot', {
       1: '[--eg-gauge-group-slot-inset:calc(var(--space-1)+var(--space-1))]',
       2: '[--eg-gauge-group-slot-inset:calc((var(--space-1)+var(--space-1))*2)]'
     },
-    scaled: { true: null }
+    scaled: { true: null },
+    density: { default: null, compact: null }
   },
   compoundVariants: [
     { index: 1, scaled: true, class: '[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*2)]' },
-    { index: 2, scaled: true, class: '[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*4)]' }
+    { index: 2, scaled: true, class: '[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*4)]' },
+    { index: 1, density: 'compact', class: '[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*1.5)]' },
+    { index: 2, density: 'compact', class: '[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*3)]' }
   ]
 });
 export const groupCenterVariants = cva('eg-gauge-group-center text-label-default font-sans', {
@@ -140,12 +148,15 @@ export const groupCenterVariants = cva('eg-gauge-group-center text-label-default
       2: '[--eg-gauge-group-center-inset:var(--space-3)]',
       3: '[--eg-gauge-group-center-inset:var(--space-5)]'
     },
-    scaled: { true: null }
+    scaled: { true: null },
+    density: { default: null, compact: null }
   },
   compoundVariants: [
     { count: 1, scaled: true, class: '[--eg-gauge-group-center-inset:var(--eg-gauge-stroke)]' },
     { count: 2, scaled: true, class: '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*3)]' },
-    { count: 3, scaled: true, class: '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*5)]' }
+    { count: 3, scaled: true, class: '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*5)]' },
+    { count: 2, density: 'compact', class: '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*2.5)]' },
+    { count: 3, density: 'compact', class: '[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*4)]' }
   ]
 });
 export const groupListVariants = cva('m-0 list-none p-0 flex min-w-0 flex-col gap-2', {
