@@ -21,7 +21,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.topBar",
-          "revision": "sha256:2caa759335f038c33a3e81215758a47ddc38e89ea2af2aa60f0ecefe580cacd2"
+          "revision": "sha256:de4f840c3c83259eba734f36a68a10b555244e1ab4d1a558c2783cf3684a6844"
         }
       }
     ]
@@ -243,7 +243,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       }
     ]
@@ -270,7 +270,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverContentProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -280,7 +280,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       }
     ]
@@ -327,7 +327,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       },
       {
@@ -427,7 +427,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:68dfdbe4f988c20f7d3178262461140784bc9f0961ebb3cb9e5cdb6bb42ec129"
+          "revision": "sha256:0280959c10c4c95e733a2a43773ca292e7d1f6e8513be5e8073e6bc2b7e7ea31"
         }
       },
       {
@@ -487,7 +487,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       },
       {
@@ -594,7 +594,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:68dfdbe4f988c20f7d3178262461140784bc9f0961ebb3cb9e5cdb6bb42ec129"
+          "revision": "sha256:0280959c10c4c95e733a2a43773ca292e7d1f6e8513be5e8073e6bc2b7e7ea31"
         }
       },
       {
@@ -624,7 +624,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       },
       {
@@ -721,7 +721,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:68dfdbe4f988c20f7d3178262461140784bc9f0961ebb3cb9e5cdb6bb42ec129"
+          "revision": "sha256:0280959c10c4c95e733a2a43773ca292e7d1f6e8513be5e8073e6bc2b7e7ea31"
         }
       },
       {
@@ -751,7 +751,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       },
       {
@@ -808,7 +808,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -948,7 +948,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:68dfdbe4f988c20f7d3178262461140784bc9f0961ebb3cb9e5cdb6bb42ec129"
+          "revision": "sha256:0280959c10c4c95e733a2a43773ca292e7d1f6e8513be5e8073e6bc2b7e7ea31"
         }
       },
       {
@@ -1018,7 +1018,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       },
       {
@@ -1095,7 +1095,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -1105,7 +1105,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
+          "revision": "sha256:4177740192875b890898c697377a514004252a3fe06edccc48be27f87b07d1e9"
         }
       },
       {
@@ -1165,7 +1165,7 @@
         "source": {
           "path": "packages/ui/src/molecules/button-group/types.ts",
           "symbol": "ButtonGroupProps",
-          "revision": "sha256:d6a52db112355a5d8991be93a5ecbd02d40fbee96954441186547e6d0353b436"
+          "revision": "sha256:5a529dba5a86b3b6071d53b275242cefaa85d88d6d07ff143fc4b4fe214faa48"
         }
       },
       {
@@ -1335,7 +1335,7 @@
         "source": {
           "path": "packages/ui/src/molecules/panel/types.ts",
           "symbol": "PanelProps",
-          "revision": "sha256:558d27ba8c2dee21b070a29a9718782c1a183f48c2759748470cca91311211fb"
+          "revision": "sha256:955f69603a5eefb0c6a2ade57cca61209cbec33e745f3146f0f1f38353291c29"
         }
       },
       {
@@ -1345,7 +1345,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       },
       {
@@ -1405,7 +1405,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
+          "revision": "sha256:a1308651eb603c11019fcc1ad2d33c56b126947f0da41193eef0fedfa12e132a"
         }
       },
       {
@@ -1473,7 +1473,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       },
       {
@@ -1523,7 +1523,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuEntry",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -1633,7 +1633,7 @@
         "source": {
           "path": "packages/ui/src/molecules/panel/types.ts",
           "symbol": "PanelProps",
-          "revision": "sha256:558d27ba8c2dee21b070a29a9718782c1a183f48c2759748470cca91311211fb"
+          "revision": "sha256:955f69603a5eefb0c6a2ade57cca61209cbec33e745f3146f0f1f38353291c29"
         }
       },
       {
@@ -1778,7 +1778,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       },
       {
@@ -1808,7 +1808,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -1818,7 +1818,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteItem",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -1848,7 +1848,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProviderProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       },
       {
@@ -1968,7 +1968,7 @@
         "source": {
           "path": "packages/ui/src/molecules/button-group/types.ts",
           "symbol": "ButtonGroupProps",
-          "revision": "sha256:d6a52db112355a5d8991be93a5ecbd02d40fbee96954441186547e6d0353b436"
+          "revision": "sha256:5a529dba5a86b3b6071d53b275242cefaa85d88d6d07ff143fc4b4fe214faa48"
         }
       },
       {
@@ -2138,7 +2138,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverContentProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -2188,7 +2188,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       },
       {
@@ -2248,7 +2248,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       },
       {
@@ -2258,7 +2258,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       },
       {
@@ -2728,7 +2728,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteItem",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -2738,7 +2738,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       },
       {
@@ -2808,7 +2808,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuEntry",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -3029,7 +3029,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogTriggerProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -3039,7 +3039,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogCloseProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -3139,7 +3139,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverTriggerProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -3149,7 +3149,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverCloseProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -3730,7 +3730,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:68dfdbe4f988c20f7d3178262461140784bc9f0961ebb3cb9e5cdb6bb42ec129"
+          "revision": "sha256:0280959c10c4c95e733a2a43773ca292e7d1f6e8513be5e8073e6bc2b7e7ea31"
         }
       }
     ]
@@ -3794,7 +3794,7 @@
         "source": {
           "path": "packages/ui/src/atoms/select/types.ts",
           "symbol": "SelectProps",
-          "revision": "sha256:68dfdbe4f988c20f7d3178262461140784bc9f0961ebb3cb9e5cdb6bb42ec129"
+          "revision": "sha256:0280959c10c4c95e733a2a43773ca292e7d1f6e8513be5e8073e6bc2b7e7ea31"
         }
       }
     ]
@@ -3949,7 +3949,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.content",
-          "revision": "sha256:2caa759335f038c33a3e81215758a47ddc38e89ea2af2aa60f0ecefe580cacd2"
+          "revision": "sha256:de4f840c3c83259eba734f36a68a10b555244e1ab4d1a558c2783cf3684a6844"
         }
       },
       {
@@ -3959,7 +3959,7 @@
         "source": {
           "path": "packages/ui/src/atoms/tooltip/types.ts",
           "symbol": "TooltipProps",
-          "revision": "sha256:c518233a218f2f1f753d5636d111520cf70939580f9bbdc2c35fff93c715ff58"
+          "revision": "sha256:5a5c7f211be352d292bf925e09014ddc836ff4c43ce84e7bf1b4e21bdc0ad398"
         }
       }
     ]
@@ -3986,7 +3986,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -3996,7 +3996,7 @@
         "source": {
           "path": "packages/ui/src/atoms/tooltip/types.ts",
           "symbol": "TooltipProps",
-          "revision": "sha256:c518233a218f2f1f753d5636d111520cf70939580f9bbdc2c35fff93c715ff58"
+          "revision": "sha256:5a5c7f211be352d292bf925e09014ddc836ff4c43ce84e7bf1b4e21bdc0ad398"
         }
       },
       {
@@ -4006,7 +4006,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverContentProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       }
     ]
@@ -4033,7 +4033,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
+          "revision": "sha256:4177740192875b890898c697377a514004252a3fe06edccc48be27f87b07d1e9"
         }
       },
       {
@@ -4100,7 +4100,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       },
       {
@@ -4120,7 +4120,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -4190,7 +4190,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -4200,7 +4200,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuSubmenuItem",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -4270,7 +4270,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       },
       {
@@ -4307,7 +4307,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.messages",
-          "revision": "sha256:2caa759335f038c33a3e81215758a47ddc38e89ea2af2aa60f0ecefe580cacd2"
+          "revision": "sha256:de4f840c3c83259eba734f36a68a10b555244e1ab4d1a558c2783cf3684a6844"
         }
       },
       {
@@ -4327,7 +4327,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -4377,7 +4377,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       },
       {
@@ -4828,7 +4828,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -4882,7 +4882,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverContentProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -4892,7 +4892,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       }
     ]
@@ -4919,7 +4919,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       },
       {
@@ -4939,7 +4939,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -4949,7 +4949,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -4969,7 +4969,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -4979,7 +4979,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -5016,7 +5016,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       },
       {
@@ -5036,7 +5036,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -5046,7 +5046,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -5066,7 +5066,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -5076,7 +5076,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -5113,7 +5113,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       },
       {
@@ -5133,7 +5133,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -5143,7 +5143,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -5163,7 +5163,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       },
       {
@@ -5173,7 +5173,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -5267,7 +5267,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuEntry",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       }
     ]
@@ -5304,7 +5304,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuActionItem",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       }
     ]
@@ -5341,7 +5341,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       }
     ]
@@ -5368,7 +5368,7 @@
         "source": {
           "path": "packages/ui/src/organisms/section-nav/types.ts",
           "symbol": "SectionNavProps",
-          "revision": "sha256:28cd2cf795434196065d4a60cb80ad912b0bedeb60d9115cbdb36e73539663f6"
+          "revision": "sha256:fce2921370f7f10e857bbe2d8b36a59d7b62f1cfdb7f64dfd3f6d69ea5f20e48"
         }
       },
       {
@@ -5398,7 +5398,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuProps",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -5418,7 +5418,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       },
       {
@@ -5492,7 +5492,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       },
       {
@@ -5522,7 +5522,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -5572,7 +5572,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
+          "revision": "sha256:a1308651eb603c11019fcc1ad2d33c56b126947f0da41193eef0fedfa12e132a"
         }
       },
       {
@@ -5769,7 +5769,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
+          "revision": "sha256:a1308651eb603c11019fcc1ad2d33c56b126947f0da41193eef0fedfa12e132a"
         }
       },
       {
@@ -5937,7 +5937,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -5947,7 +5947,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       },
       {
@@ -6044,7 +6044,7 @@
         "source": {
           "path": "packages/ui/src/templates/web-template/types.ts",
           "symbol": "WebTemplateProps.footer",
-          "revision": "sha256:2caa759335f038c33a3e81215758a47ddc38e89ea2af2aa60f0ecefe580cacd2"
+          "revision": "sha256:de4f840c3c83259eba734f36a68a10b555244e1ab4d1a558c2783cf3684a6844"
         }
       },
       {
@@ -6101,7 +6101,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       },
       {
@@ -6265,7 +6265,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
+          "revision": "sha256:4177740192875b890898c697377a514004252a3fe06edccc48be27f87b07d1e9"
         }
       }
     ]
@@ -6292,7 +6292,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
+          "revision": "sha256:4177740192875b890898c697377a514004252a3fe06edccc48be27f87b07d1e9"
         }
       },
       {
@@ -6302,7 +6302,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
+          "revision": "sha256:a1308651eb603c11019fcc1ad2d33c56b126947f0da41193eef0fedfa12e132a"
         }
       }
     ]
@@ -6329,7 +6329,7 @@
         "source": {
           "path": "packages/ui/src/molecules/popover/types.ts",
           "symbol": "PopoverProps",
-          "revision": "sha256:2251879e63ce17ee4f5cb0ff73c8082bcbba0dd88f959870632703c5aff5dec5"
+          "revision": "sha256:01bce52c6c36ec72a6509f0af7c8f7dd4ed72cb3867482233bcfed5be37b13c9"
         }
       }
     ]
@@ -6366,7 +6366,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       }
     ]
@@ -6403,7 +6403,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -6440,7 +6440,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -6477,7 +6477,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -6665,7 +6665,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteItem",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -6675,7 +6675,7 @@
         "source": {
           "path": "packages/ui/src/molecules/menu/types.ts",
           "symbol": "MenuEntry",
-          "revision": "sha256:71ea53356532cc34c7ea8cffc57556a75bcbf97eb90e44c5d465b1ce61c81efa"
+          "revision": "sha256:53cdb154a457b60df43c504537c69891d55d0fdf927eb7d638353a9153d46893"
         }
       },
       {
@@ -7234,7 +7234,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       }
     ]
@@ -7342,7 +7342,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       }
     ]
@@ -7369,7 +7369,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       },
       {
@@ -7379,7 +7379,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       },
       {
@@ -7389,7 +7389,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -7399,7 +7399,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       }
     ]
@@ -7426,7 +7426,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       }
     ]
@@ -7453,7 +7453,7 @@
         "source": {
           "path": "packages/ui/src/molecules/toast/types.ts",
           "symbol": "ToastProviderProps",
-          "revision": "sha256:344e1ca38908f6bfc7627d94f02c3790dbbc4a5597afd7263f4d3a0c57aa0553"
+          "revision": "sha256:df28452a9c01a2cf745233ce94fe96a4caba751389f36aa63b7421354986001d"
         }
       }
     ]
@@ -7490,7 +7490,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       },
       {
@@ -7537,7 +7537,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       }
     ]
@@ -7564,7 +7564,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       }
     ]
@@ -7591,7 +7591,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       }
     ]
@@ -7618,7 +7618,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:b31b27cb49732de296d732686d0f18224608b326542d117481d53ff48a3f747f"
+          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
         }
       }
     ]
@@ -7645,7 +7645,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -7672,7 +7672,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -7699,7 +7699,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -7726,7 +7726,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -7753,7 +7753,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -7780,7 +7780,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -7807,7 +7807,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -7834,7 +7834,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:d5a3e338a75fac41a8af39f4d451574a5f1af152ffd3d48f8d5fc49d373bcc05"
+          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
         }
       }
     ]
@@ -8525,7 +8525,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tip-card/types.ts",
           "symbol": "TipCardProps",
-          "revision": "sha256:780d10faaa3387adcd5294882f8e49f04533bc3b01421b9d0aa70bed2d47ee04"
+          "revision": "sha256:a1308651eb603c11019fcc1ad2d33c56b126947f0da41193eef0fedfa12e132a"
         }
       },
       {
@@ -8814,7 +8814,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       }
     ]
@@ -8841,7 +8841,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       }
     ]
@@ -8868,7 +8868,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarProps",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       }
     ]
@@ -8895,7 +8895,7 @@
         "source": {
           "path": "packages/ui/src/organisms/top-bar/types.ts",
           "symbol": "TopBarMobileNavigation",
-          "revision": "sha256:cb7980e760abc0bade759b5ca0730aec0ffa37c0737578c82debaaf6fec6db96"
+          "revision": "sha256:8e21972e94e285502f05f38704e4250ad4944218bff2171655aee8afa0d84812"
         }
       }
     ]
@@ -9009,7 +9009,7 @@
         "source": {
           "path": "packages/ui/src/molecules/panel/types.ts",
           "symbol": "PanelProps",
-          "revision": "sha256:558d27ba8c2dee21b070a29a9718782c1a183f48c2759748470cca91311211fb"
+          "revision": "sha256:955f69603a5eefb0c6a2ade57cca61209cbec33e745f3146f0f1f38353291c29"
         }
       }
     ]
@@ -9144,7 +9144,7 @@
         "source": {
           "path": "packages/ui/src/molecules/panel/types.ts",
           "symbol": "PanelProps",
-          "revision": "sha256:558d27ba8c2dee21b070a29a9718782c1a183f48c2759748470cca91311211fb"
+          "revision": "sha256:955f69603a5eefb0c6a2ade57cca61209cbec33e745f3146f0f1f38353291c29"
         }
       },
       {
@@ -9181,7 +9181,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
+          "revision": "sha256:4177740192875b890898c697377a514004252a3fe06edccc48be27f87b07d1e9"
         }
       }
     ]
@@ -9208,7 +9208,7 @@
         "source": {
           "path": "packages/ui/src/atoms/photo-frame/types.ts",
           "symbol": "PhotoFrameProps",
-          "revision": "sha256:0d74096930a9bc424c864a605f5f193d92dad3febfadcabffd4cc28b9ffbcbdb"
+          "revision": "sha256:4177740192875b890898c697377a514004252a3fe06edccc48be27f87b07d1e9"
         }
       }
     ]
@@ -9285,7 +9285,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       }
     ]
@@ -9308,7 +9308,7 @@
         "source": {
           "path": "packages/ui/src/molecules/dialog/types.ts",
           "symbol": "DialogContentProps",
-          "revision": "sha256:2ab3f9382b20069a933e2e8740e333a10144792a8622aa6b09af846c463a6d79"
+          "revision": "sha256:3cef356d7c4bfdc9f85c05e6f7b0d30a2ef0726f2f823fab31fe17b95906e9c8"
         }
       }
     ]

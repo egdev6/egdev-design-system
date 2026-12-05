@@ -5543,7 +5543,7 @@ function assertButtonGroupCSS(css) {
     String.raw`.\*\:not-first\:rounded-s-sm`,
     String.raw`.\*\:not-last\:rounded-e-sm`,
     String.raw`.\*\:focus-visible\:relative`,
-    String.raw`.\*\:focus-visible\:z-10`
+    String.raw`.\*\:focus-visible\:z-raised`
   ]) {
     assert.ok(css.includes(selector), 'Missing ButtonGroup utility ' + selector);
   }
@@ -6060,7 +6060,7 @@ function assertPanelConsumerCSS(css) {
   for (const name of [
     'before:absolute',
     'before:pointer-events-none',
-    'before:z-10',
+    'before:z-raised',
     "before:content-['']",
     'before:[inline-size:var(--space-1)]',
     'before:bg-fg-brand-default',
@@ -8846,7 +8846,7 @@ try {
   assert.equal(panel.hasAttribute('accentedge'), false);
   assert.equal(panel.hasAttribute('style'), false);
   assert.equal(panel.children.length, 3);
-  for (const name of ['relative', 'before:absolute', 'before:pointer-events-none', 'before:z-10', 'before:[inline-size:var(--space-1)]', 'before:bg-fg-brand-default', 'before:[inset-inline-start:var(--border-width)]']) {
+  for (const name of ['relative', 'before:absolute', 'before:pointer-events-none', 'before:z-raised', 'before:[inline-size:var(--space-1)]', 'before:bg-fg-brand-default', 'before:[inset-inline-start:var(--border-width)]']) {
     assert.ok(panel.classList.contains(name), 'Missing packed Panel accent class ' + name);
   }
 } finally { panelAccentDOM.window.close(); }
@@ -13681,7 +13681,8 @@ const partialTypography = ${JSON.stringify(partialTypography)};
 // Tabs v0.4 adds the owner-approved --mask-scroll-fade-inline: 312 + 1 = 313.
 // Prose v0.1 adds the owner-confirmed --container-prose reading measure (#569): 313 + 1 = 314.
 // Field v0.5 adds six approved row typography declarations (#668): 314 + 6 = 320.
-assert.equal(names.length, 320, 'Packed native artifact must expose 320 variables');
+// #708 adds nine owner-approved stacking layer tokens: 320 + 9 = 329.
+assert.equal(names.length, 329, 'Packed native artifact must expose 329 variables');
 for (const token of names) assert.ok(emitted.includes(token + ':'), 'Missing shipped token definition ' + token);
 for (const token of ['--color-surface-0', '--radius-full', '--shadow-well']) assert.ok(emitted.includes('var(' + token + ')'), 'UI must consume shipped token ' + token);
 for (const name of typography) {

@@ -14,10 +14,10 @@ Owner request 2026-12-05: "seguimos" (after being offered #708, #709 and #711).
 - T2 — S2 #708 proposal (docs only) — worker — done (13 decisions; fleet DS053 z-index findings at threshold 10: 0)
 - T3 — S3 #709 proposal (docs only) — worker — done (16 decisions; finds two wrong find_capability answers shipping in mcp 0.5.0)
 - T4 — owner approval batch (#708, #709) — parent — done (L2)
-- T5a — #708 stage 1 (tokens, migration, cn, rules, DS053 z-index, agent block) — worker — in progress
-- T5b — #708 stage 2 (floating components adopt layers) — worker — pending (after T5a)
-- T5c — #709 artifact enrichment + MCP — worker — in progress
-- T6 — integration, Verify, PR, release, close issues — parent — pending
+- T5a — #708 stage 1 (tokens, migration, cn, rules, DS053 z-index, agent block) — worker — done (tokens 101, ui 584, cli 387; Chrome stacking verified; fleet z-index findings 0)
+- T5b — #708 stage 2 (floating components adopt layers) + docs follow-through — worker — done (258/258; Chrome 18/18)
+- T5c — #709 artifact enrichment + MCP — worker — done (artifact 790,468 B, 61,500 B under 832 KiB; MCP 110; Text/variant/eyebrow now found, Gauge/size/banana now unverifiable)
+- T6 — integration, Verify, PR, release, close issues — in progress (integration 17/17 green; artifact 790,468 B)
 
 ## Log
 

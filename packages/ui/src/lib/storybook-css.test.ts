@@ -1149,11 +1149,11 @@ describe('Storybook preview CSS', () => {
   });
 
   it('TB-AC06 emits TopBar compact destination targets, current underline and focus rules', () => {
-    const panel = String.raw`.\[\:has\(\>_\&\)\]\:z-50`;
+    const panel = String.raw`.\[\:has\(\>_\&\)\]\:z-modal`;
     const escaped = panel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const backdrop = css.match(new RegExp(String.raw`^\s*(\*?:has\(\s*>\s*${escaped}\))\s*\{`, 'm'))?.[1];
     expect(backdrop).toBeDefined();
-    expect(emitted(backdrop ?? '')).toMatch(/z-index:\s*50/);
+    expect(emitted(backdrop ?? '')).toMatch(/z-index:\s*var\(--z-index-modal,\s*400\)\s*;/);
     const logicalEnd = String.raw`.supports-\[justify-self\:self-end\]\:\[justify-self\:self-end\]`;
     expect(rule(logicalEnd)).toMatch(/justify-self:\s*self-end/);
     expect(css.indexOf(logicalEnd)).toBeGreaterThan(css.indexOf('.justify-self-end {'));

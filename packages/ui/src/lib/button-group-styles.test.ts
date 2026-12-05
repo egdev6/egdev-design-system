@@ -30,7 +30,7 @@ describe('ButtonGroup static utility emission', () => {
       String.raw`.\*\:not-first\:rounded-s-sm`,
       String.raw`.\*\:not-last\:rounded-e-sm`,
       String.raw`.\*\:focus-visible\:relative`,
-      String.raw`.\*\:focus-visible\:z-10`
+      String.raw`.\*\:focus-visible\:z-raised`
     ]) {
       expect(css).toContain(selector);
     }
@@ -40,7 +40,7 @@ describe('ButtonGroup static utility emission', () => {
       expect(css).toContain(`border-${corner}-radius: var(--radius-sm, 3.2px)`);
     }
     expect(css).toMatch(/position:\s*relative/);
-    expect(css).toMatch(/z-index:\s*10/);
+    expect(css).toMatch(/z-index:\s*var\(--z-index-raised,\s*10\)\s*;/);
     expect(css.indexOf(String.raw`.\*\:not-first\:rounded-s-sm`)).toBeGreaterThan(css.indexOf('.rounded-md'));
     const source = readFileSync(fileURLToPath(new URL('../styles/compiled.css', import.meta.url)), 'utf8');
     expect(source).toContain('@source "../molecules/**/types.ts"');
