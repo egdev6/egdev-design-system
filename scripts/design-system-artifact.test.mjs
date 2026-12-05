@@ -15,6 +15,7 @@ import {
 } from '../packages/tokens/scripts/token-css.mjs';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const namingCore = ({ id, name, status, components }) => ({ id, name, status, components });
 
 // Override only type-level JSDoc in memory; the generator's output is captured, never written.
 function artifactWithTags(entries) {
@@ -31,19 +32,19 @@ function artifactWithTags(entries) {
   return artifactWithFiles(files);
 }
 
-function artifactWithFiles(files) {
+function artifactWithFiles(files, mode = '--write') {
   const loader = `
     import fs from 'node:fs';
     import { syncBuiltinESMExports } from 'node:module';
     import { resolve } from 'node:path';
     const read = fs.readFileSync;
     const write = fs.writeFileSync;
-    const changes = new Map(Object.entries(${JSON.stringify(Object.fromEntries(files))}).map(([path, text]) => [resolve(path), text]));
+    const changes = new Map(Object.entries(JSON.parse(read(0, 'utf8'))).map(([path, text]) => [resolve(path), text]));
     const target = resolve('packages/system/design-system.json');
     fs.readFileSync = function (path, options) {
-      const value = read.call(this, path, options);
-      const text = typeof path === 'string' && changes.get(resolve(path));
-      return text === undefined || text === false ? value : typeof value === 'string' ? text : Buffer.from(text);
+      const text = typeof path === 'string' ? changes.get(resolve(path)) : undefined;
+      if (text === undefined) return read.call(this, path, options);
+      return (typeof options === 'string' ? options : options?.encoding) ? text : Buffer.from(text);
     };
     fs.writeFileSync = function (path, value, ...rest) {
       if (typeof path === 'string' && resolve(path) === target) { process.stdout.write(value); return; }
@@ -58,12 +59,21 @@ function artifactWithFiles(files) {
       '--import',
       `data:text/javascript;base64,${Buffer.from(loader).toString('base64')}`,
       'scripts/build-artifact.mjs',
-      '--write'
+      mode
     ],
-    { encoding: 'utf8', timeout: 120_000, maxBuffer: 4_000_000 }
+    { encoding: 'utf8', input: JSON.stringify(Object.fromEntries(files)), timeout: 120_000, maxBuffer: 4_000_000 }
   );
   assert.equal(readFileSync('packages/system/design-system.json', 'utf8'), before);
+  assert.ifError(result.error);
   return result;
+}
+
+function uiTypeChecker() {
+  const barrel = resolve('packages/ui/src/index.ts');
+  const config = ts.readConfigFile(resolve('tsconfig.json'), ts.sys.readFile);
+  const { options } = ts.parseJsonConfigFileContent(config.config, ts.sys, process.cwd());
+  const program = ts.createProgram([barrel], options);
+  return { program, checker: program.getTypeChecker(), barrel };
 }
 
 const buttonFixture = { path: 'packages/ui/src/atoms/button/types.ts', alias: 'ButtonProps' };
@@ -113,7 +123,7 @@ test('SectionPanel publishes its bounded API and the extracted ModuleCard band g
   assert.deepEqual(conventions.sort(), ['heading-eyebrow', 'heading-level', 'heading-title', 'visual-treatment']);
 });
 
-test('Icon name remains a required enum without inventing a glyph-value list', () => {
+test('Icon name remains a required enum and publishes the declared glyph values', () => {
   const artifact = read('packages/system/design-system.json');
   const icon = artifact.components.find(({ name }) => name === 'Icon');
   assert.ok(icon);
@@ -123,7 +133,8 @@ test('Icon name remains a required enum without inventing a glyph-value list', (
   assert.equal(name.type, 'enum');
   assert.equal(name.required, true);
   assert.equal(name.default, null);
-  assert.ok(!Object.hasOwn(name, 'values'));
+  assert.equal(name.values.length, 54);
+  assert.ok(name.values.includes('download'));
   assert.ok(!artifact.types.some((type) => type.name === 'IconName'));
 });
 
@@ -1001,15 +1012,12 @@ test('NavList documents mixed native rows without changing the root schema (#605
   assert.deepEqual(classes('navListActionRestVariants'), []);
   assert.ok(classes('navListLinkVariants').includes('text-nav-row'));
   assert.ok(classes('navListMarkerVariants').includes('rounded-md'));
-  assert.deepEqual(
-    artifact.propNaming.find(({ id }) => id === 'entry-action-select'),
-    {
-      id: 'entry-action-select',
-      name: 'onSelect',
-      status: 'approved',
-      components: ['Menu', 'NavListAction']
-    }
-  );
+  assert.deepEqual(namingCore(artifact.propNaming.find(({ id }) => id === 'entry-action-select')), {
+    id: 'entry-action-select',
+    name: 'onSelect',
+    status: 'approved',
+    components: ['Menu', 'NavListAction']
+  });
   const catalog = read('docs/catalog.json').find(({ nombre }) => nombre === 'NavList');
   assert.equal(catalog.nivel, 'molecule');
   assert.match(catalog.notas, /top level and in both group kinds.*aria-current="true".*aria-current="page"/);
@@ -1073,10 +1081,12 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
     ['field-aside', 'aside', 'Field', 'approved'],
     ['field-message-content', 'children', 'FieldMessage', 'proposed']
   ]) {
-    assert.deepEqual(
-      propNaming.find((entry) => entry.id === id),
-      { id, name, status, components: [component] }
-    );
+    assert.deepEqual(namingCore(propNaming.find((entry) => entry.id === id)), {
+      id,
+      name,
+      status,
+      components: [component]
+    });
   }
   assert.ok(propNaming.find(({ id }) => id === 'localized-messages').components.includes('Sidebar'));
   assert.equal(catalog.find(({ name }) => name === 'ModuleRail').available, false);
@@ -1088,15 +1098,12 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
     propNaming.some(({ components }) => components.includes('ModuleRail')),
     false
   );
-  assert.deepEqual(
-    propNaming.find(({ id }) => id === 'end-items'),
-    {
-      id: 'end-items',
-      name: 'endItems',
-      status: 'approved',
-      components: []
-    }
-  );
+  assert.deepEqual(namingCore(propNaming.find(({ id }) => id === 'end-items')), {
+    id: 'end-items',
+    name: 'endItems',
+    status: 'approved',
+    components: []
+  });
   assert.deepEqual(catalog.find(({ name }) => name === 'AppShell').composes, ['Sidebar', 'TabBar']);
   const docs = read('docs/catalog.json');
   for (const [name, path] of [
@@ -2616,15 +2623,12 @@ test('Dialog sheet options and scoped naming are derived without changing siblin
   assert.equal(closeAutoFocus.required, false);
   assert.equal(closeAutoFocus.default, null);
   assert.match(closeAutoFocus.description, /missing or hidden/);
-  assert.deepEqual(
-    artifact.propNaming.find(({ id }) => id === 'close-auto-focus'),
-    {
-      id: 'close-auto-focus',
-      name: 'onCloseAutoFocus',
-      status: 'approved',
-      components: ['DialogContent', 'PopoverContent']
-    }
-  );
+  assert.deepEqual(namingCore(artifact.propNaming.find(({ id }) => id === 'close-auto-focus')), {
+    id: 'close-auto-focus',
+    name: 'onCloseAutoFocus',
+    status: 'approved',
+    components: ['DialogContent', 'PopoverContent']
+  });
   for (const [name, value] of [
     ['actionsPlacement', 'footer'],
     ['titleOverflow', 'default']
@@ -3253,7 +3257,7 @@ test('mixed known and unknown token references are explicitly unresolved', () =>
   assert.equal(fact.unresolved, true);
 });
 
-test('every shipped system JSON stays within the 768 KiB budget', () => {
+test('every shipped system JSON stays within the 832 KiB budget', () => {
   const root = new URL('../packages/system/', import.meta.url);
   const manifest = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
   const shipped = ['package.json'];
@@ -3270,7 +3274,7 @@ test('every shipped system JSON stays within the 768 KiB budget', () => {
   }
   for (const path of shipped) {
     const bytes = readFileSync(new URL(path, root));
-    assert.ok(bytes.length <= 768 * 1024, `${path}: ${bytes.length} bytes exceeds 768 KiB`);
+    assert.ok(bytes.length <= 832 * 1024, `${path}: ${bytes.length} bytes exceeds 832 KiB`);
   }
 });
 
@@ -3390,12 +3394,17 @@ test('the generator publishes only authored scope rows and preserves byte-identi
     ['--text-row-label--line-height', '1.35']
   ].map(([name, value]) => ({ name, value, group: 'theme' }));
   const isRowToken = ({ name }) => rowTypography.some((row) => row.name === name);
+  const isLayerToken = ({ name }) => name.startsWith('--z-index-');
+  const layers = extractGroupedDeclarations(source)
+    .filter(isLayerToken)
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
     assert.deepEqual(artifact.tokens.filter(isRowToken), rowTypography);
-    assert.equal(artifact.tokens.length, 320);
+    assert.deepEqual(artifact.tokens.filter(isLayerToken), layers);
+    assert.equal(artifact.tokens.length, 320 + layers.length);
     // Exact 314 sorted default rows of origin/main (1677c0c), independent of checkout history;
     // re-pinned for the owner-approved var-based --shadow-focus (pulso-parity T2b).
-    const original = artifact.tokens.filter((row) => !isRowToken(row));
+    const original = artifact.tokens.filter((row) => !isRowToken(row) && !isLayerToken(row));
     assert.equal(
       createHash('sha256').update(JSON.stringify(original)).digest('hex'),
       '17bc94a99fe1fc067e3262a6c6aa7cdbde7f5254da078fdde3d9205a6dd67ffd'
@@ -3479,6 +3488,11 @@ test('artifact schema and total ordering match the contract', () => {
     sorted(artifact.tokenScopes, 'selector');
   }
   assert.match(artifact.schemaVersion, /^\d+\.\d+\.\d+$/);
+  const optional = {
+    components: ['classNameAllows', 'summary'],
+    catalog: ['status', 'exports', 'replacement', 'specPath', 'legacyName'],
+    propNaming: ['meaning', 'aliases']
+  };
   for (const [field, key, fields] of [
     ['packages', 'name', ['name', 'version']],
     ['catalog', 'name', ['name', 'level', 'package', 'radix', 'composes', 'action', 'available']],
@@ -3494,10 +3508,7 @@ test('artifact schema and total ordering match the contract', () => {
   ]) {
     sorted(artifact[field], key);
     for (const item of artifact[field]) {
-      keys(
-        item,
-        field === 'components' && Object.hasOwn(item, 'classNameAllows') ? [...fields, 'classNameAllows'] : fields
-      );
+      keys(item, [...fields, ...(optional[field] ?? []).filter((key) => Object.hasOwn(item, key))]);
     }
   }
   for (const item of artifact.components) {
@@ -3512,7 +3523,15 @@ test('artifact schema and total ordering match the contract', () => {
     sorted(item.props, 'name');
     sorted(item.variants, 'name');
     for (const prop of item.props) {
-      keys(prop, ['name', 'type', 'required', 'default', 'description', 'deprecated']);
+      keys(prop, [
+        'name',
+        'type',
+        'required',
+        'default',
+        'description',
+        'deprecated',
+        ...(Object.hasOwn(prop, 'values') ? ['values'] : [])
+      ]);
     }
     for (const variant of item.variants) {
       keys(variant, ['name', 'classes']);
@@ -3565,25 +3584,14 @@ test('public output tracks exports, sources, catalog, recipes and token declarat
     assert.deepEqual(candidate.catalog.map((row) => row.name).sort(), catalog.map((row) => row.nombre).sort());
   assertCatalog(artifact);
   assert.throws(() => assertCatalog({ ...artifact, catalog: artifact.catalog.slice(1) }));
-  const barrels = ['packages/ui/src/index.ts'].map((path) => resolve(path));
-  const program = ts.createProgram(barrels, {
-    jsx: ts.JsxEmit.ReactJSX,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ESNext,
-    skipLibCheck: true
-  });
-  const checker = program.getTypeChecker();
-  const names = barrels
-    .flatMap((barrel) =>
-      checker
-        .getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(barrel)))
-        .filter((item) => {
-          const target = item.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(item) : item;
-          return Boolean(target.flags & ts.SymbolFlags.Value);
-        })
-        .map((item) => item.name)
-    )
+  const { program, checker, barrel } = uiTypeChecker();
+  const names = checker
+    .getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(barrel)))
+    .filter((item) => {
+      const target = item.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(item) : item;
+      return Boolean(target.flags & ts.SymbolFlags.Value);
+    })
+    .map((item) => item.name)
     .sort();
   const assertExports = (candidate) => assert.deepEqual(candidate.components.map((entry) => entry.name).sort(), names);
   assertExports(artifact);
@@ -3672,6 +3680,251 @@ test('own props match docgen for every exported props alias and reject removal o
     }
   }
   assert.ok(checked > 0);
+});
+
+const headingTypes = 'packages/ui/src/primitives/text/types.ts';
+const propValues = (artifact, component, name) =>
+  artifact.components.find((entry) => entry.name === component).props.find((prop) => prop.name === name).values;
+
+test('enum values are complete, typed and sorted independently of recipe axes', () => {
+  const artifact = read('packages/system/design-system.json');
+  const { program, checker } = uiTypeChecker();
+  let enumCount = 0;
+  let axisCount = 0;
+  for (const component of artifact.components) {
+    const source = program.getSourceFile(resolve(component.source));
+    const module = source && checker.getSymbolAtLocation(source);
+    const alias =
+      module && checker.getExportsOfModule(module).find((symbol) => symbol.name === `${component.name}Props`);
+    const type = alias && checker.getDeclaredTypeOfSymbol(alias);
+    for (const prop of component.props) {
+      const label = `${component.name}.${prop.name}`;
+      if (prop.type !== 'enum') {
+        assert.ok(!Object.hasOwn(prop, 'values'), label);
+        continue;
+      }
+      enumCount++;
+      const declared = checker.getTypeOfPropertyOfType(type, prop.name);
+      const literals = (declared.isUnion() ? declared.types : [declared]).filter(
+        (member) => !(member.flags & ts.TypeFlags.Undefined)
+      );
+      assert.ok(
+        literals.length && literals.every((member) => member.isStringLiteral() || member.isNumberLiteral()),
+        label
+      );
+      const expected = [...new Set(literals.map(({ value }) => value))];
+      const numbers = expected.filter((value) => typeof value === 'number').sort((a, b) => a - b);
+      const strings = expected.filter((value) => typeof value === 'string').sort();
+      assert.deepEqual(prop.values, [...numbers, ...strings], label);
+      const axes = component.anatomy.flatMap((recipe) => Object.keys(recipe.variants?.[prop.name] ?? {}));
+      if (axes.length) {
+        axisCount++;
+        const stringsOfValues = new Set(prop.values.map(String));
+        assert.ok(
+          axes.every((value) => stringsOfValues.has(value)),
+          label
+        );
+      }
+    }
+  }
+  assert.equal(enumCount, 171);
+  assert.equal(axisCount, 92);
+  assert.deepEqual(propValues(artifact, 'Heading', 'level'), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(propValues(artifact, 'Text', 'variant'), [
+    'body',
+    'body-large',
+    'display',
+    'eyebrow',
+    'hero',
+    'inverse',
+    'lede',
+    'section',
+    'show'
+  ]);
+});
+
+test('the generator rejects a non-literal member of a docgen enum', () => {
+  const source = readFileSync(headingTypes, 'utf8');
+  const required = source.replace('level?: HeadingLevel;', 'level: HeadingLevel | undefined;');
+  assert.notEqual(required, source);
+  const result = artifactWithFiles(new Map([[headingTypes, required]]));
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /Error: Enum prop Heading\.level has a non-literal member: [^\n]*undefined/);
+});
+
+test('adding an enum literal publishes it and makes --check reject the previous bytes', () => {
+  const source = readFileSync(headingTypes, 'utf8');
+  const moreValues = source.replace('5 | 6;', "5 | 6 | -2 | 10 | 'a' | 'Z';");
+  assert.notEqual(moreValues, source);
+  const files = new Map([[headingTypes, moreValues]]);
+  const current = artifactWithFiles(files);
+  assert.equal(current.status, 0, current.stderr);
+  assert.equal(current.stderr, '');
+  const checked = artifactWithFiles(files, '--check');
+  assert.deepEqual(
+    [checked.status, checked.stdout, checked.stderr],
+    [1, '', 'design-system.json is stale; run pnpm artifact --write\n']
+  );
+  assert.deepEqual(propValues(JSON.parse(current.stdout), 'Heading', 'level'), [-2, 1, 2, 3, 4, 5, 6, 10, 'Z', 'a']);
+});
+
+test('component summaries are the first documented sentence of PascalCase exports', () => {
+  const { components } = read('packages/system/design-system.json');
+  const { program, checker, barrel } = uiTypeChecker();
+  const exports = checker.getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(barrel)));
+  const documentation = (symbol) => {
+    const target = symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    return target ? ts.displayPartsToString(target.getDocumentationComment(checker)).trim() : '';
+  };
+  const undocumented = [];
+  for (const component of components) {
+    const label = component.name;
+    if (!/^[A-Z]/.test(label)) {
+      assert.ok(!Object.hasOwn(component, 'summary'), label);
+      continue;
+    }
+    const value = exports.find(({ name }) => name === label);
+    const module = checker.getSymbolAtLocation(program.getSourceFile(resolve(component.source)));
+    const props = checker.getExportsOfModule(module).find(({ name }) => name === `${label}Props`);
+    const docs = documentation(value) || documentation(props);
+    if (!docs) {
+      assert.ok(!Object.hasOwn(component, 'summary'), label);
+      undocumented.push(label);
+      continue;
+    }
+    const expected = docs
+      .split(/\s+/)
+      .join(' ')
+      .split(/(?<=[.!?]) /, 1)[0];
+    assert.equal(component.summary, expected, label);
+    assert.ok(component.summary.length <= 200, label);
+  }
+  assert.deepEqual(undocumented, ['Slot', 'Slottable']);
+});
+
+test('the generator rejects a 201-character first sentence instead of truncating the summary', () => {
+  const path = 'packages/ui/src/primitives/text/Heading.tsx';
+  const source = readFileSync(path, 'utf8');
+  const long = source.replace(/\/\*\*[\s\S]*?\*\//, `/** ${'x'.repeat(200)}. */`);
+  assert.notEqual(long, source);
+  const result = artifactWithFiles(new Map([[path, long]]));
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /Error: Component summary for Heading exceeds 200 characters \(201\)/);
+});
+
+test('catalog status accounts for every unavailable row and keeps each legacy name', () => {
+  const { catalog, components } = read('packages/system/design-system.json');
+  const source = read('docs/catalog.json')
+    .filter((row) => row.destino === 'ui')
+    .sort((a, b) => (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0));
+  const replacementRecords = new Map([
+    ['GaugeDock', ['docs/components/gauge-dock/RETIRED.md', ['GaugeGroup', 'MeterRow']]],
+    ['HoverCard', ['docs/components/hover-card/RETIRED.md', ['Popover']]],
+    ['ModuleRail', ['docs/components/module-rail/RETIRED.md', ['Sidebar', 'NavList']]]
+  ]);
+  const names = new Set(components.map(({ name }) => name));
+  assert.equal(catalog.length, source.length);
+  for (const [index, row] of catalog.entries()) {
+    const { actual, nombre, nivel, accion } = source[index];
+    const legacy = actual !== '—' && actual !== nombre ? { legacyName: actual } : {};
+    assert.equal(row.name, nombre);
+    const familyPattern = new RegExp(`^(?:${nombre}[A-Z]|use${nombre}$)`);
+    const family = [...names].filter((name) => familyPattern.test(name)).sort();
+    const record = replacementRecords.get(nombre);
+    const enrichment = {};
+    if (!row.available) {
+      if (record) {
+        const [specPath, replacement] = record;
+        assert.ok(existsSync(specPath));
+        assert.ok(replacement.every((name) => names.has(name)));
+        Object.assign(enrichment, { status: 'retired', specPath, replacement });
+      } else if (family.length) {
+        Object.assign(enrichment, { status: 'family', exports: family });
+      } else if (nivel === 'recipe') {
+        enrichment.status = 'composition';
+      } else {
+        assert.equal(accion, 'absorber', nombre);
+        enrichment.status = 'absorbed';
+      }
+    }
+    const published = Object.fromEntries(
+      Object.entries(row).filter(([key]) =>
+        ['status', 'exports', 'replacement', 'specPath', 'legacyName'].includes(key)
+      )
+    );
+    assert.deepEqual(published, { ...legacy, ...enrichment }, nombre);
+  }
+  assert.equal(catalog.filter((row) => Object.hasOwn(row, 'status')).length, 14);
+  assert.equal(catalog.filter((row) => Object.hasOwn(row, 'legacyName')).length, 21);
+});
+
+const catalogSource = 'docs/catalog.json';
+const hoverCardRecord = 'docs/components/hover-card/RETIRED.md';
+for (const [label, path, source, error] of [
+  [
+    'an unclassified unavailable row',
+    catalogSource,
+    JSON.stringify([...read(catalogSource), { nombre: 'UnbuiltFixture', destino: 'ui', nivel: 'atom', compone: '—' }]),
+    /Error: Unclassified unavailable catalog row: UnbuiltFixture/
+  ],
+  [
+    'a retirement record without a replacement line',
+    hoverCardRecord,
+    '# HoverCard — retired\n',
+    /Error: Missing or invalid \*\*Replacement:\*\* line in docs\/components\/hover-card\/RETIRED\.md/
+  ],
+  [
+    'a retirement replacement that is not exported',
+    hoverCardRecord,
+    '**Replacement:** `UnbuiltFixture`\n',
+    /Error: Non-exported component: UnbuiltFixture/
+  ],
+  [
+    'a retirement record for an available component',
+    'docs/components/button/RETIRED.md',
+    '**Replacement:** `IconButton`\n',
+    /Error: Exported component Button has a retirement record: docs\/components\/button\/RETIRED\.md/
+  ]
+]) {
+  test(`catalog rejects ${label}`, () => {
+    const result = artifactWithFiles(new Map([[path, source]]));
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  });
+}
+
+const registrySource = 'skills/_shared/prop-naming.json';
+
+test('prop naming publishes registry meanings verbatim and omits empty aliases', () => {
+  const { propNaming } = read('packages/system/design-system.json');
+  const registry = new Map(read(registrySource).map((row) => [row.id, row]));
+  assert.equal(propNaming.length, registry.size);
+  for (const row of propNaming) {
+    const { meaning, aliases } = registry.get(row.id);
+    assert.equal(row.meaning, meaning, row.id);
+    if (aliases.length) {
+      assert.deepEqual(row.aliases, [...aliases].sort(), row.id);
+    } else {
+      assert.ok(!Object.hasOwn(row, 'aliases'), row.id);
+    }
+    assert.ok(!Object.hasOwn(row, 'whenToUse') && !Object.hasOwn(row, 'avoid'), row.id);
+  }
+});
+
+test('prop naming publishes non-empty alias lists in code-unit order', () => {
+  const registry = read(registrySource);
+  const id = 'field-message-content';
+  const convention = registry.find((row) => row.id === id);
+  convention.aliases = ['aFixtureAlias', 'ZFixtureAlias'];
+  const result = artifactWithFiles(new Map([[registrySource, JSON.stringify(registry)]]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  const row = JSON.parse(result.stdout).propNaming.find((item) => item.id === id);
+  assert.deepEqual(row.aliases, ['ZFixtureAlias', 'aFixtureAlias']);
+  assert.equal(row.meaning, convention.meaning);
 });
 
 test('artifact contains the complete token source', () => {

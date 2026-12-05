@@ -48,12 +48,18 @@ for (const barrel of barrels) {
     const declaration = target.valueDeclaration ?? target.declarations?.[0];
     const file = declaration?.getSourceFile().fileName;
     const local = file && pathOf(file).startsWith('packages/') ? file : resolve(root, barrel);
-    const types = resolve(dirname(local), 'types.ts');
+    const typesPath = resolve(dirname(local), 'types.ts');
+    const types = existsSync(typesPath) ? typesPath : null;
+    const typesSource = types && program.getSourceFile(types);
+    const typesModule = typesSource && checker.getSymbolAtLocation(typesSource);
+    const propsSymbol =
+      typesModule && checker.getExportsOfModule(typesModule).find(({ name }) => name === `${item.name}Props`);
     publicValues.push({
       name: item.name,
       package: '@egdev/ui',
       file: local,
-      types: existsSync(types) ? types : null,
+      types,
+      propsSymbol,
       symbol: target,
       declaration
     });
@@ -62,15 +68,11 @@ for (const barrel of barrels) {
 // Type aliases have no runtime value for docgen to inspect. A virtual in-memory declaration
 // exposes each exported Props alias as a value without writing generated TypeScript to disk.
 const virtualPath = resolve(root, '__design_system_props__.ts');
-const typeEntries = publicValues.map((entry, index) => {
-  const source = entry.types && program.getSourceFile(entry.types);
-  const symbol = source && checker.getSymbolAtLocation(source);
-  const propName = `${entry.name}Props`;
-  const exists = symbol && checker.getExportsOfModule(symbol).some((item) => item.name === propName);
-  return exists
-    ? `declare const prop${index}: import('./${pathOf(entry.types).replace(/\.ts$/, '')}').${propName};`
-    : '';
-});
+const typeEntries = publicValues.map((entry, index) =>
+  entry.propsSymbol
+    ? `declare const prop${index}: import('./${pathOf(entry.types).replace(/\.ts$/, '')}').${entry.propsSymbol.name};`
+    : ''
+);
 const host = ts.createCompilerHost(parsed.options);
 const originalGetSourceFile = host.getSourceFile.bind(host);
 host.getSourceFile = (file, languageVersion, ...rest) =>
@@ -98,8 +100,7 @@ for (const statement of propProgram.getSourceFile(virtualPath).statements) {
 // Each export gets its own props type; shared part types are resolved from their FC annotation.
 function classNameAllows(entry) {
   const source = entry.types && program.getSourceFile(entry.types);
-  const module = source && checker.getSymbolAtLocation(source);
-  let symbol = module && checker.getExportsOfModule(module).find((item) => item.name === `${entry.name}Props`);
+  let symbol = entry.propsSymbol;
   if (!symbol) {
     const annotation = entry.declaration?.type;
     const argument = annotation && ts.isTypeReferenceNode(annotation) && annotation.typeArguments?.[0];
@@ -938,6 +939,42 @@ function surfaceUsage(entry) {
     .sort((a, b) => compare(a.source, b.source) || compare(a.arguments, b.arguments));
 }
 
+function enumValues(owner, prop) {
+  const members = Array.isArray(prop.type.value) ? prop.type.value.map((member) => member?.value) : [];
+  const values = members.map((text) => {
+    if (typeof text !== 'string') {
+      return undefined;
+    }
+    // Docgen wraps a string literal in quotes without escaping its contents.
+    if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
+      return text.slice(1, -1);
+    }
+    if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/.test(text) && Number.isFinite(Number(text))) {
+      return Number(text);
+    }
+    return undefined;
+  });
+  if (!values.length || values.includes(undefined)) {
+    throw new Error(`Enum prop ${owner}.${prop.name} has a non-literal member: ${members.join(' | ')}`);
+  }
+  return [...new Set(values)].sort((a, b) => (typeof a === typeof b ? compare(a, b) : typeof a === 'number' ? -1 : 1));
+}
+
+function componentSummary(entry) {
+  if (!/^[A-Z]/.test(entry.name)) {
+    return undefined;
+  }
+  const { propsSymbol } = entry;
+  const alias = propsSymbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(propsSymbol) : propsSymbol;
+  const documentation = (symbol) => ts.displayPartsToString(symbol?.getDocumentationComment(checker) ?? []).trim();
+  const line = (documentation(entry.symbol) || documentation(alias)).replace(/\s+/g, ' ');
+  const sentence = line.match(/^.*?[.!?](?= |$)/)?.[0] ?? line;
+  if (sentence.length > 200) {
+    throw new Error(`Component summary for ${entry.name} exceeds 200 characters (${sentence.length})`);
+  }
+  return sentence || undefined;
+}
+
 const components = publicValues
   .map((entry, index) => {
     const hiddenNames = hidden.get(entry.name.charAt(0).toLowerCase() + entry.name.slice(1)) ?? [];
@@ -953,15 +990,18 @@ const components = publicValues
         required: prop.required,
         default: prop.defaultValue?.value ?? null,
         description: prop.description,
-        deprecated: Boolean(prop.tags?.deprecated)
+        deprecated: Boolean(prop.tags?.deprecated),
+        ...(prop.type.name === 'enum' ? { values: enumValues(entry.name, prop) } : {})
       }))
       .sort((a, b) => compare(a.name, b.name));
     const allowed = classNameAllows(entry);
     const used = usedRecipes(entry);
+    const summary = componentSummary(entry);
     return {
       name: entry.name,
       package: entry.package,
       source: pathOf(entry.types ?? entry.file),
+      ...(summary ? { summary } : {}),
       ...(allowed ? { classNameAllows: allowed } : {}),
       props,
       variants: variants(entry.types).filter(({ name }) => used.has(name)),
@@ -1134,18 +1174,74 @@ async function logoAssets() {
   });
 }
 
+function requirePublicExport(name) {
+  if (!publicNames.has(name)) {
+    throw new Error(`Non-exported component: ${name}`);
+  }
+}
+
 // Curated recommendations are checked against the same public export set as the artifact.
 function compositionRecipes() {
   const recipes = read('packages/system/src/composition-recipes.json');
-  const names = new Set(components.filter((entry) => entry.package === '@egdev/ui').map((entry) => entry.name));
   for (const recipe of recipes) {
-    for (const name of recipe.components) {
-      if (!names.has(name)) {
-        throw new Error(`Non-exported component: ${name}`);
-      }
-    }
+    recipe.components.forEach(requirePublicExport);
   }
   return recipes;
+}
+
+function retirementRecord(name) {
+  if (!/^[A-Z][A-Za-z0-9]*$/.test(name)) {
+    return undefined;
+  }
+  const slug = name.replace(/([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])/g, '$&-').toLowerCase();
+  const specPath = `docs/components/${slug}/RETIRED.md`;
+  try {
+    return { specPath, text: readFileSync(resolve(root, specPath), 'utf8') };
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
+function catalogStatus(row, available, names) {
+  if (available) {
+    for (const name of names) {
+      const record = retirementRecord(name);
+      if (record) {
+        throw new Error(`Exported component ${name} has a retirement record: ${record.specPath}`);
+      }
+    }
+    return {};
+  }
+  const record = retirementRecord(row.nombre);
+  if (record) {
+    const { specPath, text } = record;
+    const line = text.match(/^\*\*Replacement:\*\* ([^\r\n]+)$/m)?.[1];
+    const replacement = line?.split(',').map((item) => item.trim().match(/^`([^`]+)`$/)?.[1]);
+    if (!replacement?.length || replacement.includes(undefined)) {
+      throw new Error(`Missing or invalid **Replacement:** line in ${specPath}`);
+    }
+    replacement.forEach(requirePublicExport);
+    return { status: 'retired', replacement, specPath };
+  }
+  const exports = [...publicNames]
+    .filter(
+      (name) =>
+        name === `use${row.nombre}` || (name.startsWith(row.nombre) && /^[A-Z]/.test(name.slice(row.nombre.length)))
+    )
+    .sort(compare);
+  if (exports.length) {
+    return { status: 'family', exports };
+  }
+  if (row.nivel === 'recipe') {
+    return { status: 'composition' };
+  }
+  if (row.accion === 'absorber') {
+    return { status: 'absorbed' };
+  }
+  throw new Error(`Unclassified unavailable catalog row: ${row.nombre}`);
 }
 
 const artifact = {
@@ -1158,17 +1254,21 @@ const artifact = {
   }),
   catalog: read('docs/catalog.json')
     .filter(({ destino }) => destino === 'ui')
-    .map((row) => ({
-      name: row.nombre,
-      level: row.nivel,
-      package: `@egdev/${row.destino}`,
-      radix: row.radix,
-      composes: row.compone === '—' ? [] : row.compone.split(' + ').map((item) => item.trim()),
-      action: row.accion,
-      available: row.nombre
-        .split(/\s*\/\s*/)
-        .every((name) => components.some((item) => item.name === name && item.package === `@egdev/${row.destino}`))
-    }))
+    .map((row) => {
+      const names = row.nombre.split(/\s*\/\s*/);
+      const available = names.every((name) => publicNames.has(name));
+      return {
+        name: row.nombre,
+        level: row.nivel,
+        package: `@egdev/${row.destino}`,
+        radix: row.radix,
+        composes: row.compone === '—' ? [] : row.compone.split(' + ').map((item) => item.trim()),
+        action: row.accion,
+        available,
+        ...catalogStatus(row, available, names),
+        ...(row.actual && row.actual !== '—' && row.actual !== row.nombre ? { legacyName: row.actual } : {})
+      };
+    })
     .sort((a, b) => compare(a.name, b.name)),
   components,
   anatomyUtilities,
@@ -1198,11 +1298,13 @@ const artifact = {
     { id: 'Well', semantics: 'Recessed fill.', tokens: ['--color-surface-0', '--shadow-well'] }
   ].sort((a, b) => compare(a.id, b.id)),
   propNaming: registry
-    .map(({ id, name, status, usages }) => ({
+    .map(({ id, name, status, usages, meaning, aliases }) => ({
       id,
       name,
       status,
-      components: [...new Set(usages.map((usage) => usage.component))].sort(compare)
+      components: [...new Set(usages.map((usage) => usage.component))].sort(compare),
+      meaning,
+      ...(aliases.length ? { aliases: [...aliases].sort(compare) } : {})
     }))
     .sort((a, b) => compare(a.id, b.id))
 };

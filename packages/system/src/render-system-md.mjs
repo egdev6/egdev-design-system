@@ -11,6 +11,33 @@ const scopeSource = 'tokenScopes[] · packages/tokens/src/theme.css';
 const pulso = ':root[data-eg-register="pulso"]';
 const recipeSource = 'materialRecipes[] · docs/MATERIAL.md';
 const namingSource = 'propNaming[] · skills/_shared/prop-naming.json';
+const summary = (component) => (component.summary ? `: ${cell(component.summary)}` : '');
+
+function unavailableLine(row) {
+  const details = [];
+  const composes = (row.composes ?? []).map(cell).join(', ');
+  if (row.status) {
+    details.push(row.status === 'absorbed' && composes ? `absorbed into ${composes}` : cell(row.status));
+  }
+  if (row.status === 'composition' && composes) {
+    details.push(`compose ${composes}`);
+  }
+  if (row.status === 'family' && row.exports?.length) {
+    details.push(`exported as ${row.exports.map(cell).join(', ')}`);
+  }
+  if (row.status === 'retired') {
+    if (row.replacement?.length) {
+      details.push(`use ${row.replacement.map(cell).join(', ')}`);
+    }
+    if (row.specPath) {
+      details.push(`record ${cell(row.specPath)}`);
+    }
+  }
+  if (row.legacyName) {
+    details.push(`legacy name ${cell(row.legacyName)}`);
+  }
+  return `- ${row.name}${details.length ? ` — ${details.join('; ')}` : ''} (catalog[] · docs/catalog.json)`;
+}
 
 // These are source facts, not a computed cascade: branches and state prefixes remain visible.
 function anatomyLines(component, utilities) {
@@ -121,6 +148,10 @@ export function renderSystemMd(artifact) {
     ['Radius', ['--radius-']],
     ['Shadows and effects', ['--shadow-', '--gradient-', '--blur-', '--ease-', '--duration-']]
   ];
+  // Older artifacts without layer tokens keep their existing reference sections.
+  if (tokens.some((token) => token.name.startsWith('--z-index-'))) {
+    groups.push(['Stacking layers', ['--z-index-']]);
+  }
   const table = (items) =>
     items.length
       ? [
@@ -198,7 +229,7 @@ export function renderSystemMd(artifact) {
       `catalog[] · docs/catalog.json · ${cell(row.package)} · ${cell(row.level)} · ${cell(row.radix)}`
     );
     for (const component of sorted(matches, (item) => item.name)) {
-      componentLines.push(`- ${component.name} (components[] · ${component.source})`);
+      componentLines.push(`- ${component.name} (components[] · ${component.source})${summary(component)}`);
       if (row.level === 'template' || row.level === 'organism') {
         componentLines.push(
           `  - Catalog composition / slots: ${(row.composes ?? []).map(cell).join(', ') || 'Not documented.'} (catalog[] · docs/catalog.json)`
@@ -215,8 +246,9 @@ export function renderSystemMd(artifact) {
       componentLines.push(...assetLines(component, artifact.assets ?? []));
       componentLines.push(...anatomyLines(component, artifact.anatomyUtilities ?? []));
       for (const prop of sorted(component.props, (item) => item.name)) {
+        const values = prop.values?.length ? ` (${prop.values.map(cell).join(', ')})` : '';
         componentLines.push(
-          `  - ${prop.name}: ${cell(prop.type)}; ${cell(prop.description)} (components[] · ${component.source})`
+          `  - ${prop.name}: ${cell(prop.type)}${values}; ${cell(prop.description)} (components[] · ${component.source})`
         );
       }
     }
@@ -232,19 +264,20 @@ export function renderSystemMd(artifact) {
     }
     componentLines.push(
       `### ${cell(component.name)}`,
-      `- ${cell(component.name)} (components[] · ${cell(component.source)} · ${cell(component.package)})`
+      `- ${cell(component.name)} (components[] · ${cell(component.source)} · ${cell(component.package)})${summary(component)}`
     );
     componentLines.push(...anatomyLines(component, artifact.anatomyUtilities ?? []));
   }
   const unavailable = catalog.filter((row) => !row.available);
   if (unavailable.length) {
-    componentLines.push('Not exported:', ...unavailable.map((row) => `- ${row.name} (catalog[] · docs/catalog.json)`));
+    componentLines.push('Not exported:', ...unavailable.map(unavailableLine));
   }
   section('Components', componentLines);
   section(
     'Usage rules',
     sorted(artifact.propNaming, (item) => item.id).map(
-      (p) => `- ${p.id}: ${p.name}; ${p.status}; ${(p.components ?? []).join(', ')} (${namingSource})`
+      (p) =>
+        `- ${p.id}: ${p.name}; ${p.status}; ${(p.components ?? []).join(', ')}${p.meaning ? `; ${cell(p.meaning)}` : ''} (${namingSource})`
     )
   );
   const prefixes = groups.flatMap(([, values]) => values);

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
@@ -21,6 +22,47 @@ const artifact = {
   propNaming: [{ id: 'example', name: 'label', status: 'approved', components: ['Button'] }],
   thirdParty: 'NEVER_RENDER'
 };
+
+test('renders enum values, summaries, unavailable statuses and naming meanings inline', () => {
+  const copy = structuredClone(artifact);
+  copy.components[0].summary = 'Activates an action.';
+  copy.components[0].props.push(
+    { name: 'side', type: 'enum', values: ['bottom', 'top'], description: 'Placement.' },
+    { name: 'level', type: 'enum', values: [1, 2, 10], description: 'Rank.' }
+  );
+  copy.components.push({ name: 'ButtonAction', source: 'action.ts', package: '@egdev/ui', summary: 'A named action.' });
+  copy.catalog.push(
+    {
+      name: 'Retired',
+      status: 'retired',
+      replacement: ['Button', 'ButtonAction'],
+      specPath: 'docs/components/retired/RETIRED.md'
+    },
+    { name: 'Group', status: 'family', exports: ['GroupItem', 'useGroup'] },
+    { name: 'Recipe', status: 'composition', composes: ['Button, Menu'] },
+    { name: 'Button variation', status: 'absorbed', composes: ['Button'], legacyName: 'OldButton' }
+  );
+  copy.propNaming[0].meaning = 'Names the control.';
+  const lines = renderSystemMd(copy).split('\n');
+  for (const line of [
+    '- Button (components[] · button.ts): Activates an action.',
+    '- ButtonAction (components[] · action.ts · @egdev/ui): A named action.',
+    '  - side: enum (bottom, top); Placement. (components[] · button.ts)',
+    '  - level: enum (1, 2, 10); Rank. (components[] · button.ts)',
+    '- Retired — retired; use Button, ButtonAction; record docs/components/retired/RETIRED.md (catalog[] · docs/catalog.json)',
+    '- Group — family; exported as GroupItem, useGroup (catalog[] · docs/catalog.json)',
+    '- Recipe — composition; compose Button, Menu (catalog[] · docs/catalog.json)',
+    '- Button variation — absorbed into Button; legacy name OldButton (catalog[] · docs/catalog.json)',
+    '- example: label; approved; Button; Names the control. (propNaming[] · skills/_shared/prop-naming.json)'
+  ]) {
+    assert.ok(lines.includes(line), line);
+  }
+});
+
+test('older artifacts without enrichment retain the exact previous Markdown', () => {
+  const digest = createHash('sha256').update(renderSystemMd(artifact)).digest('hex');
+  assert.equal(digest, '3a38e6411095dbf931d1bddbdaed426433bcb5df94b1e161bc44e381e0319ddd');
+});
 
 test('renders copyable source-backed Logo assets under Logo and supports old artifacts', () => {
   const copy = structuredClone(artifact);
