@@ -13,10 +13,13 @@ Owner request 2026-12-05: "seguimos" (after being offered #708, #709 and #711).
 - T1 — S1 #711 implementation — worker — done (generic .mcp.json pointer; CLI 385/385; differential 0 unexpected)
 - T2 — S2 #708 proposal (docs only) — worker — done (13 decisions; fleet DS053 z-index findings at threshold 10: 0)
 - T3 — S3 #709 proposal (docs only) — worker — done (16 decisions; finds two wrong find_capability answers shipping in mcp 0.5.0)
-- T4 — owner approval batch (#708, #709) — parent — in progress
-- T5 — implementation #708, #709 — workers — pending
+- T4 — owner approval batch (#708, #709) — parent — done (L2)
+- T5a — #708 stage 1 (tokens, migration, cn, rules, DS053 z-index, agent block) — worker — in progress
+- T5b — #708 stage 2 (floating components adopt layers) — worker — pending (after T5a)
+- T5c — #709 artifact enrichment + MCP — worker — in progress
 - T6 — integration, Verify, PR, release, close issues — parent — pending
 
 ## Log
 
 - L1: Owner 2026-12-05: "seguimos".
+- L2: Owner 2026-12-05 approved both batches with all recommendations: #708 "Aprobar todo, las dos etapas" (new tokens --z-index-{base 0, raised 10, sticky 100, fixed 200, skip-link 300, modal 400, popover 500, toast 600, tooltip 700}; stage 1 migration; stage 2 floating components with one spec amendment each; DS053 z-index >= 10); #709 "Todo, y subir el límite a 832 KiB" (values, summaries, catalog status incl. RETIRED.md replacement drafts, propNaming meaning; schemaVersion 1.0.0; MCP reads them; D15 non-enum fix). Follow-up for D12: https://github.com/egdev6/egdev-design-system/issues/714.
