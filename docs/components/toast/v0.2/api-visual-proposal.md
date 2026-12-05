@@ -218,3 +218,7 @@ falls back to the v0.1 treatment until they land.
   correct and is what the current a11y evidence base (AC-02, AC-06) certifies.
 - Hard-coded colors, manual z-index, glass surfaces, or non-token spacing — repo rules and the
   Material boundary hold for the new surface exactly as for v0.1.
+
+## Amendment (#708 stage 2)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). This replaces the no-z-index-utility decision in §2.3 and §3.4 and [v0.1 D12–D13](../v0.1/implementation.md) for the viewport only. The portalled viewport uses `z-toast` (600), above fixed chrome, viewport modals and anchored popups, and below tooltips in the root stacking context. Individual toast cards gain no layer; queue order, placement and Radix interactions are unchanged.

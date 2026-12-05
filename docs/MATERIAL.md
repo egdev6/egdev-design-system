@@ -115,6 +115,7 @@ Approval and the accepted pilot are not evidence that all retirement/test/build/
 ## En el código
 
 - **Public composition:** Surface and Tabs are exported from `@egdev/ui`; inspect their current contracts for supported treatments and variants. Compose Material paint through Surface or a spec-approved recipe, not a hidden helper or cloned classes. Gauge's transparent frame is the bounded exception above, not a general substitute.
+- **Overlay paint is not stacking:** Surface's `tone='overlay'` controls paint, not the [stacking layer](tokens-reference.md#stacking-layers). Choose the layer by role. A viewport modal's scrim and panel use `z-modal`; a container-scoped modal leaves stacking to its host.
 - **Product branding:** use Logo for egdev artwork or a consumer-owned image for other product identities; no monogram-tile component is provided.
 - **Foco** sigue siendo `--shadow-focus` y gana siempre a las sombras de material.
 - **Deshabilitado** sigue siendo opacidad `.45`.

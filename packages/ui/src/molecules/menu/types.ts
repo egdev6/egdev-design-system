@@ -236,7 +236,7 @@ export type MenuProps = {
 
 /** Menu geometry/motion only; Material comes from the existing Surface recipe. */
 export const menuVariants = cva(
-  'eg-menu min-w-57.5 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto p-2 font-sans text-fg-secondary transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-out)] starting:opacity-0 motion-safe:starting:-translate-y-1.5 motion-reduce:transition-none'
+  'eg-menu z-popover min-w-57.5 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto p-2 font-sans text-fg-secondary transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-out)] starting:opacity-0 motion-safe:starting:-translate-y-1.5 motion-reduce:transition-none'
 );
 
 export const menuItemVariants = cva(

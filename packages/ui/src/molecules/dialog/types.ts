@@ -142,7 +142,7 @@ export const dialogCloseVariants = cva('', {
 export const dialogScrimVariants = cva('bg-bg-scrim/72 backdrop-blur-none');
 export const dialogOverlayLayout = cva('inset-0 grid overflow-y-auto place-items-center p-[var(--space-6)]', {
   variants: {
-    scope: { viewport: 'fixed', container: 'absolute' },
+    scope: { viewport: 'fixed z-modal', container: 'absolute' },
     flush: { true: 'p-0', false: '' }
   },
   defaultVariants: { scope: 'viewport' }
@@ -170,7 +170,8 @@ export const dialogPanelVariants = cva(
         centered: '',
         sheet:
           'h-full max-w-[calc(var(--space-24)*4)] justify-self-end motion-safe:transition-[opacity,transform] motion-safe:data-[state=open]:starting:translate-x-full motion-safe:rtl:data-[state=open]:starting:-translate-x-full'
-      }
+      },
+      scope: { viewport: 'z-modal', container: '' }
     }
   }
 );

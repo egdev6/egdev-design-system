@@ -18,14 +18,6 @@ const find = (args) => {
 const nameOf = (match) => match.component ?? match.token?.name;
 const codes = (result) => result.caveats.map((caveat) => caveat.code);
 const pascal = artifact.components.filter((component) => /^[A-Z]/.test(component.name));
-const familyOf = (name) =>
-  artifact.components
-    .map((component) => component.name)
-    .filter(
-      (candidate) =>
-        candidate === `use${name}` ||
-        (candidate.startsWith(name) && candidate.length > name.length && /^[A-Z]/.test(candidate.slice(name.length)))
-    );
 const axisValues = (component, axis) => {
   const values = [];
   for (const entry of component.anatomy ?? []) {
@@ -49,41 +41,57 @@ test('invariant 1: every PascalCase export is found as a component hint, ranked 
   }
 });
 
-test('invariant 2: unexported catalog rows are classified, and only families count as available', () => {
+test('invariant 2: catalog statuses classify unavailable rows and retirement replacements are public', () => {
   const rows = artifact.catalog.filter((row) => !row.available);
-  assert.ok(rows.length > 0);
-  const seen = new Map([
-    ['family', 0],
-    ['composition', 0],
-    ['absorbed', 0],
-    ['not_exported', 0]
-  ]);
+  const seen = new Set();
   for (const row of rows) {
-    const family = familyOf(row.name);
-    let expected = 'not_exported';
-    let kind = 'not_exported';
-    if (family.length > 0) {
-      [expected, kind] = ['found', 'family'];
-    } else if (row.level === 'recipe' || row.action === 'componer') {
-      [expected, kind] = ['composition', 'composition'];
-    } else if (row.action === 'absorber') {
-      kind = 'absorbed';
+    const expected = row.status === 'family' ? 'found' : row.status === 'composition' ? 'composition' : 'not_exported';
+    seen.add(row.status);
+    for (const args of [{ component: row.name }, { need: row.name }]) {
+      const result = find(args);
+      assert.equal(result.status, expected, row.name);
+      assert.equal(result.available, row.status === 'family', row.name);
+      const first = result.matches[0];
+      assert.equal(first.kind, 'catalog', row.name);
+      assert.equal(first.component, row.name, row.name);
+      assert.equal(first.confidence, 'exact', row.name);
+      assert.equal(first.availability.state, row.status, row.name);
+      if (row.status === 'retired') {
+        assert.deepEqual(first.availability.replacement, row.replacement);
+        assert.equal(
+          first.availability.recordUrl,
+          `https://github.com/egdev6/egdev-design-system/blob/main/${row.specPath}`
+        );
+        assert.ok(
+          row.replacement.length && row.replacement.every((name) => find({ component: name }).status === 'found')
+        );
+      }
     }
-    const bucket = family.length > 0 ? 'family' : kind;
-    seen.set(bucket, (seen.get(bucket) ?? 0) + 1);
-    const claim = find({ component: row.name });
-    assert.equal(claim.status, expected, row.name);
-    assert.equal(claim.available, kind === 'family', row.name);
-    assert.equal(claim.matches[0].kind, 'catalog', row.name);
-    assert.equal(claim.matches[0].availability.state, kind, row.name);
-    const discovery = find({ need: row.name });
-    assert.equal(discovery.matches[0].kind, 'catalog', `${row.name}: need ranks the row first`);
-    assert.equal(discovery.matches[0].component, row.name, row.name);
-    assert.equal(discovery.matches[0].confidence, 'exact', row.name);
-    assert.equal(discovery.status, expected, row.name);
   }
-  for (const [kind, count] of seen) {
-    assert.ok(count > 0, `the installed catalog exercises the ${kind} class`);
+  assert.deepEqual([...seen].sort(), ['absorbed', 'composition', 'family', 'retired']);
+});
+
+test('legacy catalog labels, including non-identifiers, are never available', () => {
+  const rows = artifact.catalog.filter((row) => row.legacyName);
+  assert.ok(rows.length > 0);
+  for (const row of rows) {
+    for (const args of [{ component: row.legacyName }, { need: row.legacyName }]) {
+      const result = find(args);
+      const expected = row.status === 'absorbed' ? 'not_exported' : 'candidates';
+      assert.equal(result.status, expected, row.legacyName);
+      assert.equal(result.available, false, row.legacyName);
+      const successors = row.name.split(/\s*\/\s*/);
+      assert.deepEqual(
+        result.matches.map(({ component }) => component),
+        successors,
+        row.legacyName
+      );
+      if (row.status === 'absorbed') {
+        assert.deepEqual(result.matches[0].availability, { state: 'absorbed', composes: row.composes });
+      } else if (row.status === 'retired') {
+        assert.deepEqual(result.matches[0].availability.replacement, row.replacement);
+      }
+    }
   }
 });
 
@@ -104,43 +112,73 @@ test('invariant 4: every published enum value is found, and a made-up value list
   let checked = 0;
   for (const component of artifact.components) {
     for (const prop of component.props.filter((entry) => entry.type === 'enum')) {
-      const values = axisValues(component, prop.name);
+      const values = prop.values.map(String);
+      const args = { component: component.name, prop: prop.name };
       for (const value of values) {
-        const result = find({ component: component.name, prop: prop.name, variant: value });
-        assert.equal(result.status, 'found', `${component.name}.${prop.name}=${value}`);
-        checked += 1;
+        const result = find({ ...args, variant: value });
+        const label = `${component.name}.${prop.name}=${value}`;
+        assert.equal(result.status, 'found', label);
+        assert.equal(result.available, true, label);
+        assert.deepEqual(result.checks[2], { hint: 'variant', value, result: 'found' }, label);
+        checked++;
       }
-      if (values.length > 0) {
-        const absent = find({ component: component.name, prop: prop.name, variant: 'no-such-value' });
-        assert.equal(absent.status, 'not_found', `${component.name}.${prop.name}`);
-        const detail = absent.checks[2].detail;
-        assert.ok(detail.startsWith('known values: '), detail);
-        assert.ok(detail.includes(values[0]), `${detail} lists ${values[0]}`);
-      }
+      const absent = find({ ...args, variant: 'no-such-value' });
+      assert.equal(absent.status, 'not_found', `${component.name}.${prop.name}`);
+      assert.equal(absent.available, false);
+      const known = values.slice(0, 20).join(', ');
+      const remaining = values.length > 20 ? `, … (${values.length - 20} more)` : '';
+      assert.deepEqual(absent.checks[2], {
+        hint: 'variant',
+        value: 'no-such-value',
+        result: 'not_found',
+        detail: `known values: ${known}${remaining}`
+      });
     }
   }
-  assert.ok(checked > 200);
+  assert.equal(checked, 817);
 });
 
-test('invariant 5: an enum prop without published values is unverifiable, never refuted', () => {
-  let checked = 0;
-  for (const component of artifact.components) {
-    for (const prop of component.props.filter((entry) => entry.type === 'enum')) {
-      if (axisValues(component, prop.name).length > 0) {
-        continue;
+test('invariant 5: no shipped enum prop lacks values', () => {
+  const missing = artifact.components.flatMap((component) =>
+    component.props
+      .filter((prop) => prop.type === 'enum' && !prop.values?.length)
+      .map((prop) => `${component.name}.${prop.name}`)
+  );
+  assert.deepEqual(missing, []);
+});
+
+test('Text accepts eyebrow, but a value claim on an opaque preset union is unverifiable', () => {
+  const eyebrow = find({ component: 'Text', prop: 'variant', variant: 'eyebrow' });
+  assert.equal(eyebrow.status, 'found');
+  assert.equal(eyebrow.available, true);
+  assert.deepEqual(eyebrow.checks[2], { hint: 'variant', value: 'eyebrow', result: 'found' });
+  for (const [component, prop, type] of [
+    ['Gauge', 'size', 'number | GaugeSize'],
+    ['GaugeGroup', 'size', 'number | GaugeGroupSize'],
+    ['PhotoFrame', 'ratio', 'number | PhotoFrameRatio']
+  ]) {
+    const result = find({ component, prop, variant: 'banana' });
+    assert.equal(result.status, 'unverifiable', component);
+    assert.equal(result.available, false);
+    assert.deepEqual(result.checks, [
+      { hint: 'component', value: component, result: 'found' },
+      { hint: 'prop', value: prop, result: 'found' },
+      {
+        hint: 'variant',
+        value: 'banana',
+        result: 'unverifiable',
+        detail: `${prop} is of type ${type}; the artifact does not publish the named union's values`
       }
-      const result = find({ component: component.name, prop: prop.name, variant: 'no-such-value' });
-      assert.equal(result.status, 'unverifiable', `${component.name}.${prop.name}`);
-      assert.equal(result.checks[2].result, 'unverifiable', `${component.name}.${prop.name}`);
-      checked += 1;
-    }
+    ]);
   }
-  assert.ok(checked > 0);
+  const ordinary = find({ component: 'Stat', prop: 'value', variant: 'banana' });
+  assert.equal(ordinary.status, 'found');
+  assert.equal(ordinary.checks[2].result, 'not_applicable');
 });
 
 const needs = [
   ...artifact.components.map((component) => words(component.name).join(' ')),
-  ...artifact.catalog.map((row) => row.name),
+  ...artifact.catalog.flatMap((row) => (row.legacyName ? [row.name, row.legacyName] : [row.name])),
   ...artifact.tokens.map((entry) => entry.name),
   ...new Set(artifact.components.flatMap((component) => component.props.map((prop) => prop.name))),
   'progress bar',
@@ -197,19 +235,14 @@ const table = [
   [{ need: 'user menu' }, 'composition', ['catalog', 'UserMenu', 'exact'], []],
   [{ need: 'hover card' }, 'not_exported', ['catalog', 'HoverCard', 'exact'], []],
   [{ need: 'modal dialog' }, 'candidates', ['component', 'Dialog', 'partial'], ['SYNONYM_USED']],
-  [
-    { need: 'icon download' },
-    'candidates',
-    ['component', 'Icon', 'partial'],
-    ['UNMATCHED_TERMS', 'ENUM_VALUES_UNPUBLISHED']
-  ],
+  [{ need: 'icon download' }, 'candidates', ['component', 'Icon', 'partial'], ['UNMATCHED_TERMS']],
   [{ need: 'page header slot' }, 'candidates', ['component', 'PageHeader', 'partial'], []],
   [{ need: 'error color' }, 'candidates', ['token', '--color-status-danger', 'partial'], ['SYNONYM_USED']],
   [{ need: 'stepper' }, 'not_found', null, ['UNMATCHED_TERMS']],
   [{ need: 'date picker' }, 'not_found', null, ['UNMATCHED_TERMS']],
   [{ component: 'Button', prop: 'variant', variant: 'danger' }, 'not_found', ['component', 'Button', 'exact'], []],
   [{ component: 'Button', prop: 'variant', variant: 'dark' }, 'found', ['component', 'Button', 'exact'], []],
-  [{ component: 'Icon', prop: 'name', variant: 'download' }, 'unverifiable', ['component', 'Icon', 'exact'], []],
+  [{ component: 'Icon', prop: 'name', variant: 'download' }, 'found', ['component', 'Icon', 'exact'], []],
   [{ component: 'Dialog', prop: 'size' }, 'found', ['component', 'Dialog', 'exact'], []],
   [{ component: 'ModuleRail' }, 'not_exported', ['catalog', 'ModuleRail', 'exact'], []]
 ];
@@ -235,6 +268,14 @@ test('behavior on the installed artifact matches the approved table', () => {
   const toast = find({ need: 'toast' });
   assert.deepEqual(toast.matches[0].availability, { state: 'family', exports: ['ToastProvider', 'useToast'] });
   assert.equal(find({ need: 'icon download' }).matches[0].component, 'Icon');
+  const wordmark = find({ need: 'wordmark' });
+  assert.equal(wordmark.status, 'found');
+  assert.equal(wordmark.matches[0].component, 'Logo');
+  assert.deepEqual(wordmark.matches[0].variant, { axis: 'variant', value: 'wordmark' });
+  const list = find({ need: 'editorial divided list' });
+  assert.equal(list.status, 'candidates');
+  assert.equal(list.matches[0].component, 'ListItem');
+  assert.deepEqual(list.matches[0].variant, { axis: 'variant', value: 'editorial-divided' });
 });
 
 test('register: a token overridden by the token scope reports its scoped value', () => {

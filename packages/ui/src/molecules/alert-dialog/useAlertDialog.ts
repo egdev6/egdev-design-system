@@ -77,7 +77,7 @@ export function useAlertDialogContent(props: AlertDialogContentProps) {
     tone,
     rest,
     overlayClass: cn('eg-alert-dialog-backdrop', dialogScrimVariants(), dialogOverlayVariants({ flush: false, scope })),
-    panelClass: cn('eg-alert-dialog', dialogPanelVariants({ variant: 'centered', size: 'sm' }), className),
+    panelClass: cn('eg-alert-dialog', dialogPanelVariants({ variant: 'centered', size: 'sm', scope }), className),
     headClass: cn('eg-alert-dialog__head', alertDialogHeadVariants({ headerLayout: resolvedHeaderLayout })),
     titleRowClass: cn(alertDialogTitleRowVariants()),
     iconClass: cn(alertDialogIconVariants()),

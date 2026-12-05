@@ -139,14 +139,18 @@ Dry run: nothing written.
   `Add the design system agent rules to <project-relative path>.` as a text-only manual step. A project guide that is
   a symlink, hard link or not a regular file is never written or refused; if no checked file has the block, `init`
   prints `Add the design system agent rules to AGENTS.md by hand; it is a link or not a regular file.`
-  The block tells agents to use the DS and query the `egdev-design-system` MCP server when available; otherwise use
-  the vendored `@egdev/mcp` over stdio (`node node_modules/@egdev/mcp/dist/index.js`) or the project's
-  `design/system.md`. It states: "Classes passed to DS components may set only CSS properties in their `className`
-  contract (placement plus the component's published `classNameAllows`); anything else is DS046." It also tells agents
-  to follow the [consumer request flow](../../docs/distribution/consumer-requests.md) for missing capabilities. A block
-  scaffolded now also says not to hand-write colors, font sizes or weights, spacing or radii (DS053) and names the MCP
-  tools `find_capability` and `draft_consumer_request`. Existing marked blocks keep their previous wording until an app
-  edits it by hand.
+  The block tells agents to use the DS and query the `egdev-design-system` MCP server configured in `.mcp.json` when
+  available; otherwise use the vendored `@egdev/mcp` over stdio (the `command` and `args` of that `.mcp.json` entry,
+  run from the folder that holds the file) or the project's `design/system.md`. It names no script path, so it reads
+  the same in every layout: the `.mcp.json` entry holds the path that is right for the app, for example
+  `../node_modules/@egdev/mcp/dist/index.js` in an npm workspace app (see [Workspaces](#workspaces)). It states:
+  "Classes passed to DS components may set only CSS properties in their `className` contract (placement plus the
+  component's published `classNameAllows`); anything else is DS046." It also tells agents to follow the
+  [consumer request flow](../../docs/distribution/consumer-requests.md) for missing capabilities. A block scaffolded
+  now also says not to hand-write colors, font sizes or weights, spacing, radii or z-index layers (DS053) and names the
+  MCP tools `find_capability` and `draft_consumer_request`. Existing marked blocks keep their previous wording until an
+  app edits them by hand. In an npm workspace, if the block still names `node node_modules/@egdev/mcp/dist/index.js`,
+  replace that missing path with the pointer to `.mcp.json`.
 - Either project block is appended with at least one blank line, preserving all existing bytes and any extra blank
   lines. CRLF files keep their line-ending style. Existing content between the markers is never rewritten. Both writes
   appear in text and JSON plans, respect dry runs and roll back with the transaction.
@@ -442,7 +446,7 @@ Codes are stable: a code is never reused for another check.
 | DS050 | warning | `@egdev/mcp` is a dependency, but no `.mcp.json` in the project or an ancestor wires an existing `egdev-design-system` script, resolved from the folder of that `.mcp.json`. |
 | DS051 | warning | The nearest `design/system.md`, from the project up to its repository root (the nearest folder with `.git`), records a design system commit in its first line (`<!-- Generated from EGDEV design system <commit>; … -->`) other than the vendored one: regenerate it. Skipped without the file, a recorded commit or a single vendored commit. |
 | DS052 | warning | With `--from` at the same vendored commit, each guard allowlist entry whose `egdev6/egdev-design-system#N` issue occurs in `resolves` for a package the project uses names a mitigation to remove. One warning lists the relevant resolving packages and versions in package-name order, with the source line when available. Skipped without `--from`; with a release whose `resolves` is empty or absent it adds no finding; otherwise skipped when the vendored commit is mixed, absent or differs from the release, or when the allowlist cannot be loaded; `--fail-on-pending` does not change its severity. |
-| DS053 | warning | Guard: app CSS under `sourceDirectory`, outside `themeDirectory` and `exclude`, hand-writes a value where `@egdev/tokens` has a token family: a literal color (hex, named, or a color function with no `var()` and no `from`) in a color property or a custom property; a `px` or `rem` length (other than `0` and `±1px`) in `font-size`, `padding`, `margin`, `gap` or `border-radius`; a number or `bold`, `bolder`, `lighter` in `font-weight`; the size and weight in `font`. One finding per declaration. Allowlistable by file and declaration; `--fail-on-pending` does not change it. See [Guard allowlist](#guard-allowlist). |
+| DS053 | warning | Guard: app CSS under `sourceDirectory`, outside `themeDirectory` and `exclude`, hand-writes a value where `@egdev/tokens` has a token family: a literal color (hex, named, or a color function with no `var()` and no `from`) in a color property or a custom property; a `px` or `rem` length (other than `0` and `±1px`) in `font-size`, `padding`, `margin`, `gap` or `border-radius`; a number or `bold`, `bolder`, `lighter` in `font-weight`; the size and weight in `font`; a positive integer literal of 10 or more in `z-index`, including inside `calc()` but not `var()`. One finding per declaration. Allowlistable by file and declaration; `--fail-on-pending` does not change it. See [Guard allowlist](#guard-allowlist). |
 
 ## Workspaces
 
@@ -628,8 +632,8 @@ or class string as written (without quotes or template delimiters). Duplicate ca
 validation and stale-entry rules and DS043 pending rules apply.
 
 DS053 warns about hand-written values in app CSS where `@egdev/tokens` ships a token family (amendment
-`odd/tasks/tooling-702-705.md` S2, [#703](https://github.com/egdev6/egdev-design-system/issues/703)). It reads the
-declarations of `.css` files, CSS modules included, under `sourceDirectory`, outside `themeDirectory` and `exclude`, with
+`odd/tasks/tooling-702-705.md` S2, [#703](https://github.com/egdev6/egdev-design-system/issues/703); stacking layers
+in [#708](https://github.com/egdev6/egdev-design-system/issues/708)). It reads the declarations of `.css` files, CSS modules included, under `sourceDirectory`, outside `themeDirectory` and `exclude`, with
 the project's `postcss`. A file that does not parse is DS041 and produces no DS053. One warning per declaration:
 
 | Class | Properties | Counts as hand-written | Resolve with |
@@ -639,14 +643,19 @@ the project's `postcss`. A file that does not parse is DS041 and produces no DS0
 | Font weight | `font-weight`; the weight in `font` | Any number, or `bold`, `bolder`, `lighter` | `var(--text-<recipe>--font-weight)`, or the DS typography components |
 | Spacing | `padding`, `margin` and their side and logical longhands, `gap`, `row-gap`, `column-gap`, `grid-gap` | A `px` or `rem` length other than `0` and `±1px` | `var(--space-N)` or `var(--spacing-N)` |
 | Radius | `border-radius` and its corner and logical longhands | A `px` or `rem` length other than `0` and `±1px` | `var(--radius-*)` |
+| Layer | `z-index` | A positive integer literal of 10 or more outside `var()`, including in `calc()` | `var(--z-index-<layer>)` |
 
+- Use a named layer for role-based stacking. DS053 allows `auto`, CSS-wide keywords, integers from 0 to 9, negatives,
+  and `var()` with or without a fallback. For example, `calc(var(--z-index-modal, 400) + 1)` passes; changing the offset
+  to 100 warns. App-owned layers can be named `--z-index-app-<name>` in `themeDirectory` or `@theme`. Request a shared
+  layer through the [consumer request flow](../../docs/distribution/consumer-requests.md).
 - A custom property is checked for colors only: `--hub-blur: 12px` is an app parameter, while `--brand: #ff0036` is a
   palette entry that belongs in `themeDirectory`.
 - Never findings: `0` and `±1px` (the hairline); keywords (`inherit`, `none`, `auto`, `normal`, `transparent`,
   `currentColor`) and system colors (`CanvasText`, `Highlight`, …); everything inside `var()`, fallbacks included
   (`var(--space-4, 16px)`); strings, `url()` and comments; units other than `px` and `rem` (`em`, `%`, `ch`, viewport and
   container units); every property without a token family (`width`, `height`, `top`, `inset`, `line-height`,
-  `letter-spacing`, `opacity`, `z-index`, `transition`, `border-width`); at-rule conditions (`@media (max-width: 400px)`);
+  `letter-spacing`, `opacity`, `transition`, `border-width`); at-rule conditions (`@media (max-width: 400px)`);
   and declarations inside `@font-face`, `@property`, `@counter-style`, `@font-feature-values`, `@page`, `@theme` (where
   a Tailwind app names its own tokens) and `@media print`. Nested rules and `@media`, `@supports`, `@layer`,
   `@container`, `@scope`, `@starting-style` and `@keyframes` are read. Math functions are read:
@@ -667,9 +676,9 @@ the project's `postcss`. A file that does not parse is DS041 and produces no DS0
   fixed declaration leaves its entry stale (DS042, an error); `<localRepo>#TBD-*` placeholders count for DS043.
 - DS053 is a warning: it never changes an exit code and `--fail-on-pending` does not touch it. A later flag that makes
   it an error, and a default flip, are separate decisions.
-- **Not inspected in v1:** `z-index` (no token family; see [#708](https://github.com/egdev6/egdev-design-system/issues/708)),
-  shadow geometry, durations, easing and breakpoints, `width`, `height`, `top`, `inset`, `line-height`, `letter-spacing`
-  and `opacity`, JSX `style` objects, Tailwind arbitrary values, and SCSS, Less and CSS-in-JS templates.
+- **Not inspected:** shadow geometry, durations, easing and breakpoints, `width`, `height`, `top`, `inset`,
+  `line-height`, `letter-spacing` and `opacity`, JSX `style` objects, Tailwind class strings (including `z-50`), and
+  SCSS, Less and CSS-in-JS templates. The check is not gated on the installed tokens version.
 
 `@egdev/cli` publishes a type-only entry (`types/index.d.ts`) with the entry shape doctor validates (DS042), so the
 allowlist is checked at compile time:

@@ -68,7 +68,7 @@ test('CLI writes, checks, refreshes and rejects unsafe targets', () => {
     const first = run('--write');
     assert.equal(first.status, 0);
     assert.equal(first.stderr, notice(target));
-    assert.match(first.stdout, /^.+design\/system\.md: @egdev\/effects@/);
+    assert.equal(first.stdout, `${target}: ${packages}\n`);
     const bytes = readFileSync(target, 'utf8');
     const firstTime = lstatSync(target).mtimeMs;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30);

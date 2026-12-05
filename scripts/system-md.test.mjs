@@ -25,6 +25,58 @@ test('golden matches and detects artifact changes', () => {
   copy.tokens[0].value += '-changed';
   assert.notEqual(renderSystemMd(copy), golden);
 });
+test('the published reference includes the enriched artifact facts', () => {
+  const heading = artifact.components.find(({ name }) => name === 'Heading');
+  const level = heading.props.find(({ name }) => name === 'level');
+  const retired = artifact.catalog.find(({ name }) => name === 'HoverCard');
+  const convention = artifact.propNaming.find(({ id }) => id === 'page-top-bar-slot');
+  const lines = golden.split('\n');
+  assert.ok(lines.includes(`- Heading (components[] · ${heading.source}): ${heading.summary}`));
+  assert.ok(
+    lines.includes(
+      `  - level: enum (${level.values.join(', ')}); ${level.description} (components[] · ${heading.source})`
+    )
+  );
+  assert.ok(
+    lines.includes(
+      `- HoverCard — retired; use ${retired.replacement.join(', ')}; record ${retired.specPath} (catalog[] · docs/catalog.json)`
+    )
+  );
+  assert.ok(
+    lines.includes(
+      `- ${convention.id}: ${convention.name}; ${convention.status}; ${convention.components.join(', ')}; ${convention.meaning} (propNaming[] · skills/_shared/prop-naming.json)`
+    )
+  );
+});
+
+test('the reference lists all nine stacking layers in their own token table', () => {
+  const markdown = renderSystemMd(artifact);
+  const stacking = markdown.split(/^## /m).find((section) => section.startsWith('Stacking layers\n\n'));
+  assert.ok(stacking, 'Expected a Stacking layers reference group');
+  const rows = [
+    ['base', 0],
+    ['fixed', 200],
+    ['modal', 400],
+    ['popover', 500],
+    ['raised', 10],
+    ['skip-link', 300],
+    ['sticky', 100],
+    ['toast', 600],
+    ['tooltip', 700]
+  ].map(([layer, value]) => `| --z-index-${layer} | ${value} | theme |  | tokens[] · packages/tokens/src/theme.css |`);
+  assert.deepEqual(stacking.trimEnd().split('\n'), [
+    'Stacking layers',
+    '',
+    '| Name | Value | Group | Usage | Source |',
+    '| --- | --- | --- | --- | --- |',
+    ...rows
+  ]);
+  assert.deepEqual(
+    markdown.split('\n').filter((line) => line.startsWith('| --z-index-')),
+    rows
+  );
+});
+
 test('scoped facts have a separate Pulso table without changing default token rows', () => {
   const old = { ...artifact };
   delete old.tokenScopes;

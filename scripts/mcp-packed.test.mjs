@@ -63,11 +63,12 @@ test('offline packed install answers all tools with its installed artifact', { t
     try {
       const call = async (name, args = {}) =>
         JSON.parse((await client.callTool({ name, arguments: args })).content[0].text);
-      const components = artifact.catalog.map(({ name, package: pkg, level, available }) => ({
+      const components = artifact.catalog.map(({ name, package: pkg, level, available, status }) => ({
         name,
         package: pkg,
         level,
-        available
+        available,
+        ...(status === undefined ? {} : { status })
       }));
       assert.deepEqual(await call('list_components'), { designSystem, components, total: components.length });
       const component = artifact.components[0];
@@ -93,6 +94,24 @@ test('offline packed install answers all tools with its installed artifact', { t
       assert.equal(lookup.status, 'found');
       assert.equal(lookup.matches[0].component, exported.name);
       assert.equal(lookup.matches[0].source, exported.source);
+      const icon = artifact.components.find(({ name }) => name === 'Icon');
+      const iconName = icon.props.find(({ name }) => name === 'name');
+      assert.ok(iconName.values.includes('download'));
+      const glyph = await call('find_capability', { component: icon.name, prop: iconName.name, variant: 'download' });
+      assert.equal(glyph.status, 'found');
+      assert.equal(glyph.available, true);
+      assert.deepEqual(glyph.checks[2], { hint: 'variant', value: 'download', result: 'found' });
+      const retirement = artifact.catalog.find(({ name }) => name === 'HoverCard');
+      const retired = await call('find_capability', { component: retirement.name });
+      assert.equal(retired.status, 'not_exported');
+      assert.equal(retired.available, false);
+      const recordUrl = `https://github.com/egdev6/egdev-design-system/blob/main/${retirement.specPath}`;
+      assert.deepEqual(retired.matches[0].availability, {
+        state: retirement.status,
+        replacement: retirement.replacement,
+        recordUrl
+      });
+      assert.ok(retired.guidance.includes(recordUrl));
       const absent = await call('find_capability', { need: 'quantum flux capacitor' });
       assert.equal(absent.status, 'not_found');
       assert.deepEqual(absent.matches, []);

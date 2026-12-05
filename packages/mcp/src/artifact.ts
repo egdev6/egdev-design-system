@@ -5,6 +5,7 @@ export type Component = {
   name: string;
   package: string;
   source: string;
+  summary?: string;
   props: unknown[];
   variants: unknown[];
   parts?: unknown[];

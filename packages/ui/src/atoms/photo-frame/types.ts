@@ -179,7 +179,7 @@ export const photoFrameCaptionVariants = cva(
         // Bound the overlap by both the token and a fraction of the available inline size.
         // The minimum block size prevents short labels from shrinking the figure below the media.
         overlay: [
-          'z-10 flex items-start px-3 min-h-12 [margin-block-start:max(-12.5%,calc(-1*var(--space-12)))]',
+          'z-raised flex items-start px-3 min-h-12 [margin-block-start:max(-12.5%,calc(-1*var(--space-12)))]',
           // One eyebrow line plus plate padding and the intended 16px inset; longer captions grow in flow.
           '[:root[data-eg-register=pulso]_&]:[--eg-photo-caption-overlap:calc(var(--text-label-eyebrow)*var(--text-label-eyebrow--line-height)_+_var(--space-7))]',
           '[:root[data-eg-register=pulso]_&]:[margin-block-start:max(-12.5%,calc(-1*var(--eg-photo-caption-overlap)))]',

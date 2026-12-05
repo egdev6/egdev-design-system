@@ -162,7 +162,7 @@ export const tableVariants = cva('eg-table w-full border-collapse');
 export const captionVariants = cva('text-label-default text-fg-muted text-start px-4 py-3');
 export const headerVariants = cva(
   'bg-surface-2 border-b border-border-default font-display text-label-eyebrow uppercase text-fg-muted whitespace-nowrap text-start',
-  { variants: { size: { md: 'py-2.5 px-4', sm: 'py-2 px-3' }, sticky: { true: 'sticky top-0 z-10' } } }
+  { variants: { size: { md: 'py-2.5 px-4', sm: 'py-2 px-3' }, sticky: { true: 'sticky top-0 z-sticky' } } }
 );
 export const cellVariants = cva(
   'text-label-default [font-weight:var(--text-body-default--font-weight)] [line-height:var(--text-meta--line-height)] text-fg-secondary align-top border-b border-border-subtle group-last:border-b-0',

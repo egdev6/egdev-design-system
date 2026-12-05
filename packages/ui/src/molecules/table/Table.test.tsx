@@ -183,13 +183,17 @@ describe('Table', () => {
     );
     const viewport = screen.getByRole('group', { name: 'Items' });
     expect(viewport).toHaveClass('max-h-[calc(var(--space-24)*3)]');
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('sticky');
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('sticky', 'z-sticky');
     const frame = viewport.parentElement;
     expect(frame).toHaveClass('eg-table-wrap', 'w-64');
     expect(frame).not.toHaveClass('w-32');
     expect(screen.getByRole('table')).not.toHaveClass('w-64');
     rerender(<Table label='Items' columns={columns} rows={rows} maxHeight='lg' />);
     expect(viewport).toHaveClass('max-h-[calc(var(--space-24)*6)]');
+    rerender(<Table label='Items' columns={columns} rows={rows} />);
+    const header = screen.getByRole('columnheader', { name: 'Name' });
+    expect(header).not.toHaveClass('sticky');
+    expect(header).not.toHaveClass('z-sticky');
   });
   it('renders empty messages and details without a header', () => {
     const { rerender } = render(

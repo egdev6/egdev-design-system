@@ -847,10 +847,10 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
   const supported = cssBlock(utilities, /@supports\s*\(justify-self:\s*self-end\)\s*\{/);
   assert.ok(supported.includes('.' + logicalEnd.replace(/[^\w-]/g, '\\$&')));
   assert.match(rule(logicalEnd), /justify-self:\s*self-end\s*;/);
-  const overlay = '[:has(>_&)]:z-50';
+  const overlay = '[:has(>_&)]:z-modal';
   const panelSelector = ('.' + overlay.replace(/[^\w-]/g, '\\$&')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   assert.match(utilities, new RegExp(String.raw`^\s*\*?:has\(\s*>\s*${panelSelector}\)\s*\{`, 'm'));
-  assert.match(rule(overlay), /z-index:\s*50/);
+  assert.match(rule(overlay), /z-index:\s*var\(--z-index-modal,\s*400\)\s*;/);
   const reduced = rule(reducedName);
   assert.match(reduced, /\[data-state[=\s]+["']?glass/);
   assert.match(reduced, /background-color:\s*var\(--color-surface-2[,)]/);
@@ -4924,7 +4924,7 @@ test('Panel accent edge exports logical token utilities and opt-in SSR for both 
   const base = [
     'before:absolute',
     'before:pointer-events-none',
-    'before:z-10',
+    'before:z-raised',
     "before:content-['']",
     'before:[inline-size:var(--space-1)]',
     'before:bg-fg-brand-default'
@@ -4944,7 +4944,7 @@ test('Panel accent edge exports logical token utilities and opt-in SSR for both 
   const bindings = [
     ['before:absolute', /position:\s*absolute/],
     ['before:pointer-events-none', /pointer-events:\s*none/],
-    ['before:z-10', /z-index:\s*10/],
+    ['before:z-raised', /z-index:\s*var\(--z-index-raised,\s*10\)\s*;/],
     ["before:content-['']", /--tw-content:\s*(['"])\1/],
     ['before:[inline-size:var(--space-1)]', /inline-size:\s*var\(--space-1\)/],
     ['before:bg-fg-brand-default', /background-color:\s*var\(--color-fg-brand-default[,)]/],
@@ -6452,7 +6452,7 @@ test('ButtonGroup ships static spacing, wrapping, logical child corners and focu
     String.raw`.\*\:not-first\:rounded-s-sm`,
     String.raw`.\*\:not-last\:rounded-e-sm`,
     String.raw`.\*\:focus-visible\:relative`,
-    String.raw`.\*\:focus-visible\:z-10`
+    String.raw`.\*\:focus-visible\:z-raised`
   ]) {
     assert.ok(utilities.includes(selector), `Missing ButtonGroup utility ${selector}`);
   }
@@ -6469,7 +6469,7 @@ test('ButtonGroup ships static spacing, wrapping, logical child corners and focu
   assert.match(start, /:not\(:first-child\)/);
   assert.match(end, /:not\(:last-child\)/);
   assert.match(rule(String.raw`.\*\:focus-visible\:relative`), /position:\s*relative/);
-  assert.match(rule(String.raw`.\*\:focus-visible\:z-10`), /z-index:\s*10/);
+  assert.match(rule(String.raw`.\*\:focus-visible\:z-raised`), /z-index:\s*var\(--z-index-raised,\s*10\)\s*;/);
   assert.ok(
     utilities.indexOf(String.raw`.\*\:not-first\:rounded-s-sm`) > utilities.indexOf('.rounded-md'),
     'Parent child-corner utilities must follow the atom radius utility'
@@ -7659,7 +7659,9 @@ test('UI ships the Tooltip overlay recipe, fallbacks and fade as token utilities
   assert.match(fallback('bg-surface-2'), /background-color:\s*var\(--color-surface-2[,)]/);
   assert.match(fallback('backdrop-blur-none'), /--tw-backdrop-blur:\s*;/);
   assert.match(fallback('backdrop-saturate-100'), /--tw-backdrop-saturate:\s*saturate\(100%\)/);
-  // D12/D14: no z-index, no transform and no stylesheet rule for the public marker.
+  // #708 amended D12: the hint uses the tooltip layer utility, not a component rule.
+  assert.match(rule('.z-tooltip'), /z-index:\s*var\(--z-index-tooltip,\s*700\)\s*;/);
+  // D14: no stylesheet rule for the public marker.
   assert.doesNotMatch(css, /\.eg-tooltip[^{]*\{/, 'Tooltip has no stylesheet: its marker carries no rule');
 });
 

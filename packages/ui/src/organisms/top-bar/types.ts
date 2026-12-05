@@ -90,7 +90,7 @@ export type TopBarPartProps = {
 
 export const topBarVariants = cva(
   [
-    'eg-topbar fixed inset-x-0 top-0 z-10 box-border w-full [container-type:normal] [container-name:none] transition-none',
+    'eg-topbar fixed inset-x-0 top-0 z-fixed box-border w-full [container-type:normal] [container-name:none] transition-none',
     'border-0 border-b border-solid [backdrop-filter:none] [-webkit-backdrop-filter:none]',
     'data-[state=transparent]:border-transparent data-[state=transparent]:bg-transparent data-[state=transparent]:bg-none data-[state=transparent]:shadow-none',
     'data-[state=glass]:bg-none data-[state=glass]:bg-surface-overlay data-[state=glass]:border-border-hairline-strong data-[state=glass]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)]',
@@ -175,8 +175,8 @@ export const topBarFullVariants = cva('@max-[900px]:hidden [@container_(width=90
 export const topBarCompactVariants = cva('hidden @max-[900px]:block [@container_(width=900px)]:block');
 export const topBarUserVariants = cva('shrink-0');
 
-/** Stack only this viewport sheet's overlay above the fixed header; align to its own direction. */
-export const topBarSheetVariants = cva('supports-[justify-self:self-end]:[justify-self:self-end] [:has(>_&)]:z-50');
+/** Put only this viewport sheet's overlay on the modal layer; align the sheet to its own direction. */
+export const topBarSheetVariants = cva('supports-[justify-self:self-end]:[justify-self:self-end] [:has(>_&)]:z-modal');
 export const topBarSheetListVariants = cva('m-0 grid list-none gap-2 p-0');
 export const topBarSheetLinkVariants = cva(
   'box-border flex w-full min-h-14 min-w-14 items-center wrap-anywhere px-3 py-2 font-sans text-body-large text-fg-secondary no-underline hover:text-fg-default aria-[current=page]:text-fg-default aria-[current=page]:underline focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-focus-ring focus-visible:-outline-offset-(--focus-width)'

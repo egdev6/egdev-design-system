@@ -128,13 +128,14 @@ describe('ButtonGroup v0.1 public contract', () => {
       '*:not-first:rounded-s-sm',
       '*:not-last:rounded-e-sm',
       '*:focus-visible:relative',
-      '*:focus-visible:z-10'
+      '*:focus-visible:z-raised'
     );
     expect(group).not.toHaveClass('flex-wrap', 'items-center', 'gap-3');
     expect(group.innerHTML).toBe(standalone);
     rerender(<ButtonGroup variant='spaced'>{children}</ButtonGroup>);
     expect(group).toHaveClass('flex-wrap', 'gap-3');
-    expect(group).not.toHaveClass('*:not-first:rounded-s-sm', '*:not-last:rounded-e-sm', '*:focus-visible:z-10');
+    expect(group).not.toHaveClass('*:not-first:rounded-s-sm', '*:not-last:rounded-e-sm');
+    expect(group).not.toHaveClass('*:focus-visible:z-raised');
   });
 
   it('retains each enabled tab stop, skips only disabled children and adds no arrow navigation', async () => {

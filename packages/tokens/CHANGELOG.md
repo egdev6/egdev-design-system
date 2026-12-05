@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Add nine register-independent stacking layers from `--z-index-base` to `--z-index-tooltip`,
+  available in native CSS and as Tailwind `z-<layer>` utilities. Integers from 0 to 9 and negatives
+  remain available for local stacking. (#708)
+
 ## 0.13.0
 
 ### Added

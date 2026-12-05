@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `find_capability` uses published enum values and catalog statuses when available, names the replacement and record for retired components, resolves legacy labels as pointers rather than exports, and includes component excerpts and prop-naming meanings. `list_components` includes published catalog statuses. Refs #709.
+
+### Fixed
+
+- `Text` with `variant=eyebrow` now returns `found` instead of `not_found`. `Gauge` with `size=banana` now returns `unverifiable` instead of `found`, as do value claims on other non-enum unions with a named type. Refs #709.
+
 ## 0.5.0
 
 ### Added

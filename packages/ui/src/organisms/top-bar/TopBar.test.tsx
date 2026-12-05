@@ -441,7 +441,11 @@ describe('TopBar compact navigation', () => {
     const trigger = launcher();
     await user.click(trigger);
     expect(sheet()).toHaveAttribute('dir', 'rtl');
-    expect(sheet()).toHaveClass('justify-self-end', 'supports-[justify-self:self-end]:[justify-self:self-end]');
+    expect(sheet()).toHaveClass(
+      'justify-self-end',
+      'supports-[justify-self:self-end]:[justify-self:self-end]',
+      '[:has(>_&)]:z-modal'
+    );
     for (const button of [trigger, within(sheet()).getByRole('button', { name: mobileNavigation.dismissLabel })]) {
       expect(button).toHaveClass('eg-icon-btn', 'size-12', 'after:size-14');
       expect(button.querySelector('button')).toBeNull();
@@ -643,7 +647,15 @@ describe('TopBar', () => {
     const nav = within(header).getByRole('navigation', { name: 'Main' });
     expect(document.documentElement).not.toHaveAttribute('data-eg-register');
     expect(header).not.toHaveAttribute('data-state');
-    expect(header).toHaveClass('eg-topbar', 'fixed', 'w-full', 'bg-transparent', 'border-transparent', 'shadow-none');
+    expect(header).toHaveClass(
+      'eg-topbar',
+      'fixed',
+      'z-fixed',
+      'w-full',
+      'bg-transparent',
+      'border-transparent',
+      'shadow-none'
+    );
     expect(nav.parentElement).toHaveClass('max-w-[var(--content-max)]', 'px-[var(--gutter)]', 'h-[var(--nav-height)]');
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '#home');
     expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
@@ -1194,6 +1206,7 @@ describe('TopBar', () => {
     );
     const header = screen.getByRole('banner');
     expect(header).toHaveClass('eg-topbar', 'fixed', 'z-50', '[container-type:normal]', '[container-name:none]');
+    expect(header).not.toHaveClass('z-fixed');
     expect(header).not.toHaveClass('@container');
     expect(header.querySelector('.\\@container')).not.toBeNull();
     expect(header.innerHTML).not.toMatch(/eg-topbar__|is-scrolled|is-open/);

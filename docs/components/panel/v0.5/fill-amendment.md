@@ -130,3 +130,7 @@ A fill `PanelBody` keeps a visible keyboard focus indicator in forced colors ([#
 - **Scope.** No prop, default, export, registry convention, token, dependency or stylesheet changes, and Panel stays passive: no `tabIndex`, role or name. This is an amendment, not a new snapshot: the identity above stays that of the approved version and is not recomputed for this appended section.
 
 Evidence: `packages/ui/src/molecules/panel/Panel.test.tsx` (`Panel forced-colors focus (#553)` and the exact-additions check of `Panel fill contract`): the public Body classes in every tone and variant, that no other zone and no Body without `fill` carries a forced-colors utility, the absence of any normal-mode outline utility besides the removal, and the compiled rules (selector, `@media (forced-colors: active)` condition, declarations, cascade over the outline removal). RED before the change: 13 of the 79 tests failed (the six exact-additions cases and the six Body cases lacked the four classes, plus the cross-zone check), the 66 others passed; GREEN after it: all 79 tests of the file pass. A real-browser forced-colors check of this Body is **Not evaluated**, nor are real Windows High Contrast themes and visual conformity.
+
+## Amendment (#708)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). The opt-in logical-start accent edge uses `before:z-raised`. It still resolves to 10 for the decorative lift and sits below fixed chrome in the same stacking context. No effect on the default with no edge, the fill layout, or the public API.

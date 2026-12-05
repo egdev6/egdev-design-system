@@ -409,6 +409,24 @@
   --blur-glass: 16px;
   /* --blur-overlay — Material v2 · desenfoque de color-surface-overlay (con saturate 150 %). */
   --blur-overlay: 20px;
+  /* --z-index-base — Stacking baseline: in-flow content and the explicit reset of a lifted state. */
+  --z-index-base: 0;
+  /* --z-index-raised — Local lift above in-flow siblings. The lowest layer: local values 1 to 9 and negatives stay below it. */
+  --z-index-raised: 10;
+  /* --z-index-sticky — Content pinned inside a scroll container: sticky table headers and side rails. */
+  --z-index-sticky: 100;
+  /* --z-index-fixed — Fixed page chrome: TopBar, SectionNav dock, an app's own header, rail or bottom bar. */
+  --z-index-fixed: 200;
+  /* --z-index-skip-link — A focused skip link, above the fixed chrome (WCAG 2.4.11). */
+  --z-index-skip-link: 300;
+  /* --z-index-modal — Modal surfaces and their scrim. Equal values stack in DOM order. */
+  --z-index-modal: 400;
+  /* --z-index-popover — Anchored floating surfaces. Above modal because they open from inside one. */
+  --z-index-popover: 500;
+  /* --z-index-toast — Notifications, above anchored surfaces and modals. */
+  --z-index-toast: 600;
+  /* --z-index-tooltip — Transient hints, the highest layer. */
+  --z-index-tooltip: 700;
   /* --ease-out — Curva por defecto de toda la interfaz. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* --ease-overshoot — Solo registro Show: entradas con rebote. */

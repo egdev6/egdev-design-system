@@ -441,7 +441,7 @@ describe('Toast public contract', () => {
       api?.show({ title: 'Third' });
     });
     expect(titles()).toEqual(['First', 'Second', 'Third']);
-    expect(viewport()).toHaveClass('eg-toast-viewport', 'fixed', 'bottom-6', 'end-6', 'gap-2', 'flex-col');
+    expect(viewport()).toHaveClass('eg-toast-viewport', 'fixed', 'z-toast', 'bottom-6', 'end-6', 'gap-2', 'flex-col');
   });
 
   it.each([

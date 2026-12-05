@@ -75,7 +75,7 @@ describe('Popover public contract', () => {
     const dialog = screen.getByRole('dialog', { name: 'Display settings' });
     expect(container).not.toContainElement(dialog);
     expect(document.body).toContainElement(dialog);
-    expect(dialog).toHaveClass('eg-popover', 'eg-surface');
+    expect(dialog).toHaveClass('eg-popover', 'eg-surface', 'z-popover');
     expect(dialog).not.toHaveAttribute('aria-modal');
     expect(dialog).toHaveAttribute('data-side', 'bottom');
     expect(dialog).toHaveAttribute('data-align', 'start');

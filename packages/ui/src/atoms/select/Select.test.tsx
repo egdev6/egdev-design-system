@@ -175,7 +175,7 @@ describe('Select public contract', () => {
     await open(key);
     const listbox = screen.getByRole('listbox');
     expect(container.contains(listbox)).toBe(false);
-    expect(listbox).toHaveClass('eg-select-content');
+    expect(listbox).toHaveClass('eg-select-content', 'z-popover');
     expect(within(listbox).getAllByRole('option')).toHaveLength(2);
     expect(button).toHaveAttribute('aria-expanded', 'true');
   });

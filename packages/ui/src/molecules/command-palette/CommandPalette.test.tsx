@@ -24,13 +24,13 @@ const items: [CommandPaletteItem, CommandPaletteItem, CommandPaletteItem] = [
 ];
 
 describe('CommandPalette', () => {
-  it('preserves the shared scrim overlay class baseline', () => {
+  it('adds the modal layer while preserving the shared scrim overlay class baseline', () => {
     render(<CommandPalette defaultOpen={true} items={items} />);
     const overlay = document.querySelector('.eg-palette');
-    expect(overlay).toHaveClass('fixed', 'inset-0', 'bg-bg-scrim/72', 'backdrop-blur-none');
+    expect(overlay).toHaveClass('fixed', 'inset-0', 'bg-bg-scrim/72', 'backdrop-blur-none', 'z-modal');
     expect(
       createHash('sha256')
-        .update(overlay?.className ?? '')
+        .update(overlay?.className.replace(' z-modal', '') ?? '')
         .digest('hex')
     ).toBe('aed654be1d10d4a1267ec18b5d79a6899c36a36270ee21aa82456a00c4401932');
   });

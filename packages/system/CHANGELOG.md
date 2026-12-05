@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `design-system.json` publishes complete enum prop value lists, one-line component summaries, reasons for unavailable catalog rows with family exports or retirement records, legacy catalog labels, and prop-naming meanings and non-empty aliases. `system.md` renders these component, catalog and naming facts. The schema remains `1.0.0`. (#709)
+
 ## 0.26.1
 
 ### Changed

@@ -371,6 +371,7 @@ describe('PhotoFrame caption placement and accent (v0.6)', () => {
     expect(figure.getAttributeNames()).toEqual(['data-ratio', 'data-variant', 'data-focal-point', 'class']);
     expect(figure.querySelectorAll('figcaption')).toHaveLength(1);
     expect(figure.lastElementChild).toBe(caption);
+    expect(caption).toHaveClass('z-raised');
     expect(caption?.textContent).toBe(props.imageCaption);
     expect(screen.getByRole('img', { name: base.alt })).toBe(image);
     expect(image).toHaveAttribute('src', base.src);

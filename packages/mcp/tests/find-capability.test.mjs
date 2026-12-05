@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { excerptOf } from '../dist/capability/matches.js';
 import { createFolder, foldCandidates, needTerms, words } from '../dist/capability/normalize.js';
@@ -579,6 +580,217 @@ test('variant claims use anatomy axis values, true and false for booleans, and s
   const notApplicable = find({ component: 'Button', prop: 'label', variant: 'anything' });
   assert.equal(notApplicable.checks[2].result, 'not_applicable');
   assert.equal(notApplicable.status, 'found', 'not_applicable passes the conjunction, as approved');
+});
+
+test('older artifacts retain their exact lookup results for the enriched surfaces', () => {
+  const run = createFindCapability(makeArtifact());
+  const queries = [
+    { component: 'Toast' },
+    { component: 'HoverCard' },
+    { component: 'ListItem row variant' },
+    { component: 'Button', prop: 'variant', variant: 'danger' },
+    { component: 'Icon', prop: 'name', variant: 'download' },
+    { need: 'keyboard trap' },
+    { need: 'icon download' },
+    { component: 'Button', prop: 'size' }
+  ];
+  const digest = createHash('sha256')
+    .update(JSON.stringify(queries.map(run)))
+    .digest('hex');
+  assert.equal(digest, '651eca740e5abe77ca490c240a9bbc43f58751fe843a8caa648ae0cc751e16d7');
+});
+
+test('published enum values override same-name axes for claims and discovery', () => {
+  const artifact = artifactWith({
+    exports: [
+      exportRow('Mark', {
+        props: [
+          prop('variant', 'enum', '', { values: ['full', 'wordmark'] }),
+          prop('level', 'enum', '', { values: [1, 2, 10] })
+        ],
+        axes: { variant: ['axis-only', 'full'], register: ['grafito'] }
+      })
+    ]
+  });
+  const result = find({ component: 'Mark', prop: 'variant', variant: 'wordmark' }, artifact);
+  assert.equal(result.status, 'found');
+  assert.equal(result.available, true);
+  assert.deepEqual(result.checks[2], { hint: 'variant', value: 'wordmark', result: 'found' });
+  assert.equal(result.matches[1].valuesKnown, true);
+  assert.deepEqual(labels(result), ['component Mark', 'prop Mark.variant', 'variant Mark.variant=wordmark']);
+  for (const prop of ['variant', undefined]) {
+    const stale = find({ component: 'Mark', prop, variant: 'axis-only' }, artifact);
+    assert.equal(stale.status, 'not_found');
+    assert.equal(stale.available, false);
+  }
+  assert.deepEqual(find({ component: 'Mark', prop: 'variant', variant: 'axis-only' }, artifact).checks[2], {
+    hint: 'variant',
+    value: 'axis-only',
+    result: 'not_found',
+    detail: 'known values: full, wordmark'
+  });
+  for (const value of ['wordmark', 'grafito']) {
+    assert.equal(find({ need: value }, artifact).status, 'found');
+  }
+  assert.equal(find({ need: 'axis-only' }, artifact).status, 'not_found');
+  assert.equal(find({ component: 'Mark', prop: 'level', variant: '2' }, artifact).status, 'found');
+  assert.deepEqual(find({ component: 'Mark', prop: 'level', variant: '-2' }, artifact).checks[2], {
+    hint: 'variant',
+    value: '-2',
+    result: 'not_found',
+    detail: 'known values: 1, 2, 10'
+  });
+});
+
+test('published catalog status and family exports take priority over name inference', () => {
+  const artifact = artifactWith({
+    exports: [exportRow('GroupPart'), exportRow('Other')],
+    catalog: [
+      catalogRow('Group', 'recipe', { available: false, status: 'family', exports: ['Other'] }),
+      catalogRow('GroupPart', 'atom', { available: true }),
+      catalogRow('Other', 'atom'),
+      catalogRow('GroupPlan', 'molecule', { available: false, status: 'composition', composes: ['Other'] })
+    ]
+  });
+  for (const hint of [{ component: 'Group' }, { need: 'Group' }]) {
+    const result = find(hint, artifact);
+    assert.equal(result.status, 'found');
+    assert.equal(result.available, true);
+    assert.deepEqual(result.matches[0].availability, { state: 'family', exports: ['Other'] });
+  }
+  const inferred = structuredClone(artifact);
+  delete inferred.catalog[0].exports;
+  assert.deepEqual(find({ component: 'Group' }, inferred).matches[0].availability, {
+    state: 'family',
+    exports: ['GroupPart']
+  });
+  const composition = find({ component: 'GroupPlan' }, artifact);
+  assert.equal(composition.status, 'composition');
+  assert.deepEqual(composition.matches[0].availability, { state: 'composition', composes: ['Other'] });
+});
+
+test('retired matches give the replacement and record without claiming availability', () => {
+  const artifact = makeArtifact();
+  const record = 'docs/components/hover-card/RETIRED.md';
+  const recordUrl = `https://github.com/egdev6/egdev-design-system/blob/main/${record}`;
+  Object.assign(
+    artifact.catalog.find((row) => row.name === 'HoverCard'),
+    {
+      status: 'retired',
+      replacement: ['Popover'],
+      specPath: record
+    }
+  );
+  for (const hint of [{ component: 'HoverCard', prop: 'side' }, { need: 'hover card' }]) {
+    const answer = find(hint, artifact);
+    assert.equal(answer.status, 'not_exported');
+    assert.equal(answer.available, false);
+    assert.deepEqual(answer.matches[0].availability, { state: 'retired', replacement: ['Popover'], recordUrl });
+    assert.ok(answer.guidance.includes(recordUrl));
+    assert.match(answer.guidance, /retired.*Popover/);
+    assert.doesNotMatch(answer.guidance, /does not say which/);
+    if (answer.checks) {
+      assert.deepEqual(
+        answer.checks.map(({ result }) => result),
+        ['not_exported', 'unverifiable']
+      );
+    }
+  }
+});
+
+test('legacy hints point to successors without claiming availability or merging absorbed rows', () => {
+  const absorbed = (legacyName, owner) =>
+    catalogRow('Old row', 'molecule', { available: false, legacyName, status: 'absorbed', composes: [owner] });
+  const artifact = artifactWith({
+    exports: ['FieldMessage', 'Input', 'Notice', 'Panel', 'Toast', 'Popover'].map((name) => exportRow(name)),
+    catalog: [
+      catalogRow('Input', 'atom', { legacyName: 'Field (input)' }),
+      catalogRow('FieldMessage', 'atom', { legacyName: 'Field message' }),
+      catalogRow('OldOverlay', 'atom', {
+        available: false,
+        status: 'retired',
+        legacyName: 'OldOverlayAlias',
+        replacement: ['Popover'],
+        specPath: 'docs/components/old-overlay/RETIRED.md'
+      }),
+      absorbed('ArticleItem', 'Notice'),
+      absorbed('NoteItem', 'Panel'),
+      absorbed('StreamItem', 'Toast')
+    ]
+  });
+  for (const [legacy, successor, status] of [
+    ['Field (input)', 'Input', 'candidates'],
+    ['Field message', 'FieldMessage', 'candidates'],
+    ['OldOverlayAlias', 'OldOverlay', 'candidates'],
+    ['ArticleItem', 'Old row', 'not_exported'],
+    ['note-item', 'Old row', 'not_exported'],
+    ['StreamItem', 'Old row', 'not_exported']
+  ]) {
+    for (const args of [{ component: legacy }, { need: legacy }]) {
+      const result = find(args, artifact);
+      assert.equal(result.status, status, legacy);
+      assert.equal(result.available, false, legacy);
+      assert.equal(result.matches[0].component, successor, legacy);
+      if (legacy === 'OldOverlayAlias') {
+        assert.deepEqual(result.matches[0].availability.replacement, ['Popover']);
+        assert.match(result.guidance, /retired.*Popover/);
+      }
+    }
+  }
+  for (const [legacy, owner] of [
+    ['ArticleItem', 'Notice'],
+    ['note-item', 'Panel'],
+    ['StreamItem', 'Toast']
+  ]) {
+    const result = find({ component: legacy }, artifact);
+    assert.deepEqual(result.matches[0].availability, { state: 'absorbed', composes: [owner] });
+    assert.ok(result.guidance.includes(`absorbed into ${owner}`));
+    assert.doesNotMatch(result.guidance, /does not say which/);
+  }
+  assert.equal(find({ component: 'FieldMessage' }, artifact).status, 'found');
+  assert.equal(find({ need: 'FieldMessage' }, artifact).status, 'found');
+});
+
+test('summaries supply an excerpt and only weak discovery evidence after two distinct hits', () => {
+  const artifact = artifactWith({
+    exports: [exportRow('Badge', { summary: 'Marks quarantined specimens.' }), exportRow('Panel')]
+  });
+  assert.equal(find({ component: 'Badge' }, artifact).matches[0].excerpt, 'Marks quarantined specimens');
+  const weak = find({ need: 'quarantined specimens' }, artifact);
+  assert.equal(weak.status, 'candidates');
+  assert.equal(weak.available, false);
+  assert.deepEqual(labels(weak), ['component Badge']);
+  assert.equal(weak.matches[0].confidence, 'weak');
+  assert.equal(weak.matches[0].excerpt, 'Marks quarantined specimens');
+  assert.deepEqual(weak.matches[0].matchedTerms, ['quarantined', 'specimens']);
+  assert.equal(find({ need: 'specimens specimens' }, artifact).status, 'not_found');
+  assert.deepEqual(labels(find({ need: 'panel quarantined specimens' }, artifact)), ['component Panel']);
+});
+
+test('naming meanings annotate a real prop and aliases never claim that a prop is available', () => {
+  const artifact = makeArtifact();
+  const meaning = 'Physical size of the control.';
+  Object.assign(artifact.propNaming[0], {
+    meaning,
+    aliases: ['controlExtent'],
+    components: ['Button', 'Icon', 'Spinner']
+  });
+  const actual = find({ component: 'Button', prop: 'size' }, artifact);
+  assert.equal(actual.status, 'found');
+  assert.deepEqual(actual.matches[1].convention, { id: 'control-size', status: 'approved', meaning });
+  const alias = find({ component: 'Button', prop: 'controlExtent' }, artifact);
+  assert.equal(alias.status, 'candidates');
+  assert.equal(alias.available, false);
+  assert.equal(alias.matches[1].confidence, 'partial');
+  assert.equal(alias.matches[1].prop, 'size');
+  assert.deepEqual(alias.matches[1].convention, actual.matches[1].convention);
+  const need = find({ need: 'control extent' }, artifact);
+  assert.equal(need.status, 'candidates');
+  assert.deepEqual(labels(need), ['prop Button.size', 'prop Icon.size']);
+  assert.ok(need.matches.every((match) => match.confidence === 'partial'));
+  for (const prop of ['size', 'controlExtent']) {
+    assert.equal(find({ component: 'Spinner', prop }, artifact).status, 'not_found');
+  }
 });
 
 test('hints are compared on normalized words and checked against exports before catalog rows', () => {

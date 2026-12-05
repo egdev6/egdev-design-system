@@ -8,7 +8,8 @@ const theme = readFileSync(new URL('../../../tokens/src/theme.css', import.meta.
 // Tailwind's --text-shadow-* namespace and the double-hyphen companions are not font sizes.
 const sizeNames = (names: Iterable<string>) =>
   [...names].flatMap((name) => /^--text-(?!shadow-)([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(name)?.slice(1) ?? []);
-const typographySizes = sizeNames(extractGroupedDeclarations(theme).map(({ name }) => name));
+const themeNames = extractGroupedDeclarations(theme).map(({ name }) => name);
+const typographySizes = sizeNames(themeNames);
 const source = readFileSync(new URL('./cn.ts', import.meta.url), 'utf8');
 
 describe('cn', () => {
@@ -22,6 +23,30 @@ describe('cn', () => {
 
   it('keeps responsive utilities distinct from base utilities', () => {
     expect(cn('w-full md:w-auto', 'w-1/2')).toBe('md:w-auto w-1/2');
+  });
+});
+
+describe('cn token stacking layer merging', () => {
+  it('registers exactly the layer names from theme.css and treats each as a z-index utility', () => {
+    const layers = themeNames.flatMap((name) => /^--z-index-([a-z-]+)$/.exec(name)?.slice(1) ?? []);
+    const declaration = source.match(/const tokenStackingLayers = \[([\s\S]*?)\];/);
+    const registered = [...(declaration?.[1] ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1]);
+    expect(registered).toEqual(layers);
+    expect(layers.length).toBeGreaterThan(0);
+    for (const layer of layers) {
+      expect(cn(`z-${layer}`, 'z-auto')).toBe('z-auto');
+    }
+  });
+
+  it('resolves layer, numeric and same-variant conflicts in favor of the caller', () => {
+    expect(cn('z-fixed', 'z-modal')).toBe('z-modal');
+    expect(cn('z-fixed', 'z-50')).toBe('z-50');
+    expect(cn('z-10', 'z-raised')).toBe('z-raised');
+    expect(cn('z-fixed focus-within:z-skip-link', 'focus-within:z-modal')).toBe('z-fixed focus-within:z-modal');
+  });
+
+  it('preserves numeric, negative and arbitrary z-index merging', () => {
+    expect(cn('z-10 md:-z-10', 'z-[3]')).toBe('md:-z-10 z-[3]');
   });
 });
 

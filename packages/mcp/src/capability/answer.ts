@@ -1,6 +1,6 @@
 import type { CapabilityIndex } from './build-index.js';
 import { runClaim } from './claim.js';
-import { finalizeMatch } from './matches.js';
+import { finalizeMatch, legacyMatch, repositoryFileUrl } from './matches.js';
 import { compareCodeUnits, wordKey, words } from './normalize.js';
 import { createQuery, discover } from './search.js';
 import {
@@ -13,18 +13,39 @@ import {
   type Status
 } from './types.js';
 
-const CATALOG_URL = 'https://github.com/egdev6/egdev-design-system/blob/main/docs/CATALOGO.md';
+const CATALOG_URL = repositoryFileUrl('docs/CATALOGO.md');
 
-// One fixed text per status (the proposal's "Status and guidance" table). Every not_found says what it does not
-// prove, and every match is a pointer: confirm it with get_component.
-function guidanceFor(status: Status, mode: 'discovery' | 'claim', uiVersion: string | undefined): string {
+// Explain a known retirement or absorption; older artifacts without a published status keep the catalog link.
+function guidanceFor(
+  index: CapabilityIndex,
+  status: Status,
+  mode: 'discovery' | 'claim',
+  first: Match | undefined
+): string {
+  const availability = first?.availability;
+  if ((status === 'not_exported' || status === 'candidates') && availability?.state === 'retired') {
+    const replacement = availability.replacement.length ? ` Use ${availability.replacement.join(', ')}.` : '';
+    const record =
+      availability.recordUrl === undefined
+        ? `Check the catalog (${CATALOG_URL}).`
+        : `See the retirement record (${availability.recordUrl}; \`main\` can be newer than the installed release).`;
+    return `${first?.component ?? 'This catalog entry'} is retired.${replacement} ${record}`;
+  }
   switch (status) {
     case 'found':
       return 'Matches found in the installed artifact. Confirm with get_component before using one: a match shows that a name exists, not that it meets your need.';
     case 'composition':
       return 'The catalog documents this as a composition of existing components, not a standalone export. Compose them (see availability.composes or availability.components on the match, and the composition guide in get_design_system_md); no consumer request is needed.';
     case 'not_exported':
-      return `The catalog lists this but @egdev/ui ${uiVersion ?? '(installed version)'} does not export it: it may be retired, absorbed into another component or not built yet, and the artifact does not say which. Check its row in the catalog (${CATALOG_URL}; \`main\` can be newer than the installed release) before deciding. Follow any replacement it names, and request only if nothing listed covers the need.`;
+      if (
+        availability?.state === 'absorbed' &&
+        first?.component !== undefined &&
+        index.catalogRowsByKey.get(wordKey(first.component))?.status === 'absorbed'
+      ) {
+        const owners = availability.composes?.join('; ') || 'another component';
+        return `${first.component} was absorbed into ${owners}. Inspect the receiving component before requesting a replacement.`;
+      }
+      return `The catalog lists this but @egdev/ui ${index.uiVersion ?? '(installed version)'} does not export it: it may be retired, absorbed into another component or not built yet, and the artifact does not say which. Check its row in the catalog (${CATALOG_URL}; \`main\` can be newer than the installed release) before deciding. Follow any replacement it names, and request only if nothing listed covers the need.`;
     case 'candidates':
       return 'Only partial matches. Inspect the closest with get_component; if none covers the need, follow the CATALOGACION order (reuse, variant, compose, extract, new) before requesting.';
     case 'unverifiable':
@@ -169,8 +190,15 @@ export function answer(index: CapabilityIndex, args: FindCapabilityArgs): FindCa
     args.component !== undefined || args.prop !== undefined || args.variant !== undefined ? 'claim' : 'discovery';
   const query = args.need === undefined ? undefined : createQuery(index, args.need);
   const claim = mode === 'claim' ? runClaim(index, args) : undefined;
-  const discovery = query === undefined ? undefined : discover(index, query);
   const terms = query?.terms ?? [];
+  const legacy =
+    args.need === undefined ? undefined : legacyMatch(index, args.need, { coverage: 1, matchedTerms: terms });
+  const discovery =
+    legacy === undefined
+      ? query === undefined
+        ? undefined
+        : discover(index, query)
+      : { drafts: legacy.drafts, omitted: 0, synonyms: [] };
 
   // The claim's matches come first; a need given with them adds discovery matches after them.
   const seen = new Set<string>();
@@ -223,6 +251,6 @@ export function answer(index: CapabilityIndex, args: FindCapabilityArgs): FindCa
     caveats,
     searched: index.searched,
     omitted: (discovery?.omitted ?? 0) + trimmed,
-    guidance: guidanceFor(status, mode, index.uiVersion)
+    guidance: guidanceFor(index, status, mode, matches[0])
   };
 }

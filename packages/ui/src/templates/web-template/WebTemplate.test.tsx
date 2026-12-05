@@ -57,7 +57,7 @@ describe('WebTemplate', () => {
   it('lifts the focused skip row above the fixed TopBar so keyboard focus is never obscured', () => {
     render(<WebTemplate topBar={<header>Header</header>} content='Content' />);
     const row = screen.getByRole('link', { name: 'Skip to content' }).parentElement;
-    expect(row).toHaveClass('focus-within:relative', 'focus-within:z-20');
+    expect(row).toHaveClass('focus-within:relative', 'focus-within:z-skip-link');
   });
   it('forwards safe native props and discards protected ones', () => {
     const unsafe = {

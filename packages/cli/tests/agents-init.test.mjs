@@ -10,18 +10,24 @@ import {
   symlinkSync,
   writeFileSync
 } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
+import { run } from '../src/cli.mjs';
 import {
   COMMIT,
   FULL_SET,
+  fakeWorkspaceInstaller,
   freshNpmVite,
+  freshNpmWorkspace,
+  freshPnpmVite,
+  freshPnpmWorkspace,
   genericHookStep,
   MANIFESTS,
   npmViteFixture,
   OTHER_COMMIT,
   releaseFixture,
   runBin,
+  runInProcess,
   sha256,
   tarball,
   treeContents,
@@ -51,14 +57,23 @@ const START = '<!-- egdev-ds:agents -->';
 const END = '<!-- /egdev-ds:agents -->';
 const CONTRIBUTING_START = '<!-- egdev-ds:consumer-requests -->';
 const CONTRIBUTING_END = '<!-- /egdev-ds:consumer-requests -->';
+// #711: the rule points to the server configured in `.mcp.json`, whose entry `init` already adapts to the layout, and
+// hard-codes no script path.
+const MCP_BULLET =
+  "- Before writing UI, use `@egdev/ui` and `@egdev/tokens`; query the `egdev-design-system` MCP server configured in `.mcp.json` when available, otherwise use the vendored `@egdev/mcp` over stdio (the `command` and `args` of that `.mcp.json` entry, run from the folder that holds the file) or the project's `design/system.md`.";
+// The same bullet before #711: it named a script path that does not exist from an npm workspace app.
+const PRE_711_MCP_BULLET =
+  "- Before writing UI, use `@egdev/ui` and `@egdev/tokens`; query the `egdev-design-system` MCP server when available, otherwise use the vendored `@egdev/mcp` over stdio (`node node_modules/@egdev/mcp/dist/index.js`) or the project's `design/system.md`.";
+const VALUE_BULLET = '- Do not hand-write colors, font sizes or weights, spacing, radii or z-index layers (DS053).';
+const PRE_708_VALUE_BULLET = '- Do not hand-write colors, font sizes or weights, spacing or radii (DS053).';
 const BLOCK = [
   START,
   '## EGDEV design system',
   '',
-  "- Before writing UI, use `@egdev/ui` and `@egdev/tokens`; query the `egdev-design-system` MCP server when available, otherwise use the vendored `@egdev/mcp` over stdio (`node node_modules/@egdev/mcp/dist/index.js`) or the project's `design/system.md`.",
+  MCP_BULLET,
   "- Classes passed to DS components may set only CSS properties in their `className` contract (placement plus the component's published `classNameAllows`); anything else is DS046.",
   '- Do not select component internals (DS041, DS047) or look up `.eg-*` markup in code (DS048).',
-  '- Do not hand-write colors, font sizes or weights, spacing or radii (DS053).',
+  VALUE_BULLET,
   '- Through the MCP server, ask `find_capability` whether the DS already has a component, variant or prop for a need; when it says "not available", `draft_consumer_request` writes the Consumer request text.',
   '- If the DS lacks something, stop that part and open a Consumer request describing the need: https://github.com/egdev6/egdev-design-system/issues/new?template=consumer_request.yml',
   '- Mitigate only by composing DS parts with `// TODO(egdev-design-system#N)` and an issue-backed allowlist entry.',
@@ -155,14 +170,19 @@ test('S9 init preserves previous marked agent blocks byte for byte', () => {
   // The block before DS053 and the capability tools (#703, #702 D14): only new scaffolds carry the new lines.
   const beforeDs053 = BLOCK.replace(
     [
-      '- Do not hand-write colors, font sizes or weights, spacing or radii (DS053).',
+      VALUE_BULLET,
       '- Through the MCP server, ask `find_capability` whether the DS already has a component, variant or prop for a need; when it says "not available", `draft_consumer_request` writes the Consumer request text.'
     ].join('\n'),
     '- Do not hand-write colors, spacing or fonts.'
   );
   assert.notEqual(beforeDs053, BLOCK);
+  const beforeStacking = BLOCK.replace(VALUE_BULLET, PRE_708_VALUE_BULLET);
+  assert.notEqual(beforeStacking, BLOCK);
+  // Before #711, the unchanged on-disk block could also still name the old MCP path.
+  const beforeMcpPointer = beforeStacking.replace(MCP_BULLET, PRE_711_MCP_BULLET);
+  assert.notEqual(beforeMcpPointer, beforeStacking);
   const from = release();
-  for (const original of [legacy, previous, beforeDs053]) {
+  for (const original of [legacy, previous, beforeDs053, beforeMcpPointer, beforeStacking]) {
     const fixture = track(npmViteFixture());
     const path = join(fixture.project, AGENTS);
     write(path, original);
@@ -177,6 +197,48 @@ test('S9 init preserves previous marked agent blocks byte for byte', () => {
     assert.equal(readFileSync(path, 'utf8'), original);
     assert.equal(treeHash(fixture.root), before);
   }
+});
+
+const LAYOUTS = [
+  ['npm single package', freshNpmVite],
+  ['pnpm single package', freshPnpmVite],
+  ['npm workspace', freshNpmWorkspace],
+  ['pnpm workspace', freshPnpmWorkspace]
+];
+
+test('S1 #711 every layout gets the same agent block: it points to .mcp.json and names no install path', () => {
+  const from = release();
+  for (const [label, build] of LAYOUTS) {
+    const fixture = track(build());
+    const result = init(fixture, from);
+    assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+    const block = readFileSync(join(fixture.project, AGENTS), 'utf8');
+    assert.ok(block.includes('`.mcp.json`'), `${label}: the block points to .mcp.json`);
+    assert.ok(!block.includes('node_modules'), `${label}: the block hard-codes no install path`);
+    assert.equal(block, BLOCK, label);
+  }
+});
+
+test('S1 #711 an npm workspace app: the block names no path missing from the app and .mcp.json reaches the hoisted server', async () => {
+  const fixture = track(freshNpmWorkspace());
+  const { runner } = fakeWorkspaceInstaller();
+  const result = await runInProcess(run, ['init', fixture.argument, '--from', release()], fixture.root, { runner });
+  assert.equal(result.status, 0, result.stderr);
+  // npm hoists @egdev/mcp to the workspace root and leaves nothing below the app, so a plain path cannot resolve.
+  assert.equal(existsSync(join(fixture.project, 'node_modules')), false);
+  const block = readFileSync(join(fixture.project, AGENTS), 'utf8');
+  const named = [...block.matchAll(/(?:\.\.?\/)*node_modules\/[^\s`'")]+/g)].map(([path]) => path);
+  for (const path of named) {
+    assert.ok(existsSync(resolve(fixture.project, path)), `${path} is named by the block but missing from the app`);
+  }
+  // What the block points to works: the entry in .mcp.json resolves from the app.
+  const { command, args } = JSON.parse(readFileSync(join(fixture.project, '.mcp.json'), 'utf8')).mcpServers[
+    'egdev-design-system'
+  ];
+  assert.equal(command, 'node');
+  assert.ok(existsSync(resolve(fixture.project, args[0])), '.mcp.json reaches the server script from the app');
+  assert.ok(block.includes('`.mcp.json`'));
+  assert.equal(block, BLOCK);
 });
 
 test('S8 append preserves every byte and only adds missing blank-line separation in LF and CRLF', () => {

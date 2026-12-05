@@ -120,7 +120,7 @@ export const panelVariants = cva(
       fill: { true: 'h-full min-h-0' },
       accentEdge: {
         start: [
-          'relative before:absolute before:pointer-events-none before:z-10',
+          'relative before:absolute before:pointer-events-none before:z-raised',
           "before:content-[''] before:[inline-size:var(--space-1)] before:bg-fg-brand-default"
         ]
       }

@@ -283,7 +283,7 @@ describe('TipCard v0.2 caption treatment', () => {
     const badge = within(article).getByText('Tip');
     expect(article.children).toHaveLength(1);
     expect([...(article.firstElementChild?.children ?? [])]).toEqual([figure, heading.parentElement]);
-    expect(heading.parentElement).toHaveClass('eg-tip-card__cap', 'flex-wrap');
+    expect(heading.parentElement).toHaveClass('eg-tip-card__cap', 'flex-wrap', 'z-raised');
     expect(badge.nextElementSibling).toBe(heading);
     expect(figure).toHaveAttribute('data-ratio', String(2 / 3));
     expect(figure.querySelector('[data-radix-aspect-ratio-wrapper]')).toHaveStyle({ paddingBottom: '150%' });

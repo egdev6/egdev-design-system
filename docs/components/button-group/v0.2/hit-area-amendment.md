@@ -35,3 +35,7 @@ No group layout or resting appearance changes: attached and spaced retain their 
 - Both variants suppress the target extension for native and compatible slotted IconButtons while preserving direct child hosts, gaps, names, callbacks, focus and ref forwarding.
 - Rerendering between variants and rendering standalone controls preserves the respective scoped and automatic behavior; built-CSS browser tests verify hit boundaries and no intercept of neighboring actions.
 - Usage guidance documents the below-44px limitation; browser, assistive-technology and visual-reference evidence are reported separately rather than inferred.
+
+## Amendment (#708)
+
+Approved on 5 December 2026 ([#708, L2](../../../../odd/tasks/followups-708-711.md#log)). Replace the numeric focus lift on an attached group's direct children with `*:focus-visible:z-raised`. It still resolves to 10 to keep the indicator over an adjacent action; fixed chrome now paints above it in the same stacking context. The host still owns scroll clearance below any fixed header. Spaced groups, hit targets and keyboard behavior are unchanged.

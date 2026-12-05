@@ -85,7 +85,7 @@ export type SectionNavProps = NativeProps & {
 };
 
 export const sectionNavRootVariants = cva([
-  'eg-section-nav fixed z-10 right-[calc(var(--space-6)+env(safe-area-inset-right,0px))] bottom-[calc(var(--space-6)+env(safe-area-inset-bottom,0px))] flex flex-col items-end gap-0 transition-none transform-none before:content-none motion-reduce:transition-none motion-reduce:transform-none',
+  'eg-section-nav fixed z-fixed right-[calc(var(--space-6)+env(safe-area-inset-right,0px))] bottom-[calc(var(--space-6)+env(safe-area-inset-bottom,0px))] flex flex-col items-end gap-0 transition-none transform-none before:content-none motion-reduce:transition-none motion-reduce:transform-none',
   '[:root[data-eg-register=pulso]_&]:max-w-[calc(100%-2*var(--space-6)-env(safe-area-inset-left,0px)-env(safe-area-inset-right,0px))]'
 ]);
 export const sectionNavPillVariants = cva([

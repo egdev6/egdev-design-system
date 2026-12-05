@@ -68,6 +68,10 @@ styles are not yet covered. See the [guard reference](../../packages/cli/README.
 
 - Local composition of existing DS components and tokens, within their APIs, the base placement allowance and any
   published component-specific `classNameAllows`.
+- For app-owned stacking, choose `z-<layer>` or `z-index: var(--z-index-<layer>)` by role. Reserve `0`–`9` and
+  negative integers for local stacking inside a context the app owns. If the scale lacks an app-only layer,
+  declare `--z-index-app-<name>` in `themeDirectory` and reference it with `var()`; use `@theme` there if you need
+  a Tailwind utility. Request a shared layer through the [consumer request flow above](#1-request-the-control-point).
 - A guard allowlist entry in `<sourceDirectory>/design-system-allowlist.ts` that names the DS
   issue, with a reason. For a missing component use `kind: 'component-gap'` and the matching
   comment in code:
@@ -82,8 +86,10 @@ styles are not yet covered. See the [guard reference](../../packages/cli/README.
 **Not allowed**
 
 - Copying or forking a DS component into the consumer.
-- Hand-written colors, spacing, fonts, shadows or gradients. `egdev-ds doctor` now reports hand-written colors, type
-  and spacing values in app CSS as a warning (DS053); an allowlist entry for one follows the placeholders rule below.
+- Hand-written colors, spacing, fonts, shadows, gradients or z-index layers. `egdev-ds doctor` warns about
+  hand-written colors, type, spacing, radii and z-index layers in app CSS (DS053); for `z-index`, the threshold is
+  an integer literal of 10 or more outside `var()` and `themeDirectory`. An allowlist entry for a finding follows
+  the placeholders rule below.
 - Editing `vendor/` or the vendored packages.
 
 **Placeholders.** Before the DS issue exists, the guard accepts a pending placeholder:

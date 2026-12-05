@@ -26,7 +26,10 @@ export type Availability =
   | { state: 'available'; package: string }
   | { state: 'family'; exports: string[] }
   | { state: 'composition' | 'absorbed'; composes?: string[]; components?: string[] }
+  | { state: 'retired'; replacement: string[]; recordUrl?: string }
   | { state: 'not_exported' };
+
+export type Convention = { id: string; status: string; meaning?: string };
 
 export type Match = {
   rank: number;
@@ -39,7 +42,7 @@ export type Match = {
   source?: string;
   excerpt?: string;
   valuesKnown?: boolean;
-  convention?: { id: string; status: string };
+  convention?: Convention;
   deprecated?: boolean;
   registerValue?: string;
   registerValues?: string[];

@@ -54,7 +54,7 @@ describe('Menu public contract v0.1 + A1 + A2', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(menu).toHaveAttribute('data-side', 'bottom');
     expect(menu).toHaveAttribute('data-align', 'start');
-    expect(menu).toHaveClass('eg-menu', 'eg-surface', 'p-2');
+    expect(menu).toHaveClass('eg-menu', 'eg-surface', 'p-2', 'z-popover');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     expect(button).toHaveFocus();
@@ -226,7 +226,7 @@ describe('Menu public contract v0.1 + A1 + A2', () => {
     await waitFor(() => expect(nested).toHaveFocus());
     expect(screen.getAllByRole('menu')).toHaveLength(2);
     for (const panel of screen.getAllByRole('menu')) {
-      expect(panel).toHaveClass('eg-menu', 'eg-surface', 'p-2');
+      expect(panel).toHaveClass('eg-menu', 'eg-surface', 'p-2', 'z-popover');
     }
     expect(subTrigger).toHaveAttribute('data-state', 'open');
     await user.keyboard(close);

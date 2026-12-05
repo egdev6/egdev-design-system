@@ -27,9 +27,10 @@ const anatomy = (name, axes) =>
         }
       ];
 
-export const exportRow = (name, { props = [], parts = [], axes = {}, source } = {}) => ({
+export const exportRow = (name, { props = [], parts = [], axes = {}, source, summary } = {}) => ({
   name,
   package: '@egdev/ui',
+  ...(summary === undefined ? {} : { summary }),
   source: source ?? `packages/ui/src/${lowerFirst(name)}/types.ts`,
   props,
   variants: [],
@@ -45,14 +46,15 @@ export const exportRow = (name, { props = [], parts = [], axes = {}, source } = 
   surfaceUsage: []
 });
 
-export const catalogRow = (name, level, { action = 'nuevo', available = true, composes = [] } = {}) => ({
+export const catalogRow = (name, level, { action = 'nuevo', available = true, composes = [], ...fields } = {}) => ({
   name,
   level,
   package: '@egdev/ui',
   radix: '—',
   composes,
   action,
-  available
+  available,
+  ...fields
 });
 
 export const token = (name, value, group = 'theme') => ({ name, value, group });

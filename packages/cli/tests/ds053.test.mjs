@@ -1,5 +1,5 @@
-// #703 (odd/tasks/tooling-702-705.md S2): DS053 warns about hand-written values in app CSS where `@egdev/tokens`
-// ships a token family: colors, font size and weight, px/rem spacing and radius. It reads declarations, never text.
+// DS053 (#703, #708) warns about hand-written values in app CSS where `@egdev/tokens` ships a token family:
+// colors, font size and weight, px/rem spacing and radius, and z-index layers. It reads declarations, never text.
 import assert from 'node:assert/strict';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -202,14 +202,12 @@ test('S2 radius: px and rem in border-radius and its longhands are reported; tok
   }
 });
 
-test('S2 properties without a token family are never findings: layout geometry, motion, z-index, opacity, line-height', () => {
+test('S2 properties without a token family are never findings: layout geometry, motion, opacity, line-height', () => {
   for (const text of [
     'width: 400px',
     'height: 44.8px',
     'top: 12px',
     'inset: 8px',
-    'z-index: 50',
-    'z-index: 9999',
     'line-height: 1.2',
     'letter-spacing: 2px',
     'transition: 150ms',
@@ -534,6 +532,129 @@ test('S2 doctor: theme folder, exclude and unparseable CSS produce no DS053; an 
   assert.match(result.stdout, /DS041 error src\/broken\.css:\d+: Cannot parse CSS: /);
   assert.equal(result.status, 1, 'the parse error is DS041');
   assert.ok(!result.stdout.includes('src/generated'));
+});
+
+const layerMessage = (declaration, literals) =>
+  `${declaration} uses hand-written z-index ${literals}: use --z-index-* tokens or add an allowlist entry with an issue.`;
+
+test('#708 doctor warns only on positive integer z-index literals at or above 10', async () => {
+  const app = fixture();
+  const flags = ['--fail-on-pending'];
+  const runDoctor = () => runInProcess(run, ['doctor', app.argument, ...flags], app.root);
+  const clean = await runDoctor();
+  assert.match(clean.stdout, /^0 errors, 0 warnings, \d+ skipped\.$/m);
+  const warnings = [
+    ['z-index: 10', '10', ''],
+    ['z-index: 50', '50', '@media (min-width: 40rem)'],
+    ['z-index: 100', '100', '@layer base'],
+    ['z-index: 9999', '9999', '@supports (position: sticky)'],
+    ['Z-INDEX: +20', '+20', '.outer'],
+    ['z-index: calc(var(--z-index-modal) + 100)', '100', '@keyframes reveal'],
+    ['z-index: calc(var(--z-index-modal, calc(700 + 800)) + 100 + 20)', '100 20', '']
+  ];
+  const passed = [
+    ...['auto', 'inherit', 'initial', 'unset', 'revert', 'revert-layer'].map((value) => `z-index: ${value}`),
+    ...['0', '1', '2', '9', '-1', '-10', '-9999', '+9'].map((value) => `z-index: ${value}`),
+    'z-index: var(--z-index-modal)',
+    'z-index: var(--z-index-modal, 400)',
+    'z-index: var(--hub-layer)',
+    'z-index: calc(var(--z-index-modal) + 1)',
+    'z-index: calc(var(--z-index-raised) * 2)',
+    'z-index: calc(var(--z-index-modal) + -100 + 9.5)',
+    'z-index: calc(12.0 + 1e+20)',
+    'z-index: "100"',
+    'z-index: url("asset-200")',
+    '--layer: 50',
+    '--z: 999'
+  ];
+  const exempt = [
+    '@theme { --z-index-app-banner: 350; z-index: 999; }',
+    '@font-face { z-index: 999; }',
+    '@property --banner { z-index: 999; }',
+    '@counter-style banner { z-index: 999; }',
+    '@font-feature-values Banner { @styleset { z-index: 999; } }',
+    '@page { z-index: 999; }',
+    '@media print { .layer { z-index: 999; } }'
+  ];
+  const file = 'src/stacking.module.css';
+  write(
+    join(app.project, file),
+    [
+      ...warnings.map(([declaration, , context]) => {
+        const rule = `${context.startsWith('@keyframes') ? 'from' : '.layer'} { ${declaration}; }`;
+        return context ? `${context} { ${rule} }` : rule;
+      }),
+      ...passed.map((declaration) => `.layer { ${declaration}; }`),
+      ...exempt
+    ].join('\n')
+  );
+  for (const path of ['src/theme/extra.css', 'src/generated/extra.css', 'other/extra.css']) {
+    write(join(app.project, path), '.layer { z-index: 999; }');
+  }
+  write(
+    join(app.project, 'src/extra.tsx'),
+    'export const Extra = () => <div className="z-50" style={{ zIndex: 50 }} />;'
+  );
+  writeFileSync(
+    join(app.project, 'egdev-ds.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      sourceDirectory: 'src',
+      themeDirectory: 'src/theme/',
+      exclude: ['src/generated']
+    })
+  );
+  const before = treeHash(app.root);
+  const expected = warnings.map(
+    ([declaration, literals], i) => `DS053 warning ${file}:${i + 1}: ${layerMessage(declaration, literals)}`
+  );
+  assert.deepEqual(await runDoctor(), {
+    status: 0,
+    stdout: clean.stdout.replace(
+      /^0 errors, 0 warnings,/m,
+      `${expected.join('\n')}\n0 errors, ${expected.length} warnings,`
+    ),
+    stderr: ''
+  });
+  assert.equal(treeHash(app.root), before);
+});
+
+test('#708 doctor --json consumes one z-index allowlist occurrence and reports stale entries as DS042', async () => {
+  const app = fixture();
+  const runDoctor = () => runInProcess(run, ['doctor', app.argument, '--json'], app.root);
+  const clean = JSON.parse((await runDoctor()).stdout);
+  const file = 'src/stacking.css';
+  const css = join(app.project, file);
+  const pattern = 'z-index: 50';
+  write(css, '.a { z-index:   50 !important; }\n.b { z-index: 50; }\n');
+  write(
+    join(app.project, 'src/design-system-allowlist.ts'),
+    `export const designSystemAllowlist = ${JSON.stringify([entry(file, pattern, 'egdev6/egdev-design-system#708')])};\n`
+  );
+  const applied = {
+    code: 'DS053',
+    severity: 'warning',
+    message: layerMessage(pattern, '50'),
+    file,
+    line: 2
+  };
+  const initial = treeHash(app.root);
+  assert.deepEqual(await runDoctor(), {
+    status: 0,
+    stdout: `${JSON.stringify({ ...clean, findings: [...clean.findings, applied] }, null, 2)}\n`,
+    stderr: ''
+  });
+  assert.equal(treeHash(app.root), initial);
+  write(css, '.a { z-index: var(--z-index-modal); }\n');
+  const fixed = treeHash(app.root);
+  const stale = { code: 'DS042', severity: 'error', message: `Stale allowlist entry ${pattern}; remove it.`, file };
+  const findings = [...clean.findings, stale].sort((a, b) => a.code.localeCompare(b.code));
+  assert.deepEqual(await runDoctor(), {
+    status: 1,
+    stdout: `${JSON.stringify({ ...clean, findings, result: 'failed' }, null, 2)}\n`,
+    stderr: ''
+  });
+  assert.equal(treeHash(app.root), fixed);
 });
 
 test('S2 PRESERVE a clean app prints no DS053 and doctor leaves the tree untouched', async () => {

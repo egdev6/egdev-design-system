@@ -161,7 +161,13 @@ function golden(request) {
     case 'list_components': {
       const components = artifact.catalog
         .filter((item) => item.package === args.package && item.level === args.level)
-        .map(({ name, package: pkg, level, available }) => ({ name, package: pkg, level, available }));
+        .map(({ name, package: pkg, level, available, status }) => ({
+          name,
+          package: pkg,
+          level,
+          available,
+          ...(status === undefined ? {} : { status })
+        }));
       assert.ok(components.length, 'the documented component filters return results');
       return { designSystem, components, total: components.length };
     }
