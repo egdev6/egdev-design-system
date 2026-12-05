@@ -466,6 +466,19 @@ test('reports attributable legacy state mirrors as candidates and leaves other s
   assert.match(actual.findings.find(({ rule }) => rule === 'state-mirror').reason, /Keep until parity\.$/);
 });
 
+test('a marker-only CVA needs no production source registration', (t) => {
+  const types = `${chip}/types.ts`;
+  const unregistered = '@source "../molecules/**/types.ts";\n@tailwind utilities source(none);';
+  const markerOnly = fixture(t, {
+    [types]: "import { cva } from 'class-variance-authority';\nexport const variants = cva('eg-audit-chip');",
+    [compiled]: unregistered
+  });
+  assert.deepEqual(signals(report(markerOnly), 'cva-source'), []);
+
+  const withUtilities = fixture(t, { [compiled]: unregistered });
+  assert.deepEqual(signals(report(withUtilities), 'cva-source'), [[null, types, 2, 'candidate']]);
+});
+
 test('help exits 0 and usage errors exit 2 with exact stderr and no stdout', (t) => {
   const cwd = fixture(t);
   assert.deepEqual(run(cwd, '--help'), { status: 0, stdout: usage, stderr: '' });
