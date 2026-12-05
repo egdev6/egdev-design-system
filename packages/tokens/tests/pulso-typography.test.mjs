@@ -53,7 +53,8 @@ test('WTS-01/05: Grafito and unknown registers retain every app step', () => {
     for (const selector of [null, ':root[data-eg-register=""]', ':root[data-eg-register="future"]']) {
       for (const conditions of [[], [heroDesktop]]) {
         const app = toDeclarationMap(css, { selector, conditions });
-        assert.equal(app.size, 320);
+        // #708 adds nine register-independent stacking layers.
+        assert.equal(app.size, 329);
         for (const [recipe, appSize] of sizes) {
           assert.equal(app.get(`--text-${recipe}`), appSize, recipe);
         }
