@@ -116,7 +116,8 @@ export type CarouselProps = Omit<
    * Track spacing and scrollbar presentation. `rail` centers the current item, can reveal neighbors and keeps the
    * platform scrollbar unless `hideScrollbar` is enabled. In Pulso, give the rail the available section width;
    * only its header and progress use the inset content row. `full-width` always hides the scrollbar with native
-   * scrolling and inset focus.
+   * scrolling and inset focus. Only accepted rail navigation from previous/next or Arrow/Home/End keys scrolls
+   * smoothly; it stays instant under reduced motion. Initial positioning and resize corrections stay instant.
    * @control select
    * @default default
    */

@@ -63,6 +63,8 @@ import {
   paginationPlaceholderVariants,
   paginationVariants
 } from '../molecules/pagination/types';
+import { closingHeadingVariants } from '../organisms/closing/types';
+import { heroHeadingVariants } from '../organisms/hero/types';
 import { sidebarFooterVariants, sidebarVariants } from '../organisms/sidebar/types';
 import { gridItemVariants, gridVariants } from '../primitives/grid/types';
 import { proseVariants } from '../primitives/prose/types';
@@ -1013,9 +1015,16 @@ describe('Storybook preview CSS', () => {
     }
   });
 
-  it('HE3-01 compiles only the Pulso direct Heading font-size cap', () => {
+  it('compiles the shared Hero and Closing Pulso Heading cap (#613, #737)', () => {
     const cap =
       '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]';
+    for (const [name, headingVariants] of [
+      ['Hero', heroHeadingVariants],
+      ['Closing', closingHeadingVariants]
+    ] as const) {
+      expect(recipeTokens(headingVariants({ titleVariant: 'show' })), `${name} show wrapper`).toContain(cap);
+      expect(recipeTokens(headingVariants({ titleVariant: 'hero' })), `${name} hero wrapper`).not.toContain(cap);
+    }
     const compiled = css.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
     const selector = `:root[data-eg-register=pulso] ${classSelector(cap)} > .eg-heading`;
     expect(rule(selector, compiled).replace(/\s+/g, '')).toBe(

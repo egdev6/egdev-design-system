@@ -4,6 +4,15 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Fixed
+
+- Slide the Carousel rail smoothly on previous/next and Arrow/Home/End navigation; opt-in
+  coverflow follows the scroll. Reduced motion, initial positioning, resize alignment and
+  non-rail navigation remain instant. (#736)
+- Cap the Closing `show` title in Pulso like Hero so words no longer split on wide screens. (#737)
+
 ## 0.26.0
 
 ### Added

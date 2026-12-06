@@ -31,7 +31,15 @@ import {
 } from './types';
 
 type Drag = { id: number; startX: number; startY: number; lastX: number; captured: boolean; track: HTMLDivElement };
-type Request = { value: string; focus: boolean };
+type Request = { value: string; focus: boolean; navigation: boolean };
+type SmoothScroll = {
+  viewport: HTMLDivElement;
+  slide: HTMLDivElement;
+  left: number;
+  lastLeft: number;
+  viewportWidth: number;
+  slideWidth: number;
+};
 type RootProps = ComponentPropsWithoutRef<'div'> & { 'data-state': 'idle' | 'dragging' | 'empty' };
 type Slide = {
   item: CarouselItem;
@@ -164,9 +172,10 @@ export function useCarousel({
   const pending = useRef<Request | null>(null);
   const drag = useRef<Drag | null>(null);
   const scrolling = useRef(false);
+  const smoothScroll = useRef<SmoothScroll | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Native listeners and timers call the latest render's handlers; see the layout effect.
-  const latest = useRef<{ settle: () => void; resize: () => void } | null>(null);
+  const latest = useRef<{ settle: (ended?: boolean) => void; resize: (windowResize?: boolean) => void } | null>(null);
   const [internal, setInternal] = useState(defaultValue);
   const [dragging, setDragging] = useState(false);
   const [rtl, setRtl] = useState(native.dir === 'rtl');
@@ -203,38 +212,104 @@ export function useCarousel({
     clearTimeout(timer.current);
     timer.current = undefined;
   };
+  const resetSettlement = () => {
+    clearSettlement();
+    scrolling.current = false;
+    smoothScroll.current = null;
+  };
+  const yieldSmoothScroll = () => {
+    if (smoothScroll.current) {
+      resetSettlement();
+    }
+  };
   const scroll = (left: number) => {
     track.current?.scrollBy?.({ left, behavior: 'instant' });
   };
-  const align = () => {
-    clearSettlement();
-    scrolling.current = false;
+  const align = (source: 'layout' | 'navigation' | 'window-resize' = 'layout') => {
     const node = currentNode();
     const viewport = track.current;
-    if (!node || !viewport) {
+    if (!node || !viewport?.scrollTo) {
+      resetSettlement();
       return;
     }
     const a = node.getBoundingClientRect();
     const b = viewport.getBoundingClientRect();
     const distance = (a.left + a.right - b.left - b.right) / 2;
+    const offset = viewport.scrollLeft;
+    const left = offset + distance;
+    const motion = smoothScroll.current;
+    // Commits (including the status update) and initial ResizeObserver reports can happen mid-trip.
+    // The absolute destination doesn't change as the viewport scrolls toward it.
+    if (
+      motion?.viewport === viewport &&
+      motion.slide === node &&
+      trackLayout === 'rail' &&
+      source !== 'window-resize' &&
+      motion.viewportWidth === b.width &&
+      motion.slideWidth === a.width &&
+      Math.abs(left - motion.left) < ALIGN_TOLERANCE
+    ) {
+      return;
+    }
+    resetSettlement();
+    if (!Number.isFinite(distance)) {
+      return;
+    }
     // Absolute and tolerant: some hosts (WebView2) treat any relative scrollBy on a mandatory snap
     // track as directional intent and snap to the next slide, even for sub-pixel rounding drift.
-    if (Math.abs(distance) >= ALIGN_TOLERANCE) {
-      viewport.scrollTo?.({ left: viewport.scrollLeft + distance, behavior: 'instant' });
+    if (Math.abs(distance) < ALIGN_TOLERANCE) {
+      if (motion?.viewport === viewport && Math.abs(offset - motion.left) >= ALIGN_TOLERANCE) {
+        // A superseded trip can still be aimed elsewhere. Stop it without nudging this snap position.
+        viewport.scrollTo({ left: offset, behavior: 'instant' });
+      }
+      return;
     }
+    const smooth =
+      source === 'navigation' &&
+      trackLayout === 'rail' &&
+      viewport.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === false;
+    if (smooth) {
+      // Arm completion before scrolling: some hosts can dispatch scroll and scrollend synchronously.
+      smoothScroll.current = {
+        viewport,
+        slide: node,
+        left,
+        lastLeft: offset,
+        viewportWidth: b.width,
+        slideWidth: a.width
+      };
+      scheduleSettlement();
+    }
+    viewport.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
   };
-  const request = (next: number, focus: boolean) => {
+  const request = (next: number, focus: boolean, navigation = false) => {
     const item = collection[next];
     if (!item || item.value === accepted) {
       return;
     }
-    pending.current = { value: item.value, focus };
+    pending.current = { value: item.value, focus, navigation };
     if (value === undefined) {
       setInternal(item.value);
     }
     onValueChange?.(item.value);
   };
-  const settle = () => {
+  const settle = (ended = false) => {
+    const motion = smoothScroll.current;
+    if (motion) {
+      const offset = motion.viewport.scrollLeft;
+      if (ended && Math.abs(offset - motion.left) >= ALIGN_TOLERANCE) {
+        // A scrollend from an earlier trip must not complete a new one at an intermediate position.
+        return;
+      }
+      if (!ended && offset !== motion.lastLeft) {
+        // The quiet timer can fire before a queued scroll event; require a stable position too.
+        scheduleSettlement();
+        return;
+      }
+      smoothScroll.current = null;
+      align();
+      return;
+    }
     clearSettlement();
     if (drag.current?.captured || !scrolling.current || !track.current || !collection.length) {
       return;
@@ -267,6 +342,10 @@ export function useCarousel({
   const scheduleSettlement = () => {
     clearSettlement();
     scrolling.current = true;
+    const motion = smoothScroll.current;
+    if (motion) {
+      motion.lastLeft = motion.viewport.scrollLeft;
+    }
     if (!drag.current?.captured) {
       timer.current = setTimeout(() => latest.current?.settle(), 120);
     }
@@ -322,9 +401,9 @@ export function useCarousel({
     // commit's scroll before passive effects re-run, and stale closures would restore the old slide.
     latest.current = {
       settle,
-      resize: () => {
+      resize: (windowResize) => {
         if (!drag.current?.captured) {
-          align();
+          align(windowResize ? 'window-resize' : 'layout');
         }
         queueCoverflow();
       }
@@ -374,7 +453,7 @@ export function useCarousel({
     lastAccepted.current = accepted;
     previousSlide.current = node;
     if (!drag.current?.captured) {
-      align();
+      align(userRequest?.navigation ? 'navigation' : 'layout');
     }
     queueCoverflow();
   });
@@ -382,11 +461,12 @@ export function useCarousel({
   // Re-observe the current slides; listeners delegate to `latest`, never to this render's closures.
   useEffect(() => {
     const viewport = track.current;
-    const onScrollEnd = () => latest.current?.settle();
-    const onResize = () => latest.current?.resize();
+    const onScrollEnd = () => latest.current?.settle(true);
+    const onResize = () => latest.current?.resize(true);
     viewport?.addEventListener('scrollend', onScrollEnd);
     window.addEventListener('resize', onResize);
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(onResize);
+    const observer =
+      typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => latest.current?.resize());
     if (viewport) {
       observer?.observe(viewport);
     }
@@ -397,11 +477,11 @@ export function useCarousel({
       viewport?.removeEventListener('scrollend', onScrollEnd);
       window.removeEventListener('resize', onResize);
       observer?.disconnect();
-      clearSettlement();
     };
   });
   useEffect(
     () => () => {
+      resetSettlement();
       release();
     },
     []
@@ -488,7 +568,7 @@ export function useCarousel({
             return;
         }
         event.preventDefault();
-        request(next, true);
+        request(next, true, true);
       }
     },
     trackProps: {
@@ -501,6 +581,15 @@ export function useCarousel({
       onScroll: () => {
         scheduleSettlement();
         queueCoverflow();
+      },
+      onWheel: (event) => {
+        if (
+          !event.defaultPrevented &&
+          !event.ctrlKey &&
+          (event.deltaX !== 0 || (event.shiftKey && event.deltaY !== 0))
+        ) {
+          yieldSmoothScroll();
+        }
       },
       onPointerDown: (event) => {
         if (
@@ -546,6 +635,7 @@ export function useCarousel({
             return;
           }
           gesture.captured = true;
+          smoothScroll.current = null;
           clearSettlement();
           gesture.track.setPointerCapture?.(gesture.id);
           setDragging(true);
@@ -555,7 +645,13 @@ export function useCarousel({
         gesture.lastX = event.clientX;
       },
       onPointerUp: (event) => endDrag(event, false),
-      onPointerCancel: (event) => endDrag(event, true),
+      onPointerCancel: (event) => {
+        // The browser is taking over a native pan, not entering the mouse drag path.
+        if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+          yieldSmoothScroll();
+        }
+        endDrag(event, true);
+      },
       onLostPointerCapture: (event) => endDrag(event, true),
       onDragStart: (event) => {
         if (drag.current) {
@@ -584,13 +680,13 @@ export function useCarousel({
       type: 'button',
       disabled: !collection.length || index === 0,
       'aria-controls': trackId,
-      onClick: () => request(index - 1, false)
+      onClick: () => request(index - 1, false, true)
     },
     nextProps: {
       type: 'button',
       disabled: !collection.length || index === collection.length - 1,
       'aria-controls': trackId,
-      onClick: () => request(index + 1, false)
+      onClick: () => request(index + 1, false, true)
     },
     messages,
     instructionId,

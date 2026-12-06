@@ -2423,18 +2423,22 @@ test('Embed publishes its six own props, the four static recipes, the Surface we
   );
 });
 
-test('The four scenes publish titleVariant and only Hero adds a scoped size rule (#560, #613)', () => {
+test('The four scenes publish titleVariant and only Hero and Closing cap show in Pulso (#560, #613, #737)', () => {
   const artifact = read('packages/system/design-system.json');
-  const heroCap =
+  const pulsoShowCap =
     '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]';
   // The own props of each scene before #560, plus the one new prop, in the artifact's alphabetical order.
   const scenes = [
-    ['Hero', ['accent', 'children', 'eyebrow', 'id', 'lede', 'level', 'media', 'social', 'title']],
-    ['Closing', ['accent', 'children', 'eyebrow', 'id', 'lede', 'level', 'media', 'title']],
+    [
+      'Hero',
+      ['accent', 'children', 'eyebrow', 'id', 'lede', 'level', 'media', 'social', 'title'],
+      'heroHeadingVariants'
+    ],
+    ['Closing', ['accent', 'children', 'eyebrow', 'id', 'lede', 'level', 'media', 'title'], 'closingHeadingVariants'],
     ['ChapterBreak', ['accent', 'eyebrow', 'id', 'lede', 'level', 'media', 'title']],
     ['LabStage', ['accent', 'children', 'eyebrow', 'id', 'lede', 'level', 'media', 'title']]
   ];
-  for (const [name, previous] of scenes) {
+  for (const [name, previous, cappedHeadingRecipe] of scenes) {
     const scene = artifact.components.find((item) => item.name === name);
     assert.ok(scene, `the artifact lists ${name}`);
     assert.deepEqual(
@@ -2449,20 +2453,27 @@ test('The four scenes publish titleVariant and only Hero adds a scoped size rule
     assert.equal(prop.deprecated, false, name);
     assert.match(prop.description, /hero/, name);
     assert.match(prop.description, /show/, name);
-    if (name === 'Hero') {
-      assert.match(prop.description, /Under the Pulso document register, Hero caps `show` at the display-show step/);
-      const heading = scene.variants.find(({ name }) => name === 'heroHeadingVariants');
+    if (cappedHeadingRecipe) {
+      const heading = scene.variants.find(({ name }) => name === cappedHeadingRecipe);
       assert.deepEqual(
         heading?.classes.filter((classes) => classes.includes('text-title-')),
-        [heroCap]
+        [pulsoShowCap],
+        name
       );
+      assert.match(
+        prop.description,
+        new RegExp(`Under the Pulso document register, ${name} caps \`show\` at the display-show step`),
+        name
+      );
+    }
+    if (name === 'Hero') {
       const copy = scene.variants.find(({ name }) => name === 'heroCopyVariants');
       assert.ok(copy?.classes.includes('[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:[align-self:start]'));
     }
-    // Heading still owns the recipes. The only scene reference to a title-size token is Hero's approved cap.
+    // Heading owns the recipes. Only the exact approved cap may use a title-size token in these scenes.
     for (const recipe of scene.variants) {
       for (const classes of recipe.classes) {
-        if (name !== 'Hero' || recipe.name !== 'heroHeadingVariants' || classes !== heroCap) {
+        if (recipe.name !== cappedHeadingRecipe || classes !== pulsoShowCap) {
           assert.doesNotMatch(classes, /text-title-/, `${name} ${recipe.name}`);
         }
       }
@@ -3833,7 +3844,8 @@ test('enum values are complete, typed and sorted independently of recipe axes', 
     }
   }
   assert.equal(enumCount, 173);
-  assert.equal(axisCount, 94);
+  // Closing now uses its existing titleVariant prop as a heading recipe axis (#737).
+  assert.equal(axisCount, 95);
   assert.deepEqual(propValues(artifact, 'ColorSwatchGroup', 'size'), ['md', 'sm']);
   assert.deepEqual(propValues(artifact, 'GaugeGroup', 'density'), ['compact', 'default']);
   assert.deepEqual(propValues(artifact, 'Heading', 'level'), [1, 2, 3, 4, 5, 6]);

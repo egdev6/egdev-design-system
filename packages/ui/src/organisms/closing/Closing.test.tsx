@@ -434,6 +434,8 @@ describe('Closing titleVariant (#560)', () => {
     children: <a href='#one'>One</a>
   } satisfies ClosingProps;
   const glow = '[text-shadow:var(--text-shadow-title-hero)]';
+  const pulsoHeadingCap =
+    '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]';
   const baseline = () => {
     const view = render(<Closing {...props} />);
     const html = view.container.innerHTML;
@@ -448,6 +450,7 @@ describe('Closing titleVariant (#560)', () => {
     const heading = screen.getByRole('heading', { level: 2, name: 'Together again' });
     expect(heading).toHaveClass('text-title-hero');
     expect(heading).not.toHaveClass('text-title-show');
+    expect(heading.parentElement).not.toHaveClass(pulsoHeadingCap);
     expect(screen.getByText('again')).toHaveClass('block', 'text-fg-brand-default', glow);
     expect(screen.getByText('again')).not.toHaveClass('[text-shadow:none]');
   });
@@ -461,6 +464,13 @@ describe('Closing titleVariant (#560)', () => {
     expect(screen.getByText('again')).toHaveClass('block', 'text-fg-brand-default', '[text-shadow:none]');
     expect(screen.getByText('again')).not.toHaveClass(glow);
     expect(container.querySelectorAll('h1, h2, h3, h4, h5, h6')).toHaveLength(1);
+  });
+
+  it('scopes the show size cap to the direct Heading child under the Pulso root (#737)', () => {
+    render(<Closing {...props} titleVariant='show' />);
+    const heading = screen.getByRole('heading', { level: 2, name: 'Together again' });
+    expect(heading).toHaveClass('eg-heading', 'text-title-show');
+    expect(heading.parentElement).toHaveClass(pulsoHeadingCap);
   });
 
   it.each(['display', 'section', 'inverse', 'compact', 'SHOW', '', null, 42])(
@@ -499,11 +509,13 @@ describe('Closing titleVariant (#560)', () => {
     expect([hero, show, display, section, inverse, compact, numeric]).toHaveLength(7);
   });
 
-  it('TV-04 changes nothing but the recipe class and the glow utility', () => {
+  it('TV-04 changes only the recipe, accent glow and Pulso cap classes', () => {
     const hero = render(<Closing {...props} titleVariant='hero' />);
     const heroHtml = hero.container.innerHTML;
     hero.unmount();
     const { container } = render(<Closing {...props} titleVariant='show' />);
+    // Exclude the cap from this markup comparison; its presence is checked above.
+    screen.getByRole('heading', { level: 2 }).parentElement?.classList.remove(pulsoHeadingCap);
     expect(heroHtml.split('text-title-hero')).toHaveLength(2);
     expect(heroHtml.split(glow)).toHaveLength(2);
     const swapped = heroHtml.replace('text-title-hero', 'text-title-show').replace(glow, '[text-shadow:none]');

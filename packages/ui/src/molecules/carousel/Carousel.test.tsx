@@ -63,6 +63,23 @@ function geometry(rtl = false, initialPitch = 100) {
   };
 }
 
+function animatedGeometry() {
+  const result = geometry();
+  const move = result.scrollTo.getMockImplementation();
+  result.scrollTo.mockImplementation((options: ScrollToOptions) => {
+    if (options.behavior !== 'smooth') {
+      move?.(options);
+    }
+  });
+  return result;
+}
+
+function mockReducedMotion() {
+  const matchMedia = vi.fn(() => ({ matches: false }));
+  vi.stubGlobal('matchMedia', matchMedia);
+  return matchMedia;
+}
+
 const mouseDown = { pointerType: 'mouse', button: 0, isPrimary: true, pointerId: 1, clientX: 100, clientY: 0 };
 const mouseMove = { pointerType: 'mouse', pointerId: 1, clientX: 0, clientY: 0 };
 
@@ -78,6 +95,7 @@ function withVariant(variant: CarouselProps['variant']) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -1495,6 +1513,245 @@ describe('Carousel v0.7 rail edge presentation', () => {
   });
 });
 
+describe('Carousel v0.8 rail navigation', () => {
+  const rail = { label: 'Highlights', items, trackLayout: 'rail' } as const;
+
+  it.each([
+    { trackLayout: 'rail', behavior: 'smooth' },
+    { trackLayout: 'default', behavior: 'instant' },
+    { trackLayout: 'full-width', behavior: 'instant' }
+  ] as const)('uses $behavior absolute alignment for controls and slide keys on the $trackLayout', (options) => {
+    const matchMedia = mockReducedMotion();
+    const onValueChange = vi.fn();
+    const { trackLayout, behavior } = options;
+    render(<Carousel {...rail} trackLayout={trackLayout} onValueChange={onValueChange} />);
+    const { viewport, scrollTo, scrollBy } = geometry();
+    const move = scrollTo.getMockImplementation();
+    // WebView2 can dispatch both events before the accepting render's passive effects run.
+    scrollTo.mockImplementation((position: ScrollToOptions) => {
+      move?.(position);
+      fireEvent.scroll(viewport);
+      fireEvent(viewport, new Event('scrollend'));
+    });
+
+    const next = screen.getByRole('button', { name: 'Next slide' });
+    next.focus();
+    fireEvent.click(next);
+    expect(next).toHaveFocus();
+    expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    const previous = screen.getByRole('button', { name: 'Previous slide' });
+    previous.focus();
+    fireEvent.click(previous);
+    expect(current()).toHaveFocus();
+
+    for (const [key, name] of [
+      ['ArrowRight', '2 of 3: Beta'],
+      ['ArrowLeft', '1 of 3: Alpha'],
+      ['End', '3 of 3: Gamma'],
+      ['Home', '1 of 3: Alpha']
+    ]) {
+      fireEvent.keyDown(document.activeElement as Element, { key });
+      expect(current()).toHaveAccessibleName(name);
+      expect(current()).toHaveFocus();
+    }
+    expect(scrollTo.mock.calls).toEqual([100, 0, 100, 0, 200, 0].map((left) => [{ left, behavior }]));
+    expect(scrollBy).not.toHaveBeenCalled();
+    expect(onValueChange.mock.calls).toEqual(['b', 'a', 'b', 'a', 'c', 'a'].map((value) => [value]));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(matchMedia.mock.calls).toEqual(
+      Array.from({ length: trackLayout === 'rail' ? 6 : 0 }, () => ['(prefers-reduced-motion: reduce)'])
+    );
+  });
+
+  it('reads a changed motion preference when aligning a rail control or key request', () => {
+    const matchMedia = mockReducedMotion();
+    const onValueChange = vi.fn();
+    render(<Carousel {...rail} onValueChange={onValueChange} />);
+    const { scrollTo, scrollBy } = geometry();
+    expect(matchMedia).not.toHaveBeenCalled();
+    matchMedia.mockReturnValue({ matches: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    current()?.focus();
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowLeft' });
+    expect(current()).toHaveAccessibleName('1 of 3: Alpha');
+    expect(current()).toHaveFocus();
+    expect(scrollTo.mock.calls).toEqual([[{ left: 100, behavior: 'instant' }], [{ left: 0, behavior: 'instant' }]]);
+    expect(matchMedia.mock.calls).toEqual([['(prefers-reduced-motion: reduce)'], ['(prefers-reduced-motion: reduce)']]);
+    expect(scrollBy).not.toHaveBeenCalled();
+    expect(onValueChange.mock.calls).toEqual([['b'], ['a']]);
+  });
+
+  it('moves only on controlled acceptance and keeps unrelated value changes instant', () => {
+    mockReducedMotion();
+    const onValueChange = vi.fn();
+    const { rerender } = render(<Carousel {...rail} value='a' onValueChange={onValueChange} />);
+    const { scrollTo, scrollBy, viewport } = animatedGeometry();
+    current()?.focus();
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowRight' });
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('b');
+    expect(counterWith('01 / 03')).toBeVisible();
+    expect(current()).toHaveAccessibleName('1 of 3: Alpha');
+    expect(current()).toHaveFocus();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    rerender(<Carousel {...rail} value='b' onValueChange={onValueChange} />);
+    expect(scrollTo.mock.calls).toEqual([[{ left: 100, behavior: 'smooth' }]]);
+    expect(viewport.scrollLeft).toBe(0);
+    expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    expect(current()).toHaveFocus();
+    rerender(<Carousel {...rail} value='c' onValueChange={onValueChange} />);
+    expect(scrollTo.mock.calls).toEqual([[{ left: 100, behavior: 'smooth' }], [{ left: 200, behavior: 'instant' }]]);
+    expect(current()).toHaveAccessibleName('3 of 3: Gamma');
+    expect(current()).toHaveFocus();
+    expect(onValueChange).toHaveBeenCalledOnce();
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it.each(['scrollend', 'quiet timeout'] as const)('settles smooth navigation only on %s', (completion) => {
+    vi.useFakeTimers();
+    mockReducedMotion();
+    const onValueChange = vi.fn();
+    const props = { ...rail, onValueChange };
+    const { rerender } = render(<Carousel {...props} />);
+    const { viewport, scrollTo, scrollBy, setOffset } = animatedGeometry();
+    const focus = vi.spyOn(screen.getByRole('group', { name: '3 of 3: Gamma' }), 'focus');
+    current()?.focus();
+    fireEvent.keyDown(document.activeElement as Element, { key: 'End' });
+    expect(current()).toHaveAccessibleName('3 of 3: Gamma');
+    expect(current()).toHaveFocus();
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(viewport.scrollLeft).toBe(0);
+    expect(scrollTo.mock.calls).toEqual([[{ left: 200, behavior: 'smooth' }]]);
+
+    for (const offset of [55, 112]) {
+      setOffset(offset);
+      fireEvent.scroll(viewport);
+      // An earlier scroll can finish while the new navigation's target is still off center.
+      fireEvent(viewport, new Event('scrollend'));
+      rerender(<Carousel {...props} data-offset={offset} />);
+      act(() => vi.advanceTimersByTime(75));
+      expect(viewport.scrollLeft).toBe(offset);
+      expect(scrollTo).toHaveBeenCalledOnce();
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
+    }
+
+    setOffset(completion === 'scrollend' ? 199.75 : 199.25);
+    fireEvent.scroll(viewport);
+    expect(scrollTo).toHaveBeenCalledOnce();
+    if (completion === 'scrollend') {
+      fireEvent(viewport, new Event('scrollend'));
+      expect(scrollTo).toHaveBeenCalledOnce(); // Within the alignment tolerance.
+    } else {
+      act(() => vi.advanceTimersByTime(119));
+      expect(scrollTo).toHaveBeenCalledOnce();
+      act(() => vi.advanceTimersByTime(1));
+      expect(scrollTo.mock.calls).toEqual([[{ left: 200, behavior: 'smooth' }], [{ left: 200, behavior: 'instant' }]]);
+    }
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
+
+    setOffset(100);
+    fireEvent.scroll(viewport);
+    fireEvent(viewport, new Event('scrollend'));
+    act(() => vi.runOnlyPendingTimers());
+    expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    expect(current()).toHaveFocus();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(onValueChange.mock.calls).toEqual([['c'], ['b']]);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('realigns instantly on resize instead of resuming a stale animation target', () => {
+    const matchMedia = mockReducedMotion();
+    const onValueChange = vi.fn();
+    render(<Carousel {...rail} defaultValue='b' onValueChange={onValueChange} />);
+    const { viewport, scrollTo, scrollBy, setOffset, setPitch } = animatedGeometry();
+    fireEvent(window, new Event('resize'));
+    expect(scrollTo.mock.calls).toEqual([[{ left: 100, behavior: 'instant' }]]);
+    expect(matchMedia).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    setOffset(140);
+    fireEvent.scroll(viewport);
+    setPitch(130);
+    fireEvent(window, new Event('resize'));
+    expect(scrollTo.mock.calls).toEqual([
+      [{ left: 100, behavior: 'instant' }],
+      [{ left: 200, behavior: 'smooth' }],
+      [{ left: 260, behavior: 'instant' }]
+    ]);
+    expect(viewport.scrollLeft).toBe(260);
+    expect(current()).toHaveAccessibleName('3 of 3: Gamma');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('cancels a superseded trip without nudging an already centered target', () => {
+    mockReducedMotion();
+    const onValueChange = vi.fn();
+    render(<Carousel {...rail} onValueChange={onValueChange} />);
+    const { viewport, scrollTo, scrollBy } = animatedGeometry();
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+    expect(scrollTo.mock.calls).toEqual([[{ left: 100, behavior: 'smooth' }], [{ left: 0, behavior: 'instant' }]]);
+    expect(viewport.scrollLeft).toBe(0);
+    expect(current()).toHaveAccessibleName('1 of 3: Alpha');
+    expect(onValueChange.mock.calls).toEqual([['b'], ['a']]);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it.each(['wheel', 'touch pan'] as const)(
+    'leaves %s settlement native when it interrupts a rail animation',
+    (input) => {
+      vi.useFakeTimers();
+      mockReducedMotion();
+      const onValueChange = vi.fn();
+      render(<Carousel {...rail} onValueChange={onValueChange} />);
+      const { viewport, scrollTo, scrollBy, setOffset } = animatedGeometry();
+      fireEvent.keyDown(current() as HTMLElement, { key: 'End' });
+      expect(scrollTo.mock.calls).toEqual([[{ left: 200, behavior: 'smooth' }]]);
+      setOffset(60);
+      fireEvent.scroll(viewport);
+      if (input === 'wheel') {
+        fireEvent.wheel(viewport, { deltaX: 40 });
+      } else {
+        fireEvent.pointerCancel(viewport, { pointerType: 'touch', pointerId: 2 });
+      }
+      setOffset(100);
+      fireEvent.scroll(viewport);
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
+      fireEvent(viewport, new Event('scrollend'));
+      act(() => vi.runOnlyPendingTimers());
+      expect(current()).toHaveAccessibleName('2 of 3: Beta');
+      expect(onValueChange.mock.calls).toEqual([['c'], ['b']]);
+      expect(scrollTo).toHaveBeenCalledOnce();
+      expect(scrollBy).not.toHaveBeenCalled();
+    }
+  );
+
+  it('lets a captured mouse drag take over smooth navigation and settle normally', () => {
+    vi.useFakeTimers();
+    mockReducedMotion();
+    const onValueChange = vi.fn();
+    render(<Carousel {...rail} onValueChange={onValueChange} />);
+    const { viewport, scrollTo, scrollBy, setOffset } = animatedGeometry();
+    fireEvent.keyDown(current() as HTMLElement, { key: 'End' });
+    expect(scrollTo.mock.calls).toEqual([[{ left: 200, behavior: 'smooth' }]]);
+    setOffset(60);
+    fireEvent.scroll(viewport);
+    fireEvent.pointerDown(viewport, mouseDown);
+    fireEvent.pointerMove(viewport, { ...mouseMove, clientX: 60 });
+    expect(scrollBy.mock.calls).toEqual([[{ left: 40, behavior: 'instant' }]]);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
+    fireEvent.pointerUp(viewport, { pointerId: 1 });
+    act(() => vi.runOnlyPendingTimers());
+    expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    expect(onValueChange.mock.calls).toEqual([['c'], ['b']]);
+    expect(scrollTo).toHaveBeenCalledOnce();
+  });
+});
+
 describe('Carousel v0.7 rail coverflow', () => {
   const options = { label: 'Highlights', items, trackLayout: 'rail', variant: 'current-emphasis' } as const;
 
@@ -1624,7 +1881,36 @@ describe('Carousel v0.7 rail coverflow', () => {
     expect(frames.cancel).toHaveBeenCalledTimes(2);
   });
 
+  it('tracks successive coverflow frames while a smooth command is in flight', () => {
+    vi.useFakeTimers();
+    mockReducedMotion();
+    const frames = captureFrames();
+    const onValueChange = vi.fn();
+    render(<Carousel {...options} coverflow={true} onValueChange={onValueChange} />);
+    const { viewport, scrollTo, setOffset } = animatedGeometry();
+    frames.flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(scrollTo.mock.calls).toEqual([[{ left: 100, behavior: 'smooth' }]]);
+    for (const [offset, d] of [
+      [25, '-0.25'],
+      [75, '-0.75'],
+      [100, '-1']
+    ] as const) {
+      setOffset(offset);
+      fireEvent.scroll(viewport);
+      fireEvent.scroll(viewport);
+      expect(frames.pending.size).toBe(1);
+      frames.flush();
+      expect(offsets(slides())[0]).toEqual([d, String(Math.abs(Number(d)))]);
+      expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    }
+    fireEvent(viewport, new Event('scrollend'));
+    expect(scrollTo).toHaveBeenCalledOnce();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('b');
+  });
+
   it('keeps the mask outside the perspective, avoids double dimming and preserves slide focus and centering', async () => {
+    mockReducedMotion();
     const user = userEvent.setup();
     const onValueChange = vi.fn();
     render(
@@ -1665,7 +1951,7 @@ describe('Carousel v0.7 rail coverflow', () => {
     expect(current()).toHaveClass(
       'aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)]'
     );
-    expect(scrollTo).toHaveBeenLastCalledWith({ left: 260, behavior: 'instant' });
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 260, behavior: 'smooth' });
     expect(screen.getByRole('progressbar', { hidden: true })).toHaveAttribute('aria-valuenow', '100');
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
   });
