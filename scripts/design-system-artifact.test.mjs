@@ -3120,6 +3120,20 @@ test('Button anatomy identifies its shared rounded-md token and size-specific sp
   );
 });
 
+test('Tabs publishes its optional trailing action slot using the approved convention (#732)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const tabs = artifact.components.find(({ name }) => name === 'Tabs');
+  const action = tabs.props.find(({ name }) => name === 'actions');
+  assert.equal(action.type, 'ReactNode');
+  assert.equal(action.required, false);
+  assert.equal(action.default, null);
+  assert.match(action.description, /outside the tablist/);
+  const convention = artifact.propNaming.find(({ id }) => id === 'trailing-actions');
+  assert.equal(convention.name, 'actions');
+  assert.equal(convention.status, 'approved');
+  assert.ok(namingCore(convention).components.includes('Tabs'));
+});
+
 test('Tabs edge-fade compounds expand without unresolved identifiers', () => {
   const artifact = read('packages/system/design-system.json');
   const tabs = artifact.components.find(({ name }) => name === 'Tabs');

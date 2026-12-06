@@ -477,7 +477,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -614,7 +614,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -741,7 +741,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -998,7 +998,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -1325,7 +1325,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -1613,7 +1613,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsItem",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -2188,7 +2188,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -4220,7 +4220,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -6038,6 +6038,16 @@
           "path": "packages/ui/src/atoms/countdown/types.ts",
           "symbol": "CountdownProps",
           "revision": "sha256:314ebf0f8754e73210b7836f157bb944c32eea8820f47e3e1e96d6b49cc20d66"
+        }
+      },
+      {
+        "component": "Tabs",
+        "type": "ReactNode (optional; trailing strip content outside the tablist)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/tabs/types.ts",
+          "symbol": "TabsProps",
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       }
     ]
@@ -8942,7 +8952,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       }
     ]
@@ -8969,7 +8979,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       },
       {
@@ -9174,7 +9184,7 @@
         "source": {
           "path": "packages/ui/src/molecules/tabs/types.ts",
           "symbol": "TabsProps",
-          "revision": "sha256:ca875944b4f8af0bfc26dd4619dff39811b68a948fdff3665648bae518b93409"
+          "revision": "sha256:4908bf05b820e144f189143c6929dcf126e87991eb42d7bac24d439685cf58f2"
         }
       }
     ]

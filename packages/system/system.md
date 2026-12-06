@@ -1984,6 +1984,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · ScrollArea
 catalog[] · docs/catalog.json · @egdev/ui · molecule · Tabs
 - Tabs (components[] · packages/ui/src/molecules/tabs/types.ts): Data-driven horizontal sibling views with Radix-owned selection, focus and panel relationships.
   - Visual anatomy (source classes; unresolved is not a guessed value):
+    - tabsActionsRowVariants base: gap-2 → --spacing-2
     - tabsCountVariants base: px-1.5 → --spacing
     - tabsCountVariants base: rounded-full → --radius-full
     - tabsCountVariants base: shadow-edge → --shadow-edge
@@ -2018,6 +2019,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Tabs
     - tabsTriggerVariants {"variant":"['segmented', 'outline']","labelWrap":"true"}: py-1 → --spacing-1
     - tabsVariants base: gap-0 → --spacing-0
     - surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }) · packages/ui/src/molecules/tabs/useTabs.ts; see Surface anatomy
+  - actions: ReactNode; Actions after the tab strip and its scroll buttons, outside the tablist and before the panels. The slot does not scroll with the tabs or reduce panel width. Omit it to keep the original row. (components[] · packages/ui/src/molecules/tabs/types.ts)
   - defaultValue: string; Initial uncontrolled selection; when absent, selects the first enabled item. (components[] · packages/ui/src/molecules/tabs/types.ts)
   - fill: boolean; Fill the host's block size with a fixed tab list and a natively scrolling active panel. The host must have a definite height; otherwise Tabs stays content-sized and nothing scrolls. The root also carries a bare data-fill attribute in this mode. Inactive panels unmount, so scroll position is not preserved. (components[] · packages/ui/src/molecules/tabs/types.ts)
   - fullWidth: boolean; Fill the available width with equal segmented or outline tabs when they fit; overflowing tabs may be unequal. Has no effect on underline. (components[] · packages/ui/src/molecules/tabs/types.ts)
@@ -4195,7 +4197,7 @@ Not exported:
 - top-bar-end-mobile-placement: endPlacement; approved; TopBarMobileNavigation; Placement of TopBar's existing End content in the compact branch. (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-initial-background: initialBackground; approved; TopBar; The initial transparent or solid backing before scrolling, overridden by scroll or explicit state. (propNaming[] · skills/_shared/prop-naming.json)
 - top-bar-mobile-navigation: mobileNavigation; approved; TopBar; Opt-in configuration for TopBar's own compact destination navigation. (propNaming[] · skills/_shared/prop-naming.json)
-- trailing-actions: actions; approved; AlertDialogContent, Carousel, CollapsibleHeader, Countdown, DialogContent, EmptyState, ModuleCard, Notice, PageHeader, PreviewFrame, Toast, WebSection; Consumer-supplied action content in a component or neutral section. (propNaming[] · skills/_shared/prop-naming.json)
+- trailing-actions: actions; approved; AlertDialogContent, Carousel, CollapsibleHeader, Countdown, DialogContent, EmptyState, ModuleCard, Notice, PageHeader, PreviewFrame, Tabs, Toast, WebSection; Consumer-supplied action content in a component or neutral section. (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-arrow: arrow; approved; Link; Whether a link shows its trailing decorative direction arrow; the glyph is derived by the component. (propNaming[] · skills/_shared/prop-naming.json)
 - trailing-text-accent: accent; approved; ChapterBreak, Closing, Heading, Hero, LabStage, PullQuote, SectionHeader, Text; One optional trailing text run visually emphasized within a display phrase while remaining part of its readable content. (propNaming[] · skills/_shared/prop-naming.json)
 - transient-feedback-reset-key: resetKey; approved; AttachmentField; Consumer token changes reset component-defined transient feedback without changing its value or remounting. (propNaming[] · skills/_shared/prop-naming.json)
