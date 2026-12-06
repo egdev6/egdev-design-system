@@ -1,14 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.6.2
 
 ### Changed
 
-- Look up the ProgressBar fill-color prop and the TikTok and Discord glyphs in the installed
-  artifact. The README examples reflect the expanded search totals; tools and schemas are
-  unchanged. Refs #724, #725.
-- The README examples report updated search totals for the Carousel rail options and their
-  recipes. Tools and schemas are unchanged. Refs #731.
+- Look up new series color options, social glyphs, flags-only language links, Carousel rail
+  options, Tabs actions and red-250 brand ink with the pinned `@egdev/system` 0.29.0 artifact.
+  The README examples and search totals match; tools and schemas are unchanged. Refs #724, #725,
+  #726, #727, #729, #731, #732.
 
 ## 0.6.1
 
