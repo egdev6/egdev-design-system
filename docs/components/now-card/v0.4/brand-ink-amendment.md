@@ -1,0 +1,3 @@
+# NowCard status band ink amendment
+
+Under [#726](https://github.com/egdev6/egdev-design-system/issues/726), [#727](https://github.com/egdev6/egdev-design-system/issues/727), and the [L3–L7 decisions](../../../../odd/tasks/requests-724-725.md#log), the [v0.4 status band](spec.md) uses `text-primitive-red-250` (`#FF7A93`) instead of `text-primitive-red-200` in both registers. Keep its tint, rim, placement and both densities. The default `badge` presentation still leaves the supplied node's ink to that node. See the [contrast evidence](../../badge/v0.2/brand-ink-amendment.md#aa-method) for the band and the separate soft Badge treatment.

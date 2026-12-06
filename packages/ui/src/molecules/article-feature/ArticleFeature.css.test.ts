@@ -127,7 +127,7 @@ describe('ArticleFeature production CSS', () => {
       expect(system.conditions).toContain('@media(forced-colors:active)');
     }
     emitted(`${pulso}:border-alpha-red-22`, /border-color:\s*var\(--color-alpha-red-22[,)]/);
-    emitted(`${pulso}:text-primitive-red-200`, /color:\s*var\(--color-primitive-red-200[,)]/);
+    emitted(`${pulso}:text-primitive-red-250`, /color:\s*var\(--color-primitive-red-250[,)]/);
     for (const [utility, declaration] of [
       ['bg-[color:Canvas]', /background-color:\s*Canvas/i],
       ['text-[color:CanvasText]', /color:\s*CanvasText/i],

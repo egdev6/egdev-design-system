@@ -175,7 +175,7 @@ export const nowCardBadgeVariants = cva('eg-now-card__badge flex', {
   variants: {
     presentation: {
       badge: 'px-6 pt-6 pb-3',
-      band: 'mt-6 mb-3 items-center gap-2 rounded-sm border border-alpha-red-22 bg-alpha-red-12 px-2.5 py-1.5 font-display text-label-eyebrow text-primitive-red-200 uppercase shadow-edge wrap-anywhere'
+      band: 'mt-6 mb-3 items-center gap-2 rounded-sm border border-alpha-red-22 bg-alpha-red-12 px-2.5 py-1.5 font-display text-label-eyebrow text-primitive-red-250 uppercase shadow-edge wrap-anywhere'
     },
     size: { md: '', sm: '' }
   },

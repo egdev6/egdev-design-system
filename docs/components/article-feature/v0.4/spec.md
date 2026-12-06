@@ -4,6 +4,7 @@
 
 - Base: [v0.1](../v0.1/spec.md), [v0.2 description](../v0.2/approval.md) and [v0.3 cover mark](../v0.3/spec.md). All promises not amended here remain in force.
 - Scoped change: [#688](https://github.com/egdev6/egdev-design-system/issues/688), [T2 / S2, S4, S6](../../../../odd/tasks/pulso-glass-688.md#specs). The task handoff applies the [L19](../../../../odd/tasks/pulso-parity.md#log) plan-in-change precedent; the [plan](implementation-plan.md) ships beside this spec. This is not a new visual adoption or convention approval.
+- Color-only follow-up: [Featured tag ink amendment](brand-ink-amendment.md).
 - **Snapshot identity:** `version: v0.4`; `contentSHA256: e190b053e96e2b179fb973ca165275873cd82209adf36bafe4d53c88e2b7add6`; `visualHashes: Pending`; `approvalReference: #688 T2 implementation handoff (scoped delta)`; `canonicalIssue: https://github.com/egdev6/egdev-design-system/issues/280`; `latestPublishedComment: Pending`.
 - **Hash definition:** SHA-256 of UTF-8 bytes from the exact `## 1. Purpose and scope` heading through EOF, including its final LF.
 

@@ -5,6 +5,8 @@
 - Base: [Badge v0.1, #52](../v0.1/implementation.md).
 - Delta: [Wave 2 adoption](../../../proposals/website-vi/pulso-parity-wave-2.md) and [L18–L19](../../../../odd/tasks/pulso-parity.md#log). New expected-design capture hashes are pending.
 
+- Color-only follow-up: [Brand ink amendment and contrast evidence](brand-ink-amendment.md).
+
 - **Snapshot identity:** `version: v0.2`; `contentSHA256: 8e606f69beaa4bc78dd1802612a2e0a0b5d70841fd572413fc39228c23e7e9c8`; `visualHashes: Pending`; `approvalReference: L18 (approved delta), L19 (implementation)`; `canonicalIssue: https://github.com/egdev6/egdev-design-system/issues/52`; `latestPublishedComment: Pending`.
 - **Hash definition:** SHA-256 of the UTF-8 payload from `## 1. Purpose and scope` through EOF, including its final LF.
 

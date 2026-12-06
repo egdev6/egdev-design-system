@@ -16,7 +16,9 @@ body {
 }
 ```
 
-Pulso uses a black document canvas, warm tonal surfaces 0–3, red-200 raised ink and a black focus gap. Its ambient layer uses the same warm `--color-ambient-bg` (`#060103`) as Grafito, without grain. Grafito runtime accent overrides still work; combining them with Pulso on the same host is not supported.
+Pulso uses a black document canvas, warm tonal surfaces 0–3, red-250 raised ink and a black focus gap. Its ambient layer uses the same warm `--color-ambient-bg` (`#060103`) as Grafito, without grain. Grafito runtime accent overrides still work; combining them with Pulso on the same host is not supported.
+
+`--color-primitive-red-250` (`#FF7A93`) is available in both registers as a native CSS variable and a Tailwind color, for example `text-primitive-red-250`. It is the Pulso value of `--color-fg-brand-raised`, which `--color-link-default` follows. Grafito's raised role stays neon, and `--color-status-danger` stays red-300. See the [contrast evidence](components/badge/v0.2/brand-ink-amendment.md) for the approved brand-text uses and known overlay gap.
 
 The canonical [scope declarations](../packages/tokens/src/theme.css) are in the token source. `--color-surface-pulso-card` and `--shadow-pulso-glow` have no default values. Use only in approved compositions, with solid level 1 or no glow as the corresponding fallbacks. See [Material](MATERIAL.md) for focus, contrast, and transparency constraints.
 

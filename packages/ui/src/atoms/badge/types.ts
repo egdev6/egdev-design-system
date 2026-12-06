@@ -55,7 +55,7 @@ export const badgeVariants = cva(
         className: 'text-status-warning border-status-warning/30 bg-status-warning/8'
       },
       { tone: 'danger', variant: 'soft', className: 'text-status-danger border-status-danger/30 bg-status-danger/8' },
-      { tone: 'brand', variant: 'soft', className: 'text-primitive-red-200 border-alpha-red-22 bg-alpha-red-12' },
+      { tone: 'brand', variant: 'soft', className: 'text-primitive-red-250 border-alpha-red-22 bg-alpha-red-12' },
       { tone: 'neutral', variant: 'solid', className: 'bg-fg-secondary text-fg-on-status' },
       { tone: 'info', variant: 'solid', className: 'bg-status-info text-fg-on-status' },
       { tone: 'success', variant: 'solid', className: 'bg-status-success text-fg-on-status' },
