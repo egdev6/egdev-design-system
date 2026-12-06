@@ -6,6 +6,12 @@
 
 - Look up the ProgressBar `color` prop and the `tiktok` and `discord` Icon names in
   `design-system.json` and `system.md`. (#724) (#725)
+- The LanguageSwitcher reference includes the optional `hideLabel` prop for flags-only links
+  and its `false` default. (#729)
+- The Carousel reference documents the rail-only `fadeEdges`, `hideScrollbar`, and `coverflow`
+  props and their `false` defaults. (#731)
+- The GaugeGroup and ProgressBar references share the proposed `color` convention and document
+  per-reading arc color and precedence for muted progress fills. (#724)
 
 ### Changed
 

@@ -1445,7 +1445,7 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     expect(publicAPI.Footer).toBeDefined();
   });
-  it('LS-AC07 extracts required switcher inputs, native boundaries and item metadata', {
+  it('LS-AC07 and LS3-04 extract switcher inputs, defaults, native boundaries and item metadata', {
     timeout: heavyDocgenTimeoutMs
   }, () => {
     const path = 'molecules/language-switcher';
@@ -1455,6 +1455,11 @@ describe('Storybook TypeScript docgen contract', () => {
       .find((part) => part.displayName === 'LanguageSwitcher');
     expect(doc?.props.label).toMatchObject({ required: true, defaultValue: null, tags: { control: 'text' } });
     expect(doc?.props.items).toMatchObject({ required: true, defaultValue: null, tags: { control: 'false' } });
+    expect(doc?.props.hideLabel).toMatchObject({
+      required: false,
+      defaultValue: { value: 'false' },
+      tags: { control: 'boolean' }
+    });
     // The installed filter documents own inputs; runtime and packed type tests cover native passthrough.
     for (const name of [
       'role',
@@ -1482,15 +1487,17 @@ describe('Storybook TypeScript docgen contract', () => {
       'icon',
       "'aria-current'",
       'label',
-      'items'
+      'items',
+      'hideLabel'
     ]);
     for (const prop of props) {
+      const name = prop.name.getText(types);
       const tags = ts.getJSDocTags(prop);
       const control = tags.filter((tag) => tag.tagName.text === 'control');
-      expect(control, prop.name.getText(types)).toHaveLength(1);
+      expect(control, name).toHaveLength(1);
       const directive = ts.getTextOfJSDocComment(control[0]?.comment);
-      expect(['text', 'select', 'false']).toContain(directive);
-      expect(tags.some((tag) => tag.tagName.text === 'default')).toBe(false);
+      expect(name === 'hideLabel' ? ['boolean'] : ['text', 'select', 'false']).toContain(directive);
+      expect(tags.some((tag) => tag.tagName.text === 'default')).toBe(name === 'hideLabel');
       if (directive === 'false') {
         expect(ts.getTextOfJSDocComment(tags.find((tag) => tag.tagName.text === 'controlReason')?.comment)).toMatch(
           /see Bilingual/
@@ -1501,6 +1508,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'Bilingual',
       'DistinctLabelAndTargetLanguage',
       'TextOnly',
+      'FlagsOnly',
       'InTopBar',
       'PulsoChipPaint'
     ]);
@@ -1655,11 +1663,18 @@ describe('Storybook TypeScript docgen contract', () => {
     ]);
   });
   it('extracts GaugeGroup required inputs and bounded controls', () => {
+    const file = ast(source('molecules/gauge-group/types.ts'));
+    const color = ownProps(file, ['GaugeGroupRing']).find((prop) => prop.name.getText(file) === 'color');
+    expect(color?.questionToken).toBeDefined();
+    expect(color?.type?.getText(file)).toBe('string');
+    expect(color?.getFullText(file)).toMatch(/Opaque six-digit sRGB hex .* normal, available reading's arc only/);
+    expect(color && ts.getJSDocTags(color).map((tag) => tag.getText(file).trim())).toEqual(['@control text']);
     const doc = parser
       .parse(source('molecules/gauge-group/GaugeGroup.tsx'))
       .find((item) => item.displayName === 'GaugeGroup');
     expect(doc?.props.label).toMatchObject({ required: true, tags: { control: 'text' } });
     expect(doc?.props.items).toMatchObject({ required: true, tags: { control: 'false' } });
+    expect(doc?.props.color).toBeUndefined();
     expect(doc?.props.center).toMatchObject({ tags: { control: 'false' } });
     expect(doc?.props.size).toMatchObject({
       required: false,
@@ -1694,6 +1709,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'NumericSizes',
       'DiagramOnly',
       'CompactOrb',
+      'SeriesColorOrb',
       'CenterContent',
       'TransparentHosts',
       'IndependentReadings',
@@ -6082,9 +6098,8 @@ describe('ProgressBar passive metadata contract', () => {
     }
     expect(props.label?.description).toMatch(/When omitted, empty or\s+whitespace-only.*decorative/s);
     expect(props.valueText?.description).toMatch(/When omitted.*"45%"/s);
-    expect(props.color?.description).toMatch(
-      /Opaque six-digit sRGB hex.*invalid color silently preserves variant paint/s
-    );
+    expect(props.color?.description).toMatch(/Opaque six-digit sRGB hex.*for a flat fill in the default variant/s);
+    expect(props.color?.description).toMatch(/Omitted or invalid colors preserve preset paint.*Muted ignores color/);
     expect(props.size).toMatchObject({ required: false, tags: { control: 'select\nselect', default: 'sm' } });
     expect(props.size?.type.value?.map((item: { value: string }) => normalize(item.value))).toEqual(['sm', 'lg']);
     expect(props.size?.defaultValue?.value).toBe('sm');

@@ -1189,7 +1189,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native scroll an
     - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: rounded-xl → --radius-xl
     - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: aria-[current=true]:shadow-[var(--shadow-glow-base)] → --shadow-glow-base
     - carouselSlideVariants {"trackLayout":"['default', 'rail']","variant":"current-emphasis"}: aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)] → --shadow-focus, --shadow-glow-base
-    - carouselSlideVariants {"trackLayout":"rail","variant":"current-emphasis"}: [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:rounded-[inherit] → unresolved
+    - carouselSlideVariants {"trackLayout":"rail","variant":"current-emphasis","coverflow":"false"}: [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:rounded-[inherit] → unresolved
     - carouselTrackVariants trackLayout=default: gap-7 → --spacing-7
     - carouselTrackVariants trackLayout=full-width: gap-0 → --spacing-0
     - carouselTrackVariants trackLayout=full-width: p-0 → --spacing-0
@@ -1203,14 +1203,17 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native scroll an
     - carouselVariants base: gap-4 → --spacing-4
     - carouselVariants base: font-sans → --font-sans
   - actions: false \| ReactElement<unknown, string \| JSXElementConstructor<any>> \| null; One named Link or Button after the controls, available with any layout even when empty. Omit it or pass `null` or `false` for no slot. The consumer owns activation and focus if it disappears or becomes disabled. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - coverflow: boolean; Recede and turn non-current, unfocused posters in a 3D rail. Flat in reduced motion and forced colors. Replaces the Pulso backing dimming, not the current-emphasis frame. Ignored on other layouts. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - defaultValue: string; Initial uncontrolled identity; absence or an unknown identity resolves to the first item. Later changes do not reset the current item. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - fadeEdges: boolean; Fade both horizontal edges of the rail. The fade clears when the viewport contains focus, in forced colors or when reduced transparency is requested. Ignored on other layouts. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - hideScrollbar: boolean; Hide the rail's native scrollbar without disabling scrolling or navigation. Ignored on other layouts. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - items: CarouselItem[]; Ordered slides with non-empty unique values and names. Invalid collections render safely empty. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - label: string; Non-empty visible and accessible collection name, without repeating its role description. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - messages: Partial<CarouselMessages>; Partial localizable dictionary. Each omitted or blank text falls back independently to English. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - onValueChange: ((value: string) => void); One request for a changed identity per user navigation or settled scroll; never for prop updates. (components[] · packages/ui/src/molecules/carousel/types.ts)
-  - trackLayout: enum (default, full-width, rail); Track spacing and scrollbar presentation. `rail` centers the current item and can reveal neighbors without hiding the platform scrollbar. In the Pulso document, give the rail the available section width; only its header and progress use the inset content row. `full-width` hides the scrollbar while keeping native scrolling and inset focus. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - trackLayout: enum (default, full-width, rail); Track spacing and scrollbar presentation. `rail` centers the current item, can reveal neighbors and keeps the platform scrollbar unless `hideScrollbar` is enabled. In Pulso, give the rail the available section width; only its header and progress use the inset content row. `full-width` always hides the scrollbar with native scrolling and inset focus. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - value: string; Controlled accepted identity. Missing or unknown identities resolve to the first available item. (components[] · packages/ui/src/molecules/carousel/types.ts)
-  - variant: enum (current-emphasis, default); Visual treatment of the slides. `current-emphasis` reserves a border and frames the current slide with a brand border and glow. The Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or focus. Otherwise neighboring paint stays unchanged. `full-width` resolves to `default`. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - variant: enum (current-emphasis, default); Visual treatment of the slides. `current-emphasis` reserves a border and frames the current slide with a brand border and glow. Without coverflow, the Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or focus. `full-width` resolves to `default`. (components[] · packages/ui/src/molecules/carousel/types.ts)
 ### ChipGroup
 catalog[] · docs/catalog.json · @egdev/ui · molecule · ToggleGroup
 - ChipGroup (components[] · packages/ui/src/molecules/chip-group/types.ts): Named single- or multiple-selection filters, not mandatory form radios.
@@ -1455,6 +1458,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · None (native anchors;
     - languageSwitcherListVariants base: p-1 → --spacing-1
     - languageSwitcherVariants base: [:root[data-eg-register=pulso]_&]:shadow-none → unresolved
     - languageSwitcherVariants base: forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText] → unresolved
+  - hideLabel: boolean; Visually hides both locale names without changing the links' accessible names, and omits the current check. Supply decorative artwork for both destinations in this mode. (components[] · packages/ui/src/molecules/language-switcher/types.ts)
   - items: readonly [LanguageSwitcherItem, LanguageSwitcherItem]; Ordered pair of distinct destinations. Invalid or ambiguous destination data renders no group. (components[] · packages/ui/src/molecules/language-switcher/types.ts)
   - label: string; Localized, nonblank accessible name of the group. (components[] · packages/ui/src/molecules/language-switcher/types.ts)
 ### ListItem
@@ -2527,13 +2531,13 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Progress
     - progressBarVariants size=lg: shadow-well → --shadow-well
     - progressBarVariants edge=true: rounded-none → --radius-none
     - progressBarVariants {"size":"sm","edge":"false"}: rounded-[var(--radius-sm)] → --radius-sm
-  - color: string; Opaque six-digit sRGB hex (#rrggbb, case-insensitive) for a flat fill in either size. An omitted or invalid color silently preserves variant paint. Forced colors use system paint. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
+  - color: string; Opaque six-digit sRGB hex (#rrggbb, case-insensitive) for a flat fill in the default variant, in either size. Omitted or invalid colors preserve preset paint without a warning. Muted ignores color; forced colors use system paint for the custom fill. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
   - edge: boolean; Pins the bar to the bottom edge of the nearest positioned, overflow-clipping ancestor, full width and without radius. Only available with the sm size. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
   - label: string; Accessible name of the progressbar; never rendered visibly. When omitted, empty or whitespace-only, the bar is decorative and hidden from assistive technology, so the consumer must expose the progress as text. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
   - size: enum (lg, sm); sm is a 2px hairline bar; lg is a 10px goal bar in a Material well. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
   - value: number; Progress in percent. Finite values clamp to 0–100; non-finite values are indeterminate: no aria-valuenow, data-state="indeterminate" and an empty fill. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
   - valueText: string; Text equivalent announced as aria-valuetext for finite values. When omitted, the Radix rounded percentage ("45%") is announced. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
-  - variant: enum (default, muted); Without a valid color, default paints the brand fill (gradient on lg); muted paints a comparison series in fg-muted. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
+  - variant: enum (default, muted); Default paints the brand fill (gradient on lg) unless color is valid. Muted always paints a comparison series in fg-muted, ignoring color. (components[] · packages/ui/src/atoms/progress-bar/types.ts)
 ### PullQuote
 catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - PullQuote (components[] · packages/ui/src/atoms/pull-quote/types.ts): One editorial quotation with an optional source caption outside the quoted passage.
@@ -4123,6 +4127,7 @@ Not exported:
 - message-summary: summary; approved; Notice, Toast; Short required lead sentence of a status message, shown first and emphasized, that states the situation in words. (propNaming[] · skills/_shared/prop-naming.json)
 - modal-action-pending: pending; approved; AlertDialog, Dialog; A consumer-declared action is in flight for a modal, temporarily locking its owned dismissal controls. (propNaming[] · skills/_shared/prop-naming.json)
 - move-intent: onMove; approved; CalendarGrid; Notification that the user asked to relocate an existing item to another position, such as another calendar date, receiving the item and the target position; the consumer applies or rejects the move and re-renders. (propNaming[] · skills/_shared/prop-naming.json)
+- native-scrollbar-visibility: hideScrollbar; proposed; Carousel; Visually hide a native scrollbar without removing the scroll container or its scrolling behavior. (propNaming[] · skills/_shared/prop-naming.json)
 - navigation-intent: onNavigate; approved; Breadcrumb, CalendarGrid, Menu, NavList, Pagination, SectionNav, TabBar, TopBar; Notification that the user activated a link entry rendered by the component, with the entry and the originating event; preventing the event's default lets a client-side router handle the navigation. (propNaming[] · skills/_shared/prop-naming.json)
 - new-tab-navigation: external; approved; Chip, Link, SocialLinkItem; The link opens its destination in a new browsing context with safe rel values and an external cue. (propNaming[] · skills/_shared/prop-naming.json)
 - new-tab-notice: newTabText; approved; Chip, DetailHeader, Link, SocialLinks; Readable text announcing that a link opens in a new tab, rendered for assistive technology. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4146,7 +4151,7 @@ Not exported:
 - preview-thumbnail: thumb; approved; SelectTileOption; Decorative preview image data for a selectable option whose identity is already supplied by its visible label. (propNaming[] · skills/_shared/prop-naming.json)
 - primary-value: value; approved; AttachmentField, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, Gauge, GaugeGroupRing, MeterRow, Pagination, ProgressBar, RadioGroup, SectionNav, Select, SelectTile, SelectTileOption, ShortcutRecorder, Slider, Stat, StepMeter, Table, Tabs; The selected value or displayed measurement; domain and type are component-specific. (propNaming[] · skills/_shared/prop-naming.json)
 - product-identity: product; approved; Sidebar; Identity of a product or application presented by a structural region: a consumer-supplied node, its visible and accessible name, and an optional home destination. (propNaming[] · skills/_shared/prop-naming.json)
-- progress-fill-color: color; proposed; ProgressBar; Overrides only the filled portion of a progress indicator with a validated opaque per-instance sRGB hex color. (propNaming[] · skills/_shared/prop-naming.json)
+- progress-fill-color: color; proposed; GaugeGroupRing, ProgressBar; Overrides only the filled portion of a progress bar or independent measurement arc with a validated opaque six-digit sRGB hex series color. (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-source: source; approved; PullQuote; Visible attribution or contextual source caption accompanying a quotation, outside the quoted passage. (propNaming[] · skills/_shared/prop-naming.json)
 - quotation-text: text; approved; PullQuote; Main plain-text passage reproduced as a quotation, excluding separate attribution and optional trailing accent text. (propNaming[] · skills/_shared/prop-naming.json)
 - recording-duration-text: durationText; approved; LiveBandVod; Optional localized display text giving the total length of a recording. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4159,6 +4164,8 @@ Not exported:
 - safe-area-guide: safeArea; approved; PreviewFrame; Whether a fixed-ratio preview canvas shows a decorative inset rectangle marking the area safe from edge cropping on output devices. (propNaming[] · skills/_shared/prop-naming.json)
 - scene-media: media; approved; ChapterBreak, Closing, Hero, LabStage, WebSection; Consumer-supplied media content in a component, including scene media and neutral section media. (propNaming[] · skills/_shared/prop-naming.json)
 - scene-social: social; approved; Hero, WebSection; Consumer-supplied social content in a scene or neutral section. (propNaming[] · skills/_shared/prop-naming.json)
+- scroll-track-coverflow: coverflow; proposed; Carousel; Opt into a rail's scroll-linked 3D presentation of neighboring items around its flat current item. (propNaming[] · skills/_shared/prop-naming.json)
+- scroll-track-edge-fade: fadeEdges; proposed; Carousel; Opt in to a decorative alpha fade at both horizontal edges of a native scrolling track. (propNaming[] · skills/_shared/prop-naming.json)
 - search-query-change: onQueryChange; approved; CommandPalette; Notification carrying the next search text after each user edit of a component's built-in search field. (propNaming[] · skills/_shared/prop-naming.json)
 - section-content-wrap: wrap; approved; Footer, SectionShell; Whether a section frame or the site footer supplies its own centered content wrapper. (propNaming[] · skills/_shared/prop-naming.json)
 - section-height: height; approved; SectionShell; A finite policy for reserving a viewport minimum or sizing a section to its content. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4199,7 +4206,7 @@ Not exported:
 - value-readout: readout; approved; Field; Visible text of a control's current value shown next to its label in an output element linked to the control. (propNaming[] · skills/_shared/prop-naming.json)
 - viewport-max-height: maxHeight; approved; Table; Preset maximum block size of a component's own scroll viewport; content beyond it scrolls inside the component, and absence means no cap. (propNaming[] · skills/_shared/prop-naming.json)
 - visual-treatment: variant; approved; Badge, Button, ButtonGroup, Carousel, DialogContent, Dropzone, Heading, IconButton, Indicator, Input, Label, Link, ListItem, Logo, MeterRow, ModuleCard, Panel, PhotoFrame, PreviewFrame, ProgressBar, ProjectCard, PullQuote, SectionHeader, SectionPanel, SelectTile, Skeleton, SocialLinks, Table, Tabs, Text, Textarea, Timeline, TipCard; Visual treatment within a component's responsibility. (propNaming[] · skills/_shared/prop-naming.json)
-- visually-hidden-label: hideLabel; approved; Field, Table; Hides a required visible label visually while keeping it in the accessibility tree as the control's name. (propNaming[] · skills/_shared/prop-naming.json)
+- visually-hidden-label: hideLabel; approved; Field, LanguageSwitcher, Table; Hides a required visible label visually while keeping it in the accessibility tree as the control's name. (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-list: hideList; approved; GaugeGroup; Visually hides a passive reading list while preserving it and its per-reading semantics in the accessibility tree. (propNaming[] · skills/_shared/prop-naming.json)
 - visually-hidden-value: hideValue; proposed; ColorSwatchGroup; Visually hides a current-value output while preserving it and its live announcement in the accessibility tree. (propNaming[] · skills/_shared/prop-naming.json)
 - web-section-body-slot: body; approved; WebSection; Consumer-supplied body content of a neutral section. (propNaming[] · skills/_shared/prop-naming.json)

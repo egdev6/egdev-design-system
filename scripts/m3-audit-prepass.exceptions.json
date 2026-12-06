@@ -22,6 +22,13 @@
   },
   {
     "rule": "inline-style",
+    "file": "packages/ui/src/molecules/gauge-group/useGaugeGroup.ts",
+    "subject": "'--eg-gauge-ring-color': ringColor",
+    "spec": "docs/components/gauge-group/v0.4/spec.md#6-appearance; odd/tasks/series-color-724b.md#log (L2)",
+    "reason": "Only the arc of an available normal reading may set the validated opaque six-digit sRGB color consumed by the static fill utility."
+  },
+  {
+    "rule": "inline-style",
     "file": "packages/ui/src/molecules/color-swatch-group/useColorSwatchGroup.ts",
     "subject": "'--eg-swatch-color': option.value.toLowerCase()",
     "spec": "docs/components/color-swatch-group/v0.3/spec.md#6-appearance",
@@ -31,8 +38,8 @@
     "rule": "inline-style",
     "file": "packages/ui/src/atoms/progress-bar/useProgressBar.ts",
     "subject": "'--eg-progress-fill': fillColor",
-    "spec": "docs/components/progress-bar/v0.3/spec.md#6-appearance",
-    "reason": "Owner decision L2 allows only the ProgressBar fill to set the validated opaque six-digit sRGB color consumed by its static utility."
+    "spec": "docs/components/progress-bar/v0.4/spec.md#6-appearance; odd/tasks/series-color-724b.md#log (L2)",
+    "reason": "Only the default ProgressBar fill may set the validated opaque six-digit sRGB color consumed by its static utility; muted keeps its token paint."
   },
   {
     "rule": "inline-style",
@@ -61,6 +68,20 @@
     "subject": "'--eg-zone-h': `${height}%`",
     "spec": "docs/components/preview-frame/v0.1/implementation-plan.md (L15)",
     "reason": "The approved zone height utility reads a validated, clamped percent."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/molecules/carousel/useCarousel.ts",
+    "subject": "'--eg-rail-d': 0",
+    "spec": "docs/components/carousel/v0.7/spec.md#6-appearance; odd/tasks/carousel-rail-731.md#log (L4)",
+    "reason": "Opted-in rail coverflow starts flat with zero for the validated unitless signed distance clamped to [-2.5, 2.5]."
+  },
+  {
+    "rule": "inline-style",
+    "file": "packages/ui/src/molecules/carousel/useCarousel.ts",
+    "subject": "'--eg-rail-ad': 0",
+    "spec": "docs/components/carousel/v0.7/spec.md#6-appearance; odd/tasks/carousel-rail-731.md#log (L4)",
+    "reason": "Opted-in rail coverflow starts flat with zero for the validated unitless distance magnitude capped at 1.6."
   },
   {
     "rule": "state-mirror",

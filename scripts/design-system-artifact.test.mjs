@@ -141,8 +141,8 @@ test('Icon name remains a required enum and publishes the declared glyph values'
   assert.ok(!artifact.types.some((type) => type.name === 'IconName'));
 });
 
-test('ProgressBar publishes its optional fill color and static paint recipe (#724)', () => {
-  const { components, propNaming } = read('packages/system/design-system.json');
+test('ProgressBar publishes its optional, default-only fill color and static paint recipe (#724)', () => {
+  const { components } = read('packages/system/design-system.json');
   const progressBar = components.find(({ name }) => name === 'ProgressBar');
   assert.ok(progressBar);
   const color = progressBar.props.find(({ name }) => name === 'color');
@@ -150,16 +150,39 @@ test('ProgressBar publishes its optional fill color and static paint recipe (#72
   assert.equal(color.type, 'string');
   assert.equal(color.required, false);
   assert.equal(color.default, null);
-  assert.match(color.description, /invalid color silently preserves variant paint/);
+  assert.match(color.description, /Opaque six-digit sRGB hex.*for a flat fill in the default variant/s);
+  assert.match(
+    color.description,
+    /Omitted or invalid colors preserve preset paint without a warning\. Muted ignores color/
+  );
   const fill = progressBar.variants.find(({ name }) => name === 'progressBarFillVariants');
   assert.ok(fill);
   assert.ok(fill.classes.includes('bg-[color:var(--eg-progress-fill)]'));
   assert.ok(fill.classes.join(' ').includes('forced-colors:bg-[color:CanvasText]'));
   assert.ok(!progressBar.props.some(({ name }) => name === 'customColor'));
+});
+
+test('GaugeGroup publishes a private arc recipe and shares the proposed color convention at reading level (#724)', () => {
+  const { components, propNaming, types } = read('packages/system/design-system.json');
+  const gaugeGroup = components.find(({ name }) => name === 'GaugeGroup');
+  assert.ok(gaugeGroup);
+  assert.ok(!gaugeGroup.props.some(({ name }) => name === 'color' || name === 'customColor'));
+  const arc = gaugeGroup.variants.find(({ name }) => name === 'groupArcColorVariants');
+  assert.deepEqual(arc?.classes, ['', '[--eg-gauge-fill:var(--eg-gauge-ring-color)]']);
+  assert.ok(!components.some(({ name }) => name === 'groupArcColorVariants'));
+  assert.deepEqual(
+    types.find(({ name }) => name === 'GaugeGroupRing'),
+    {
+      name: 'GaugeGroupRing',
+      owner: 'GaugeGroup',
+      source: 'packages/ui/src/molecules/gauge-group/types.ts'
+    }
+  );
   const convention = propNaming.find(({ id }) => id === 'progress-fill-color');
   assert.ok(convention);
+  assert.equal(convention.name, 'color');
   assert.equal(convention.status, 'proposed');
-  assert.deepEqual(convention.components, ['ProgressBar']);
+  assert.deepEqual(convention.components, ['GaugeGroupRing', 'ProgressBar']);
 });
 
 test('IconButton hit-area facts and composition spacing are source-derived without new public props', () => {
@@ -198,10 +221,25 @@ test('IconButton hit-area facts and composition spacing are source-derived witho
   assert.match(gap.description, /gap-5 \(16px\).*gap-3 \(9\.6px\)/s);
 });
 
-test('Carousel publishes the opt-in current-slide emphasis variant and its recipes without changing the defaults (#557)', () => {
+test('Carousel publishes the opt-in rail options, current emphasis and their unchanged defaults (#557, #731)', () => {
   const artifact = read('packages/system/design-system.json');
   const carousel = artifact.components.find(({ name }) => name === 'Carousel');
   assert.ok(carousel);
+  for (const [id, name] of [
+    ['scroll-track-edge-fade', 'fadeEdges'],
+    ['native-scrollbar-visibility', 'hideScrollbar'],
+    ['scroll-track-coverflow', 'coverflow']
+  ]) {
+    const prop = carousel.props.find((item) => item.name === name);
+    assert.ok(prop, `Carousel must publish its ${name} prop`);
+    assert.equal(prop.type, 'boolean');
+    assert.equal(prop.required, false);
+    assert.equal(prop.default, 'false');
+    assert.match(prop.description, /Ignored on other layouts/);
+    const convention = artifact.propNaming.find((item) => item.id === id);
+    assert.ok(convention, id);
+    assert.deepEqual(namingCore(convention), { id, name, status: 'proposed', components: ['Carousel'] });
+  }
   const variant = carousel.props.find(({ name }) => name === 'variant');
   assert.ok(variant, 'Carousel must publish its variant prop');
   assert.equal(variant.type, 'enum');
@@ -211,23 +249,26 @@ test('Carousel publishes the opt-in current-slide emphasis variant and its recip
   assert.match(variant.description, /full-width/);
   assert.match(
     variant.description,
-    /Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or\s+focus/
+    /Without coverflow, the Pulso rail also dims neighboring TipCards' decorative backing, not their\s+artwork, labels or focus/
   );
-  assert.match(variant.description, /Otherwise neighboring paint stays unchanged/);
   const layout = carousel.props.find(({ name }) => name === 'trackLayout');
   assert.equal(layout.type, 'enum');
   assert.equal(layout.required, false);
   assert.equal(layout.default, 'default');
   assert.match(layout.description, /`rail`/);
+  assert.match(layout.description, /unless `hideScrollbar` is enabled/);
   const actions = carousel.props.find(({ name }) => name === 'actions');
   assert.equal(actions.required, false);
   assert.equal(actions.default, null);
   assert.match(actions.type, /^false \| ReactElement<.*> \| null$/);
   assert.match(actions.description, /One named Link or Button after the controls/);
-  // The existing prop and every other Carousel prop stay published.
+  // The opt-in controls do not replace any Carousel prop.
   assert.deepEqual(carousel.props.map(({ name }) => name).sort(), [
     'actions',
+    'coverflow',
     'defaultValue',
+    'fadeEdges',
+    'hideScrollbar',
     'items',
     'label',
     'messages',
@@ -895,7 +936,7 @@ test('artifact identifies the design system and its package version set', () => 
   assert.equal(artifact.schemaVersion, '1.0.0');
   assert.equal(artifact.components.length, 192);
   assert.equal(artifact.catalog.length, 117);
-  assert.equal(artifact.propNaming.length, 214);
+  assert.equal(artifact.propNaming.length, 217);
   assert.deepEqual(
     artifact.packages,
     ['tokens', 'ui'].map((name) => {
@@ -996,10 +1037,12 @@ test('LanguageSwitcher records the composed locale pair and the additive NavList
   assert.deepEqual(
     switcher.props.map(({ name, required, default: value }) => [name, required, value]),
     [
+      ['hideLabel', false, 'false'],
       ['items', true, null],
       ['label', true, null]
     ]
   );
+  assert.equal(switcher.props.find(({ name }) => name === 'hideLabel').type, 'boolean');
   assert.match(switcher.props.find(({ name }) => name === 'items').type, /LanguageSwitcherItem/);
   assert.equal(types.find(({ name }) => name === 'LanguageSwitcherItem').owner, 'LanguageSwitcher');
   assert.equal(catalog.find(({ name }) => name === 'LanguageSwitcher').level, 'molecule');
@@ -1149,7 +1192,8 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
   for (const [name, path] of [
     ['Sidebar', 'sidebar/v0.4/spec.md'],
     ['ColorSwatchGroup', 'color-swatch-group/v0.3/spec.md'],
-    ['GaugeGroup', 'gauge-group/v0.3/spec.md'],
+    ['GaugeGroup', 'gauge-group/v0.4/spec.md'],
+    ['ProgressBar', 'progress-bar/v0.4/spec.md'],
     ['Field', 'field/v0.7/spec.md'],
     ['Field', 'field/v0.8/spec.md'],
     ['FieldMessage', 'field-message/v0.3/spec.md']

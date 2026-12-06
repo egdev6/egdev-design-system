@@ -511,7 +511,7 @@ describe('Storybook preview CSS', () => {
     }
   });
 
-  it('compiles Text flood ink, AlertDialog paint and the ProgressBar fill without scanning stories', {
+  it('compiles Text flood ink, AlertDialog paint and series colors without scanning stories', {
     timeout: heavyTestTimeoutMs
   }, async () => {
     const result = await build({
@@ -556,6 +556,9 @@ describe('Storybook preview CSS', () => {
     expect(rule('.bg-bg-flood', production)).toMatch(/background-color:\s*var\(--color-bg-flood[,)]/);
     expect(rule(classSelector('bg-[color:var(--eg-progress-fill)]'), production)).toMatch(
       /background-color:\s*var\(--eg-progress-fill\)\s*;/
+    );
+    expect(rule(classSelector('[--eg-gauge-fill:var(--eg-gauge-ring-color)]'), production)).toMatch(
+      /--eg-gauge-fill:\s*var\(--eg-gauge-ring-color\)\s*;/
     );
     expect(rule('.bg-none', production)).toMatch(/background-image:\s*none/);
   });
@@ -1393,7 +1396,12 @@ describe('Storybook preview CSS', () => {
     expect(rule('.eg-gauge-group-slot')).toMatch(/inset:\s*var\(--eg-gauge-group-slot-inset\)/);
     expect(rule('.eg-gauge-group-center')).toMatch(/inset:\s*var\(--eg-gauge-group-center-inset\)/);
     expect(rule('.eg-gauge-group-center')).toMatch(/display:\s*grid\s*;/);
-    expect(rule('.eg-gauge-arc')).toMatch(/conic-gradient/);
+    const arc = rule('.eg-gauge-arc');
+    expect(arc).toMatch(/conic-gradient\(var\(--eg-gauge-fill\)[^;]+var\(--eg-gauge-track\)/);
+    expect(arc).toMatch(/mask:\s*radial-gradient\(/);
+    expect(rule(classSelector('[--eg-gauge-fill:var(--eg-gauge-ring-color)]'))).toMatch(
+      /--eg-gauge-fill:\s*var\(--eg-gauge-ring-color\)\s*;/
+    );
     expect(css).toMatch(/--eg-gauge-group-slot-inset:\s*var\(--space-0\)/);
     expect(css).toMatch(/--eg-gauge-group-slot-inset:\s*calc\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)/);
     expect(css).toMatch(/--eg-gauge-group-slot-inset:\s*calc\(\(var\(--space-1\)\s*\+\s*var\(--space-1\)\)\s*\*\s*2\)/);
@@ -2259,6 +2267,20 @@ describe('Storybook preview CSS', () => {
     ]) {
       expect(css).toContain(selector);
     }
+  });
+
+  it('emits the Carousel rail mask and scroll-linked 3D utilities (#731)', () => {
+    expect(css).toMatch(
+      /mask-image:\s*var\(--mask-pulso-rail-edge,\s*linear-gradient\(90deg,\s*transparent,\s*var\(--color-primitive-black\)\s+12%,\s*var\(--color-primitive-black\)\s+88%,\s*transparent\)\)/
+    );
+    expect(emitted(String.raw`.focus-within\:mask-none:focus-within`)).toMatch(/mask-image:\s*none/);
+    expect(emitted(String.raw`.perspective-\[1400px\]`)).toMatch(/perspective:\s*1400px/);
+    expect(emitted('.transform-3d')).toMatch(/transform-style:\s*preserve-3d/);
+    expect(css).toMatch(
+      /transform:\s*translateZ\(calc\(var\(--eg-rail-ad\)\s*\*\s*-120px\)\)\s*rotateY\(calc\(var\(--eg-rail-d\)\s*\*\s*-14deg\)\)/
+    );
+    expect(css).toMatch(/opacity:\s*calc\(1\s*-\s*var\(--eg-rail-ad\)\s*\*\s*0?\.45\)/);
+    expect(css).toMatch(/filter:\s*brightness\(calc\(1\s*-\s*var\(--eg-rail-ad\)\s*\*\s*0?\.35\)\)/);
   });
 
   it('compiles the Carousel current-slide emphasis from existing tokens, painted only under aria-current', () => {

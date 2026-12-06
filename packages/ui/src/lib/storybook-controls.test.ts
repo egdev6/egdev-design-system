@@ -8,9 +8,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { jsdocControlsEnhancer, mapJSDocControls } from '../../../../.storybook/jsdoc-controls';
 import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
-import { FillColors, Default as ProgressBarDefault } from '../atoms/progress-bar/ProgressBar.stories';
+import { FillColors, MutedWithColor, Default as ProgressBarDefault } from '../atoms/progress-bar/ProgressBar.stories';
 import * as switchStories from '../atoms/switch/Switch.stories';
-import { Default as GaugeGroupDefault } from '../molecules/gauge-group/GaugeGroup.stories';
+import { Default as GaugeGroupDefault, SeriesColorOrb } from '../molecules/gauge-group/GaugeGroup.stories';
 import { Banded, Default, WithEyebrow } from '../molecules/section-panel/SectionPanel.stories';
 import { heavyTestTimeoutMs as heavyDocgenTimeoutMs } from '../test/timeouts';
 
@@ -510,6 +510,9 @@ const expected: Record<string, Record<string, string | false>> = {
     onValueChange: false,
     messages: false,
     trackLayout: 'select',
+    fadeEdges: 'boolean',
+    hideScrollbar: 'boolean',
+    coverflow: 'boolean',
     variant: 'select'
   },
   sectionpanel: { title: 'text', eyebrow: 'text', level: 'select', variant: 'select', children: false },
@@ -899,7 +902,7 @@ const ownPropCounts: Record<string, number> = {
   tipcard: 7,
   timeline: 7,
   selecttile: 12,
-  carousel: 9,
+  carousel: 12,
   appicon: 4,
   avatar: 4,
   button: 8,
@@ -1209,7 +1212,7 @@ describe('Dialog header-layout Controls', () => {
 });
 
 describe('registered JSDoc Controls through installed Storybook extraction and inference', () => {
-  it('LS-AC07 maps the group name and pair without enabling object controls or inventing defaults', () => {
+  it('LS-AC07 and LS3-04 map the group name, pair and optional flags-only toggle without injecting args', () => {
     const { argTypes, args } = story('LanguageSwitcher');
     expect(argTypes.label).toMatchObject({ control: { type: 'text' }, type: { required: true } });
     expect(argTypes.items).toMatchObject({ control: false, type: { required: true } });
@@ -1217,6 +1220,11 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       expect(argTypes[name]?.table?.disable).not.toBe(true);
       expect(argTypes[name]?.table?.defaultValue).toBeUndefined();
     }
+    expect(argTypes.hideLabel).toMatchObject({
+      control: { type: 'boolean' },
+      type: { required: false },
+      table: { defaultValue: { summary: 'false' } }
+    });
     expect(mapJSDocControls(argTypes, component('LanguageSwitcher')).diagnostics).toEqual([]);
     expect(args).toEqual({});
   });
@@ -1390,6 +1398,17 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.trackLayout?.options).toEqual(['default', 'full-width', 'rail']);
     expect(argTypes.trackLayout?.type?.required).not.toBe(true);
     expect(argTypes.trackLayout?.table?.defaultValue?.summary).toBe('"default"');
+    expect(args).toEqual({});
+  });
+  it('maps the Carousel rail flags to optional boolean Controls without injecting args (#731)', () => {
+    const { argTypes, args } = story('Carousel');
+    for (const name of ['fadeEdges', 'hideScrollbar', 'coverflow']) {
+      expect(argTypes[name], name).toMatchObject({
+        control: { type: 'boolean' },
+        type: { required: false },
+        table: { defaultValue: { summary: 'false' } }
+      });
+    }
     expect(args).toEqual({});
   });
   it('documents the Carousel action slot without a widget or an injected default', () => {
@@ -1607,6 +1626,8 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.density?.table?.defaultValue?.summary).toBe('"default"');
     expect(args).not.toHaveProperty('density');
     expect(Object.keys(GaugeGroupDefault.args ?? {})).toEqual(['label', 'items']);
+    expect(argTypes.color).toBeUndefined();
+    expect(SeriesColorOrb.args?.items?.map(({ color }) => color)).toEqual(['#5CC8FF', '#FFB454', '#B8A0FF']);
     expect(argTypes.hideList?.control).toEqual({ type: 'boolean' });
     expect(argTypes.hideList?.type?.required).not.toBe(true);
     expect(argTypes.hideList?.table?.defaultValue?.summary).toBe('false');
@@ -2987,6 +3008,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(args).toEqual({});
     expect(ProgressBarDefault.args).not.toHaveProperty('color');
     expect(FillColors.render).toBeTypeOf('function');
+    expect(MutedWithColor.args).toMatchObject({ variant: 'muted', color: '#FFB454' });
     for (const prop of ['id', 'title', 'aria-describedby', 'className', 'style']) {
       expect(argTypes[prop], prop).toEqual(story('ProgressBar', false).argTypes[prop]);
     }

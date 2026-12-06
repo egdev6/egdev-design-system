@@ -11,9 +11,10 @@ import preview from '../../../../.storybook/preview';
 import { heavyTestTimeoutMs } from '../test/timeouts';
 
 const path = (name: string) => fileURLToPath(new URL(`../molecules/carousel/${name}`, import.meta.url));
+const railOptions = ['fadeEdges', 'hideScrollbar', 'coverflow'];
 
 describe('Carousel Storybook contract', () => {
-  it('documents every own item, dictionary and root property with explicit controls and only the track layout and variant defaults', () => {
+  it('documents every own property with explicit controls and only the layout, variant and rail option defaults', () => {
     const file = ts.createSourceFile('types.ts', readFileSync(path('types.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
     const declarations: ts.PropertySignature[] = [];
     const visit = (node: ts.Node) => {
@@ -30,16 +31,28 @@ describe('Carousel Storybook contract', () => {
         visit(node);
       }
     });
-    expect(declarations).toHaveLength(19);
+    expect(declarations).toHaveLength(22);
+    const expectedDefaults = new Map([
+      ['trackLayout', 'default'],
+      ['variant', 'default'],
+      ...railOptions.map((name) => [name, 'false'] as const)
+    ]);
     for (const property of declarations) {
+      const name = property.name.getText(file);
       const tags = ts.getJSDocTags(property);
       const controls = tags.filter((tag) => tag.tagName.text === 'control');
-      expect(controls, property.name.getText(file)).toHaveLength(1);
-      const defaults = tags.filter((tag) => tag.tagName.text === 'default');
-      expect(defaults.map((tag) => ts.getTextOfJSDocComment(tag.comment))).toEqual(
-        ['trackLayout', 'variant'].includes(property.name.getText(file)) ? ['default'] : []
-      );
-      if (ts.getTextOfJSDocComment(controls[0]?.comment) === 'false') {
+      expect(controls, name).toHaveLength(1);
+      const control = ts.getTextOfJSDocComment(controls[0]?.comment);
+      if (railOptions.includes(name)) {
+        expect(control, name).toBe('boolean');
+        expect(property.questionToken, name).toBeDefined();
+      }
+      const defaults = tags
+        .filter((tag) => tag.tagName.text === 'default')
+        .map((tag) => ts.getTextOfJSDocComment(tag.comment));
+      const value = expectedDefaults.get(name);
+      expect(defaults, name).toEqual(value === undefined ? [] : [value]);
+      if (control === 'false') {
         expect(tags.some((tag) => tag.tagName.text === 'controlReason' && tag.comment)).toBe(true);
       }
     }
@@ -52,6 +65,9 @@ describe('Carousel Storybook contract', () => {
     expect(stories).toMatch(/export const CurrentEmphasisTipCards: Story/);
     expect(stories).toMatch(/export const CurrentEmphasisFullWidth: Story/);
     expect(stories).toMatch(/export const PosterRail: Story/);
+    expect(stories).toMatch(/export const PosterRailWithFade: Story/);
+    expect(stories).toMatch(/export const PulsoPosterRailWithFade: Story/);
+    expect(stories).toMatch(/export const PulsoPosterRailWithCoverflow: Story/);
     expect(stories).toMatch(/export const RailWithAction: Story/);
     expect(stories).toMatch(/export const ControlledRailNarrow: Story/);
     expect(config.stories).toContain('../packages/*/src/**/*.stories.@(ts|tsx)');
@@ -88,6 +104,13 @@ describe('Carousel Storybook contract', () => {
     expect(installed.argTypes.trackLayout?.control).toEqual({ type: 'select' });
     expect(installed.argTypes.trackLayout?.options).toEqual(['default', 'full-width', 'rail']);
     expect(installed.argTypes.trackLayout?.table?.defaultValue?.summary).toBe('"default"');
+    for (const name of railOptions) {
+      expect(doc?.props[name], name).toMatchObject({
+        required: false,
+        defaultValue: { value: 'false' },
+        tags: { control: 'boolean' }
+      });
+    }
     expect(doc?.props.actions).toMatchObject({
       required: false,
       defaultValue: null,

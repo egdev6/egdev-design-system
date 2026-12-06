@@ -7098,8 +7098,12 @@ test('UI ships plain layered CSS without canonical token definitions or unrelate
   assert.doesNotMatch(css, /\.bg-red-500\s*[,\{]/);
 });
 
-test('UI ships GaugeGroup slot and center geometry and static insets', async () => {
+test('UI ships GaugeGroup geometry and the static per-reading arc color', async () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  assert.match(
+    cssBlock(css, /\.\\\[--eg-gauge-fill\\:var\\\(--eg-gauge-ring-color\\\)\\\]\s*\{/),
+    /--eg-gauge-fill:\s*var\(--eg-gauge-ring-color\)\s*;/
+  );
   assert.match(css, /\.eg-gauge-group-slot\s*\{[^}]*inset:\s*var\(--eg-gauge-group-slot-inset\)/);
   assert.match(css, /\.eg-gauge-group-center\s*\{[^}]*inset:\s*var\(--eg-gauge-group-center-inset\)/);
   assert.match(css, /--eg-gauge-group-slot-inset:\s*var\(--space-0\)/);
@@ -7150,7 +7154,7 @@ test('UI ships GaugeGroup slot and center geometry and static insets', async () 
     renderToString(
       createElement(exported.GaugeGroup, {
         label: 'Packed compact usage',
-        items: [{ label: 'Session', value: 42.5 }],
+        items: [{ label: 'Session', value: 42.5, color: '#12ABef' }],
         size: 32.5,
         hideList: true
       })
@@ -7170,9 +7174,72 @@ test('UI ships GaugeGroup slot and center geometry and static insets', async () 
     assert.equal(list.children.length, 1);
     assert.equal(list.firstElementChild.firstElementChild.textContent, 'Single');
     assert.equal(list.querySelector('[role="meter"]').getAttribute('aria-label'), 'Session');
+    const arc = frame.querySelector('.eg-gauge-arc');
+    assert.equal(arc.style.getPropertyValue('--eg-gauge-ring-color'), '#12abef');
+    assert.ok(arc.classList.contains('[--eg-gauge-fill:var(--eg-gauge-ring-color)]'));
+    assert.equal(frame.style.getPropertyValue('--eg-gauge-ring-color'), '');
   } finally {
     numeric.window.close();
   }
+});
+
+test('GaugeGroup shipped CSS changes only the normal arc paint (#724)', { skip: chromeMissing }, async (t) => {
+  const { GaugeGroup } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const group = (id, color) =>
+    renderToStaticMarkup(
+      createElement(GaugeGroup, {
+        id,
+        label: 'Provider quotas',
+        size: 32,
+        density: 'compact',
+        items: [
+          { label: 'Daily', value: 50, color },
+          { label: 'Session', value: 75, state: 'warning', stateText: 'Near limit', color },
+          { label: 'Weekly', value: 25 }
+        ]
+      })
+    );
+  const tokensCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  const styles = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-gauge-group-series-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  await withPilotBrowser(scratch, async ({ page, evaluate, product }) => {
+    t.diagnostic(product);
+    const { frameTree } = await page('Page.getFrameTree');
+    await page('Page.setDocumentContent', {
+      frameId: frameTree.frame.id,
+      html: `<!doctype html><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+        <style>${tokensCss}</style><style>${styles}</style>${group('colored', '#12ABef')}${group('preset')}`
+    });
+    const [colored, preset] = await evaluate(`['colored', 'preset'].map((id) =>
+      Array.from(document.getElementById(id).querySelectorAll('.eg-gauge-arc'), (arc) => {
+        const style = getComputedStyle(arc);
+        return {
+          fill: style.getPropertyValue('--eg-gauge-fill').trim(),
+          track: style.getPropertyValue('--eg-gauge-track').trim(),
+          background: style.backgroundImage,
+          mask: style.maskImage,
+          width: style.width
+        };
+      })
+    )`);
+    assert.equal(colored.length, 3);
+    assert.equal(preset.length, 3);
+    const [{ fill, background, ...geometry }] = colored;
+    const [{ fill: presetFill, background: presetBackground, ...presetGeometry }] = preset;
+    assert.equal(fill, '#12abef');
+    assert.notEqual(fill, presetFill);
+    assert.match(background, /^conic-gradient\(rgb\(18,\s*171,\s*239\)/);
+    assert.match(presetBackground, /^conic-gradient\(/);
+    assert.notEqual(background, presetBackground);
+    assert.ok(geometry.track);
+    assert.match(geometry.mask, /^radial-gradient\(/);
+    assert.deepEqual(geometry, presetGeometry);
+    assert.deepEqual(colored.slice(1), preset.slice(1));
+  });
 });
 
 test('UI ships functional static Gauge utilities without an application Tailwind compiler', () => {
@@ -12675,6 +12742,9 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
   assert.match(coloredGoal, /style="--eg-progress-value:0\.74;--eg-progress-fill:#12abef"/);
   assert.doesNotMatch(coloredGoal, /\bcolor="|--gradient-progress/);
   assert.equal(renderToString(createElement(exported.ProgressBar, { ...goalProps, color: 'red' })), presetGoal);
+  const mutedGoal = { ...goalProps, variant: 'muted' };
+  const presetMuted = renderToString(createElement(exported.ProgressBar, mutedGoal));
+  assert.equal(renderToString(createElement(exported.ProgressBar, { ...mutedGoal, color: '#12ABef' })), presetMuted);
   assert.equal(
     exported.progressBarVariants({ size: 'sm', edge: true }),
     'eg-progress block overflow-hidden h-0.5 absolute inset-x-0 bottom-0 w-auto rounded-none bg-bg-glass pointer-events-none'
@@ -13112,6 +13182,10 @@ test('Carousel ships static layout, snap, drag, focus and token geometry without
   ]) {
     assert.ok(css.includes(selector), `Missing Carousel utility ${selector}`);
   }
+  assert.match(css, /mask-image:\s*var\(--mask-pulso-rail-edge,/);
+  assert.match(css, /perspective:\s*1400px/);
+  assert.match(css, /transform-style:\s*preserve-3d/);
+  assert.match(css, /translateZ\([^;{}]*var\(--eg-rail-ad\)[^;{}]*rotateY\([^;{}]*var\(--eg-rail-d\)/);
   assert.match(cssBlock(css, /\.gap-7\s*\{/), /gap:\s*var\(--space-7[,)]/);
   assert.match(cssBlock(css, /\.gap-0\s*\{/), /gap:\s*var\(--space-0[,)]/);
   assert.match(cssBlock(css, /\.p-0\s*\{/), /padding:\s*var\(--space-0[,)]/);

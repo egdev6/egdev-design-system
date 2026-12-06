@@ -8,16 +8,24 @@ a local tarball from `pnpm release:pack`.
 
 ### Added
 
-- Give each ProgressBar its own fill color with an opaque six-digit sRGB hex `color`.
+- Give each default ProgressBar its own fill color with an opaque six-digit sRGB hex `color`.
   The track and progress semantics stay unchanged, and invalid colors keep the preset fill. (#724)
 - Identify TikTok and Discord in social controls with the `tiktok` and `discord` Icon glyphs.
   Exhaustive `IconName` maps need entries for both new names. (#725)
+- Show only the flags in LanguageSwitcher with `hideLabel`, preserving accessible language names
+  and current-link paint. Visible names and the current check stay the default. (#729)
+- Opt into a Carousel rail edge fade (`fadeEdges`), hidden native scrollbar (`hideScrollbar`),
+  or scroll-linked 3D posters (`coverflow`) independently. Native scrolling and navigation stay
+  unchanged; all three options default to `false`. (#731)
+- Give each available normal GaugeGroup reading its own arc color with `GaugeGroupRing.color`.
+  It accepts an opaque six-digit sRGB hex; condition paint, track and text cues stay unchanged. (#724)
 
 ### Changed
 
 - Use red-250 brand ink for soft brand Badges and the NowCard status band in both registers,
   and for the ArticleFeature featured tag in Pulso. Tint, placement and solid fallbacks stay
   unchanged. (#726) (#727)
+- Muted ProgressBar fills keep their preset paint even when passed a valid `color`. (#724)
 
 ## 0.25.0
 
