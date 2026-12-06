@@ -159,7 +159,7 @@
         "source": {
           "path": "packages/ui/src/organisms/closing/types.ts",
           "symbol": "ClosingProps",
-          "revision": "sha256:8b96e63e931b304af3a99450c9bcbfe7be75ae6e11f996d28da973175ea64f2a"
+          "revision": "sha256:44f16385aba7e55ad69c9738943b521233a92ff762a00b03ba03336853a2dc7a"
         }
       },
       {
@@ -447,7 +447,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -457,7 +457,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselItem",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -604,7 +604,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -731,7 +731,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -1405,7 +1405,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -2158,7 +2158,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -2168,7 +2168,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselItem",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -4180,7 +4180,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -4367,7 +4367,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -5632,7 +5632,7 @@
         "source": {
           "path": "packages/ui/src/organisms/closing/types.ts",
           "symbol": "ClosingProps",
-          "revision": "sha256:8b96e63e931b304af3a99450c9bcbfe7be75ae6e11f996d28da973175ea64f2a"
+          "revision": "sha256:44f16385aba7e55ad69c9738943b521233a92ff762a00b03ba03336853a2dc7a"
         }
       },
       {
@@ -5839,7 +5839,7 @@
         "source": {
           "path": "packages/ui/src/organisms/closing/types.ts",
           "symbol": "ClosingProps",
-          "revision": "sha256:8b96e63e931b304af3a99450c9bcbfe7be75ae6e11f996d28da973175ea64f2a"
+          "revision": "sha256:44f16385aba7e55ad69c9738943b521233a92ff762a00b03ba03336853a2dc7a"
         }
       },
       {
@@ -6027,7 +6027,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       },
       {
@@ -6228,7 +6228,7 @@
         "source": {
           "path": "packages/ui/src/organisms/closing/types.ts",
           "symbol": "ClosingProps",
-          "revision": "sha256:8b96e63e931b304af3a99450c9bcbfe7be75ae6e11f996d28da973175ea64f2a"
+          "revision": "sha256:44f16385aba7e55ad69c9738943b521233a92ff762a00b03ba03336853a2dc7a"
         }
       },
       {
@@ -6594,7 +6594,7 @@
         "source": {
           "path": "packages/ui/src/organisms/closing/types.ts",
           "symbol": "ClosingProps",
-          "revision": "sha256:8b96e63e931b304af3a99450c9bcbfe7be75ae6e11f996d28da973175ea64f2a"
+          "revision": "sha256:44f16385aba7e55ad69c9738943b521233a92ff762a00b03ba03336853a2dc7a"
         }
       },
       {
@@ -6836,7 +6836,7 @@
         "source": {
           "path": "packages/ui/src/organisms/closing/types.ts",
           "symbol": "ClosingProps",
-          "revision": "sha256:8b96e63e931b304af3a99450c9bcbfe7be75ae6e11f996d28da973175ea64f2a"
+          "revision": "sha256:44f16385aba7e55ad69c9738943b521233a92ff762a00b03ba03336853a2dc7a"
         }
       },
       {
@@ -9016,7 +9016,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       }
     ]
@@ -9554,7 +9554,7 @@
         "source": {
           "path": "packages/ui/src/organisms/closing/types.ts",
           "symbol": "ClosingProps",
-          "revision": "sha256:8b96e63e931b304af3a99450c9bcbfe7be75ae6e11f996d28da973175ea64f2a"
+          "revision": "sha256:44f16385aba7e55ad69c9738943b521233a92ff762a00b03ba03336853a2dc7a"
         }
       },
       {
@@ -10010,7 +10010,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       }
     ]
@@ -10033,7 +10033,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       }
     ]
@@ -10056,7 +10056,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+          "revision": "sha256:e8a37a8f97d994c2fa0647f3e685e81e30295f218d7049e7f1bd4172cb1710eb"
         }
       }
     ]

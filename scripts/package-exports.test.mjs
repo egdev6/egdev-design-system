@@ -1341,14 +1341,14 @@ function assertNoStandaloneMarker(css, marker, allowed) {
   assert.equal(css.replaceAll(scoped, '').match(markerRule)?.[0], undefined, `Unexpected ${marker} selector`);
 }
 
-const heroPulsoCap =
+const pulsoShowCap =
   '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]';
 const heroPulsoStart = '[@media(width>860px)]:[:root[data-eg-register=pulso]_&]:[align-self:start]';
 const htmlClass = (literal) => literal.replaceAll('&', '&amp;').replaceAll('>', '&gt;');
 const pulsoSelector = (utility) => `:root[data-eg-register=pulso] .${utility.replace(/[^\w-]/g, '\\$&')}`;
-const heroCapSelector = `${pulsoSelector(heroPulsoCap)} > .eg-heading`;
+const pulsoShowCapSelector = `${pulsoSelector(pulsoShowCap)} > .eg-heading`;
 
-test('Hero ships only the direct heading cap and copy alignment under the Pulso root', async () => {
+test('The shared heading cap and Hero copy alignment ship under the Pulso root', async () => {
   const { Hero } = await import(artifact('ui', ui.exports['.'].import));
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
@@ -1356,7 +1356,7 @@ test('Hero ships only the direct heading cap and copy alignment under the Pulso 
   const split = renderToString(h(Hero, { ...title, titleVariant: 'show', media: h('span', null, 'Art') }));
   assert.match(split, /<h2 id="hero-title" class="eg-heading [^"]*text-title-show[^"]*">Build /);
   assert.ok(split.includes(htmlClass(heroPulsoStart)));
-  assert.ok(split.includes(htmlClass(heroPulsoCap)));
+  assert.ok(split.includes(htmlClass(pulsoShowCap)));
   const single = renderToString(h(Hero, title));
   assert.match(single, /<h2 id="hero-title" class="eg-heading [^"]*text-title-hero/);
   assert.doesNotMatch(single, /data-eg-register|\[align-self:start\]|\[font-size:min\(/);
@@ -1372,7 +1372,7 @@ test('Hero ships only the direct heading cap and copy alignment under the Pulso 
     return rule.slice(rule.indexOf('{') + 1, -1).trim();
   };
   assert.equal(
-    declarations(heroCapSelector).replace(/\s+/g, ''),
+    declarations(pulsoShowCapSelector).replace(/\s+/g, ''),
     'font-size:min(var(--text-title-show),var(--text-display-show));'
   );
   const startSelector = pulsoSelector(heroPulsoStart);
@@ -3967,7 +3967,7 @@ test('Hero package SSR keeps responsive classes on its own elements and omits em
   }
 });
 
-test('Scene titleVariant renders in the package SSR of all four scenes (#560)', async () => {
+test('Scene titleVariant renders in the package SSR of all four scenes (#560, #737)', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement: h } = await import('react');
   const { renderToString } = await import('react-dom/server');
@@ -4005,6 +4005,7 @@ test('Scene titleVariant renders in the package SSR of all four scenes (#560)', 
         rootAttributes: root.getAttributeNames(),
         headingClasses: [...heading.classList],
         accentClasses: [...accent.classList],
+        hasPulsoShowCap: heading.parentElement.classList.contains(pulsoShowCap),
         text: heading.textContent
       };
       dom.window.close();
@@ -4018,9 +4019,12 @@ test('Scene titleVariant renders in the package SSR of all four scenes (#560)', 
     assert.ok(hero.headingClasses.includes('text-title-hero'), `${name} hero recipe`);
     assert.ok(!hero.headingClasses.includes('text-title-show'), `${name} hero is not show`);
     assert.ok(hero.accentClasses.includes(glow), `${name} hero glow`);
-    // show swaps the recipe and drops the glow. Only Hero also adds the scoped wrapper utility.
+    assert.ok(!base.includes(htmlClass(pulsoShowCap)), `${name} hero has no cap`);
+    // show swaps the recipe and drops the glow. Hero and Closing also add the scoped wrapper utility.
     const showHtml = html({ titleVariant: 'show' });
     const show = parse(showHtml);
+    const capped = name === 'Hero' || name === 'Closing';
+    assert.equal(show.hasPulsoShowCap, capped, `${name} show cap on the direct heading wrapper`);
     assert.equal(show.text, 'Build together');
     assert.ok(show.headingClasses.includes('text-title-show'), `${name} show recipe`);
     assert.ok(!show.headingClasses.includes('text-title-hero'), `${name} show is not hero`);
@@ -4031,16 +4035,8 @@ test('Scene titleVariant renders in the package SSR of all four scenes (#560)', 
     assert.deepEqual(show.rootAttributes, ['class'], `${name} show root attributes`);
     assert.doesNotMatch(showHtml, /title-?variant/i, `${name} the prop never reaches the markup`);
     const expected = base.replace('text-title-hero', 'text-title-show').replace(glow, '[text-shadow:none]');
-    if (name === 'Hero') {
-      const wrapped = new JSDOM(showHtml);
-      try {
-        assert.ok(wrapped.window.document.querySelector('h2')?.parentElement.classList.contains(heroPulsoCap));
-      } finally {
-        wrapped.window.close();
-      }
-    }
     assert.equal(
-      name === 'Hero' ? showHtml.replace(` ${htmlClass(heroPulsoCap)}`, '') : showHtml,
+      capped ? showHtml.replace(` ${htmlClass(pulsoShowCap)}`, '') : showHtml,
       expected,
       `${name} remaining markup is unchanged`
     );
@@ -8495,12 +8491,12 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
   }
   const uncomposed = css
     .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
-    .replace(`${heroCapSelector} {`, '')
+    .replace(`${pulsoShowCapSelector} {`, '')
     .replace(`${footerMottoSelector} {`, '');
   assert.doesNotMatch(
     uncomposed,
     /\.eg-(?:text|heading)\s*[,{]/,
-    'Aside from the exact scoped Hero and Footer utilities, Text/Heading markers must not become shipped CSS rules'
+    'Aside from the exact scoped Hero/Closing and Footer utilities, Text/Heading markers must not become shipped CSS rules'
   );
 });
 

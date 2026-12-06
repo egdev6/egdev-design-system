@@ -676,6 +676,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · —
     - closingGridVariants base: gap-10 → --spacing-10
     - closingGridVariants media=true: [@media(width<=860px)]:gap-2 → --spacing-2
     - closingGridVariants media=true: [@media(width>860px)]:[:root[data-eg-register=pulso]_&]:gap-(--gap-pulso-closing-grid) → unresolved
+    - closingHeadingVariants titleVariant=show: [:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))] → --text-title-show, --text-display-show
     - closingLedeVariants base: font-sans → --font-sans
     - closingLedeVariants base: text-body-large → --text-body-large
     - closingVariants base: font-sans → --font-sans
@@ -687,7 +688,7 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · —
   - level: enum (1, 2, 3, 4, 5, 6); Heading rank chosen by the host. (components[] · packages/ui/src/organisms/closing/types.ts)
   - media: ReactNode; Optional decorative, non-focusable media; never interactive or the sole source of meaning. (components[] · packages/ui/src/organisms/closing/types.ts)
   - title: string; Main heading text. Supply trailing whitespace when the accent needs a separator. (components[] · packages/ui/src/organisms/closing/types.ts)
-  - titleVariant: enum (hero, show); Display recipe of the scene's own heading: `hero` (default) or the smaller `show` step, so a long title can fit its column. Independent of `level`; the accent glows only with `hero`. (components[] · packages/ui/src/organisms/closing/types.ts)
+  - titleVariant: enum (hero, show); Display recipe of the scene's own heading: `hero` (default) or the smaller `show` step, so a long title can fit its column. Under the Pulso document register, Closing caps `show` at the display-show step. Independent of `level`; the accent glows only with `hero`. (components[] · packages/ui/src/organisms/closing/types.ts)
 ### Footer
 catalog[] · docs/catalog.json · @egdev/ui · organism · — (native footer and navigation)
 - Footer (components[] · packages/ui/src/organisms/footer/types.ts): Passive site footer; the host owns its placement and, unless the Grafito register is selected, its background.
@@ -1211,7 +1212,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native scroll an
   - label: string; Non-empty visible and accessible collection name, without repeating its role description. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - messages: Partial<CarouselMessages>; Partial localizable dictionary. Each omitted or blank text falls back independently to English. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - onValueChange: ((value: string) => void); One request for a changed identity per user navigation or settled scroll; never for prop updates. (components[] · packages/ui/src/molecules/carousel/types.ts)
-  - trackLayout: enum (default, full-width, rail); Track spacing and scrollbar presentation. `rail` centers the current item, can reveal neighbors and keeps the platform scrollbar unless `hideScrollbar` is enabled. In Pulso, give the rail the available section width; only its header and progress use the inset content row. `full-width` always hides the scrollbar with native scrolling and inset focus. (components[] · packages/ui/src/molecules/carousel/types.ts)
+  - trackLayout: enum (default, full-width, rail); Track spacing and scrollbar presentation. `rail` centers the current item, can reveal neighbors and keeps the platform scrollbar unless `hideScrollbar` is enabled. In Pulso, give the rail the available section width; only its header and progress use the inset content row. `full-width` always hides the scrollbar with native scrolling and inset focus. Only accepted rail navigation from previous/next or Arrow/Home/End keys scrolls smoothly; it stays instant under reduced motion. Initial positioning and resize corrections stay instant. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - value: string; Controlled accepted identity. Missing or unknown identities resolve to the first available item. (components[] · packages/ui/src/molecules/carousel/types.ts)
   - variant: enum (current-emphasis, default); Visual treatment of the slides. `current-emphasis` reserves a border and frames the current slide with a brand border and glow. Without coverflow, the Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or focus. `full-width` resolves to `default`. (components[] · packages/ui/src/molecules/carousel/types.ts)
 ### ChipGroup
