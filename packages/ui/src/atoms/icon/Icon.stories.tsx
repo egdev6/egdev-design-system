@@ -7,7 +7,7 @@ const names = Object.keys(iconPaths) as IconName[];
 
 /**
  * ## Description
- * One inline glyph from the closed 54-name system set: 1.75 stroke, round caps and joins,
+ * One inline glyph from the closed 56-name system set: 1.75 stroke, round caps and joins,
  * and color inherited from the surrounding text (currentColor). The root is unfilled by
  * default; individual glyph details such as the palette dots can carry their own fill.
  *
@@ -36,7 +36,7 @@ export const Default: Story = {
   args: { name: 'search' }
 };
 
-/** Every glyph of the closed set with its name. */
+/** All 56 glyphs, including TikTok and Discord in the brand group. */
 export const Gallery: Story = {
   args: { name: 'search' },
   render: (args) => (

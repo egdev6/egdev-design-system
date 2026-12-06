@@ -20,6 +20,8 @@ const expectedNames = [
   'x',
   'linkedin',
   'instagram',
+  'tiktok',
+  'discord',
   'search',
   'arrow-left',
   'arrow-right',
@@ -96,6 +98,20 @@ const panelGlyphs = [
   { name: 'panel-left-open', paths: ['M3 4h18v16H3zM9 4v16', 'm13 10 2 2-2 2'] }
 ] as const;
 
+const brandGlyphs = [
+  { name: 'twitch', label: 'Twitch', path: 'M21 2H3v16h5v4l4-4h5l4-4V2zm-10 9V7m5 4V7' },
+  {
+    name: 'tiktok',
+    label: 'TikTok',
+    path: 'M11.5 3H16C16.5 5.8 18.3 7.3 21.5 7.6V11.5C19.5 11.4 17.6 10.7 16 9.5V15.5C16 19 13 22 9.25 22 5.5 22 2.5 19.2 2.5 15.5 2.5 11.9 5.2 9.2 8.5 9V12.8C7.2 13 6.25 14 6.25 15.5 6.25 17 7.4 18.2 8.9 18.2 10.4 18.2 11.5 17 11.5 15.5Z'
+  },
+  {
+    name: 'discord',
+    label: 'Discord',
+    path: 'M8.5 6.5 7.5 4.5C5.7 4.8 4.5 5.4 3.8 6.4 2.8 8.4 2.25 11.4 2.25 16.3 3.4 17.6 5.05 18.6 6.9 19L8.25 16.8C10.6 17.5 13.4 17.5 15.75 16.8L17.1 19C18.95 18.6 20.6 17.6 21.75 16.3 21.75 11.4 21.2 8.4 20.2 6.4 19.5 5.4 18.3 4.8 16.5 4.5L15.5 6.5C13.25 5.9 10.75 5.9 8.5 6.5ZM8.75 11.5V13M15.25 11.5V13'
+  }
+] as const;
+
 const svgOf = (container: HTMLElement) => {
   const svg = container.querySelector('svg.eg-icon');
   if (!svg) {
@@ -109,11 +125,11 @@ const serializeGlyph = (glyph: IconGlyph | undefined) =>
   glyph?.map(([tag, attrs]) => JSON.stringify([tag, Object.fromEntries(Object.entries(attrs).sort())])).join('\n');
 
 describe('Icon glyph set', () => {
-  it('ships exactly the prior 52 names plus two panel glyphs through the public type and glyph set', () => {
-    expect(expectedNames).toHaveLength(54);
-    expect(new Set(expectedNames).size).toBe(54);
-    expect(names).toHaveLength(54);
-    expect(new Set(names).size).toBe(54);
+  it('ships exactly 56 unique names through the public type and glyph set', () => {
+    expect(expectedNames).toHaveLength(56);
+    expect(new Set(expectedNames).size).toBe(56);
+    expect(names).toHaveLength(56);
+    expect(new Set(names).size).toBe(56);
     expect([...names].sort()).toEqual([...expectedNames].sort());
     expect(names).not.toContain('external');
     expectTypeOf<PublicIconName>().toEqualTypeOf<(typeof expectedNames)[number]>();
@@ -384,6 +400,45 @@ describe('Icon glyph set', () => {
     expect(svgOf(container)).toHaveAttribute('focusable', 'false');
   });
 
+  it.each(brandGlyphs)('renders $name with the shared stroke and both accessibility modes', ({ name, label, path }) => {
+    const profile = (glyphLabel?: string) => (
+      <button type='button' aria-label={glyphLabel ? undefined : 'Open profile'}>
+        <Icon name={name} label={glyphLabel} />
+      </button>
+    );
+    const { container, rerender } = render(profile());
+    const hiddenSvg = () => {
+      const svg = svgOf(container);
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+      expect(svg).toHaveAttribute('focusable', 'false');
+      expect(svg).not.toHaveAttribute('role');
+      expect(svg.querySelector('title')).toBeNull();
+      return svg;
+    };
+
+    const svg = hiddenSvg();
+    expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
+    expect(svg).toHaveAttribute('stroke-linecap', 'round');
+    expect(svg).toHaveAttribute('stroke-linejoin', 'round');
+    expect(svg).toHaveClass('stroke-current', 'stroke-(length:--icon-stroke)', 'fill-none', 'size-(--icon-size)');
+    expect(svg.children).toHaveLength(1);
+    expect(svg.firstElementChild?.tagName).toBe('path');
+    expect(svg.firstElementChild?.getAttributeNames()).toEqual(['d']);
+    expect(svg.firstElementChild).toHaveAttribute('d', path);
+    expect(screen.getByRole('button', { name: 'Open profile' })).toBeInTheDocument();
+    expect(screen.queryByText(label)).not.toBeInTheDocument();
+
+    rerender(profile(''));
+    expect(hiddenSvg()).toBe(svg);
+    expect(screen.getByRole('button', { name: 'Open profile' })).toBeInTheDocument();
+    expect(screen.queryByText(label)).not.toBeInTheDocument();
+
+    rerender(profile(label));
+    hiddenSvg();
+    expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    expect(screen.getAllByText(label)).toHaveLength(1);
+  });
+
   it('switches the two new glyphs without replacing the svg root', () => {
     const { container, rerender } = render(<Icon name='download' />);
     const original = svgOf(container);
@@ -401,7 +456,7 @@ describe('Icon glyph set', () => {
     }
     const content = Gallery.render({ name: 'search' }, {} as Parameters<typeof Gallery.render>[1]);
     const { container } = render(<>{content}</>);
-    expect(container.querySelectorAll('svg.eg-icon')).toHaveLength(54);
+    expect(container.querySelectorAll('svg.eg-icon')).toHaveLength(56);
     for (const name of expectedNames) {
       const card = screen.getByText(name).parentElement;
       expect(card?.querySelector('svg.eg-icon')).toBeInTheDocument();
@@ -672,6 +727,10 @@ describe('Icon file contract', () => {
     expect(paths).toMatch(/Lucide/);
     expect(paths).toMatch(/ISC/);
     expect(paths).toMatch(/Quorb/);
+    expect(paths).toContain(
+      '25 Foundation glyphs + 26 Lucide additions + 3 derived glyphs + 2 Quorb panel glyphs = 56.'
+    );
+    expect(paths).toContain('`tiktok` and `discord` are derived');
     expect(paths).not.toMatch(/from 'react'|<[a-z]+[\s/>]/);
     const barrel = readFileSync(resolve(import.meta.dirname, 'index.ts'), 'utf8');
     expect(barrel).not.toMatch(/icon-paths|iconPaths|iconVariants/);
