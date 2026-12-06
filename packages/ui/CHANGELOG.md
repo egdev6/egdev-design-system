@@ -4,21 +4,20 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.26.0
 
 ### Added
 
-- Give each default ProgressBar its own fill color with an opaque six-digit sRGB hex `color`.
-  The track and progress semantics stay unchanged, and invalid colors keep the preset fill. (#724)
-- Identify TikTok and Discord in social controls with the `tiktok` and `discord` Icon glyphs.
-  Exhaustive `IconName` maps need entries for both new names. (#725)
+- Match series colors with `ProgressBar.color` for default fills and `GaugeGroupRing.color` for
+  available normal reading arcs. Both accept only opaque six-digit sRGB hex (`#rrggbb`); missing
+  or invalid colors keep preset paint. Muted bars and warning, critical or muted rings keep
+  their state paint. Tracks, text cues and accessibility semantics stay unchanged. (#724)
+- Identify TikTok and Discord in social controls with the `tiktok` and `discord` Icon glyphs. (#725)
 - Show only the flags in LanguageSwitcher with `hideLabel`, preserving accessible language names
   and current-link paint. Visible names and the current check stay the default. (#729)
 - Opt into a Carousel rail edge fade (`fadeEdges`), hidden native scrollbar (`hideScrollbar`),
   or scroll-linked 3D posters (`coverflow`) independently. Native scrolling and navigation stay
   unchanged; all three options default to `false`. (#731)
-- Give each available normal GaugeGroup reading its own arc color with `GaugeGroupRing.color`.
-  It accepts an opaque six-digit sRGB hex; condition paint, track and text cues stay unchanged. (#724)
 - Place an action like **Add account** at the end of a Tabs strip with the optional `actions`
   slot. Actions stay outside the tablist and scroller, and panels keep their full width. (#732)
 
@@ -27,7 +26,12 @@ a local tarball from `pnpm release:pack`.
 - Use red-250 brand ink for soft brand Badges and the NowCard status band in both registers,
   and for the ArticleFeature featured tag in Pulso. Tint, placement and solid fallbacks stay
   unchanged. (#726) (#727)
-- Muted ProgressBar fills keep their preset paint even when passed a valid `color`. (#724)
+
+### Upgrade notes
+
+- Add `tiktok` and `discord` entries to exhaustive `IconName` maps.
+- Pair this UI release with `@egdev/tokens` 0.15.0 for the red-250 utility.
+- Contrast for soft brand Badges on translucent overlays over light content is tracked in #728.
 
 ## 0.25.0
 

@@ -1,28 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.29.0
 
 ### Added
 
-- Look up the ProgressBar `color` prop and the `tiktok` and `discord` Icon names in
-  `design-system.json` and `system.md`. (#724) (#725)
-- The LanguageSwitcher reference includes the optional `hideLabel` prop for flags-only links
-  and its `false` default. (#729)
-- The Carousel reference documents the rail-only `fadeEdges`, `hideScrollbar`, and `coverflow`
-  props and their `false` defaults. (#731)
-- The GaugeGroup and ProgressBar references share the proposed `color` convention and document
-  per-reading arc color and precedence for muted progress fills. (#724)
-- The Tabs reference includes the optional trailing `actions` slot and explains how it
-  composes with the tablist, scroll controls and full-width panels. (#732)
+- Look up ProgressBar fill color and GaugeGroup per-reading arc color in `design-system.json`
+  and `system.md`, including the shared `color` convention, hex-only inputs and state paint
+  precedence. (#724)
+- Find the `tiktok` and `discord` Icon names in both references. (#725)
+- Look up LanguageSwitcher's flags-only `hideLabel` option and its `false` default. (#729)
+- Find the rail-only Carousel `fadeEdges`, `hideScrollbar` and `coverflow` options and their
+  `false` defaults. (#731)
+- Look up the trailing Tabs `actions` slot and how it composes with the tablist, scroll controls
+  and full-width panels. (#732)
 
 ### Changed
 
-- The token inventory and generated system reference include red-250, the updated Pulso raised
-  brand role, and the Badge, NowCard and ArticleFeature brand-ink recipes. (#726) (#727)
+- Find red-250, the updated Pulso raised brand role, and the Badge, NowCard and ArticleFeature
+  brand-ink recipes in the token inventory and generated system reference. (#726) (#727)
 
 ### Fixed
 
-- `components[].composedOf` now includes public parts rendered through a namespace import, such as
+- Follow `components[].composedOf` to public parts rendered through namespace imports, such as
   `<SlotPrimitive.Slot>`: Button, IconButton, Link, ArticleFeature and ArticleFeatureCover list
   `Slottable`, and Field lists `Slot`.
 
