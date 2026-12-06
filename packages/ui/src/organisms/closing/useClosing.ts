@@ -47,7 +47,7 @@ export function useClosing(props: ClosingProps) {
     hasMedia,
     grid: cn(closingGridVariants({ media: hasMedia })),
     copy: cn(closingCopyVariants()),
-    heading: cn(closingHeadingVariants()),
+    heading: cn(closingHeadingVariants({ titleVariant: titleRecipe })),
     ledeClass: cn(closingLedeVariants()),
     actions: cn(closingActionsVariants()),
     mediaClass: cn(closingMediaVariants())

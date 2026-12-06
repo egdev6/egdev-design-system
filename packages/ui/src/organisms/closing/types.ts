@@ -18,7 +18,8 @@ export type ClosingProps = Omit<
   level: 1 | 2 | 3 | 4 | 5 | 6;
   /**
    * Display recipe of the scene's own heading: `hero` (default) or the smaller `show` step, so a long
-   * title can fit its column. Independent of `level`; the accent glows only with `hero`.
+   * title can fit its column. Under the Pulso document register, Closing caps `show` at the display-show step.
+   * Independent of `level`; the accent glows only with `hero`.
    * @default hero
    * @control select
    */
@@ -72,7 +73,14 @@ export const closingGridVariants = cva('grid min-w-0 grid-cols-1 items-center ga
   defaultVariants: { media: false }
 });
 export const closingCopyVariants = cva('min-w-0');
-export const closingHeadingVariants = cva('mt-5 mb-7');
+export const closingHeadingVariants = cva('mt-5 mb-7', {
+  variants: {
+    titleVariant: {
+      hero: '',
+      show: '[:root[data-eg-register=pulso]_&>.eg-heading]:[font-size:min(var(--text-title-show),var(--text-display-show))]'
+    }
+  }
+});
 export const closingLedeVariants = cva('m-0 max-w-[40ch] font-sans text-body-large text-fg-default wrap-break-word');
 export const closingActionsVariants = cva('mt-8 flex flex-wrap gap-3');
 export const closingMediaVariants = cva(

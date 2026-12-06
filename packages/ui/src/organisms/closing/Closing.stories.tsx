@@ -94,8 +94,7 @@ export const NoMedia: Story = {};
 export const DecorativeMedia: Story = { args: { media: image } };
 /**
  * The smaller `show` heading recipe in the narrow copy column that decorative media creates. Its accent does not glow.
- * It narrows the risk of a long word breaking inside itself and does not remove it, so shorten the copy for wider
- * viewports.
+ * Pulso caps this recipe at the display-show step. Long words can still break in a sufficiently narrow column.
  */
 export const ShowTitle: Story = {
   args: {
