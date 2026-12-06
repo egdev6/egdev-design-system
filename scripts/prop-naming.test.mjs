@@ -911,7 +911,8 @@ const postReceiptUsages = [
   { conventionId: 'layout-gap', source: 'packages/ui/src/primitives/grid/types.ts#GridProps' },
   { conventionId: 'cross-axis-alignment', source: 'packages/ui/src/primitives/grid/types.ts#GridProps' },
   { conventionId: 'slot-composition', source: 'packages/ui/src/primitives/grid/types.ts#GridProps' },
-  { conventionId: 'slot-composition', source: 'packages/ui/src/primitives/grid/types.ts#GridItemProps' }
+  { conventionId: 'slot-composition', source: 'packages/ui/src/primitives/grid/types.ts#GridItemProps' },
+  { conventionId: 'progress-fill-color', source: 'packages/ui/src/atoms/progress-bar/types.ts#ProgressBarProps.color' }
 ];
 // These proposed or independently approved conventions postdate the immutable historical receipts.
 const postReceiptProposals = [
@@ -998,7 +999,9 @@ const postReceiptProposals = [
   'field-aside',
   // #710 approves the component props, not these two registry proposals.
   'visually-hidden-value',
-  'ring-density'
+  'ring-density',
+  // #724 approves the ProgressBar prop, not the global convention.
+  'progress-fill-color'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -4099,8 +4102,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // NavList v0.4 adds one approved entry-action callback convention.
   // Quorb adds five approved Sidebar, GaugeGroup and Field naming conventions.
   // #710 proposes visually-hidden-value and ring-density.
-  assert.equal(actual.length, 213);
-  assert.equal(beforeIndicatorConventions(actual).length, 210);
+  // #724 proposes progress-fill-color.
+  assert.equal(actual.length, 214);
+  assert.equal(beforeIndicatorConventions(actual).length, 211);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

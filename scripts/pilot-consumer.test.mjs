@@ -349,7 +349,7 @@ async function checkTypography(t, { page, evaluate }, mode, origin, directory) {
       const css = getComputedStyle(dialog.querySelector('ol span.text-meta'));
       return [dialog.closest('[data-pilot-type]') === null, css.fontSize, css.color];
     })()`);
-    assert.deepEqual(dock, [true, '14px', 'rgb(255, 143, 166)']);
+    assert.deepEqual(dock, [true, '14px', 'rgb(255, 122, 147)']);
   });
   await t.test(`${mode} WTS-04 usable width is measured inside the viewport with gutters outside the cap`, async () => {
     assert.deepEqual([app.nav, pulso.nav], ['54.4px', '68px']);
@@ -569,7 +569,7 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
       '#200c12',
       '#2c1119',
       '#381822',
-      '#ff8fa6',
+      '#ff7a93',
       '#200c12',
       '#13070a',
       '#381822'
@@ -640,7 +640,7 @@ async function checkRegister(t, { page, evaluate }, mode, origin) {
     }
   });
   await t.test(`${mode} WR-05 raised ink, underline and unobscured keyboard focus`, async () => {
-    assert.deepEqual(pulso.link, ['rgb(255, 143, 166)', 'underline']);
+    assert.deepEqual(pulso.link, ['rgb(255, 122, 147)', 'underline']);
     const rgb = (value) => value.match(/\d+/g).map((channel) => Number(channel) / 255);
     const [text, well, edge] = pulso.control.map(rgb);
     assert.ok(contrast(text, well) >= 4.5);

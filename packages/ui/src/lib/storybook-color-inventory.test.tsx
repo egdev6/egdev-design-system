@@ -26,8 +26,8 @@ it('integrates every source color once, rather than a curated MDX subset', () =>
   const { container } = render(<ColorInventory source={source} />);
   const names = [...container.querySelectorAll('[data-token]')].map((card) => card.getAttribute('data-token'));
   // #219 option A adds --color-status-danger-bg, derived from the existing status-danger primitive.
-  // #425 adds 11 owner-confirmed semantic color aliases (gradient and shadow roles are not colors): 82 + 11 = 93.
-  expect(names).toHaveLength(93);
+  // #425 adds 11 color aliases (82 + 11 = 93); #726 adds the red-250 primitive.
+  expect(names).toHaveLength(94);
   expect(new Set(names).size).toBe(names.length);
   expect(names.sort()).toEqual(declarations.map(([name]) => name).sort());
   expect(container.querySelectorAll('[data-token] .eg-docs-swatch')).toHaveLength(names.length * 2);
@@ -89,7 +89,7 @@ it('emits one card per name when a declaration is repeated', () => {
   ]);
 });
 
-it('shows six distinct original reds and all seven navigable inventory groups', () => {
+it('shows seven distinct brand red primitives and all seven navigable inventory groups', () => {
   const { container, getAllByRole } = render(<ColorInventory source={source} />);
   expect(getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
     'Brand reds',
@@ -101,10 +101,11 @@ it('shows six distinct original reds and all seven navigable inventory groups', 
     'Logo colors'
   ]);
   const reds = [...container.querySelectorAll('[data-token^="--color-primitive-red-"]')];
-  expect(reds).toHaveLength(6);
+  expect(reds).toHaveLength(7);
   expect(
     new Set(reds.map((card) => card.querySelector<HTMLElement>('[data-view="original"]')?.style.backgroundColor)).size
-  ).toBe(6);
+  ).toBe(7);
+  expect(container.querySelector('[data-token="--color-primitive-red-250"]')).toHaveTextContent('#FF7A93');
   for (const card of reds) {
     expect(within(card as HTMLElement).getByText('Original token')).toBeInTheDocument();
     expect(within(card as HTMLElement).getByText('Storybook preview')).toBeInTheDocument();
@@ -141,7 +142,7 @@ it('reads effective preview paint, shows no substituted aliases, and never overr
   const { container } = render(<ColorInventory source={source} />);
   expect(document.documentElement.getAttribute('style')).toBe(rootStyle);
   expect(container.querySelectorAll('[data-different="true"]')).toHaveLength(0);
-  expect(container.querySelectorAll('[data-different="false"]')).toHaveLength(93);
+  expect(container.querySelectorAll('[data-different="false"]')).toHaveLength(94);
   for (const [name, value] of formerAliases) {
     const card = container.querySelector(`[data-token="${name}"]`) as HTMLElement;
     const figures = within(card).getAllByRole('figure');

@@ -631,7 +631,7 @@ describe('NowCard status presentation (#564)', () => {
     'py-1.5',
     'font-display',
     'text-label-eyebrow',
-    'text-primitive-red-200',
+    'text-primitive-red-250',
     'uppercase',
     'shadow-edge',
     'wrap-anywhere'

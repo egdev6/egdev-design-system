@@ -19,7 +19,9 @@ import { ProgressBar } from './ProgressBar';
  * is decorative and the progress must be readable as text (for example "03/12"). Width comes
  * from the container; className supports outer layout only. edge needs a positioned,
  * overflow-clipping container and only exists with the sm size. Reduced-motion preferences
- * remove the fill transition.
+ * remove the fill transition. An optional opaque six-digit sRGB hex color replaces the fill
+ * background, including the gradient on lg, without changing the track. Invalid colors are
+ * ignored without a warning. Forced colors use system paint for the custom fill.
  */
 const meta: Meta<typeof ProgressBar> = {
   title: 'Atoms/ProgressBar',
@@ -81,6 +83,17 @@ export const Muted: Story = {
       <ProgressBar label='This week' value={80} />
       <ProgressBar variant='muted' label='Last week' value={60} />
       <ProgressBar size='lg' variant='muted' label='Previous goal' value={45} />
+    </div>
+  )
+};
+
+/** Two per-instance quota colors beside the unchanged default gradient. */
+export const FillColors: Story = {
+  render: () => (
+    <div className='flex flex-col gap-4'>
+      <ProgressBar size='lg' label='Upload quota' value={65} color='#5CC8FF' />
+      <ProgressBar size='lg' variant='muted' label='Storage quota' value={45} color='#FFB454' />
+      <ProgressBar size='lg' label='Default goal' value={55} />
     </div>
   )
 };

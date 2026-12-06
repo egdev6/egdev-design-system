@@ -359,6 +359,19 @@ function gridCollapseCascadeProblems(source: string): string[] {
 }
 
 describe('Storybook preview CSS', () => {
+  it('emits the ProgressBar custom fill and its later system-color override (#724)', () => {
+    const fill = classSelector('bg-[color:var(--eg-progress-fill)]');
+    const systemPaint = classSelector('forced-colors:bg-[color:CanvasText]');
+    const forced = mediaBlocks('(forced-colors: active)').join('\n');
+    expect(rule(fill)).toMatch(/background-color:\s*var\(--eg-progress-fill\)\s*;/);
+    expect(rule(systemPaint, forced)).toMatch(/background-color:\s*canvastext\s*;/i);
+    expect(rule(classSelector('forced-colors:forced-color-adjust-none'), forced)).toMatch(
+      /forced-color-adjust:\s*none/
+    );
+    expect(rule(classSelector('forced-colors:shadow-none'), forced)).toMatch(/--tw-shadow:\s*0 0 #0000/);
+    expect(ruleIndex(css, systemPaint)).toBeGreaterThan(ruleIndex(css, fill));
+  });
+
   it('LV-03 emits a bounded upper-edge intersection with in-flow VOD duration wrapping', () => {
     expect(rule(classSelector('@container'))).toMatch(/container-type:\s*inline-size/);
     const rows = classSelector('grid-rows-[auto_clamp(0px,calc(28.125cqi_-_var(--space-7)),var(--space-8))_auto]');
@@ -498,7 +511,7 @@ describe('Storybook preview CSS', () => {
     }
   });
 
-  it('compiles Text flood ink and AlertDialog placement and scrim without scanning stories', {
+  it('compiles Text flood ink, AlertDialog paint and the ProgressBar fill without scanning stories', {
     timeout: heavyTestTimeoutMs
   }, async () => {
     const result = await build({
@@ -541,6 +554,9 @@ describe('Storybook preview CSS', () => {
       /background-color:\s*var\(--color-fg-on-flood[,)]/
     );
     expect(rule('.bg-bg-flood', production)).toMatch(/background-color:\s*var\(--color-bg-flood[,)]/);
+    expect(rule(classSelector('bg-[color:var(--eg-progress-fill)]'), production)).toMatch(
+      /background-color:\s*var\(--eg-progress-fill\)\s*;/
+    );
     expect(rule('.bg-none', production)).toMatch(/background-image:\s*none/);
   });
 
@@ -737,6 +753,12 @@ describe('Storybook preview CSS', () => {
       throw new Error('The actual Storybook preview must emit a CSS asset');
     }
     css = String(stylesheet.source).replace(/\/\*[\s\S]*?\*\//g, '');
+  });
+
+  it('emits red-250 brand ink for the shared tags and the Pulso-only featured tag (#726, #727)', () => {
+    const ink = /color:\s*var\(--color-primitive-red-250[,)]/;
+    expect(rule('.text-primitive-red-250')).toMatch(ink);
+    expect(pulsoRule('text-primitive-red-250')).toMatch(ink);
   });
 
   it('compiles the marked ArticleFeature cover spacing, flexible word clip and fixed mark', () => {

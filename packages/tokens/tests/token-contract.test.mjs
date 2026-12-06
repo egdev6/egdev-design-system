@@ -67,11 +67,12 @@ test('theme.css keeps the Tailwind color reset instead of a global reset', () =>
 // Prose v0.1 adds the owner-confirmed --container-prose reading measure (#569): 230 + 1 = 231 utility, 313 + 1 = 314 total.
 // Field v0.5 adds six approved row typography declarations (#668): 237 utility, 320 total.
 // #708 adds nine owner-approved stacking layers: 237 + 9 = 246 utility, 320 + 9 = 329 total.
-test('theme.css declares exactly 246 utility variables, 16 inline aliases, and 67 root variables', () => {
-  assert.equal(extractDeclarations(themeBlock).length, 246, 'utility namespace declaration count');
+// #726 adds red-250: 247 utility, 330 total.
+test('theme.css declares exactly 247 utility variables, 16 inline aliases, and 67 root variables', () => {
+  assert.equal(extractDeclarations(themeBlock).length, 247, 'utility namespace declaration count');
   assert.equal(extractDeclarations(inlineBlock).length, 16, 'inline spacing alias count');
   assert.equal(extractDeclarations(rootBlock).length, 67, 'root declaration count');
-  assert.equal(tokenCss.extractGroupedDeclarations(themeSource).length, 329, 'default declaration count');
+  assert.equal(tokenCss.extractGroupedDeclarations(themeSource).length, 330, 'default declaration count');
 });
 
 test('AC-01: both CSS exports declare the six approved row typography defaults once', () => {
@@ -174,13 +175,13 @@ test('package publishes compiled tokens and keeps backward CSS exports', () => {
   assert.ok(manifest.files.includes('dist'), 'compiled artifact must ship');
 });
 
-test('compiled dist/tokens.css exposes the 329 manual variables and preserves the original 168 values', () => {
+test('compiled dist/tokens.css exposes the 330 manual variables and preserves the original 168 values', () => {
   const artifactPath = at('../dist/tokens.css');
   assert.ok(existsSync(artifactPath), 'dist/tokens.css missing — run pnpm tokens before this test');
   const artifact = readFileSync(artifactPath, 'utf8');
   assert.doesNotMatch(artifact, /@theme/, 'compiled artifact must not keep the @theme at-rule');
   const compiled = toDeclarationMap(artifact);
-  assert.equal(compiled.size, 329, 'compiled artifact must expose 329 variables');
+  assert.equal(compiled.size, 330, 'compiled artifact must expose 330 variables');
   assert.match(artifact, /@keyframes\s+pulse\s*\{/, 'compiled artifact must ship the pulse keyframes');
   assert.match(artifact, /@keyframes\s+spin\s*\{/, 'compiled artifact must ship the spin keyframes');
   // Tailwind emits a resolved fallback followed by the authored status color in this branch.
@@ -380,7 +381,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     '--color-surface-2': '#2C1119',
     '--color-surface-3': '#381822',
     '--color-surface-overlay': 'color-mix(in srgb, var(--color-surface-2) 90%, transparent)',
-    '--color-fg-brand-raised': 'var(--color-primitive-red-200)',
+    '--color-fg-brand-raised': 'var(--color-primitive-red-250)',
     '--color-focus-ring': 'var(--color-primitive-white)',
     '--shadow-focus':
       '0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring)',
@@ -437,15 +438,17 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
 test('unscoped source and native CSS retain the origin/main byte baseline', () => {
   // Built from origin/main 1677c0c with the pinned toolchain, before adding the register;
   // re-pinned for the owner-approved var-based --shadow-focus (pulso-parity T2b, same resolved Grafito value).
-  // Strip the register blocks and the separately tested #668 and #708 additions, not reprinted CSS.
+  // Strip the register blocks and the separately tested #668, #708 and #726 additions, not reprinted CSS.
   const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
   const mixBranch = '@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\)';
   const desktop = '@media \\(min-width: 961px\\)';
   const wrapped = `(?:${mixBranch}|${desktop}) \\{\\s*${scopeBlock}\\s*\\}`;
   const withoutPulso = (css) => css.replace(new RegExp(`\\n(?:\\n)?(?:${scopeBlock}|${wrapped})(?=\\n)`, 'g'), '');
   const layerAddition = /^(?: {2}\/\* --z-index-[a-z-]+ — [^\n]*\*\/\n)? {2}--z-index-[a-z-]+: \d+;\n/gm;
+  const brandInkAddition =
+    /^(?: {2}\/\* --color-primitive-red-250 — [^\n]*\*\/\n)? {2}--color-primitive-red-250: #FF7A93;\n/gm;
   const sha = (css) => {
-    let payload = withoutPulso(css).replace(layerAddition, '');
+    let payload = withoutPulso(css).replace(layerAddition, '').replace(brandInkAddition, '');
     for (const [name, value] of Object.entries(rowTypography)) {
       payload = payload.replace(`\n  ${name}: ${value};\n`, '\n');
     }

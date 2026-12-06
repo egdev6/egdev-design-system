@@ -1,8 +1,8 @@
 /*
  * Glyph descriptors for the closed system icon set (data only; not exported from the package).
  *
- * Provenance: 25 Foundation glyphs + 26 Lucide additions + 1 derived glyph + 2 Quorb panel glyphs = 54.
- * - The 25 Foundation glyphs (github … chevron-down) are copied verbatim from EGDEV Foundation
+ * Provenance: 25 Foundation glyphs + 26 Lucide additions + 3 derived glyphs + 2 Quorb panel glyphs = 56.
+ * - The 25 Foundation glyphs are copied verbatim from EGDEV Foundation's original
  *   `components/Icon/preview.html`, the Lucide-family paths used by egdev.es.
  * - The 26 additions are copied verbatim from lucide-react 1.55.0 (ISC): 22 earlier glyphs
  *   (calendar … external-link) and v0.5's layout-grid, palette, keyboard and refresh-cw.
@@ -11,6 +11,8 @@
  *   See THIRD_PARTY_NOTICES.md for both notices.
  * - `arrow-left` is a horizontal reflection of the existing Foundation `arrow-right`, not a
  *   separately copied upstream glyph.
+ * - `tiktok` and `discord` are derived from recognizable brand shapes, hand-drawn for #725
+ *   (L2 in odd/tasks/requests-724-725.md), not copied from brand asset files.
  * - `panel-left-close` and `panel-left-open` are the paths Quorb uses for its sidebar toggle,
  *   supplied by the owner, who confirmed they are the project's own (S9, L5 and L7 in
  *   odd/tasks/quorb-requests-676-677-682.md), so no third-party notice applies. They are not
@@ -59,6 +61,22 @@ export const iconPaths: Readonly<Record<IconName, IconGlyph>> = {
     ['rect', { width: '20', height: '20', x: '2', y: '2', rx: '5', ry: '5' }],
     ['path', { d: 'M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z' }],
     ['line', { x1: '17.5', x2: '17.51', y1: '6.5', y2: '6.5' }]
+  ],
+  tiktok: [
+    [
+      'path',
+      {
+        d: 'M11.5 3H16C16.5 5.8 18.3 7.3 21.5 7.6V11.5C19.5 11.4 17.6 10.7 16 9.5V15.5C16 19 13 22 9.25 22 5.5 22 2.5 19.2 2.5 15.5 2.5 11.9 5.2 9.2 8.5 9V12.8C7.2 13 6.25 14 6.25 15.5 6.25 17 7.4 18.2 8.9 18.2 10.4 18.2 11.5 17 11.5 15.5Z'
+      }
+    ]
+  ],
+  discord: [
+    [
+      'path',
+      {
+        d: 'M8.5 6.5 7.5 4.5C5.7 4.8 4.5 5.4 3.8 6.4 2.8 8.4 2.25 11.4 2.25 16.3 3.4 17.6 5.05 18.6 6.9 19L8.25 16.8C10.6 17.5 13.4 17.5 15.75 16.8L17.1 19C18.95 18.6 20.6 17.6 21.75 16.3 21.75 11.4 21.2 8.4 20.2 6.4 19.5 5.4 18.3 4.8 16.5 4.5L15.5 6.5C13.25 5.9 10.75 5.9 8.5 6.5ZM8.75 11.5V13M15.25 11.5V13'
+      }
+    ]
   ],
   search: [
     ['circle', { cx: '11', cy: '11', r: '8' }],

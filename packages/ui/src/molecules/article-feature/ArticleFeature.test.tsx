@@ -83,8 +83,10 @@ describe('ArticleFeature Pulso paint', () => {
       `forced-colors:${glass}:bg-[color:Canvas]`,
       `forced-colors:${reduced}:${glass}:bg-[color:Canvas]`,
       `${pulso}:border-alpha-red-22`,
-      `${pulso}:text-primitive-red-200`
+      `${pulso}:text-primitive-red-250`
     );
+    expect(featured).not.toHaveClass(`${pulso}:text-primitive-red-200`);
+    expect(featured).not.toHaveClass('text-primitive-red-250');
     expect(link).toContainElement(featured);
     for (const badge of [screen.getByText('Separate badge'), screen.getByText('Tip')]) {
       expect(badge).toHaveClass('bg-action-primary-solid-bg', 'text-action-primary-solid-fg');
@@ -99,7 +101,7 @@ describe('ArticleFeature Pulso paint', () => {
     expect(container.querySelector('[data-radix-aspect-ratio-wrapper]')).toHaveStyle({ paddingBottom: '50%' });
     expect(container.innerHTML).not.toContain('radial-gradient(');
     const featured = screen.getByText('Featured');
-    expect(featured).toHaveClass(`${pulso}:bg-primitive-neutral-950`, `${pulso}:text-primitive-red-200`);
+    expect(featured).toHaveClass(`${pulso}:bg-primitive-neutral-950`, `${pulso}:text-primitive-red-250`);
     expect(featured).not.toHaveClass(`${glass}:bg-alpha-red-12`);
   });
 });

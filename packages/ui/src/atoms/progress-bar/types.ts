@@ -37,6 +37,7 @@ type ProgressBarSizeProps =
 type ProgressBarNativeProps = Omit<
   ComponentPropsWithoutRef<'div'>,
   | 'children'
+  | 'color'
   | 'role'
   | 'aria-valuemin'
   | 'aria-valuemax'
@@ -77,11 +78,17 @@ export type ProgressBarProps = ProgressBarNativeProps &
      */
     valueText?: string;
     /**
-     * default paints the brand fill (gradient on lg); muted paints a comparison series in fg-muted.
+     * Without a valid color, default paints the brand fill (gradient on lg); muted paints a comparison series in fg-muted.
      * @control select
      * @default default
      */
     variant?: ProgressBarVariant;
+    /**
+     * Opaque six-digit sRGB hex (#rrggbb, case-insensitive) for a flat fill in either size.
+     * An omitted or invalid color silently preserves variant paint. Forced colors use system paint.
+     * @control text
+     */
+    color?: string;
   };
 
 /** Track: size preset, Material well on lg and the sm-only edge placement. */
@@ -109,15 +116,21 @@ export const progressBarFillVariants = cva(
         sm: '',
         lg: 'rounded-[inherit] shadow-edge-strong'
       },
-      variant: {
-        default: '',
-        muted: 'bg-fg-muted'
+      variant: { default: '', muted: '' },
+      customColor: {
+        false: '',
+        true: [
+          'bg-[color:var(--eg-progress-fill)]',
+          'forced-colors:bg-[color:CanvasText] forced-colors:forced-color-adjust-none forced-colors:shadow-none'
+        ]
       }
     },
+    // Select one background; a background-color utility alone would not displace the lg gradient.
     compoundVariants: [
-      { size: 'sm', variant: 'default', class: 'bg-fg-brand-default' },
-      { size: 'lg', variant: 'default', class: 'bg-[image:var(--gradient-progress)]' }
+      { size: 'sm', variant: 'default', customColor: false, class: 'bg-fg-brand-default' },
+      { size: 'lg', variant: 'default', customColor: false, class: 'bg-[image:var(--gradient-progress)]' },
+      { variant: 'muted', customColor: false, class: 'bg-fg-muted' }
     ],
-    defaultVariants: { size: 'sm', variant: 'default' }
+    defaultVariants: { size: 'sm', variant: 'default', customColor: false }
   }
 );

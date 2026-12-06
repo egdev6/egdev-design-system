@@ -135,7 +135,7 @@ test('invariant 4: every published enum value is found, and a made-up value list
       });
     }
   }
-  assert.equal(checked, 821);
+  assert.equal(checked, 829);
 });
 
 test('invariant 5: no shipped enum prop lacks values', () => {

@@ -1,6 +1,6 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ProgressBar } from './ProgressBar';
 import type { ProgressBarProps } from './types';
 import { progressBarVariants } from './types';
@@ -118,6 +118,74 @@ describe('ProgressBar', () => {
     const { fill } = parts(container);
     expect(fill).toHaveClass('bg-fg-muted');
     expect(fill).not.toHaveClass(brand);
+  });
+
+  it.each([
+    { size: 'sm', color: '#000000', paint: 'bg-fg-brand-default' },
+    { size: 'lg', color: '#A12b34', paint: 'bg-[image:var(--gradient-progress)]' },
+    { size: 'sm', edge: true, variant: 'muted', color: '#FFFFFF', paint: 'bg-fg-muted' },
+    { size: 'lg', variant: 'muted', color: '#12abef', paint: 'bg-fg-muted' }
+  ] as const)('uses hex only on the $size fill, replacing $paint', ({ color, paint, ...preset }) => {
+    const props = { ...preset, label: 'Goal', value: 45 };
+    const { container, rerender } = render(<ProgressBar {...props} />);
+    const track = screen.getByRole('progressbar', { name: 'Goal' }).cloneNode();
+    const presetMarkup = container.innerHTML;
+    expect(parts(container).fill).toHaveClass(paint);
+
+    rerender(<ProgressBar {...props} color={color} />);
+    const { root, fill } = parts(container);
+    const { style } = fill as HTMLElement;
+    expect(style.getPropertyValue('--eg-progress-fill')).toBe(color.toLowerCase());
+    expect(style.getPropertyValue('--eg-progress-value')).toBe('0.45');
+    expect(style).toHaveLength(2);
+    expect(root.cloneNode().isEqualNode(track)).toBe(true);
+    expect(root).not.toHaveAttribute('style');
+    expect(root).not.toHaveAttribute('color');
+    expect(fill).not.toHaveAttribute('color');
+    expect([...fill.classList].filter((name) => name.startsWith('bg-'))).toEqual([
+      'bg-[color:var(--eg-progress-fill)]'
+    ]);
+    expect(fill).toHaveClass(
+      'scale-x-[var(--eg-progress-value)]',
+      'forced-colors:bg-[color:CanvasText]',
+      'forced-colors:forced-color-adjust-none',
+      'forced-colors:shadow-none'
+    );
+    if (props.size === 'lg') {
+      expect(fill).toHaveClass('rounded-[inherit]', 'shadow-edge-strong');
+    }
+
+    rerender(<ProgressBar {...props} />);
+    expect(container.innerHTML).toBe(presetMarkup);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['shorthand', '#123'],
+    ['with alpha', '#12345678'],
+    ['missing the hash', '123456'],
+    ['non-hexadecimal', '#12gh56'],
+    ['a named color', 'red'],
+    ['a CSS color function', 'rgb(20 30 40)'],
+    ['a CSS variable', 'var(--color-fg-brand-default)'],
+    ['a gradient', 'linear-gradient(red, blue)'],
+    ['with leading whitespace', ' #123456'],
+    ['with a trailing newline', '#123456\n'],
+    ['not a string', 123456]
+  ])('restores unchanged markup without warning when color is %s', (_case, color) => {
+    const props = { size: 'lg', label: 'Goal', value: 45 } as const;
+    const { container, rerender } = render(<ProgressBar {...props} />);
+    const presetMarkup = container.innerHTML;
+    rerender(<ProgressBar {...props} color='#ABCDEF' />);
+    const warn = vi.spyOn(console, 'warn');
+    try {
+      // A caller outside TypeScript can also supply a non-string value.
+      rerender(<ProgressBar {...props} color={color as string} />);
+      expect(container.innerHTML).toBe(presetMarkup);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('pins the sm edge strip flush to the container bottom without radius (AC-07, D7)', () => {

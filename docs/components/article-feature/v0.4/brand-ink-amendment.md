@@ -1,0 +1,3 @@
+# ArticleFeature featured tag ink amendment
+
+Under [#726](https://github.com/egdev6/egdev-design-system/issues/726), [#727](https://github.com/egdev6/egdev-design-system/issues/727), and the [L3–L7 decisions](../../../../odd/tasks/requests-724-725.md#log), the [v0.4 featured tag](spec.md) uses `text-primitive-red-250` (`#FF7A93`) in place of its Pulso-scoped `text-primitive-red-200`. Grafito still uses the solid brand Badge with black ink. The generated-cover tint, opaque/media and system-color fallbacks, and placement stay unchanged. See the [contrast evidence](../../badge/v0.2/brand-ink-amendment.md#generated-articlefeature-label-box) for the actual label bounds and gradient samples.

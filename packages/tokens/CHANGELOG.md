@@ -4,6 +4,18 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Use `--color-primitive-red-250` (`#FF7A93`) in native CSS or via Tailwind color utilities
+  such as `text-primitive-red-250`. (#726)
+
+### Changed
+
+- Pulso raised brand text and default links use red-250. Grafito's raised brand role and
+  the danger palette are unchanged. (#726)
+
 ## 0.14.0
 
 ### Added

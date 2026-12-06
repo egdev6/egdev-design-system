@@ -173,7 +173,7 @@
     "radix": "AccessibleIcon",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented in @egdev/ui: one inline glyph from the closed 54-name set (25 Foundation, 26 Lucide additions, arrow-left reflected from the Foundation arrow-right and two project-owned panel glyphs) with sm/md/lg presets, optional currentColor fill and an optional label through Radix AccessibleIcon; decorative by default. No stylesheet; legacy `.eg-icon*` rules are unchanged. Contract: [#58](https://github.com/egdev6/egdev-design-system/issues/58); glyph amendments: [#423](https://github.com/egdev6/egdev-design-system/issues/423), [#537](https://github.com/egdev6/egdev-design-system/issues/537). [v0.6 (#676)](components/icon/v0.6/spec.md) adds `panel-left-close` and `panel-left-open`, the Quorb panel glyphs of the Sidebar toggle; they are physical and never mirror in RTL."
+    "notas": "Implemented in @egdev/ui: one inline glyph from the closed 56-name set (25 Foundation, 26 Lucide additions, three derived glyphs including the reflected `arrow-left`, and two project-owned panel glyphs) with sm/md/lg presets, optional currentColor fill and an optional label through Radix AccessibleIcon; decorative by default. No stylesheet; legacy `.eg-icon*` rules are unchanged. Contract: [#58](https://github.com/egdev6/egdev-design-system/issues/58); glyph amendments: [#423](https://github.com/egdev6/egdev-design-system/issues/423), [#537](https://github.com/egdev6/egdev-design-system/issues/537). [v0.6 (#676)](components/icon/v0.6/spec.md) adds `panel-left-close` and `panel-left-open`, the physical Quorb Sidebar toggle glyphs that never mirror in RTL. [v0.7 (#725)](components/icon/v0.7/spec.md) adds the derived `tiktok` and `discord` glyphs in the existing 24 × 24 stroke style."
   },
   {
     "actual": "Field (input)",
@@ -404,7 +404,7 @@
     "radix": "Progress",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/65): passive Radix Progress bar in percent (clamped 0–100; non-finite values are indeterminate with an empty fill). `label` announces the progressbar, otherwise it is decorative. `size` sm hairline or lg goal well with gradient fill and token bevel, `variant` muted for comparison series and sm-only `edge` strip. Fill scaled through `--eg-progress-value`. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/65): passive Radix Progress bar in percent (clamped 0–100; non-finite values are indeterminate with an empty fill). `label` announces the progressbar, otherwise it is decorative. `size` sm hairline or lg goal well with a default gradient fill and token bevel, `variant` muted for comparison series and sm-only `edge` strip. Fill scaled through `--eg-progress-value`. [v0.3 (#724)](components/progress-bar/v0.3/spec.md) adds an optional `color`: a validated opaque six-digit sRGB hex replaces only the fill background. Invalid values keep the preset paint; the track and semantics stay unchanged. No stylesheet."
   },
   {
     "actual": "Gauge",

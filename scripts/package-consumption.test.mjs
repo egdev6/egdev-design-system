@@ -3364,6 +3364,7 @@ export function ProgressBarSamples({ value = 45 }: { value?: number }) {
     // Decorative: the visible counter carries the progress as text (D4).
     createElement('p', { id: 'progress-counter' }, '03/12', createElement(ProgressBar, { value: 25, id: 'progress-decorative' })),
     createElement(ProgressBar, { size: progressGoalSize, label: 'Subscriber goal', value: 74, valueText: '37 of 50 subscribers', id: 'progress-goal' }),
+    createElement(ProgressBar, { size: progressGoalSize, label: 'Storage quota', value: 74, color: '#12ABef', id: 'progress-colored' }),
     createElement(ProgressBar, { variant: progressSeries, label: 'Last week', value: 140, id: 'progress-muted' }),
     createElement('span', { id: 'progress-edge-host', className: 'relative overflow-hidden' }, '03 Think',
       createElement(ProgressBar, { edge: true, label: 'Section progress', value: 40, id: 'progress-edge' })),
@@ -5252,6 +5253,17 @@ function assertProgressBarCSS(css) {
   );
   assert.match(
     css,
+    /\.bg-\\\[color\\:var\\\(--eg-progress-fill\\\)\\\]\s*\{[^}]*background-color:\s*var\(--eg-progress-fill\)/,
+    'The packed custom fill must read the validated color'
+  );
+  const forced = [...css.matchAll(/@media\s*\(forced-colors:\s*active\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
+    .map(([, rules]) => rules)
+    .join('\n');
+  assert.match(forced, /\.forced-colors\\:bg-\\\[color\\:CanvasText\\\]\s*\{[^}]*background-color:\s*CanvasText\s*;/i);
+  assert.match(forced, /\.forced-colors\\:forced-color-adjust-none\s*\{[^}]*forced-color-adjust:\s*none/);
+  assert.match(forced, /\.forced-colors\\:shadow-none\s*\{[^}]*--tw-shadow:\s*0 0 #0000/);
+  assert.match(
+    css,
     /\.scale-x-\\\[var\\\(--eg-progress-value\\\)\\\]\s*\{[^}]*--tw-scale-x:\s*var\(--eg-progress-value\)[^}]*scale:\s*var\(--tw-scale-x\)\s+var\(--tw-scale-y\)/,
     'The fill scale must read --eg-progress-value'
   );
@@ -5910,7 +5922,7 @@ function assertBadgeCSS(css) {
     }
   }
   for (const [utility, token] of [
-    ['text-primitive-red-200', 'color-primitive-red-200'],
+    ['text-primitive-red-250', 'color-primitive-red-250'],
     ['border-alpha-red-22', 'color-alpha-red-22'],
     ['bg-alpha-red-12', 'color-alpha-red-12'],
     ['bg-action-primary-solid-bg', 'color-action-primary-solid-bg'],
@@ -5978,7 +5990,7 @@ function assertBadgeDOM(document) {
     } else {
       assert.ok(badge.classList.contains(tone === 'brand' ? 'bg-alpha-red-12' : 'bg-' + color + '/8'));
       assert.ok(badge.classList.contains(tone === 'brand' ? 'border-alpha-red-22' : 'border-' + color + '/30'));
-      assert.ok(badge.classList.contains(tone === 'brand' ? 'text-primitive-red-200' : 'text-' + color));
+      assert.ok(badge.classList.contains(tone === 'brand' ? 'text-primitive-red-250' : 'text-' + color));
     }
     if (badge !== plain) {
       const wrapper = badge.firstElementChild;
@@ -9067,7 +9079,7 @@ try {
     assert.equal(band.hasAttribute('statuspresentation'), false, id);
     const wrapper = band.firstElementChild;
     assert.ok(wrapper.classList.contains('eg-now-card__badge'), id);
-    for (const utility of [inset, 'mt-6', 'mb-3', 'items-center', 'gap-2', 'rounded-sm', 'border', 'border-alpha-red-22', 'bg-alpha-red-12', 'px-2.5', 'py-1.5', 'font-display', 'text-label-eyebrow', 'text-primitive-red-200', 'uppercase', 'shadow-edge', 'wrap-anywhere']) {
+    for (const utility of [inset, 'mt-6', 'mb-3', 'items-center', 'gap-2', 'rounded-sm', 'border', 'border-alpha-red-22', 'bg-alpha-red-12', 'px-2.5', 'py-1.5', 'font-display', 'text-label-eyebrow', 'text-primitive-red-250', 'uppercase', 'shadow-edge', 'wrap-anywhere']) {
       assert.ok(wrapper.classList.contains(utility), id + ' ' + utility);
     }
     for (const utility of ['px-6', 'pt-6', 'pb-3']) {
@@ -10405,7 +10417,7 @@ for (const frame of [square, wide]) {
   assert.ok(nativeKbd.className.endsWith(' ms-2 consumer-kbd'), 'Consumer layout classes merge last');
   assert.ok(!nativeKbd.className.split(' ').includes('ms-1'), 'Conflicting margin utilities resolve through cn()');
   const bars = [...document.querySelectorAll('.eg-progress')];
-  assert.equal(bars.length, 6, 'SSR must render ProgressBar samples');
+  assert.equal(bars.length, 7, 'SSR must render ProgressBar samples');
   for (const bar of bars) {
     assert.equal(bar.getAttribute('role'), 'progressbar', 'Radix owns the progressbar role');
     assert.equal(bar.getAttribute('aria-valuemin'), '0');
@@ -10431,6 +10443,19 @@ for (const frame of [square, wide]) {
   for (const name of ['bg-[image:var(--gradient-progress)]', 'shadow-edge-strong', 'rounded-[inherit]']) {
     assert.ok(goal.firstElementChild.classList.contains(name), 'lg fill ' + name);
   }
+  const colored = document.getElementById('progress-colored');
+  const coloredFill = colored.firstElementChild;
+  assert.equal(colored.className, goal.className, 'Custom paint must not change the lg well');
+  assert.equal(colored.hasAttribute('style'), false, 'Color applies only to the fill');
+  assert.equal(colored.hasAttribute('color'), false, 'No native color attribute');
+  assert.equal(colored.getAttribute('aria-valuenow'), '74');
+  assert.equal(coloredFill.style.getPropertyValue('--eg-progress-value'), '0.74');
+  assert.equal(coloredFill.style.getPropertyValue('--eg-progress-fill'), '#12abef');
+  for (const name of ['bg-[color:var(--eg-progress-fill)]', 'rounded-[inherit]', 'shadow-edge-strong',
+    'forced-colors:bg-[color:CanvasText]', 'forced-colors:forced-color-adjust-none', 'forced-colors:shadow-none']) {
+    assert.ok(coloredFill.classList.contains(name), 'custom fill ' + name);
+  }
+  assert.equal(coloredFill.classList.contains('bg-[image:var(--gradient-progress)]'), false, 'The custom goal is flat');
   const mutedBar = document.getElementById('progress-muted');
   assert.equal(mutedBar.getAttribute('aria-valuenow'), '100', 'Out-of-range values clamp to 100');
   assert.equal(mutedBar.getAttribute('data-state'), 'complete');
@@ -11628,7 +11653,7 @@ try {
   stage('slider:keyboard:complete');
   stage('progress:rerender:start');
   const upload = () => document.getElementById('progress-upload');
-  assert.equal(document.querySelectorAll('.eg-progress').length, 6, 'Consumer ProgressBars must mount');
+  assert.equal(document.querySelectorAll('.eg-progress').length, 7, 'Consumer ProgressBars must mount');
   assert.equal(upload().tabIndex, -1, 'A passive progressbar must never become a Tab stop');
   await act(async () => root.render(createElement(App, { gaugeValue: 42.5, progressValue: 100 })));
   assert.equal(upload().getAttribute('aria-valuenow'), '100');
@@ -13747,7 +13772,8 @@ const partialTypography = ${JSON.stringify(partialTypography)};
 // Prose v0.1 adds the owner-confirmed --container-prose reading measure (#569): 313 + 1 = 314.
 // Field v0.5 adds six approved row typography declarations (#668): 314 + 6 = 320.
 // #708 adds nine owner-approved stacking layer tokens: 320 + 9 = 329.
-assert.equal(names.length, 329, 'Packed native artifact must expose 329 variables');
+// #726 adds the owner-approved red-250 primitive: 329 + 1 = 330.
+assert.equal(names.length, 330, 'Packed native artifact must expose 330 variables');
 for (const token of names) assert.ok(emitted.includes(token + ':'), 'Missing shipped token definition ' + token);
 for (const token of ['--color-surface-0', '--radius-full', '--shadow-well']) assert.ok(emitted.includes('var(' + token + ')'), 'UI must consume shipped token ' + token);
 for (const name of typography) {

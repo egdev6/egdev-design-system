@@ -20,7 +20,12 @@ const FORBIDDEN = new Set([
   'asChild'
 ]);
 
-type ProgressBarFillStyle = CSSProperties & { '--eg-progress-value': number };
+/** Match ColorSwatchGroup validation; length excludes a trailing newline accepted by the $ anchor. */
+function isHexColor(value: unknown): value is string {
+  return typeof value === 'string' && value.length === 7 && /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
+type ProgressBarFillStyle = CSSProperties & { '--eg-progress-value': number; '--eg-progress-fill'?: string };
 export type UseProgressBarResult = {
   rootProps: ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> & {
     value: number | null;
@@ -32,7 +37,7 @@ export type UseProgressBarResult = {
 
 /** Clamp to 0–100, map non-finite values to indeterminate, derive naming and compose classes. */
 export function useProgressBar(props: ProgressBarProps): UseProgressBarResult {
-  const { value, label, valueText, size, variant, edge, className, ...rest } = props;
+  const { value, label, valueText, size, variant, edge, color, className, ...rest } = props;
   const passthrough: Record<string, unknown> = {};
   for (const [key, attribute] of Object.entries(rest)) {
     if (!FORBIDDEN.has(key)) {
@@ -43,6 +48,8 @@ export function useProgressBar(props: ProgressBarProps): UseProgressBarResult {
   const name = label?.trim() ? label : undefined;
   const text = valueText?.trim() ? valueText : undefined;
   const preset = size ?? 'sm';
+  const fillColor = isHexColor(color) ? color.toLowerCase() : undefined;
+  const valueStyle = { '--eg-progress-value': normalized === null ? 0 : normalized / 100 };
   return {
     rootProps: {
       ...passthrough,
@@ -54,8 +61,8 @@ export function useProgressBar(props: ProgressBarProps): UseProgressBarResult {
       className: cn(progressBarVariants({ size: preset, edge: preset === 'sm' && edge === true }), className)
     },
     fillProps: {
-      className: cn(progressBarFillVariants({ size: preset, variant })),
-      style: { '--eg-progress-value': normalized === null ? 0 : normalized / 100 }
+      className: cn(progressBarFillVariants({ size: preset, variant, customColor: fillColor !== undefined })),
+      style: fillColor === undefined ? valueStyle : { ...valueStyle, '--eg-progress-fill': fillColor }
     }
   };
 }

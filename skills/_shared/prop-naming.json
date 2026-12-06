@@ -407,7 +407,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:4ba5e628565e5162a4aa1b1ecb4538210cf8c5c3f1d29119e42f07ef40a1e3e5"
+          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
         }
       },
       {
@@ -898,7 +898,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
+          "revision": "sha256:33d4d0e687a421e2353050cdb8b720240839e4750777ad20d724fffe577ccd64"
         }
       },
       {
@@ -918,7 +918,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:4ba5e628565e5162a4aa1b1ecb4538210cf8c5c3f1d29119e42f07ef40a1e3e5"
+          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
         }
       },
       {
@@ -1048,7 +1048,7 @@
         "source": {
           "path": "packages/ui/src/molecules/now-card/types.ts",
           "symbol": "NowCardProps",
-          "revision": "sha256:f6ff28ce7952d7080d02d6828c25cf78e36cba9eee01009fd8995a633fdd725e"
+          "revision": "sha256:23703c2613e3a9e895373f17f06b50580ee3a06b7b4af3823d2c087245b99990"
         }
       },
       {
@@ -1205,7 +1205,7 @@
         "source": {
           "path": "packages/ui/src/atoms/badge/types.ts",
           "symbol": "BadgeProps",
-          "revision": "sha256:8508228fde61763d9449ff9663a48b68fa948dc9c64b02db98b6c4565221cc63"
+          "revision": "sha256:50c2014e72a3c6f2a58e0e315b88003d9aa835bf12cbbee891ed7ec3b8b5ebc4"
         }
       },
       {
@@ -1225,7 +1225,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:4ba5e628565e5162a4aa1b1ecb4538210cf8c5c3f1d29119e42f07ef40a1e3e5"
+          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
         }
       },
       {
@@ -1553,7 +1553,7 @@
         "source": {
           "path": "packages/ui/src/atoms/badge/types.ts",
           "symbol": "BadgeProps",
-          "revision": "sha256:8508228fde61763d9449ff9663a48b68fa948dc9c64b02db98b6c4565221cc63"
+          "revision": "sha256:50c2014e72a3c6f2a58e0e315b88003d9aa835bf12cbbee891ed7ec3b8b5ebc4"
         }
       },
       {
@@ -2008,7 +2008,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
+          "revision": "sha256:33d4d0e687a421e2353050cdb8b720240839e4750777ad20d724fffe577ccd64"
         }
       },
       {
@@ -2048,7 +2048,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:4ba5e628565e5162a4aa1b1ecb4538210cf8c5c3f1d29119e42f07ef40a1e3e5"
+          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
         }
       },
       {
@@ -2469,7 +2469,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:4ba5e628565e5162a4aa1b1ecb4538210cf8c5c3f1d29119e42f07ef40a1e3e5"
+          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
         }
       },
       {
@@ -2858,7 +2858,7 @@
         "source": {
           "path": "packages/ui/src/atoms/badge/types.ts",
           "symbol": "BadgeProps",
-          "revision": "sha256:8508228fde61763d9449ff9663a48b68fa948dc9c64b02db98b6c4565221cc63"
+          "revision": "sha256:50c2014e72a3c6f2a58e0e315b88003d9aa835bf12cbbee891ed7ec3b8b5ebc4"
         }
       },
       {
@@ -3169,7 +3169,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       },
       {
@@ -3413,12 +3413,12 @@
     "usages": [
       {
         "component": "Icon",
-        "type": "IconName (closed 54-name glyph set)",
+        "type": "IconName (closed 56-name glyph set)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
+          "revision": "sha256:33d4d0e687a421e2353050cdb8b720240839e4750777ad20d724fffe577ccd64"
         }
       }
     ]
@@ -3445,7 +3445,7 @@
         "source": {
           "path": "packages/ui/src/atoms/icon/types.ts",
           "symbol": "IconProps",
-          "revision": "sha256:bda6a6b595a47decc2a87449610be4590d1427fc6b74be23a945b13a28088881"
+          "revision": "sha256:33d4d0e687a421e2353050cdb8b720240839e4750777ad20d724fffe577ccd64"
         }
       }
     ]
@@ -3673,7 +3673,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:4ba5e628565e5162a4aa1b1ecb4538210cf8c5c3f1d29119e42f07ef40a1e3e5"
+          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
         }
       }
     ]
@@ -5592,7 +5592,7 @@
         "source": {
           "path": "packages/ui/src/molecules/now-card/types.ts",
           "symbol": "NowCardProps",
-          "revision": "sha256:f6ff28ce7952d7080d02d6828c25cf78e36cba9eee01009fd8995a633fdd725e"
+          "revision": "sha256:23703c2613e3a9e895373f17f06b50580ee3a06b7b4af3823d2c087245b99990"
         }
       },
       {
@@ -5612,7 +5612,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       },
       {
@@ -5789,7 +5789,7 @@
         "source": {
           "path": "packages/ui/src/molecules/now-card/types.ts",
           "symbol": "NowCardProps",
-          "revision": "sha256:f6ff28ce7952d7080d02d6828c25cf78e36cba9eee01009fd8995a633fdd725e"
+          "revision": "sha256:23703c2613e3a9e895373f17f06b50580ee3a06b7b4af3823d2c087245b99990"
         }
       },
       {
@@ -5809,7 +5809,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       },
       {
@@ -6198,7 +6198,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       },
       {
@@ -7510,7 +7510,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       },
       {
@@ -8423,7 +8423,7 @@
         "source": {
           "path": "packages/ui/src/molecules/now-card/types.ts",
           "symbol": "NowCardProps",
-          "revision": "sha256:f6ff28ce7952d7080d02d6828c25cf78e36cba9eee01009fd8995a633fdd725e"
+          "revision": "sha256:23703c2613e3a9e895373f17f06b50580ee3a06b7b4af3823d2c087245b99990"
         }
       },
       {
@@ -8545,7 +8545,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       }
     ]
@@ -8572,7 +8572,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       }
     ]
@@ -8599,7 +8599,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       }
     ]
@@ -8626,7 +8626,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       }
     ]
@@ -8653,7 +8653,7 @@
         "source": {
           "path": "packages/ui/src/molecules/article-feature/types.ts",
           "symbol": "ArticleFeatureCoverProps",
-          "revision": "sha256:0d5ae9db8133b37cd8b31de87d0a0096748905d68fe74c7397e5085ae0b79268"
+          "revision": "sha256:5274a0ea2f9740712f62fbb05bca58376e114dd769e65deca1ca342686973f56"
         }
       }
     ]
@@ -9591,7 +9591,7 @@
         "source": {
           "path": "packages/ui/src/molecules/now-card/types.ts",
           "symbol": "NowCardProps",
-          "revision": "sha256:f6ff28ce7952d7080d02d6828c25cf78e36cba9eee01009fd8995a633fdd725e"
+          "revision": "sha256:23703c2613e3a9e895373f17f06b50580ee3a06b7b4af3823d2c087245b99990"
         }
       }
     ]
@@ -9935,6 +9935,29 @@
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
           "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+        }
+      }
+    ]
+  },
+  {
+    "id": "progress-fill-color",
+    "name": "color",
+    "meaning": "Overrides only the filled portion of a progress indicator with a validated opaque per-instance sRGB hex color.",
+    "whenToUse": "Independent progress indicators need consumer-supplied identity colors while the component owns the track, geometry and semantics.",
+    "avoid": "Semantic tone or preset variant selection, track paint, opacity, gradients or arbitrary CSS values.",
+    "status": "proposed",
+    "approval": null,
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "ProgressBar",
+        "type": "string (optional; opaque six-digit hexadecimal sRGB)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/atoms/progress-bar/types.ts",
+          "symbol": "ProgressBarProps.color",
+          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
         }
       }
     ]

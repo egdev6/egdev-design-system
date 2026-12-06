@@ -235,7 +235,7 @@ export const articleFeatureBadgeVariants = cva(
     'absolute top-4 left-4',
     '[:root[data-eg-register=pulso]_&]:bg-primitive-neutral-950',
     '[:root[data-eg-register=pulso]_&]:border-alpha-red-22',
-    '[:root[data-eg-register=pulso]_&]:text-primitive-red-200',
+    '[:root[data-eg-register=pulso]_&]:text-primitive-red-250',
     'forced-colors:[:root[data-eg-register=pulso]_&]:bg-[color:Canvas]',
     'forced-colors:[:root[data-eg-register=pulso]_&]:text-[color:CanvasText]',
     'forced-colors:[:root[data-eg-register=pulso]_&]:border-[color:CanvasText]'

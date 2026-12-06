@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Look up the ProgressBar fill-color prop and the TikTok and Discord glyphs in the installed
+  artifact. The README examples reflect the expanded search totals; tools and schemas are
+  unchanged. Refs #724, #725.
+
 ## 0.6.1
 
 ### Changed

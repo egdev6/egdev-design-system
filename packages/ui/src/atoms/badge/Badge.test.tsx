@@ -20,7 +20,7 @@ function colors(tone: BadgeTone, variant: BadgeVariant): string[] {
     ];
   }
   if (tone === 'brand') {
-    return ['text-primitive-red-200', 'border-alpha-red-22', 'bg-alpha-red-12', 'shadow-edge'];
+    return ['text-primitive-red-250', 'border-alpha-red-22', 'bg-alpha-red-12', 'shadow-edge'];
   }
   const color = tone === 'neutral' ? 'fg-secondary' : `status-${tone}`;
   return [`text-${color}`, `border-${color}/30`, `bg-${color}/8`, 'shadow-edge'];
@@ -47,8 +47,9 @@ describe('Pulso NowCard tag', () => {
       `${slot}:border-alpha-red-22`,
       `${slot}:shadow-none`,
       `forced-colors:${slot}:text-[color:CanvasText]`,
-      'text-primitive-red-200'
+      'text-primitive-red-250'
     );
+    expect(badge).not.toHaveClass('text-primitive-red-200');
     // Reduced transparency restores the opaque fill; forced colors, alone or with it, restore system paint.
     expect(badge).toHaveClass(
       `${reduced}:${bounded}:bg-primitive-neutral-950`,

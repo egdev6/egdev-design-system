@@ -129,13 +129,37 @@ test('Icon name remains a required enum and publishes the declared glyph values'
   assert.ok(icon);
   const name = icon.props.find((prop) => prop.name === 'name');
   assert.ok(name);
-  assert.equal(name.description, 'Glyph to draw from the closed 54-name system icon set.');
+  assert.equal(name.description, 'Glyph to draw from the closed 56-name system icon set.');
   assert.equal(name.type, 'enum');
   assert.equal(name.required, true);
   assert.equal(name.default, null);
-  assert.equal(name.values.length, 54);
-  assert.ok(name.values.includes('download'));
+  assert.equal(name.values.length, 56);
+  assert.equal(new Set(name.values).size, 56);
+  for (const glyph of ['download', 'tiktok', 'discord']) {
+    assert.ok(name.values.includes(glyph), glyph);
+  }
   assert.ok(!artifact.types.some((type) => type.name === 'IconName'));
+});
+
+test('ProgressBar publishes its optional fill color and static paint recipe (#724)', () => {
+  const { components, propNaming } = read('packages/system/design-system.json');
+  const progressBar = components.find(({ name }) => name === 'ProgressBar');
+  assert.ok(progressBar);
+  const color = progressBar.props.find(({ name }) => name === 'color');
+  assert.ok(color);
+  assert.equal(color.type, 'string');
+  assert.equal(color.required, false);
+  assert.equal(color.default, null);
+  assert.match(color.description, /invalid color silently preserves variant paint/);
+  const fill = progressBar.variants.find(({ name }) => name === 'progressBarFillVariants');
+  assert.ok(fill);
+  assert.ok(fill.classes.includes('bg-[color:var(--eg-progress-fill)]'));
+  assert.ok(fill.classes.join(' ').includes('forced-colors:bg-[color:CanvasText]'));
+  assert.ok(!progressBar.props.some(({ name }) => name === 'customColor'));
+  const convention = propNaming.find(({ id }) => id === 'progress-fill-color');
+  assert.ok(convention);
+  assert.equal(convention.status, 'proposed');
+  assert.deepEqual(convention.components, ['ProgressBar']);
 });
 
 test('IconButton hit-area facts and composition spacing are source-derived without new public props', () => {
@@ -871,7 +895,7 @@ test('artifact identifies the design system and its package version set', () => 
   assert.equal(artifact.schemaVersion, '1.0.0');
   assert.equal(artifact.components.length, 192);
   assert.equal(artifact.catalog.length, 117);
-  assert.equal(artifact.propNaming.length, 213);
+  assert.equal(artifact.propNaming.length, 214);
   assert.deepEqual(
     artifact.packages,
     ['tokens', 'ui'].map((name) => {
@@ -2465,7 +2489,9 @@ test('NowCard publishes statusPresentation, the amended slot text and the band r
   const classes = card.variants.find(({ name }) => name === 'nowCardBadgeVariants').classes;
   assert.equal(classes[0], 'eg-now-card__badge flex');
   assert.ok(classes.includes('px-6 pt-6 pb-3'));
-  assert.ok(classes.some((value) => /(^|\s)uppercase(\s|$)/.test(value) && value.includes('bg-alpha-red-12')));
+  const band = classes.find((value) => /(^|\s)uppercase(\s|$)/.test(value));
+  assert.ok(band?.includes('bg-alpha-red-12'));
+  assert.ok(band.split(' ').includes('text-primitive-red-250'));
   assert.ok(classes.includes('mx-6') && classes.includes('mx-4'));
   // The band adds no part, export or composition edge.
   assert.deepEqual(
@@ -3412,16 +3438,19 @@ test('the generator publishes only authored scope rows and preserves byte-identi
   ].map(([name, value]) => ({ name, value, group: 'theme' }));
   const isRowToken = ({ name }) => rowTypography.some((row) => row.name === name);
   const isLayerToken = ({ name }) => name.startsWith('--z-index-');
+  const brandInk = { name: '--color-primitive-red-250', value: '#FF7A93', group: 'theme' };
+  const isBrandInk = ({ name }) => name === brandInk.name;
   const layers = extractGroupedDeclarations(source)
     .filter(isLayerToken)
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
     assert.deepEqual(artifact.tokens.filter(isRowToken), rowTypography);
     assert.deepEqual(artifact.tokens.filter(isLayerToken), layers);
-    assert.equal(artifact.tokens.length, 320 + layers.length);
+    assert.deepEqual(artifact.tokens.filter(isBrandInk), [brandInk]);
+    assert.equal(artifact.tokens.length, 321 + layers.length);
     // Exact 314 sorted default rows of origin/main (1677c0c), independent of checkout history;
     // re-pinned for the owner-approved var-based --shadow-focus (pulso-parity T2b).
-    const original = artifact.tokens.filter((row) => !isRowToken(row) && !isLayerToken(row));
+    const original = artifact.tokens.filter((row) => !isRowToken(row) && !isLayerToken(row) && !isBrandInk(row));
     assert.equal(
       createHash('sha256').update(JSON.stringify(original)).digest('hex'),
       '17bc94a99fe1fc067e3262a6c6aa7cdbde7f5254da078fdde3d9205a6dd67ffd'
@@ -3460,6 +3489,7 @@ test('the website scale, width and motto measure are scope facts, never new or r
     assert.equal(source.find((entry) => entry.selector === PULSO_SELECTOR && entry.name === name)?.value, value, name);
   }
   for (const [name, app, pulso] of [
+    ['--color-fg-brand-raised', 'var(--color-primitive-red-neon)', 'var(--color-primitive-red-250)'],
     ['--content-max', '1024px', '1200px'],
     ['--text-body-default', '12.8px', '16px'],
     ['--text-title-section', 'clamp(32px, 4.48vw, 51.2px)', 'clamp(40px, 5.6vw, 64px)']

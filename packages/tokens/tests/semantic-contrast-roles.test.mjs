@@ -104,15 +104,27 @@ test('referenced existing values and D3 brand border are unchanged in both CSS e
   }
 });
 
-test('Tailwind generates background, text and border utilities for every color role', async () => {
-  const colorRoles = roles.filter(([name]) => name.startsWith('--color-'));
-  const candidates = colorRoles.flatMap(([name]) => {
+test('red-250 is the approved static brand primitive in both CSS exports (#726, #727)', () => {
+  const name = '--color-primitive-red-250';
+  assert.deepEqual(
+    groups.filter((entry) => entry.name === name),
+    [{ name, value: '#FF7A93', group: 'theme' }]
+  );
+  assert.equal(native.get(name), '#FF7A93');
+});
+
+test('Tailwind generates background, text and border utilities for color roles and red-250', async () => {
+  const names = [
+    ...roles.map(([name]) => name).filter((name) => name.startsWith('--color-')),
+    '--color-primitive-red-250'
+  ];
+  const candidates = names.flatMap((name) => {
     const suffix = name.slice('--color-'.length);
     return [`bg-${suffix}`, `text-${suffix}`, `border-${suffix}`];
   });
   const compiler = await compile(`${themeSource}\n@tailwind utilities;`);
   const css = compiler.build(candidates);
-  for (const [name] of colorRoles) {
+  for (const name of names) {
     const suffix = name.slice('--color-'.length);
     for (const [prefix, property] of [
       ['bg', 'background-color'],
@@ -190,7 +202,8 @@ for (const [label, css] of [
     const black = value('color-bg-canvas');
     const white = value('color-primitive-white');
     assert.equal(black, '#000000', 'WR-02: document canvas');
-    assert.equal(value('color-link-default'), '#FF8FA6', 'raised link ink differs from neon');
+    assert.equal(value('color-fg-brand-raised'), '#FF7A93', 'Pulso raised brand ink');
+    assert.equal(value('color-link-default'), '#FF7A93', 'default links follow the Pulso raised role');
     const sheen = Number(/rgba\(255, 255, 255, ([\d.]+)\)/.exec(value('gradient-sheen'))?.[1]);
     assert.equal(sheen, 0.045);
     const raised = (paint) => composite(white, sheen, paint);
@@ -212,16 +225,16 @@ for (const [label, css] of [
       'control-boundary'
     ].map((name) => value(`color-${name}`));
     for (const [background, ratios] of [
-      [black, [21, 13.08, 8.25, 9.73, 7.46, 21, 4.98]],
-      [well, [19.77, 12.31, 7.76, 9.16, 7.03, 19.77, 4.69]],
-      [raised(well), [18.22, 11.35, 7.16, 8.44, 6.48, 18.22, 4.32]],
-      [raised(level1), [16.96, 10.56, 6.66, 7.86, 6.03, 16.96, 4.02]],
-      [raised(level2), [15.65, 9.74, 6.15, 7.25, 5.56, 15.65, 3.71]],
-      [raised(level3), [14.06, 8.75, 5.52, 6.51, 5.0, 14.06, 3.33]],
-      [raised(mixOver(card, black)), [17.22, 10.72, 6.76, 7.98, 6.12, 17.22, 4.08]],
-      [raised(mixOver(card, white)), [13.54, 8.43, 5.32, 6.27, 4.81, 13.54, 3.21]],
-      [mixOver(overlay, black), [17.94, 11.17, 7.05, 8.31, 6.38, 17.94, 4.25]],
-      [mixOver(overlay, white), [13.27, 8.26, 5.21, 6.15, 4.72, 13.27, 3.15]]
+      [black, [21, 13.08, 8.25, 8.46, 7.46, 21, 4.98]],
+      [well, [19.77, 12.31, 7.76, 7.96, 7.03, 19.77, 4.69]],
+      [raised(well), [18.22, 11.35, 7.16, 7.34, 6.48, 18.22, 4.32]],
+      [raised(level1), [16.96, 10.56, 6.66, 6.83, 6.03, 16.96, 4.02]],
+      [raised(level2), [15.65, 9.74, 6.15, 6.3, 5.56, 15.65, 3.71]],
+      [raised(level3), [14.06, 8.75, 5.52, 5.66, 5.0, 14.06, 3.33]],
+      [raised(mixOver(card, black)), [17.22, 10.72, 6.76, 6.93, 6.12, 17.22, 4.08]],
+      [raised(mixOver(card, white)), [13.54, 8.43, 5.32, 5.45, 4.81, 13.54, 3.21]],
+      [mixOver(overlay, black), [17.94, 11.17, 7.05, 7.22, 6.38, 17.94, 4.25]],
+      [mixOver(overlay, white), [13.27, 8.26, 5.21, 5.34, 4.72, 13.27, 3.15]]
     ]) {
       inks.forEach((ink, index) => {
         assertRatio(ink, background, ratios[index]);
