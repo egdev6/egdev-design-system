@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.29.1
 
 ### Changed
 
-- Document the Carousel rail's smooth control and keyboard navigation and its reduced-motion
-  fallback in `trackLayout`. Prop names, types and defaults are unchanged. (#736)
-- Document the Closing `show` title's Pulso-only display-show cap in `design-system.json`
-  and `system.md`. Grafito and the `hero` recipe are unchanged. (#737)
+- Find the Carousel rail's smooth control and keyboard navigation and reduced-motion fallback in
+  the `trackLayout` reference. Prop names, types and defaults are unchanged. (#736)
+- Look up the Pulso-only display-show cap for Closing `show` titles in `design-system.json` and
+  `system.md`. Grafito and the `hero` recipe are unchanged. (#737)
 
 ## 0.29.0
 

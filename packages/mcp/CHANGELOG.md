@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.3
+
+### Changed
+
+- Look up smooth Carousel rail navigation and the Pulso Closing `show` title cap in the pinned
+  `@egdev/system` 0.29.1 artifact. The README examples match; tools and schemas are unchanged.
+  Refs #736, #737.
+
 ## 0.6.2
 
 ### Changed
