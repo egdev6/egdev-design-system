@@ -88,16 +88,21 @@ const tips: [CarouselItem, CarouselItem, CarouselItem] = [
  * Full-width tracks hide the scrollbar visually while retaining native scrolling; fit content inside each slide.
  * The `rail` layout centers equal-width posters. Neighbors are fully visible where space permits, with a peek on
  * narrower tracks. Fill the slide box for a flush frame. In Pulso, mount the rail outside the content wrapper so the
- * track can use the full section width while the header and progress stay in the usable row. The control row uses
- * 9.6px default-token spacing to separate expanded navigation targets.
+ * track can use the full section width while the header and progress stay in the usable row. The rail keeps the native
+ * scrollbar unless `hideScrollbar` is set. Independently opt into `fadeEdges` in Grafito or Pulso; the fade clears
+ * when focus enters the track, in forced colors and in reduced transparency. `coverflow` independently opts into
+ * perspective on the rail, not a new navigation mode. Current and focused posters stay flat and fully opaque;
+ * reduced motion and forced colors flatten every poster. All three flags are ignored on other layouts.
+ * The control row uses 9.6px default-token spacing to separate expanded navigation targets.
  * Supply one named Link or Button in `actions`, not a fragment. It follows the navigation controls in Tab order.
  * The consumer owns the action's destination or activation, its touch target and its focus if disabled or removed.
  * Root className supports only width, margins and layout placement. No stylesheet or part override API.
  *
  * ## Current-slide emphasis
  * `variant='current-emphasis'` is an opt-in. Carousel then paints only the current slide's transparent frame: a brand
- * border and glow keyed off `aria-current`. In the Pulso rail, only the neighboring TipCards' decorative backing is
- * dimmed; artwork, caption, badge and focus are unchanged. The frame reserves a transparent border on every slide
+ * border and glow keyed off `aria-current`. Without coverflow, the Pulso rail dims only neighboring TipCards'
+ * decorative backing. Coverflow replaces that dimming with poster opacity and image brightness on the sides.
+ * The frame reserves a transparent border on every slide
  * and adds token padding around the track for the glow. It applies to the default track and rail; with `trackLayout='full-width'` it resolves to `default`. The frame
  * follows the slide box, not its content: slide content should fill the slide with corners at or below `--radius-xl`.
  * The emphasis is decorative redundancy, because the current slide is also stated in its accessible name,
@@ -158,6 +163,11 @@ const posterRailArgs = {
 /** Three posters share the wide track; only the centered, accepted poster is emphasized. */
 export const PosterRail: Story = { args: { ...posterRailArgs, defaultValue: 'test' } };
 
+/** In Grafito the edge fade works independently of scrollbar hiding; tab into the track to clear the fade. */
+export const PosterRailWithFade: Story = {
+  args: { ...posterRailArgs, defaultValue: 'test', fadeEdges: true }
+};
+
 function PulsoRailPreview(props: CarouselProps) {
   const [body, setBody] = useState<HTMLElement | null>(null);
   return (
@@ -185,6 +195,18 @@ export const PulsoPosterRail: Story = {
   args: { label: 'Field notes', items: tips, trackLayout: 'rail', variant: 'current-emphasis', defaultValue: 'test' },
   parameters: { layout: 'fullscreen' },
   render: (args) => <PulsoRailPreview {...args} />
+};
+
+/** A Pulso rail with both options: the posters fade at rest and the native scrollbar is visually hidden. */
+export const PulsoPosterRailWithFade: Story = {
+  ...PulsoPosterRail,
+  args: { ...PulsoPosterRail.args, fadeEdges: true, hideScrollbar: true }
+};
+
+/** Pulso Tips: the middle TipCard starts flat and framed while its neighbors turn and recede into the rail. */
+export const PulsoPosterRailWithCoverflow: Story = {
+  ...PulsoPosterRailWithFade,
+  args: { ...PulsoPosterRailWithFade.args, coverflow: true }
 };
 
 /** One independent native link follows the controls and stays outside the track. */

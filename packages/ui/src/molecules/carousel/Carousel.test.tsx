@@ -1,6 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TipCard } from '../tip-card';
 import { Carousel, type CarouselItem, type CarouselProps } from './index';
@@ -21,9 +22,10 @@ const track = () =>
     screen.getByRole('button', { name: 'Next slide' }).getAttribute('aria-controls') ?? ''
   ) as HTMLDivElement;
 
-function geometry(rtl = false) {
+function geometry(rtl = false, initialPitch = 100) {
   const viewport = track();
   let offset = 0;
+  let pitch = initialPitch;
   const rect = (left: number) => ({
     left,
     right: left + 100,
@@ -37,7 +39,7 @@ function geometry(rtl = false) {
   });
   vi.spyOn(viewport, 'getBoundingClientRect').mockImplementation(() => rect(0));
   slides().forEach((slide, index) => {
-    vi.spyOn(slide, 'getBoundingClientRect').mockImplementation(() => rect((rtl ? -index : index) * 100 - offset));
+    vi.spyOn(slide, 'getBoundingClientRect').mockImplementation(() => rect((rtl ? -index : index) * pitch - offset));
   });
   const scrollBy = vi.fn((options: ScrollToOptions) => {
     offset += options.left ?? 0;
@@ -54,6 +56,9 @@ function geometry(rtl = false) {
     scrollTo,
     setOffset: (value: number) => {
       offset = value;
+    },
+    setPitch: (value: number) => {
+      pitch = value;
     }
   };
 }
@@ -1373,6 +1378,296 @@ describe('Carousel Pulso rail (v0.6)', () => {
       expect(header?.className).not.toContain('data-eg-register');
       expect(progress?.className).not.toContain('data-eg-register');
     }
+  });
+});
+
+describe('Carousel v0.7 rail edge presentation', () => {
+  const fadeUtilities = [
+    'mask-[var(--mask-pulso-rail-edge,linear-gradient(90deg,transparent,var(--color-primitive-black)_12%,var(--color-primitive-black)_88%,transparent))]',
+    'focus-within:mask-none',
+    '[@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:mask-none'
+  ];
+  const scrollbarUtilities = ['[scrollbar-width:none]', '[&::-webkit-scrollbar]:hidden'];
+
+  it.each(['grafito', 'pulso'] as const)('adds each opt-in independently and only to the %s scrollport', (register) => {
+    const documentRoot = document.documentElement;
+    const priorRegister = documentRoot.getAttribute('data-eg-register');
+    if (register === 'pulso') {
+      documentRoot.setAttribute('data-eg-register', register);
+    } else {
+      documentRoot.removeAttribute('data-eg-register');
+    }
+    try {
+      const props = { label: 'Highlights', items, trackLayout: 'rail', variant: 'current-emphasis' } as const;
+      const { rerender } = render(<Carousel {...props} />);
+      const root = screen.getByRole('group', { name: 'Highlights' });
+      const baseline = root.outerHTML;
+      const viewport = track();
+      expect(viewport).toHaveClass('overflow-x-auto', 'snap-mandatory');
+      for (const utility of [...fadeUtilities, ...scrollbarUtilities]) {
+        expect(viewport).not.toHaveClass(utility);
+      }
+      rerender(<Carousel {...props} fadeEdges={false} hideScrollbar={false} />);
+      expect(root.outerHTML).toBe(baseline);
+
+      for (const [fadeEdges, hideScrollbar, utilities] of [
+        [true, false, fadeUtilities],
+        [false, true, scrollbarUtilities],
+        [true, true, [...fadeUtilities, ...scrollbarUtilities]]
+      ] as const) {
+        rerender(<Carousel {...props} fadeEdges={fadeEdges} hideScrollbar={hideScrollbar} />);
+        expect(track()).toBe(viewport);
+        expect(viewport).toHaveClass(...utilities);
+        const copy = root.cloneNode(true) as HTMLElement;
+        copy.querySelector(`[id="${viewport.id}"]`)?.classList.remove(...utilities);
+        expect(copy.outerHTML).toBe(baseline);
+      }
+      rerender(<Carousel {...props} />);
+      expect(root.outerHTML).toBe(baseline);
+    } finally {
+      if (priorRegister === null) {
+        documentRoot.removeAttribute('data-eg-register');
+      } else {
+        documentRoot.setAttribute('data-eg-register', priorRegister);
+      }
+    }
+  });
+
+  it.each([undefined, 'default', 'full-width'] as const)('ignores both flags on the %s layout', (trackLayout) => {
+    const props = { label: 'Highlights', items, trackLayout };
+    const { rerender } = render(<Carousel {...props} />);
+    const root = screen.getByRole('group', { name: 'Highlights' });
+    const baseline = root.outerHTML;
+    rerender(<Carousel {...props} fadeEdges={true} hideScrollbar={true} />);
+    expect(root.outerHTML).toBe(baseline);
+    for (const utility of scrollbarUtilities) {
+      expect(track().classList.contains(utility)).toBe(trackLayout === 'full-width');
+    }
+  });
+
+  it('retains native settlement, keyboard focus, controls and progress with both flags enabled', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Carousel
+        label='Highlights'
+        items={items}
+        trackLayout='rail'
+        fadeEdges={true}
+        hideScrollbar={true}
+        onValueChange={onValueChange}
+      />
+    );
+    const { viewport, setOffset } = geometry();
+    expect(viewport).toHaveClass('overflow-x-auto', 'snap-x', 'snap-mandatory', 'focus-within:mask-none');
+    const previous = screen.getByRole('button', { name: 'Previous slide' });
+    const next = screen.getByRole('button', { name: 'Next slide' });
+    const progress = screen.getByRole('progressbar', { hidden: true });
+    expect(viewport).not.toContainElement(progress);
+    expect(previous).toBeDisabled();
+    expect(next).toBeEnabled();
+    expect(Number(progress.getAttribute('aria-valuenow'))).toBeCloseTo(100 / 3);
+    await user.click(next);
+    expect(next).toHaveFocus();
+    expect(previous).toBeEnabled();
+    expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    expect(counterWith('02 / 03')).toBeVisible();
+    expect(Number(progress.getAttribute('aria-valuenow'))).toBeCloseTo(200 / 3);
+
+    await user.tab();
+    expect(current()).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(current()).toHaveFocus();
+    expect(current()).toHaveAccessibleName('3 of 3: Gamma');
+    expect(next).toBeDisabled();
+    expect(progress).toHaveAttribute('aria-valuenow', '100');
+
+    setOffset(0);
+    fireEvent.scroll(viewport);
+    fireEvent(viewport, new Event('scrollend'));
+    expect(current()).toHaveFocus();
+    expect(current()).toHaveAccessibleName('1 of 3: Alpha');
+    expect(previous).toBeDisabled();
+    expect(next).toBeEnabled();
+    expect(counterWith('01 / 03')).toBeVisible();
+    expect(Number(progress.getAttribute('aria-valuenow'))).toBeCloseTo(100 / 3);
+    expect(onValueChange.mock.calls).toEqual([['b'], ['c'], ['a']]);
+  });
+});
+
+describe('Carousel v0.7 rail coverflow', () => {
+  const options = { label: 'Highlights', items, trackLayout: 'rail', variant: 'current-emphasis' } as const;
+
+  const offsets = (nodes: HTMLElement[]) =>
+    nodes.map((node) => ['--eg-rail-d', '--eg-rail-ad'].map((property) => node.style.getPropertyValue(property)));
+
+  function captureFrames() {
+    const pending = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      pending.set(++id, callback);
+      return id;
+    });
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((handle) => {
+      pending.delete(handle);
+    });
+    return {
+      pending,
+      cancel,
+      flush() {
+        const callbacks = [...pending.values()];
+        pending.clear();
+        act(() => {
+          for (const callback of callbacks) {
+            callback(0);
+          }
+        });
+      }
+    };
+  }
+
+  it('renders neutral server values and the existing frame for the defaulted middle slide', () => {
+    const markup = renderToString(<Carousel {...options} coverflow={true} defaultValue='b' />);
+    const section = document.createElement('div');
+    section.innerHTML = markup;
+    const rendered = within(section).getAllByRole('group').slice(1);
+    expect(offsets(rendered)).toEqual([
+      ['0', '0'],
+      ['0', '0'],
+      ['0', '0']
+    ]);
+    expect(rendered[1]).toHaveAccessibleName('2 of 3: Beta');
+    expect(rendered[1]).toHaveAttribute('aria-current', 'true');
+    expect(rendered[1]).toHaveAttribute('tabindex', '0');
+    expect(rendered[1]).toHaveClass('aria-[current=true]:border-border-brand', 'transform-3d');
+    expect(section.firstElementChild).not.toHaveAttribute('coverflow');
+  });
+
+  it.each([undefined, 'default', 'full-width'] as const)(
+    'leaves markup and frames alone on %s layout',
+    (trackLayout) => {
+      const frames = captureFrames();
+      const props = { ...options, trackLayout };
+      const { rerender } = render(<Carousel {...props} />);
+      const baseline = track().parentElement?.outerHTML;
+      rerender(<Carousel {...props} coverflow={true} />);
+      expect(track().parentElement?.outerHTML).toBe(baseline);
+      expect(frames.pending.size).toBe(0);
+    }
+  );
+
+  it.each(['ltr', 'rtl'] as const)('measures %s pitch once per frame and clamps both offsets', (dir) => {
+    const frames = captureFrames();
+    const onValueChange = vi.fn();
+    const posters = Array.from({ length: 7 }, (_, index) => ({
+      value: String(index),
+      label: `Poster ${index}`,
+      children: `Information ${index}`
+    }));
+    render(
+      <Carousel
+        {...options}
+        items={posters}
+        coverflow={true}
+        dir={dir}
+        defaultValue='3'
+        onValueChange={onValueChange}
+      />
+    );
+    const { viewport, setOffset, setPitch } = geometry(dir === 'rtl', 130);
+    const sign = dir === 'rtl' ? -1 : 1;
+    setOffset(sign * 325);
+    fireEvent.scroll(viewport);
+    fireEvent.scroll(viewport);
+    expect(frames.pending.size).toBe(1);
+    expect(offsets(slides())).toEqual(posters.map(() => ['0', '0']));
+    frames.flush();
+    const expected = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 2.5];
+    expect(offsets(slides())).toEqual(expected.map((d) => [String(sign * d), String(Math.min(1.6, Math.abs(d)))]));
+    expect(viewport.getBoundingClientRect).toHaveBeenCalledOnce();
+    for (const slide of slides()) {
+      expect(slide.getBoundingClientRect).toHaveBeenCalledOnce();
+    }
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    setPitch(160);
+    fireEvent(window, new Event('resize'));
+    expect(frames.pending.size).toBe(1);
+    frames.flush();
+    expect(offsets(slides())[3]).toEqual(['0', '0']);
+    expect(offsets(slides())[4]).toEqual([String(sign), '1']);
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    setOffset(Number.NaN);
+    fireEvent.scroll(viewport);
+    frames.flush();
+    expect(offsets(slides())).toEqual(posters.map(() => ['0', '0']));
+    expect(current()).toHaveAccessibleName('4 of 7: Poster 3');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('cancels a queued frame on opt-out and unmount and removes owned inline values', () => {
+    const frames = captureFrames();
+    const { rerender, unmount } = render(<Carousel {...options} />);
+    const before = screen.getByRole('group', { name: 'Highlights' }).outerHTML;
+    expect(frames.pending.size).toBe(0);
+    rerender(<Carousel {...options} coverflow={true} />);
+    expect(frames.pending.size).toBe(1);
+    rerender(<Carousel {...options} coverflow={false} />);
+    expect(frames.pending.size).toBe(0);
+    expect(frames.cancel).toHaveBeenCalledOnce();
+    expect(screen.getByRole('group', { name: 'Highlights' }).outerHTML).toBe(before);
+    rerender(<Carousel {...options} coverflow={true} />);
+    expect(frames.pending.size).toBe(1);
+    unmount();
+    expect(frames.pending.size).toBe(0);
+    expect(frames.cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the mask outside the perspective, avoids double dimming and preserves slide focus and centering', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Carousel
+        {...options}
+        coverflow={true}
+        fadeEdges={true}
+        hideScrollbar={true}
+        defaultValue='b'
+        onValueChange={onValueChange}
+      />
+    );
+    const { viewport, scrollTo } = geometry(false, 130);
+    expect(viewport).toHaveClass(
+      'perspective-[1400px]',
+      'perspective-origin-center',
+      'overflow-x-auto',
+      '[scrollbar-width:none]'
+    );
+    expect(viewport.className).not.toContain('mask-');
+    expect(viewport.parentElement?.className).toContain('--mask-pulso-rail-edge');
+    expect(viewport.parentElement).toHaveClass('focus-within:mask-none');
+    for (const slide of slides()) {
+      expect(slide.className).not.toContain('--number-pulso-rail-dim-strength');
+      expect(slide).toHaveClass('transform-3d', 'focus-visible:shadow-[var(--shadow-focus)]');
+      expect(slide.firstElementChild).toHaveClass('transform-3d', 'backface-hidden');
+    }
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Previous slide' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Next slide' })).toHaveFocus();
+    await user.tab();
+    expect(current()).toHaveFocus();
+    expect(current()).toHaveAccessibleName('2 of 3: Beta');
+    await user.keyboard('{End}');
+    expect(current()).toHaveAccessibleName('3 of 3: Gamma');
+    expect(current()).toHaveFocus();
+    expect(current()).toHaveClass(
+      'aria-[current=true]:focus-visible:shadow-[var(--shadow-focus),var(--shadow-glow-base)]'
+    );
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 260, behavior: 'instant' });
+    expect(screen.getByRole('progressbar', { hidden: true })).toHaveAttribute('aria-valuenow', '100');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
   });
 });
 

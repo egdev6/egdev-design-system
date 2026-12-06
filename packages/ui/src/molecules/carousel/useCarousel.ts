@@ -1,5 +1,6 @@
 import {
   type ComponentPropsWithoutRef,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useId,
@@ -16,10 +17,13 @@ import {
   carouselArrowVariants,
   carouselControlsVariants,
   carouselCounterVariants,
+  carouselCoverflowContentVariants,
+  carouselCoverflowViewportVariants,
   carouselCurrentVariants,
   carouselHeaderVariants,
   carouselLabelVariants,
   carouselProgressVariants,
+  carouselRailFadeVariants,
   carouselSlideVariants,
   carouselTrackVariants,
   carouselVariants,
@@ -36,6 +40,8 @@ type Slide = {
 type CarouselResult = {
   rootProps: RootProps & { ref: React.RefObject<HTMLDivElement | null> };
   trackProps: ComponentPropsWithoutRef<'div'> & { ref: React.RefObject<HTMLDivElement | null> };
+  coverflowViewportClassName?: string;
+  coverflowSlideClassName?: string;
   labelProps: { id: string; className: string };
   label: string;
   headerClassName: string;
@@ -62,6 +68,28 @@ type CarouselResult = {
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 /** Alignment drift below half a CSS pixel is rounding noise, not a misaligned slide. */
 const ALIGN_TOLERANCE = 0.5;
+type CoverflowOffsets = CSSProperties & { '--eg-rail-d': number; '--eg-rail-ad': number };
+const FLAT_COVERFLOW: CoverflowOffsets = { '--eg-rail-d': 0, '--eg-rail-ad': 0 };
+
+function updateCoverflow(viewport: HTMLDivElement) {
+  const bounds = viewport.getBoundingClientRect();
+  const center = bounds.left + bounds.width / 2;
+  // Read only untransformed snap boxes. Batch all layout reads before changing any poster's paint.
+  const positions = Array.from(viewport.children, (child) => {
+    const { left, width } = child.getBoundingClientRect();
+    return { slide: child as HTMLDivElement, center: left + width / 2, width };
+  });
+  positions.forEach(({ slide, center: slideCenter, width }, index) => {
+    const neighbor = positions[index + 1] ?? positions[index - 1];
+    // Center-to-center distance includes the actual token gap at this width and works in either direction.
+    const pitch = neighbor ? Math.abs(neighbor.center - slideCenter) : width;
+    const distance = slideCenter - center;
+    const raw = bounds.width > 0 && width > 0 && pitch > 0 && Number.isFinite(pitch) ? distance / pitch : NaN;
+    const d = Number.isFinite(raw) && Math.abs(distance) >= ALIGN_TOLERANCE ? Math.max(-2.5, Math.min(2.5, raw)) : 0;
+    slide.style.setProperty('--eg-rail-d', String(d));
+    slide.style.setProperty('--eg-rail-ad', String(Math.min(1.6, Math.abs(d))));
+  });
+}
 
 function localize(messages: CarouselProps['messages']): CarouselMessages {
   const text = (key: Exclude<keyof CarouselMessages, 'position'>) => {
@@ -98,6 +126,9 @@ export function useCarousel({
   onValueChange,
   messages: overrides,
   trackLayout = 'default',
+  fadeEdges = false,
+  hideScrollbar,
+  coverflow = false,
   variant = 'default',
   actions,
   className,
@@ -110,6 +141,21 @@ export function useCarousel({
   const track = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLDivElement>());
+  const coverflowFrame = useRef<{ view: Window; id: number } | null>(null);
+  const railCoverflow = trackLayout === 'rail' && coverflow === true;
+  const railFade = trackLayout === 'rail' && fadeEdges ? carouselRailFadeVariants() : undefined;
+  const queueCoverflow = () => {
+    const viewport = track.current;
+    const view = viewport?.ownerDocument.defaultView;
+    if (!railCoverflow || !viewport || !view || coverflowFrame.current) {
+      return;
+    }
+    const id = view.requestAnimationFrame(() => {
+      coverflowFrame.current = null;
+      updateCoverflow(viewport);
+    });
+    coverflowFrame.current = { view, id };
+  };
   // Realm-safe: action buttons and buttons outside the controls do not belong to Carousel.
   const isDisabledControl = (node: Element | null) =>
     node?.tagName === 'BUTTON' && controls.current?.contains(node) === true && (node as HTMLButtonElement).disabled;
@@ -259,6 +305,19 @@ export function useCarousel({
   }, [valid]);
 
   useClientLayoutEffect(() => {
+    if (!railCoverflow) {
+      return;
+    }
+    return () => {
+      const frame = coverflowFrame.current;
+      if (frame) {
+        frame.view.cancelAnimationFrame(frame.id);
+        coverflowFrame.current = null;
+      }
+    };
+  }, [railCoverflow]);
+
+  useClientLayoutEffect(() => {
     // Refresh before aligning: a host may dispatch scrollend or ResizeObserver callbacks for this
     // commit's scroll before passive effects re-run, and stale closures would restore the old slide.
     latest.current = {
@@ -267,6 +326,7 @@ export function useCarousel({
         if (!drag.current?.captured) {
           align();
         }
+        queueCoverflow();
       }
     };
     const direction = isRTL();
@@ -316,6 +376,7 @@ export function useCarousel({
     if (!drag.current?.captured) {
       align();
     }
+    queueCoverflow();
   });
 
   // Re-observe the current slides; listeners delegate to `latest`, never to this render's closures.
@@ -433,8 +494,14 @@ export function useCarousel({
     trackProps: {
       id: trackId,
       ref: track,
-      className: cn(carouselTrackVariants({ trackLayout, variant: emphasis })),
-      onScroll: scheduleSettlement,
+      className: cn(
+        carouselTrackVariants({ trackLayout, variant: emphasis, hideScrollbar, coverflow: railCoverflow }),
+        !railCoverflow && railFade
+      ),
+      onScroll: () => {
+        scheduleSettlement();
+        queueCoverflow();
+      },
       onPointerDown: (event) => {
         if (
           event.defaultPrevented ||
@@ -496,6 +563,8 @@ export function useCarousel({
         }
       }
     },
+    coverflowViewportClassName: railCoverflow ? cn(carouselCoverflowViewportVariants(), railFade) : undefined,
+    coverflowSlideClassName: railCoverflow ? cn(carouselCoverflowContentVariants()) : undefined,
     labelProps: { id: labelId, className: cn(carouselLabelVariants()) },
     label,
     headerClassName: cn(carouselHeaderVariants({ trackLayout })),
@@ -542,7 +611,8 @@ export function useCarousel({
         'aria-describedby': instructionId,
         'aria-current': itemIndex === index ? 'true' : undefined,
         tabIndex: itemIndex === index ? 0 : -1,
-        className: cn(carouselSlideVariants({ trackLayout, variant: emphasis }))
+        className: cn(carouselSlideVariants({ trackLayout, variant: emphasis, coverflow: railCoverflow })),
+        style: railCoverflow ? FLAT_COVERFLOW : undefined
       }
     }))
   };
