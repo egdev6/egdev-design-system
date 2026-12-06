@@ -48,7 +48,7 @@ export function useProgressBar(props: ProgressBarProps): UseProgressBarResult {
   const name = label?.trim() ? label : undefined;
   const text = valueText?.trim() ? valueText : undefined;
   const preset = size ?? 'sm';
-  const fillColor = isHexColor(color) ? color.toLowerCase() : undefined;
+  const fillColor = (variant ?? 'default') === 'default' && isHexColor(color) ? color.toLowerCase() : undefined;
   const valueStyle = { '--eg-progress-value': normalized === null ? 0 : normalized / 100 };
   return {
     rootProps: {

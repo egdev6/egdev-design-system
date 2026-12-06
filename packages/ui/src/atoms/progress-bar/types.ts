@@ -78,14 +78,16 @@ export type ProgressBarProps = ProgressBarNativeProps &
      */
     valueText?: string;
     /**
-     * Without a valid color, default paints the brand fill (gradient on lg); muted paints a comparison series in fg-muted.
+     * Default paints the brand fill (gradient on lg) unless color is valid.
+     * Muted always paints a comparison series in fg-muted, ignoring color.
      * @control select
      * @default default
      */
     variant?: ProgressBarVariant;
     /**
-     * Opaque six-digit sRGB hex (#rrggbb, case-insensitive) for a flat fill in either size.
-     * An omitted or invalid color silently preserves variant paint. Forced colors use system paint.
+     * Opaque six-digit sRGB hex (#rrggbb, case-insensitive) for a flat fill in the default variant, in either size.
+     * Omitted or invalid colors preserve preset paint without a warning. Muted ignores color; forced colors use
+     * system paint for the custom fill.
      * @control text
      */
     color?: string;
