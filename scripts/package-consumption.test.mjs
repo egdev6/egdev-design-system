@@ -3073,8 +3073,8 @@ export const tabsWrapProps: TabsProps = { ...tabsProps, variant: 'segmented', la
 export const tabsCombinedProps: TabsProps = { ...tabsProps, variant: 'segmented', fullWidth: true, labelWrap: true };
 export const tabsChanges: string[] = [];
 export const tabsRecipe: string = tabsVariants();
-export function TabsSamples({ value, segmented = false, fullWidth = false, labelWrap = false }: { value?: string; segmented?: boolean; fullWidth?: boolean; labelWrap?: boolean }) {
-  return createElement(Tabs, { ...tabsProps, value, fullWidth, labelWrap, ...(segmented ? { variant: tabsVariant, size: tabsSize } : {}), onValueChange: (next) => tabsChanges.push(next) });
+export function TabsSamples({ value, segmented = false, fullWidth = false, labelWrap = false, actions }: { value?: string; segmented?: boolean; fullWidth?: boolean; labelWrap?: boolean; actions?: TabsProps['actions'] }) {
+  return createElement(Tabs, { ...tabsProps, value, fullWidth, labelWrap, actions, ...(segmented ? { variant: tabsVariant, size: tabsSize } : {}), onValueChange: (next) => tabsChanges.push(next) });
 }
 // @ts-expect-error fullWidth accepts a boolean, not a string.
 const stringFullWidthTabs: TabsProps = { ...tabsProps, fullWidth: 'true' };
@@ -9634,6 +9634,31 @@ try {
   assert.equal(root.hasAttribute('labelwrap'), false);
 } finally {
   wrappedTabsDocument.window.close();
+}
+const actionTabsDocument = new JSDOM(renderToString(createElement(TabsSamples, {
+  segmented: true,
+  fullWidth: true,
+  labelWrap: true,
+  actions: createElement('button', { type: 'button' }, 'Add account')
+})));
+try {
+  const root = actionTabsDocument.window.document.getElementById('consumer-tabs');
+  const list = root.querySelector('[role="tablist"]');
+  const area = list.parentElement;
+  const row = area.parentElement;
+  const action = [...root.querySelectorAll('button')].find((button) => button.textContent === 'Add account');
+  assert.ok(action, 'Packed Tabs renders the supplied action');
+  assert.equal(action.parentElement, area.nextElementSibling);
+  assert.ok(action.parentElement.classList.contains('shrink-0'));
+  assert.ok(!list.contains(action) && !area.contains(action));
+  assert.equal(area.children.length, 3, 'The slot follows the list and both compact scroll buttons');
+  const panel = root.querySelector('[role="tabpanel"]:not([hidden])');
+  assert.equal(panel.parentElement, root);
+  assert.equal(row.nextElementSibling, panel);
+  assert.equal(panel.textContent, 'Queued posts');
+  assert.equal(root.hasAttribute('actions'), false);
+} finally {
+  actionTabsDocument.window.close();
 }
 const countdownDocument = new JSDOM(renderToString(createElement(CountdownSamples)));
 try {

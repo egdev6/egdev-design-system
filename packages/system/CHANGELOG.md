@@ -12,6 +12,8 @@
   props and their `false` defaults. (#731)
 - The GaugeGroup and ProgressBar references share the proposed `color` convention and document
   per-reading arc color and precedence for muted progress fills. (#724)
+- The Tabs reference includes the optional trailing `actions` slot and explains how it
+  composes with the tablist, scroll controls and full-width panels. (#732)
 
 ### Changed
 

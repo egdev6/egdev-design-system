@@ -57,6 +57,12 @@ it('compiles production Tabs CVA utilities without writing build artifacts', asy
   expect(rule('.justify-start')).toContain('justify-content: flex-start');
   expect(rule('.justify-center')).toContain('justify-content: center');
   expect(rule('.self-stretch')).toContain('align-self: stretch');
+  // The optional actions row reserves the action's width and lets the scroll area use the rest.
+  expect(rule('.flex {')).toContain('display: flex');
+  expect(rule('.items-center {')).toContain('align-items: center');
+  expect(rule('.gap-2 {')).toMatch(/gap:\s*var\(--space-2\)/);
+  expect(rule('.min-w-0 {')).toMatch(/min-width:\s*var\(--space-0\)/);
+  expect(rule('.self-center {')).toContain('align-self: center');
   expect(rule('.overflow-x-auto')).toContain('overflow-x: auto');
   expect(rule(String.raw`.p-0\.75`)).toMatch(/padding:\s*calc\(var\(--space-1\)\s*\*\s*0\.75\)/);
   expect(rule(String.raw`.min-h-8\.5`)).toMatch(/min-height:\s*calc\(var\(--space-1\)\s*\*\s*8\.5\)/);

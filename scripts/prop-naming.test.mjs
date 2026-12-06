@@ -504,7 +504,8 @@ const postReceiptUsages = [
     'visual-treatment',
     'preset-dimensions',
     'tab-list-full-width',
-    'control-label-wrap'
+    'control-label-wrap',
+    'trailing-actions'
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/tabs/types.ts#TabsProps'

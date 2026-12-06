@@ -1143,6 +1143,169 @@ describe('Tabs scroll buttons (v0.4-A)', () => {
   });
 });
 
+describe('Tabs row actions (#732)', () => {
+  it('keeps the v0.6 markup when actions are absent or empty primitives', () => {
+    const variants = ['underline', 'segmented', 'outline'] as const;
+    const sizes = ['md', 'sm'] as const;
+    const options = { identifierPrefix: 'tabs-actions-' };
+    const markup = [renderToString(<Tabs {...base} />, options)];
+    for (const variant of variants) {
+      for (const size of sizes) {
+        for (const fullWidth of [false, true]) {
+          for (const labelWrap of [false, true]) {
+            for (const fill of [false, true]) {
+              markup.push(
+                renderToString(<Tabs {...base} {...{ variant, size, fullWidth, labelWrap, fill }} />, options)
+              );
+            }
+          }
+        }
+      }
+    }
+    // Digest of the pre-v0.7 public SSR markup with a deterministic React identifier prefix.
+    expect(createHash('sha256').update(markup.join('\n')).digest('hex')).toBe(
+      '2d1e1ff0258b29c1ed0b30c114edc26044068fb3747339a772e33405e82346cb'
+    );
+    for (const actions of [undefined, null, false, true, '']) {
+      expect(renderToString(<Tabs {...base} actions={actions} />, options)).toBe(markup[0]);
+    }
+  });
+
+  it.each([
+    ['underline', 'md', false, false, false],
+    ['underline', 'sm', true, true, true],
+    ['segmented', 'md', false, true, true],
+    ['segmented', 'sm', true, false, false],
+    ['outline', 'sm', false, false, false],
+    ['outline', 'md', true, true, true]
+  ] as const)(
+    'places %s %s actions after its strip (fullWidth=%s, labelWrap=%s, fill=%s) and leaves panels alone',
+    (variant, size, fullWidth, labelWrap, fill) => {
+      const props = { ...base, variant, size, fullWidth, labelWrap, fill };
+      const { container, rerender } = render(<Tabs {...props} />);
+      const panel = screen.getByRole('tabpanel', { name: 'Queue' });
+      const panelMarkup = panel.outerHTML;
+      const triggerClasses = screen.getByRole('tab', { name: 'Queue' }).className;
+      rerender(<Tabs {...props} actions={<button type='button'>Add account</button>} />);
+      const root = container.firstElementChild;
+      const list = screen.getByRole('tablist', { name: 'Post views' });
+      const action = screen.getByRole('button', { name: 'Add account' });
+      const row = root?.firstElementChild;
+      const slot = action.parentElement;
+      expect(row).toHaveClass('flex', 'items-center', 'gap-2');
+      expect(row?.classList.contains('shrink-0')).toBe(fill);
+      expect(slot).toHaveClass('shrink-0');
+      expect(root).not.toHaveAttribute('actions');
+      expect(list).not.toContainElement(action);
+
+      if (variant === 'underline' || fullWidth) {
+        const area = list.parentElement;
+        expect(area).toHaveClass('relative', 'flex-1', 'min-w-0');
+        expect(area).toHaveAttribute('data-icon-button-target', 'compact');
+        expect(Array.from(area?.children ?? [])).toEqual([list, scrollButton('start'), scrollButton('end')]);
+        expect(Array.from(row?.children ?? [])).toEqual([area, slot]);
+      } else {
+        expect(list).toHaveClass('inline-flex', 'self-center');
+        expect(list).not.toHaveClass('flex-1');
+        expect(list).not.toHaveClass('shrink-0');
+        expect(Array.from(row?.children ?? [])).toEqual([list, slot]);
+        expect(screen.queryByText('Scroll tabs to end')).not.toBeInTheDocument();
+      }
+
+      const trigger = screen.getByRole('tab', { name: 'Queue' });
+      expect(trigger.className).toBe(triggerClasses);
+      expect(trigger).toHaveAttribute('aria-controls', panel.id);
+      expect(panel).toBe(screen.getByRole('tabpanel', { name: 'Queue' }));
+      expect(panel.parentElement).toBe(root);
+      expect(row?.nextElementSibling).toBe(panel);
+      expect(panel.outerHTML).toBe(panelMarkup);
+    }
+  );
+
+  it('renders zero as supplied ReactNode content rather than treating it as absent', () => {
+    render(<Tabs {...base} actions={0} />);
+    const list = screen.getByRole('tablist');
+    const actions = screen.getByText('0');
+    expect(list).not.toContainElement(actions);
+    expect(list.parentElement?.nextElementSibling).toBe(actions);
+  });
+
+  it('keeps arrows inside the tablist and tabs to the action before the active panel', async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      <Tabs
+        {...base}
+        onValueChange={onValueChange}
+        actions={
+          <button type='button' onClick={onAdd}>
+            Add account
+          </button>
+        }
+      />
+    );
+
+    await user.tab();
+    expect(screen.getByRole('tab', { name: 'Queue' })).toHaveFocus();
+    for (const [key, name] of [
+      ['{ArrowLeft}', 'Published'],
+      ['{ArrowRight}', 'Queue'],
+      ['{ArrowRight}', 'Drafts']
+    ] as const) {
+      await user.keyboard(key);
+      expect(screen.getByRole('tab', { name })).toHaveFocus();
+      selected(name);
+    }
+
+    const action = screen.getByRole('button', { name: 'Add account' });
+    await user.tab();
+    expect(action).toHaveFocus();
+    await user.keyboard('{ArrowRight}{Enter}');
+    expect(action).toHaveFocus();
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onValueChange.mock.calls).toEqual([['published'], ['queue'], ['drafts']]);
+    selected('Drafts');
+    await user.tab();
+    expect(screen.getByRole('tabpanel', { name: 'Drafts' })).toHaveFocus();
+  });
+
+  it('pages only the overflowing full-width list after adding actions, without selecting another tab', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const props = { ...base, variant: 'outline', fullWidth: true, labelWrap: true, onValueChange } as const;
+    const { rerender } = render(<Tabs {...props} />);
+    const action = <button type='button'>Add account</button>;
+    rerender(<Tabs {...props} actions={action} />);
+
+    const list = screen.getByRole('tablist', { name: 'Post views' });
+    const scrollBy = vi.fn();
+    Object.defineProperties(list, {
+      clientWidth: { configurable: true, value: 200 },
+      scrollWidth: { configurable: true, value: 600 },
+      scrollLeft: { configurable: true, value: 200 },
+      scrollBy: { configurable: true, value: scrollBy }
+    });
+    fireEvent.scroll(list);
+    for (const [side, left] of [
+      ['start', -148.8],
+      ['end', 148.8]
+    ] as const) {
+      const button = scrollButton(side);
+      expect(button).toHaveAttribute('data-state', 'visible');
+      expect(button).toHaveAttribute('tabindex', '-1');
+      expect(button).toHaveAttribute('aria-hidden', 'true');
+      vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ width: 25.6 } as DOMRect);
+      await user.click(button);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left, behavior: 'smooth' });
+    }
+    expect(scrollBy).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Add account' })).toBeVisible();
+    selected('Queue');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('Tabs edge fade (v0.4)', () => {
   it.each([
     ['underline md', { variant: 'underline', size: 'md' }],

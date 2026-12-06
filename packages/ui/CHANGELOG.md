@@ -19,6 +19,8 @@ a local tarball from `pnpm release:pack`.
   unchanged; all three options default to `false`. (#731)
 - Give each available normal GaugeGroup reading its own arc color with `GaugeGroupRing.color`.
   It accepts an opaque six-digit sRGB hex; condition paint, track and text cues stay unchanged. (#724)
+- Place an action like **Add account** at the end of a Tabs strip with the optional `actions`
+  slot. Actions stay outside the tablist and scroller, and panels keep their full width. (#732)
 
 ### Changed
 

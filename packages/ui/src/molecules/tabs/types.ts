@@ -114,6 +114,13 @@ export type TabsProps = Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'defa
    * @control boolean
    */
   fill?: boolean;
+  /**
+   * Actions after the tab strip and its scroll buttons, outside the tablist and before the panels.
+   * The slot does not scroll with the tabs or reduce panel width. Omit it to keep the original row.
+   * @control false
+   * @controlReason Non-serializable ReactNode; see the WithActions story.
+   */
+  actions?: ReactNode;
 };
 
 /** Public root recipe resets the legacy tablist geometry without emitting legacy part markers. */
@@ -150,11 +157,13 @@ export const tabsListVariants = cva('', {
       outline: 'inline-flex self-start gap-0.5 p-0.75'
     },
     fullWidth: { true: '', false: '' },
-    // Only the non-scrollable list is the fixed flex child; scrollable lists are fixed by the scroll area.
-    fill: { true: '' }
+    // Without an actions row, the root's non-scrollable list is the fixed flex child.
+    fill: { true: '' },
+    withActions: { true: '' }
   },
   compoundVariants: [
     { variant: ['segmented', 'outline'], fullWidth: false, fill: true, class: 'shrink-0' },
+    { variant: ['segmented', 'outline'], fullWidth: false, withActions: true, class: 'self-center' },
     {
       variant: ['segmented', 'outline'],
       fullWidth: true,
@@ -175,9 +184,16 @@ export const tabsListVariants = cva('', {
   defaultVariants: { variant: 'underline' }
 });
 
+/** Lay out the strip and its trailing actions above the panel, with no row paint. */
+export const tabsActionsRowVariants = cva('flex items-center gap-2', {
+  variants: { fill: { true: 'shrink-0' } }
+});
+
+export const tabsActionsVariants = cva('shrink-0');
+
 /** Position the list; IconButton owns compact-target styling for direct scroll-button children. */
 export const tabsScrollAreaVariants = cva('relative', {
-  variants: { fill: { true: 'shrink-0' } }
+  variants: { fill: { true: 'shrink-0' }, withActions: { true: 'min-w-0 flex-1' } }
 });
 
 /**

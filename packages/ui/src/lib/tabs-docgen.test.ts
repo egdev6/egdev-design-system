@@ -19,7 +19,8 @@ const controls: Record<string, string> = {
   size: 'select',
   fullWidth: 'boolean',
   labelWrap: 'boolean',
-  fill: 'boolean'
+  fill: 'boolean',
+  actions: 'false'
 };
 
 function storyNames() {
@@ -46,7 +47,7 @@ describe('Tabs Storybook metadata', () => {
         visit(node.type);
       }
     }
-    expect(properties).toHaveLength(16);
+    expect(properties).toHaveLength(17);
     for (const property of properties) {
       const tags = ts.getJSDocTags(property);
       const control = tags.filter((tag) => tag.tagName.text === 'control');
@@ -75,7 +76,8 @@ describe('Tabs Storybook metadata', () => {
       'OutlineFullWidth',
       'OutlineCustomAccent',
       'EdgeFade',
-      'FillHost'
+      'FillHost',
+      'WithActions'
     ]);
     expect(readFileSync(source('Tabs.stories.tsx'), 'utf8')).not.toMatch(/argTypes:|\bplay:/);
   });
@@ -96,7 +98,10 @@ describe('Tabs Storybook metadata', () => {
     expect(props.items?.type.name).toBe('TabsItem[]');
     expect(props.onValueChange?.type.name).toBe('((value: string) => void)');
     expect(props.label?.type.name).toBe('string');
-    for (const name of ['items', 'label', 'value', 'defaultValue', 'onValueChange']) {
+    expect(props.actions?.type.name).toBe('ReactNode');
+    expect(props.actions?.description).toMatch(/outside the tablist/);
+    expect(props.actions?.tags).toMatchObject({ controlReason: expect.stringMatching(/WithActions story/) });
+    for (const name of ['items', 'label', 'value', 'defaultValue', 'onValueChange', 'actions']) {
       expect(props[name]?.defaultValue ?? null, name).toBeNull();
     }
     expect(props.defaultValue?.description).toMatch(/first enabled item/);

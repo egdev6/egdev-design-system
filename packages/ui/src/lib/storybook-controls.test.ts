@@ -739,7 +739,8 @@ const expected: Record<string, Record<string, string | false>> = {
     size: 'select',
     fullWidth: 'boolean',
     labelWrap: 'boolean',
-    fill: 'boolean'
+    fill: 'boolean',
+    actions: false
   },
   progressbar: {
     value: 'number',
@@ -948,7 +949,7 @@ const ownPropCounts: Record<string, number> = {
   switch: 7,
   tooltip: 4,
   menu: 10,
-  tabs: 10,
+  tabs: 11,
   progressbar: 7,
   pullquote: 5,
   textarea: 1,
@@ -1212,6 +1213,17 @@ describe('Dialog header-layout Controls', () => {
 });
 
 describe('registered JSDoc Controls through installed Storybook extraction and inference', () => {
+  it('documents optional Tabs actions without offering a controller or injecting an arg (#732)', () => {
+    const metadata = component('Tabs');
+    const extract = INTERNAL_DEFAULT_PROJECT_ANNOTATIONS.parameters?.docs?.extractArgTypes;
+    expect(mapJSDocControls(extract(metadata), metadata).diagnostics).toEqual([]);
+    const { argTypes, args } = story('Tabs');
+    expect(argTypes.actions).toMatchObject({ control: false, type: { required: false } });
+    expect(argTypes.actions?.table?.disable).toBeUndefined();
+    expect(argTypes.actions?.table?.defaultValue).toBeUndefined();
+    expect(args).toEqual({});
+  });
+
   it('LS-AC07 and LS3-04 map the group name, pair and optional flags-only toggle without injecting args', () => {
     const { argTypes, args } = story('LanguageSwitcher');
     expect(argTypes.label).toMatchObject({ control: { type: 'text' }, type: { required: true } });

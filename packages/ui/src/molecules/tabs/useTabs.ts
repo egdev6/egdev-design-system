@@ -2,6 +2,7 @@ import type * as TabsPrimitive from '@radix-ui/react-tabs';
 import {
   type ComponentPropsWithoutRef,
   type MouseEvent,
+  type ReactNode,
   type RefObject,
   useCallback,
   useEffect,
@@ -12,6 +13,8 @@ import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
 import type { TabsItem, TabsProps } from './types';
 import {
+  tabsActionsRowVariants,
+  tabsActionsVariants,
   tabsCountVariants,
   tabsListVariants,
   tabsPanelVariants,
@@ -50,6 +53,7 @@ export type UseTabsResult = {
   listRef: RefObject<HTMLDivElement | null>;
   scrollAreaClassName: string;
   scrollButtons: Record<TabsScrollSide, TabsScrollButton>;
+  actionsRow?: { className: string; slotClassName: string; content: ReactNode };
   triggerClassName: string;
   panelClassName: string;
   items: ResolvedTabsItem[];
@@ -74,10 +78,13 @@ export function useTabs(props: TabsProps): UseTabsResult {
     fullWidth = false,
     labelWrap = false,
     fill: fillProp,
+    actions,
     className,
     ...rest
   } = props;
   const fill = fillProp === true;
+  const hasActions = actions != null && typeof actions !== 'boolean' && actions !== '';
+  const fillStrip = fill && !hasActions;
   const framed = variant === 'segmented' || variant === 'outline';
   const scrollable = variant === 'underline' || (framed && fullWidth);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -115,7 +122,8 @@ export function useTabs(props: TabsProps): UseTabsResult {
       list.removeEventListener('scroll', measure);
       observer?.disconnect();
     };
-  }, [scrollable, measure, itemKey]);
+    // Adding or removing the actions row changes the parent of the list and mounts a new scrollport.
+  }, [scrollable, hasActions, measure, itemKey]);
 
   const stateOf = (side: TabsScrollSide): TabsScrollButtonState =>
     hidden[side] ? 'visible' : hovered[side] ? 'inert' : 'hidden';
@@ -175,13 +183,20 @@ export function useTabs(props: TabsProps): UseTabsResult {
         : undefined,
       className: cn(
         framed && surfaceVariants({ tone: 'well', padding: 'none', radius: 'md' }),
-        tabsListVariants({ variant, fullWidth, fill })
+        tabsListVariants({ variant, fullWidth, fill: fillStrip, withActions: hasActions })
       )
     },
     scrollable,
     listRef,
-    scrollAreaClassName: cn(tabsScrollAreaVariants({ fill })),
+    scrollAreaClassName: cn(tabsScrollAreaVariants({ fill: fillStrip, withActions: hasActions })),
     scrollButtons,
+    actionsRow: hasActions
+      ? {
+          className: cn(tabsActionsRowVariants({ fill })),
+          slotClassName: cn(tabsActionsVariants()),
+          content: actions
+        }
+      : undefined,
     triggerClassName: cn(tabsTriggerVariants({ variant, size, fullWidth, labelWrap })),
     panelClassName: cn(tabsPanelVariants({ fill })),
     items: items.map((item) => ({
