@@ -7523,7 +7523,7 @@ test('UI ships every static Badge CVA utility and all twelve token treatments wi
     assert.ok(rule(`bg-${tone}`).includes(`var(--color-${tone}`));
   }
   for (const [utility, token] of [
-    ['text-primitive-red-200', 'color-primitive-red-200'],
+    ['text-primitive-red-250', 'color-primitive-red-250'],
     ['border-alpha-red-22', 'color-alpha-red-22'],
     ['bg-alpha-red-12', 'color-alpha-red-12'],
     ['bg-action-primary-solid-bg', 'color-action-primary-solid-bg'],
@@ -7735,7 +7735,7 @@ test('UI ships the Switch track, thumb and state utilities without a Switch styl
   assert.match(css, /\.eg-check--switch input\s*\{/, 'Legacy switch styles remain until an approved migration');
 });
 
-test('UI ships the ProgressBar track, fill geometry and motion utilities without a ProgressBar stylesheet', () => {
+test('UI ships ProgressBar track, fill paint, geometry and motion utilities without a stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
   const rule = (selector) => {
@@ -7760,6 +7760,16 @@ test('UI ships the ProgressBar track, fill geometry and motion utilities without
   );
   assert.match(rule('.shadow-edge-strong'), /--tw-shadow:\s*inset 0 1px 0/);
   assert.match(rule(String.raw`.rounded-\[inherit\]`), /border-radius:\s*inherit\s*;/);
+  assert.match(
+    rule(String.raw`.bg-\[color\:var\(--eg-progress-fill\)\]`),
+    /background-color:\s*var\(--eg-progress-fill\)\s*;/
+  );
+  const forced = [...utilities.matchAll(/@media\s*\(forced-colors:\s*active\)\s*\{/g)]
+    .map(({ index }) => cssBlock(utilities.slice(index), /@media\s*\(forced-colors:\s*active\)\s*\{/))
+    .join('\n');
+  assert.match(forced, /\.forced-colors\\:bg-\\\[color\\:CanvasText\\\]\s*\{[^}]*background-color:\s*CanvasText\s*;/i);
+  assert.match(forced, /\.forced-colors\\:forced-color-adjust-none\s*\{[^}]*forced-color-adjust:\s*none/);
+  assert.match(forced, /\.forced-colors\\:shadow-none\s*\{[^}]*--tw-shadow:\s*0 0 #0000/);
   // D8 geometry: a static scale utility reading the numeric custom property, left origin and token motion.
   assert.match(
     rule(String.raw`.scale-x-\[var\(--eg-progress-value\)\]`),
@@ -8781,7 +8791,7 @@ test('NowCard ships badge-first named article SSR, full density copy and no priv
     'py-1.5',
     'font-display',
     'text-label-eyebrow',
-    'text-primitive-red-200',
+    'text-primitive-red-250',
     'uppercase',
     'shadow-edge',
     'wrap-anywhere'
@@ -8887,7 +8897,7 @@ test('NowCard ships Surface frame, banded footer, wrapping and sm density utilit
     String.raw`.py-1\.5`,
     '.font-display',
     '.text-label-eyebrow',
-    '.text-primitive-red-200',
+    '.text-primitive-red-250',
     '.uppercase',
     '.shadow-edge',
     '.wrap-anywhere'
@@ -8908,7 +8918,7 @@ test('NowCard ships Surface frame, banded footer, wrapping and sm density utilit
   assert.match(rule(String.raw`.px-2\.5`), /padding-inline:\s*calc\(var\(--space-1\)\s*\*\s*2\.5\)/);
   assert.match(rule(String.raw`.py-1\.5`), /padding-block:\s*calc\(var\(--space-1\)\s*\*\s*1\.5\)/);
   assert.match(rule('.font-display'), /font-family:\s*var\(--font-display[,)]/);
-  assert.match(rule('.text-primitive-red-200'), /color:\s*var\(--color-primitive-red-200[,)]/);
+  assert.match(rule('.text-primitive-red-250'), /color:\s*var\(--color-primitive-red-250[,)]/);
   assert.match(rule('.uppercase'), /text-transform:\s*uppercase/);
   assert.match(rule('.shadow-edge'), /--tw-shadow:\s*inset 0 1px 0/);
   assert.match(rule('.wrap-anywhere'), /overflow-wrap:\s*anywhere/);
@@ -10262,7 +10272,7 @@ test('ArticleFeature ships scanned token utilities without a new stylesheet', ()
     ['border-alpha-red-22', /border-color:\s*var\(--color-alpha-red-22[,)]/],
     ['border-b-(length:--border-width)', /border-bottom-width:\s*var\(--border-width\)/],
     ['border-b-alpha-red-22', /border-bottom-color:\s*var\(--color-alpha-red-22[,)]/],
-    ['text-primitive-red-200', /color:\s*var\(--color-primitive-red-200[,)]/]
+    ['text-primitive-red-250', /color:\s*var\(--color-primitive-red-250[,)]/]
   ]) {
     assertPulsoPaint(utilities, pulsoPaint + utility, declaration);
   }
@@ -12657,6 +12667,14 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     renderToString(createElement(exported.ProgressBar, { label: 'Goal', value: 74, valueText: '37 of 50' })),
     /aria-valuetext="37 of 50"/
   );
+  const goalProps = { label: 'Quota', value: 74, size: 'lg' };
+  const presetGoal = renderToString(createElement(exported.ProgressBar, goalProps));
+  const coloredGoal = renderToString(createElement(exported.ProgressBar, { ...goalProps, color: '#12ABef' }));
+  assert.equal(coloredGoal.match(/^<div [^>]+>/)?.[0], presetGoal.match(/^<div [^>]+>/)?.[0]);
+  assert.match(coloredGoal, /bg-\[color:var\(--eg-progress-fill\)\]/);
+  assert.match(coloredGoal, /style="--eg-progress-value:0\.74;--eg-progress-fill:#12abef"/);
+  assert.doesNotMatch(coloredGoal, /\bcolor="|--gradient-progress/);
+  assert.equal(renderToString(createElement(exported.ProgressBar, { ...goalProps, color: 'red' })), presetGoal);
   assert.equal(
     exported.progressBarVariants({ size: 'sm', edge: true }),
     'eg-progress block overflow-hidden h-0.5 absolute inset-x-0 bottom-0 w-auto rounded-none bg-bg-glass pointer-events-none'

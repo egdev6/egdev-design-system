@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Look up the ProgressBar `color` prop and the `tiktok` and `discord` Icon names in
+  `design-system.json` and `system.md`. (#724) (#725)
+
+### Changed
+
+- The token inventory and generated system reference include red-250, the updated Pulso raised
+  brand role, and the Badge, NowCard and ArticleFeature brand-ink recipes. (#726) (#727)
+
 ### Fixed
 
 - `components[].composedOf` now includes public parts rendered through a namespace import, such as

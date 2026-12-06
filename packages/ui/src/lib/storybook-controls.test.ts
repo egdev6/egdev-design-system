@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { jsdocControlsEnhancer, mapJSDocControls } from '../../../../.storybook/jsdoc-controls';
 import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
+import { FillColors, Default as ProgressBarDefault } from '../atoms/progress-bar/ProgressBar.stories';
 import * as switchStories from '../atoms/switch/Switch.stories';
 import { Default as GaugeGroupDefault } from '../molecules/gauge-group/GaugeGroup.stories';
 import { Banded, Default, WithEyebrow } from '../molecules/section-panel/SectionPanel.stories';
@@ -160,6 +161,8 @@ const expectedIconNames = [
   'x',
   'linkedin',
   'instagram',
+  'tiktok',
+  'discord',
   'search',
   'arrow-left',
   'arrow-right',
@@ -741,7 +744,8 @@ const expected: Record<string, Record<string, string | false>> = {
     valueText: 'text',
     size: 'select',
     variant: 'select',
-    edge: 'boolean'
+    edge: 'boolean',
+    color: 'text'
   },
   pullquote: { text: 'text', accent: 'text', source: 'text', variant: 'select', tone: 'select' },
   searchtrigger: { label: 'text', shortcut: 'text', compact: 'boolean' },
@@ -942,7 +946,7 @@ const ownPropCounts: Record<string, number> = {
   tooltip: 4,
   menu: 10,
   tabs: 10,
-  progressbar: 6,
+  progressbar: 7,
   pullquote: 5,
   textarea: 1,
   input: 5,
@@ -2048,8 +2052,8 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       const glyph = argTypes[prop];
       expect(glyph?.type?.required === true).toBe(required);
       expect(glyph?.control).toEqual({ type: 'select' });
-      expect(glyph?.options, `${name}.${prop}`).toHaveLength(54);
-      expect(new Set(glyph?.options).size).toBe(54);
+      expect(glyph?.options, `${name}.${prop}`).toHaveLength(56);
+      expect(new Set(glyph?.options).size).toBe(56);
       expect([...(glyph?.options ?? [])].sort()).toEqual([...expectedIconNames].sort());
       expect(glyph?.options).not.toContain('external');
       expect(glyph?.options).toEqual(story(name, false).argTypes[prop]?.options);
@@ -2972,14 +2976,17 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.value?.type).toMatchObject({ name: 'number', required: true });
     expect(argTypes.value?.control).toEqual({ type: 'number' });
     expect(argTypes.value?.table?.defaultValue).toBeUndefined();
-    for (const prop of ['label', 'valueText']) {
+    for (const prop of ['label', 'valueText', 'color']) {
       expect(argTypes[prop]?.type, prop).toMatchObject({ name: 'string', required: false });
+      expect(argTypes[prop]?.control, prop).toEqual({ type: 'text' });
       expect(argTypes[prop]?.table?.defaultValue, prop).toBeUndefined();
     }
     expect(argTypes.size?.options).toEqual(['sm', 'lg']);
     expect([...(argTypes.variant?.options ?? [])].sort()).toEqual(['default', 'muted']);
     expect(argTypes.edge?.type).toMatchObject({ name: 'boolean', required: false });
     expect(args).toEqual({});
+    expect(ProgressBarDefault.args).not.toHaveProperty('color');
+    expect(FillColors.render).toBeTypeOf('function');
     for (const prop of ['id', 'title', 'aria-describedby', 'className', 'style']) {
       expect(argTypes[prop], prop).toEqual(story('ProgressBar', false).argTypes[prop]);
     }

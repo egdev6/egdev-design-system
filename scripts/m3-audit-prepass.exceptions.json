@@ -29,6 +29,13 @@
   },
   {
     "rule": "inline-style",
+    "file": "packages/ui/src/atoms/progress-bar/useProgressBar.ts",
+    "subject": "'--eg-progress-fill': fillColor",
+    "spec": "docs/components/progress-bar/v0.3/spec.md#6-appearance",
+    "reason": "Owner decision L2 allows only the ProgressBar fill to set the validated opaque six-digit sRGB color consumed by its static utility."
+  },
+  {
+    "rule": "inline-style",
     "file": "packages/ui/src/organisms/preview-frame/usePreviewFrame.ts",
     "subject": "'--eg-zone-x': `${x}%`",
     "spec": "docs/components/preview-frame/v0.1/implementation-plan.md (L15)",

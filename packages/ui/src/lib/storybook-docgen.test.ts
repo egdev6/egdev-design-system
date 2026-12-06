@@ -19,6 +19,8 @@ const expectedIconNames = [
   'x',
   'linkedin',
   'instagram',
+  'tiktok',
+  'discord',
   'search',
   'arrow-left',
   'arrow-right',
@@ -2299,8 +2301,8 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     const glyphs: string[] = props.icon?.type.value.map(({ value }: { value: string }) => normalize(value)) ?? [];
     expect(props.icon?.type.name).toBe('enum');
-    expect(glyphs).toHaveLength(54);
-    expect(new Set(glyphs).size).toBe(54);
+    expect(glyphs).toHaveLength(56);
+    expect(new Set(glyphs).size).toBe(56);
     expect([...glyphs].sort()).toEqual([...expectedIconNames].sort());
     const reason = (props.actions?.tags as Record<string, string> | undefined)?.controlReason;
     expect(reason).toMatch(/Non-serializable ReactElement\/boolean union.*Default, WithLinkAction and AsLinkButton/);
@@ -2377,8 +2379,8 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(props.icon).toMatchObject({ required: false, defaultValue: null, tags: { control: 'select' } });
     expect(props.icon?.type.name).toBe('enum');
     const glyphs: string[] = props.icon?.type.value.map(({ value }: { value: string }) => normalize(value)) ?? [];
-    expect(glyphs).toHaveLength(54);
-    expect(new Set(glyphs).size).toBe(54);
+    expect(glyphs).toHaveLength(56);
+    expect(new Set(glyphs).size).toBe(56);
     expect([...glyphs].sort()).toEqual([...expectedIconNames].sort());
     expect(glyphs).not.toContain('external');
     expect(props.role?.defaultValue).toBeNull();
@@ -4874,10 +4876,10 @@ describe('Icon glyph metadata contract', () => {
     expect(props.name).toMatchObject({ required: true, defaultValue: null, tags: { control: 'select' } });
     expect(props.name?.type.name).toBe('enum');
     const glyphs = (props.name?.type.value ?? []).map((item: { value: string }) => normalize(item.value));
-    expect(glyphs).toHaveLength(54);
-    expect(new Set(glyphs).size).toBe(54);
+    expect(glyphs).toHaveLength(56);
+    expect(new Set(glyphs).size).toBe(56);
     expect([...glyphs].sort()).toEqual([...expectedIconNames].sort());
-    expect(props.name?.description).toBe('Glyph to draw from the closed 54-name system icon set.');
+    expect(props.name?.description).toBe('Glyph to draw from the closed 56-name system icon set.');
     expect(glyphs).not.toContain('external');
     expect(props.size?.type.value?.map((item: { value: string }) => normalize(item.value)).sort()).toEqual([
       'lg',
@@ -5976,7 +5978,8 @@ describe('ProgressBar passive metadata contract', () => {
     value: 'number',
     label: 'text',
     valueText: 'text',
-    variant: 'select'
+    variant: 'select',
+    color: 'text'
   };
 
   it('annotates every own declaration, including both size/edge union branches, with one control', () => {
@@ -5990,7 +5993,8 @@ describe('ProgressBar passive metadata contract', () => {
       'value',
       'label',
       'valueText',
-      'variant'
+      'variant',
+      'color'
     ]);
     for (const property of properties) {
       const name = property.name.getText(file);
@@ -6035,6 +6039,7 @@ describe('ProgressBar passive metadata contract', () => {
     visit(alias.type);
     expect(omitted).toEqual([
       'children',
+      'color',
       'role',
       'aria-valuemin',
       'aria-valuemax',
@@ -6049,12 +6054,13 @@ describe('ProgressBar passive metadata contract', () => {
     expect(alias.type.getText(file)).not.toMatch(/\bref\b|ComponentPropsWithRef|asChild/);
   });
 
-  it('binds the CVA defaults to the documented sm, default and non-edge presets', () => {
+  it('keeps the existing CVA defaults and makes custom fill paint opt-in', () => {
     // Track and fill defaults merge into one map; size is sm in both configs.
     expect(defaults(source('atoms/progress-bar/types.ts'), true)).toEqual({
       size: 'sm',
       edge: 'false',
-      variant: 'default'
+      variant: 'default',
+      customColor: 'false'
     });
   });
 
@@ -6069,13 +6075,16 @@ describe('ProgressBar passive metadata contract', () => {
     expect(props.value).toMatchObject({ required: true, tags: { control: 'number' } });
     expect(props.value?.defaultValue ?? null).toBeNull();
     expect(props.value?.description).toMatch(/clamp to 0–100.*non-finite values are indeterminate/s);
-    for (const prop of ['label', 'valueText']) {
+    for (const prop of ['label', 'valueText', 'color']) {
       expect(props[prop], prop).toMatchObject({ required: false, tags: { control: 'text' } });
       expect(props[prop]?.type.name, prop).toBe('string');
       expect(props[prop]?.defaultValue ?? null, prop).toBeNull();
     }
     expect(props.label?.description).toMatch(/When omitted, empty or\s+whitespace-only.*decorative/s);
     expect(props.valueText?.description).toMatch(/When omitted.*"45%"/s);
+    expect(props.color?.description).toMatch(
+      /Opaque six-digit sRGB hex.*invalid color silently preserves variant paint/s
+    );
     expect(props.size).toMatchObject({ required: false, tags: { control: 'select\nselect', default: 'sm' } });
     expect(props.size?.type.value?.map((item: { value: string }) => normalize(item.value))).toEqual(['sm', 'lg']);
     expect(props.size?.defaultValue?.value).toBe('sm');

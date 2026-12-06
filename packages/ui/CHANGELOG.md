@@ -4,6 +4,21 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Give each ProgressBar its own fill color with an opaque six-digit sRGB hex `color`.
+  The track and progress semantics stay unchanged, and invalid colors keep the preset fill. (#724)
+- Identify TikTok and Discord in social controls with the `tiktok` and `discord` Icon glyphs.
+  Exhaustive `IconName` maps need entries for both new names. (#725)
+
+### Changed
+
+- Use red-250 brand ink for soft brand Badges and the NowCard status band in both registers,
+  and for the ArticleFeature featured tag in Pulso. Tint, placement and solid fallbacks stay
+  unchanged. (#726) (#727)
+
 ## 0.25.0
 
 ### Added
