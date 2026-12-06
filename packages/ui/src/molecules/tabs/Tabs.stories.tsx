@@ -3,6 +3,7 @@ import { DirectionProvider } from '@radix-ui/react-direction';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type CSSProperties, useState } from 'react';
 import { action } from 'storybook/actions';
+import { Button } from '../../atoms/button';
 import { Tabs } from './Tabs';
 import type { TabsItem } from './types';
 
@@ -30,6 +31,9 @@ const items: TabsItem[] = [
  * The options are independent, do not affect underline and preserve the visible overflow scrollbar.
  * fill makes Tabs fill a host that owns a definite height: the tab list stays fixed and only the active panel
  * scrolls, and the root carries a bare data-fill marker. Inactive panels unmount, so scroll position is not kept.
+ * Supply actions to place a Button or other controls after the strip and its scroll buttons. Actions
+ * stay outside the tablist and its scroller; Tab reaches them before the active panel, which keeps its width.
+ * fullWidth segmented and outline tabs share only the space left by the actions.
  * className supports root margin, width and grid placement only, not internal appearance overrides.
  */
 const meta: Meta<typeof Tabs> = {
@@ -237,6 +241,31 @@ export const FillHost: Story = {
   args: { fill: true, variant: 'outline', items: fillItems, label: 'Project views' },
   render: (args) => (
     <div className='h-[640px] w-[440px]'>
+      <Tabs {...args} />
+    </div>
+  )
+};
+
+/** Account tabs can scroll beside a fixed action without narrowing the account details below. */
+export const WithActions: Story = {
+  args: {
+    label: 'Provider accounts',
+    variant: 'outline',
+    fullWidth: true,
+    labelWrap: true,
+    items: [
+      { value: 'main', label: 'Main account', content: 'Settings for the main provider account.' },
+      { value: 'work', label: 'Work account', content: 'Settings for the work provider account.' },
+      { value: 'personal', label: 'Personal account', content: 'Settings for the personal provider account.' }
+    ],
+    actions: (
+      <Button variant='neutral' size='sm' onClick={action('Add account')}>
+        Add account
+      </Button>
+    )
+  },
+  render: (args) => (
+    <div className='w-full max-w-80'>
       <Tabs {...args} />
     </div>
   )

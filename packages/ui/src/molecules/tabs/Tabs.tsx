@@ -45,16 +45,24 @@ export const Tabs: FC<TabsProps> = (props) => {
       ))}
     </TabsPrimitive.List>
   );
+  const strip = tabs.scrollable ? (
+    <div className={tabs.scrollAreaClassName} data-icon-button-target='compact'>
+      {list}
+      <ScrollButton button={tabs.scrollButtons.start} />
+      <ScrollButton button={tabs.scrollButtons.end} />
+    </div>
+  ) : (
+    list
+  );
   return (
     <TabsPrimitive.Root {...tabs.rootProps}>
-      {tabs.scrollable ? (
-        <div className={tabs.scrollAreaClassName} data-icon-button-target='compact'>
-          {list}
-          <ScrollButton button={tabs.scrollButtons.start} />
-          <ScrollButton button={tabs.scrollButtons.end} />
+      {tabs.actionsRow ? (
+        <div className={tabs.actionsRow.className}>
+          {strip}
+          <div className={tabs.actionsRow.slotClassName}>{tabs.actionsRow.content}</div>
         </div>
       ) : (
-        list
+        strip
       )}
       {tabs.items.map((item) => (
         <TabsPrimitive.Content key={item.value} value={item.value} className={tabs.panelClassName}>
