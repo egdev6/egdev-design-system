@@ -23,8 +23,9 @@ const illustratedLinks = [
  * Surface supplies the Material well, Cluster wraps the list, and Chip renders the anchors.
  *
  * ## Usage guidelines
- * Supply two real localized URLs and full language names. Use lang for the visible label and
- * hrefLang only when the linked resource differs. Decorative artwork is optional.
+ * Supply two real localized URLs and full language names. Use lang for the label and hrefLang
+ * only when the linked resource differs. Use hideLabel with artwork on both links to show only
+ * flags, keeping the language names accessible and omitting the current check.
  * Mark at most one current locale. The component does not change the page language or own routing.
  * In Pulso, the group uses scoped chip paint and the current link reads as the secondary style (red .12
  * fill, red .45 border, white text), each with an opaque fallback outside a certified backdrop, with reduced
@@ -52,6 +53,28 @@ export const DistinctLabelAndTargetLanguage: Story = {
 
 /** The full language names and current check stand on their own without artwork. */
 export const TextOnly: Story = { args: { label: 'Language', items: textLinks } };
+
+/** Only the supplied flags are visible; both registers keep their current-link treatment. */
+export const FlagsOnly: Story = {
+  args: {
+    label: 'Language',
+    items: [
+      { ...textLinks[0], icon: '🇬🇧' },
+      { ...textLinks[1], icon: '🇪🇸' }
+    ],
+    hideLabel: true
+  },
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <RegisterPreview>
+      {() => (
+        <div className='bg-primitive-neutral-950 p-4' data-eg-pulso-glass='bounded'>
+          <LanguageSwitcher {...args} />
+        </div>
+      )}
+    </RegisterPreview>
+  )
+};
 
 /** Wide End is inline; at 900px or less, open the site menu to find End after the destinations. */
 export const InTopBar: Story = {

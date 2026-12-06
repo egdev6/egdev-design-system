@@ -308,3 +308,63 @@ describe('LanguageSwitcher v0.1 public contract', () => {
     >().toEqualTypeOf<never>();
   });
 });
+
+describe('LanguageSwitcher flags-only mode (#729)', () => {
+  const flags = ['🇬🇧', '🇪🇸'] as const;
+  const items = [
+    {
+      ...current(english),
+      icon: (
+        <span role='img' aria-label='UK flag'>
+          {flags[0]}
+        </span>
+      )
+    },
+    {
+      ...spanish,
+      icon: (
+        <span role='img' aria-label='Spain flag'>
+          {flags[1]}
+        </span>
+      )
+    }
+  ] as const;
+
+  it('LS3-01 preserves exactly the labelled markup when hideLabel is omitted or false', () => {
+    expectTypeOf<LanguageSwitcherProps['hideLabel']>().toEqualTypeOf<boolean | undefined>();
+    const { container, rerender } = render(<LanguageSwitcher label={groupName} items={items} />);
+    const markup = container.innerHTML;
+    expectPair(group());
+    for (const index of [0, 1] as const) {
+      const item = items[index];
+      const link = within(group()).getByRole('link', { name: item.label });
+      expect(within(link).getByText(item.label)).not.toHaveClass('sr-only');
+      expect(within(link).getByText(item.label).parentElement).toHaveClass('min-w-14');
+      expect(within(link).getByText(flags[index]).parentElement).toHaveAttribute('aria-hidden', 'true');
+    }
+    const active = within(group()).getByRole('link', { name: english.label });
+    expect(check(active)).toHaveAttribute('aria-hidden', 'true');
+    rerender(<LanguageSwitcher label={groupName} items={items} hideLabel={false} />);
+    expect(container.innerHTML).toBe(markup);
+  });
+
+  it('LS3-02 hides both names without altering link semantics and removes the current check', () => {
+    render(<LanguageSwitcher label={groupName} items={items} hideLabel={true} />);
+    const root = group();
+    expectPair(root);
+    expect(root).not.toHaveAttribute('hidelabel');
+    expect(within(root).queryByRole('img')).not.toBeInTheDocument();
+    for (const index of [0, 1] as const) {
+      const item = items[index];
+      const link = within(root).getByRole('link', { name: item.label });
+      const label = within(link).getByText(item.label);
+      expect.soft(label).toHaveClass('sr-only');
+      expect(label).not.toHaveAttribute('aria-hidden');
+      expect(within(link).getByText(flags[index]).parentElement).toHaveAttribute('aria-hidden', 'true');
+      expect.soft(check(link)).toBeNull();
+      expect.soft(link).toHaveClass('min-h-8', 'pointer-coarse:min-h-14', 'min-w-14', 'justify-center');
+    }
+    expect(within(root).getByRole('link', { name: english.label, current: true })).toBeInTheDocument();
+    expect(within(root).getByRole('link', { name: spanish.label })).not.toHaveAttribute('aria-current');
+  });
+});

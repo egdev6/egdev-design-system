@@ -19,10 +19,16 @@ export const LanguageSwitcher: FC<LanguageSwitcherProps> = (props) => {
           {view.destinations.map((item) => (
             <li key={item.anchorProps.href} className={view.itemClassName}>
               <Chip {...item.anchorProps} mode='link' icon={item.icon}>
-                <span className={view.labelClassName}>
+                {view.hideLabel ? (
                   <span className={view.textClassName}>{item.label}</span>
-                  {item.anchorProps['aria-current'] === 'true' && <Icon name='check' className={view.checkClassName} />}
-                </span>
+                ) : (
+                  <span className={view.labelClassName}>
+                    <span className={view.textClassName}>{item.label}</span>
+                    {item.anchorProps['aria-current'] === 'true' && (
+                      <Icon name='check' className={view.checkClassName} />
+                    )}
+                  </span>
+                )}
               </Chip>
             </li>
           ))}
