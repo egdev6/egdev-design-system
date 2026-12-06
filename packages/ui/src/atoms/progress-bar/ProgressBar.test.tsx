@@ -1,9 +1,7 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ProgressBar } from './ProgressBar';
-import type { ProgressBarProps } from './types';
-import { progressBarVariants } from './types';
+import { ProgressBar, type ProgressBarProps, progressBarVariants } from './index';
 import { useProgressBar } from './useProgressBar';
 
 function parts(container: HTMLElement) {
@@ -123,8 +121,7 @@ describe('ProgressBar', () => {
   it.each([
     { size: 'sm', color: '#000000', paint: 'bg-fg-brand-default' },
     { size: 'lg', color: '#A12b34', paint: 'bg-[image:var(--gradient-progress)]' },
-    { size: 'sm', edge: true, variant: 'muted', color: '#FFFFFF', paint: 'bg-fg-muted' },
-    { size: 'lg', variant: 'muted', color: '#12abef', paint: 'bg-fg-muted' }
+    { size: 'sm', edge: true, variant: 'default', color: '#FFFFFF', paint: 'bg-fg-brand-default' }
   ] as const)('uses hex only on the $size fill, replacing $paint', ({ color, paint, ...preset }) => {
     const props = { ...preset, label: 'Goal', value: 45 };
     const { container, rerender } = render(<ProgressBar {...props} />);
@@ -158,6 +155,28 @@ describe('ProgressBar', () => {
     rerender(<ProgressBar {...props} />);
     expect(container.innerHTML).toBe(presetMarkup);
   });
+
+  it.each([{ size: 'sm', edge: true }, { size: 'lg' }] as const)(
+    'keeps the muted $size fill even when given a valid color',
+    (preset) => {
+      const props = { ...preset, label: 'Comparison', value: 45 };
+      const { container, rerender } = render(<ProgressBar {...props} variant='muted' />);
+      const mutedMarkup = container.innerHTML;
+      const color = '#12ABef';
+
+      rerender(<ProgressBar {...props} variant='muted' color={color} />);
+      const fill = parts(container).fill as HTMLElement;
+      expect(fill.style.getPropertyValue('--eg-progress-fill')).toBe('');
+      expect(fill).toHaveClass('bg-fg-muted');
+      expect(fill).not.toHaveClass('bg-[color:var(--eg-progress-fill)]');
+      expect(container.innerHTML).toBe(mutedMarkup);
+
+      rerender(<ProgressBar {...props} variant='default' color={color} />);
+      expect(fill.style.getPropertyValue('--eg-progress-fill')).toBe('#12abef');
+      rerender(<ProgressBar {...props} variant='muted' color={color} />);
+      expect(container.innerHTML).toBe(mutedMarkup);
+    }
+  );
 
   it.each([
     ['empty', ''],

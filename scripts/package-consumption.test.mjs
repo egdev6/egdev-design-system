@@ -1858,7 +1858,11 @@ export function gaugeGroupNumericSample() {
   return createElement(GaugeGroup, { id: 'gaugeGroup-numeric', label: 'Packed compact usage', items, size: 32, hideList: true });
 }
 export function gaugeGroupCompactSample() {
-  const items: GaugeGroupItems = [gaugeGroupRing, { label: 'Daily quota', value: 65 }, { label: 'Weekly quota', value: 18 }];
+  const items: GaugeGroupItems = [
+    { ...gaugeGroupRing, color: '#12ABef' },
+    { label: 'Daily quota', value: 65, color: '#5CC8FF' },
+    { label: 'Weekly quota', value: 18 }
+  ];
   return createElement(GaugeGroup, {
     id: 'gaugeGroup-compact', label: 'Packed three-ring usage', items, size: 32,
     density: 'compact', hideList: true, center: 'Provider mark'
@@ -2167,10 +2171,13 @@ export const carouselFullWidthLayout: CarouselProps = { ...carouselProps, trackL
 export const carouselDefaultVariant: CarouselProps = { ...carouselProps, variant: 'default' };
 export const carouselCurrentEmphasis: CarouselProps = { ...carouselProps, variant: 'current-emphasis' };
 export const carouselRailLayout: CarouselProps = {
-  ...carouselProps, trackLayout: 'rail', variant: 'current-emphasis', actions: createElement('a', { href: '#archive' }, 'Browse archive')
+  ...carouselProps, trackLayout: 'rail', variant: 'current-emphasis', actions: createElement('a', { href: '#archive' }, 'Browse archive'),
+  fadeEdges: true, hideScrollbar: true, coverflow: true
 };
 export const absentCarouselActions: CarouselProps['actions'][] = [null, false, undefined];
-export function CarouselSamples({ empty = false, ...props }: Pick<CarouselProps, 'value' | 'trackLayout' | 'variant' | 'actions'> & { empty?: boolean }) {
+export function CarouselSamples({ empty = false, ...props }: Pick<
+  CarouselProps, 'value' | 'trackLayout' | 'variant' | 'actions' | 'fadeEdges' | 'hideScrollbar' | 'coverflow'
+> & { empty?: boolean }) {
   return createElement(Carousel, { ...carouselProps, ...props, items: empty ? [] : carouselItems,
     onValueChange: (next: string) => carouselChanges.push(next) });
 }
@@ -3366,6 +3373,7 @@ export function ProgressBarSamples({ value = 45 }: { value?: number }) {
     createElement(ProgressBar, { size: progressGoalSize, label: 'Subscriber goal', value: 74, valueText: '37 of 50 subscribers', id: 'progress-goal' }),
     createElement(ProgressBar, { size: progressGoalSize, label: 'Storage quota', value: 74, color: '#12ABef', id: 'progress-colored' }),
     createElement(ProgressBar, { variant: progressSeries, label: 'Last week', value: 140, id: 'progress-muted' }),
+    createElement(ProgressBar, { variant: progressSeries, label: 'Last week', value: 140, color: '#12ABef', id: 'progress-muted-colored' }),
     createElement('span', { id: 'progress-edge-host', className: 'relative overflow-hidden' }, '03 Think',
       createElement(ProgressBar, { edge: true, label: 'Section progress', value: 40, id: 'progress-edge' })),
     createElement(ProgressBar, progressNative));
@@ -4733,6 +4741,10 @@ function assertColorSwatchGroupCSS(css) {
 
 // Reused inside the installed fixture, against shipped CSS and both consumer build paths.
 function assertGaugeCSS(css) {
+  assert.match(
+    css,
+    /\.\\\[--eg-gauge-fill\\:var\\\(--eg-gauge-ring-color\\\)\\\]\s*\{[^}]*--eg-gauge-fill:\s*var\(--eg-gauge-ring-color\)/
+  );
   assert.match(css, /\.eg-gauge-group-slot\s*\{[^}]*inset:\s*var\(--eg-gauge-group-slot-inset\)/);
   assert.match(css, /\.eg-gauge-group-center\s*\{[^}]*inset:\s*var\(--eg-gauge-group-center-inset\)/);
   assert.match(css, /--eg-gauge-group-slot-inset:\s*var\(--space-0\)/);
@@ -7912,6 +7924,10 @@ function assertCarouselCSS(css) {
   ]) {
     assert.ok(css.includes(selector), 'Missing Carousel utility ' + selector);
   }
+  assert.match(css, /mask-image:\s*var\(--mask-pulso-rail-edge,/);
+  assert.match(css, /perspective:\s*1400px/);
+  assert.match(css, /transform-style:\s*preserve-3d/);
+  assert.match(css, /translateZ\([^;{}]*var\(--eg-rail-ad\)[^;{}]*rotateY\([^;{}]*var\(--eg-rail-d\)/);
   assert.match(css, /--eg-carousel-rail-basis:\s*min\([^;]+var\(--space-20\)[^;]+var\(--space-24\)/);
   assert.match(css, /flex-basis:\s*var\(--eg-carousel-rail-basis\)/);
   assert.match(css, /gap:\s*var\(--space-7[,)]/);
@@ -8850,6 +8866,11 @@ try {
     ['[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*1.5)]'],
     ['[--eg-gauge-group-slot-inset:calc(var(--eg-gauge-stroke)*3)]']
   ]);
+  const arcs = slots.map((slot) => slot.querySelector('.eg-gauge-arc'));
+  assert.deepEqual(arcs.map((arc) => arc.style.getPropertyValue('--eg-gauge-ring-color')), ['', '#5cc8ff', '']);
+  assert.deepEqual(arcs.map((arc) => arc.classList.contains('[--eg-gauge-fill:var(--eg-gauge-ring-color)]')), [false, true, false]);
+  assert.ok(arcs[0].classList.contains('data-[state=warning]:[--eg-gauge-fill:var(--color-status-warning)]'));
+  assert.ok(arcs[2].classList.contains('[--eg-gauge-fill:var(--color-fg-brand-default)]'));
   const center = frame.querySelector('.eg-gauge-group-center');
   assert.equal(center.textContent, 'Provider mark');
   assert.ok(center.classList.contains('[--eg-gauge-group-center-inset:calc(var(--eg-gauge-stroke)*4)]'));
@@ -9446,6 +9467,22 @@ try {
   assert.ok(slides.every((slide) => slide.classList.contains('basis-(--eg-carousel-rail-basis)')));
   assert.equal(root.matches('[tracklayout], [variant], [actions]'), false);
 } finally { railCarousel.window.close(); }
+const coverflowCarousel = new JSDOM(renderToString(createElement(CarouselSamples, {
+  trackLayout: 'rail', fadeEdges: true, hideScrollbar: true, coverflow: true, value: 'beta'
+})));
+try {
+  const root = coverflowCarousel.window.document.querySelector('.eg-carousel');
+  const current = root.querySelector('[aria-roledescription="slide"][aria-current="true"]');
+  const viewport = current.parentElement;
+  assert.ok(viewport.classList.contains('overflow-x-auto'));
+  assert.ok(viewport.classList.contains('[scrollbar-width:none]'));
+  assert.ok(viewport.classList.contains('perspective-[1400px]'));
+  assert.ok(viewport.parentElement.classList.contains('focus-within:mask-none'));
+  assert.equal(viewport.classList.contains('focus-within:mask-none'), false);
+  assert.equal(current.style.getPropertyValue('--eg-rail-d'), '0');
+  assert.equal(current.style.getPropertyValue('--eg-rail-ad'), '0');
+  assert.equal(root.matches('[fadeedges], [hidescrollbar], [coverflow]'), false);
+} finally { coverflowCarousel.window.close(); }
 // MeterRow SSR has one semantic owner, coherent text and generated description references.
 for (const value of [42.5, Number.NaN]) {
   const dom = new JSDOM(renderToString(createElement(MeterRowSamples, { value })));
@@ -10417,7 +10454,7 @@ for (const frame of [square, wide]) {
   assert.ok(nativeKbd.className.endsWith(' ms-2 consumer-kbd'), 'Consumer layout classes merge last');
   assert.ok(!nativeKbd.className.split(' ').includes('ms-1'), 'Conflicting margin utilities resolve through cn()');
   const bars = [...document.querySelectorAll('.eg-progress')];
-  assert.equal(bars.length, 7, 'SSR must render ProgressBar samples');
+  assert.equal(bars.length, 8, 'SSR must render ProgressBar samples');
   for (const bar of bars) {
     assert.equal(bar.getAttribute('role'), 'progressbar', 'Radix owns the progressbar role');
     assert.equal(bar.getAttribute('aria-valuemin'), '0');
@@ -10461,6 +10498,9 @@ for (const frame of [square, wide]) {
   assert.equal(mutedBar.getAttribute('data-state'), 'complete');
   assert.ok(mutedBar.firstElementChild.classList.contains('bg-fg-muted'));
   assert.ok(!mutedBar.firstElementChild.classList.contains('bg-fg-brand-default'));
+  const mutedWithColor = document.getElementById('progress-muted-colored').cloneNode(true);
+  mutedWithColor.id = mutedBar.id;
+  assert.equal(mutedWithColor.outerHTML, mutedBar.outerHTML, 'Muted markup is unchanged by a valid color');
   const edgeBar = document.getElementById('progress-edge');
   assert.equal(edgeBar.className, progressEdgeRecipe, 'The edge strip renders the public recipe');
   const nativeBar = document.getElementById('progress-native');
@@ -11653,7 +11693,7 @@ try {
   stage('slider:keyboard:complete');
   stage('progress:rerender:start');
   const upload = () => document.getElementById('progress-upload');
-  assert.equal(document.querySelectorAll('.eg-progress').length, 7, 'Consumer ProgressBars must mount');
+  assert.equal(document.querySelectorAll('.eg-progress').length, 8, 'Consumer ProgressBars must mount');
   assert.equal(upload().tabIndex, -1, 'A passive progressbar must never become a Tab stop');
   await act(async () => root.render(createElement(App, { gaugeValue: 42.5, progressValue: 100 })));
   assert.equal(upload().getAttribute('aria-valuenow'), '100');

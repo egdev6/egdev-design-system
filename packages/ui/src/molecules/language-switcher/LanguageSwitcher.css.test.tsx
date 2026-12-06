@@ -58,12 +58,12 @@ function closingBrace(opening: number) {
   return cursor - 1;
 }
 
-type Options = { prefix?: string; guards?: string[] };
+type Options = { prefix?: string; guards?: string[]; variant?: string };
 
 // The utility must be on the public element and emitted by the production scan, on the expected selector.
 function paint(element: HTMLElement, scope: string, utility: string, declaration: RegExp, options: Options = {}) {
-  const { prefix = '', guards = [] } = options;
-  const candidate = `${prefix}[${scope.replaceAll(' ', '_')}]:${utility}`;
+  const { prefix = '', guards = [], variant = `[${scope.replaceAll(' ', '_')}]:` } = options;
+  const candidate = `${prefix}${variant}${utility}`;
   expect(element, candidate).toHaveClass(candidate);
   const escaped = `.${candidate.replace(/[^\w-]/g, '\\$&')}`;
   const offset = css.indexOf(escaped);
@@ -81,8 +81,8 @@ function paint(element: HTMLElement, scope: string, utility: string, declaration
   return { offset, selector };
 }
 
-function renderPair() {
-  render(<LanguageSwitcher label='Locale choices' items={pair} />);
+function renderPair(props: { hideLabel?: boolean } = {}) {
+  render(<LanguageSwitcher label='Locale choices' items={pair} {...props} />);
   const group = screen.getByRole('group', { name: 'Locale choices' });
   return {
     group,
@@ -154,5 +154,49 @@ describe('LanguageSwitcher current link as the Pulso secondary style (#698 S5)',
     // Same selector, emitted later: the system value wins the tie.
     expect(system.selector).toBe(brand.selector);
     expect(system.offset).toBeGreaterThan(brand.offset);
+  });
+});
+
+describe('LanguageSwitcher flags-only paint and layout (#729)', () => {
+  it('LS3-03 emits the hidden text and keeps centered links with minimum touch dimensions', () => {
+    const { active, other } = renderPair({ hideLabel: true });
+    const base = { variant: '' };
+    for (const [link, name] of [
+      [active, 'English'],
+      [other, 'French']
+    ] as const) {
+      paint(within(link).getByText(name), '&', 'sr-only', /position:\s*absolute;[^}]*clip-path:\s*inset\(50%\)/, base);
+      paint(link, '&', 'justify-center', /justify-content:\s*center/, base);
+      paint(link, '&', 'min-w-14', /min-width:\s*var\(--space-14[,)]/, base);
+      paint(link, '&', 'min-h-14', /min-height:\s*var\(--space-14[,)]/, {
+        ...base,
+        prefix: 'pointer-coarse:',
+        guards: ['@media(pointer:coarse)']
+      });
+    }
+  });
+
+  it('LS3-03 retains native current paint in both registers, including the forced-colors outline', () => {
+    const { active, other } = renderPair({ hideLabel: true });
+    expect(active).toHaveAttribute('aria-current', 'true');
+    expect(other).not.toHaveAttribute('aria-current');
+    const nativeCurrent = '&[aria-current=true]';
+    const grafito = { variant: 'aria-[current=true]:' };
+    paint(active, nativeCurrent, 'border-state-selected', /border-color:\s*var\(--color-state-selected[,)]/, grafito);
+    paint(
+      active,
+      nativeCurrent,
+      '[background:var(--gradient-chip-active),var(--color-surface-1)]',
+      /background:\s*var\(--gradient-chip-active\),\s*var\(--color-surface-1\)/,
+      grafito
+    );
+    paint(active, nativeCurrent, 'outline-[color:Highlight]', /outline-color:\s*Highlight/i, {
+      ...grafito,
+      prefix: 'forced-colors:',
+      guards: [forcedGuard]
+    });
+    paint(active, current, 'border-border-brand', brandBorder);
+    paint(active, current, 'bg-primitive-neutral-950', solid);
+    paint(active, `${current}${bound}`, 'bg-alpha-red-12', redFill, { prefix: supports, guards: [supportGuard] });
   });
 });

@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn';
 import {
   type GaugeGroupProps,
   type GaugeGroupRing,
+  groupArcColorVariants,
   groupCenterVariants,
   groupFrameVariants,
   groupListVariants,
@@ -16,6 +17,12 @@ import {
 } from './types';
 
 type GroupFrameStyle = CSSProperties & { '--eg-gauge-group-size': string };
+type GroupArcStyle = CSSProperties & { '--eg-gauge-value': number | undefined; '--eg-gauge-ring-color'?: string };
+
+/** Match ProgressBar validation; exact length also rejects a trailing newline. */
+function isHexColor(value: unknown): value is string {
+  return typeof value === 'string' && value.length === 7 && /^#[0-9a-fA-F]{6}$/.test(value);
+}
 
 function validateText(value: unknown, name: string, required: boolean): void {
   if (value === undefined && !required) {
@@ -71,6 +78,11 @@ export function useGaugeGroup({
   const rows = items.map((item, index) => {
     const model = normalizeGaugeMeasurement(item);
     const state = item.state ?? 'normal';
+    const ringColor =
+      model.available && state === 'normal' && isHexColor(item.color) ? item.color.toLowerCase() : undefined;
+    const valueStyle = { '--eg-gauge-value': model.normalized };
+    const arcStyle: GroupArcStyle =
+      ringColor === undefined ? valueStyle : { ...valueStyle, '--eg-gauge-ring-color': ringColor };
     const cueId = `${id}-${index}`;
     return {
       ...item,
@@ -80,8 +92,8 @@ export function useGaugeGroup({
       position: count === 1 ? 'Single' : index === 0 ? 'Outer' : index === count - 1 ? 'Inner' : 'Middle',
       slotClassName: cn(groupSlotVariants({ index: index as 0 | 1 | 2, scaled: customSize, density })),
       rowClassName: cn(groupRowVariants()),
-      arcClassName: cn(gaugeArcVariants()),
-      arcStyle: { '--eg-gauge-value': model.normalized } as CSSProperties,
+      arcClassName: cn(gaugeArcVariants(), groupArcColorVariants({ customColor: ringColor !== undefined })),
+      arcStyle,
       iconPath: gaugeConditionIconPaths[state]
     };
   });

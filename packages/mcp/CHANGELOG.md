@@ -7,6 +7,8 @@
 - Look up the ProgressBar fill-color prop and the TikTok and Discord glyphs in the installed
   artifact. The README examples reflect the expanded search totals; tools and schemas are
   unchanged. Refs #724, #725.
+- The README examples report updated search totals for the Carousel rail options and their
+  recipes. Tools and schemas are unchanged. Refs #731.
 
 ## 0.6.1
 

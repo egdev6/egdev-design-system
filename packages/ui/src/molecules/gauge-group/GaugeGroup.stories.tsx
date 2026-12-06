@@ -8,6 +8,8 @@ import type { GaugeGroupItems } from './types';
  *
  * ## Usage guidelines
  * Use compact density to tighten the ring spacing without changing the diameter or stroke.
+ * Give normal readings a six-digit hex color to distinguish their arcs without changing their labels or values.
+ * Warning, critical and muted readings keep their own treatment; choose colors with contrast against the track.
  * Use hideList for a diagram-only layout; the list, meters and condition text remain accessible.
  * Keep center content decorative. Provide a visible non-color cue elsewhere when condition matters without the list.
  */
@@ -117,6 +119,19 @@ export const CompactOrb: Story = {
         <path fillRule='evenodd' d='M12 0 24 12 12 24 0 12Z M12 7 7 12l5 5 5-5Z' />
       </svg>
     )
+  }
+};
+/** Three quota colors in a compact orb, with names and values still visible in ring order. */
+export const SeriesColorOrb: Story = {
+  args: {
+    label: 'Provider limits',
+    items: [
+      { ...three[0], color: '#5CC8FF' },
+      { ...three[1], color: '#FFB454' },
+      { ...three[2], color: '#B8A0FF' }
+    ],
+    size: 32,
+    density: 'compact'
   }
 };
 /** Center content is decorative and has an equivalent in the readings. */

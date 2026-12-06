@@ -9,6 +9,19 @@ import { useCarousel } from './useCarousel';
 /** Manually navigated read-only slides; no autoplay, selection-widget semantics or hidden slides. */
 export const Carousel: FC<CarouselProps> = (props) => {
   const carousel = useCarousel(props);
+  const track = (
+    <div {...carousel.trackProps}>
+      {carousel.slides.map(({ item, props: slideProps }) => (
+        <div key={item.value} {...slideProps}>
+          {carousel.coverflowSlideClassName ? (
+            <div className={carousel.coverflowSlideClassName}>{item.children}</div>
+          ) : (
+            item.children
+          )}
+        </div>
+      ))}
+    </div>
+  );
   return (
     <div {...carousel.rootProps}>
       <div className={carousel.headerClassName}>
@@ -34,13 +47,13 @@ export const Carousel: FC<CarouselProps> = (props) => {
         </div>
         {carousel.actions && <div className={carousel.actionsClassName}>{carousel.actions}</div>}
       </div>
-      <div {...carousel.trackProps}>
-        {carousel.slides.map(({ item, props: slideProps }) => (
-          <div key={item.value} {...slideProps}>
-            {item.children}
-          </div>
-        ))}
-      </div>
+      {carousel.coverflowViewportClassName ? (
+        <div key='coverflow' className={carousel.coverflowViewportClassName}>
+          {track}
+        </div>
+      ) : (
+        track
+      )}
       {carousel.slides.length === 0 && <p>{carousel.messages.empty}</p>}
       <div className={carousel.progressClassName}>
         <ProgressBar value={carousel.progress} size='sm' variant='default' />

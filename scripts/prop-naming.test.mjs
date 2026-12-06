@@ -345,7 +345,8 @@ const postReceiptUsages = [
     ['accessible-name', 'LanguageSwitcherProps.label'],
     ['accessible-name', 'LanguageSwitcherItem.label'],
     ['collection-items', 'LanguageSwitcherProps.items'],
-    ['leading-icon', 'LanguageSwitcherItem.icon']
+    ['leading-icon', 'LanguageSwitcherItem.icon'],
+    ['visually-hidden-label', 'LanguageSwitcherProps.hideLabel']
   ].map(([conventionId, symbol]) => ({
     conventionId,
     source: `packages/ui/src/molecules/language-switcher/types.ts#${symbol}`
@@ -912,7 +913,8 @@ const postReceiptUsages = [
   { conventionId: 'cross-axis-alignment', source: 'packages/ui/src/primitives/grid/types.ts#GridProps' },
   { conventionId: 'slot-composition', source: 'packages/ui/src/primitives/grid/types.ts#GridProps' },
   { conventionId: 'slot-composition', source: 'packages/ui/src/primitives/grid/types.ts#GridItemProps' },
-  { conventionId: 'progress-fill-color', source: 'packages/ui/src/atoms/progress-bar/types.ts#ProgressBarProps.color' }
+  { conventionId: 'progress-fill-color', source: 'packages/ui/src/atoms/progress-bar/types.ts#ProgressBarProps.color' },
+  { conventionId: 'progress-fill-color', source: 'packages/ui/src/molecules/gauge-group/types.ts#GaugeGroupRing.color' }
 ];
 // These proposed or independently approved conventions postdate the immutable historical receipts.
 const postReceiptProposals = [
@@ -1000,8 +1002,12 @@ const postReceiptProposals = [
   // #710 approves the component props, not these two registry proposals.
   'visually-hidden-value',
   'ring-density',
-  // #724 approves the ProgressBar prop, not the global convention.
-  'progress-fill-color'
+  // #724 approves the ProgressBar and GaugeGroupRing props, not the global convention.
+  'progress-fill-color',
+  // #731 approves the Carousel options, not their global naming conventions.
+  'scroll-track-edge-fade',
+  'native-scrollbar-visibility',
+  'scroll-track-coverflow'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -1488,9 +1494,24 @@ test('Carousel track layout binds the owner choices, scoped receipt and every re
       )
     ]
   );
-  assert.deepEqual(historicalRegistry([entry]), []);
+  const railProposals = [
+    ['scroll-track-edge-fade', 'fadeEdges'],
+    ['native-scrollbar-visibility', 'hideScrollbar'],
+    ['scroll-track-coverflow', 'coverflow']
+  ].map(([id, name]) => {
+    const proposal = registry.find((item) => item.id === id);
+    assert.ok(proposal, id);
+    assert.equal(proposal.name, name);
+    assert.equal(proposal.status, 'proposed');
+    assert.equal(proposal.approval, null);
+    assert.deepEqual(proposal.aliases, []);
+    assert.deepEqual(proposal.exceptions, []);
+    assert.deepEqual(proposal.usages, [expectedUsage('boolean (optional; default false; rail only)')]);
+    return proposal;
+  });
+  assert.deepEqual(historicalRegistry([entry, ...railProposals]), []);
   const own = registry.flatMap((item) => item.usages.filter((usage) => usage.source.path === path));
-  assert.equal(own.length, 11);
+  assert.equal(own.length, 14);
   for (const usage of own) {
     assert.equal(usage.source.revision, revision);
     assert.ok(['CarouselProps', 'CarouselItem'].includes(usage.source.symbol));
@@ -4103,8 +4124,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // Quorb adds five approved Sidebar, GaugeGroup and Field naming conventions.
   // #710 proposes visually-hidden-value and ring-density.
   // #724 proposes progress-fill-color.
-  assert.equal(actual.length, 214);
-  assert.equal(beforeIndicatorConventions(actual).length, 211);
+  // #731 proposes scroll-track-edge-fade, native-scrollbar-visibility and scroll-track-coverflow.
+  assert.equal(actual.length, 217);
+  assert.equal(beforeIndicatorConventions(actual).length, 214);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

@@ -337,7 +337,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -407,7 +407,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
+          "revision": "sha256:58ddc8ef69133e64093a515181efdc9df1d0245626af16feaa693390061f80e1"
         }
       },
       {
@@ -447,7 +447,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -457,7 +457,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselItem",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -604,7 +604,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -731,7 +731,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -818,7 +818,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -918,7 +918,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
+          "revision": "sha256:58ddc8ef69133e64093a515181efdc9df1d0245626af16feaa693390061f80e1"
         }
       },
       {
@@ -1225,7 +1225,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
+          "revision": "sha256:58ddc8ef69133e64093a515181efdc9df1d0245626af16feaa693390061f80e1"
         }
       },
       {
@@ -1405,7 +1405,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -1838,7 +1838,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -1848,7 +1848,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -1888,17 +1888,17 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherProps.label",
-          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
+          "revision": "sha256:9549dedeb4cfff7bdca2e03de5da9903af8a2175c55bea8549b370df65fa8706"
         }
       },
       {
         "component": "LanguageSwitcherItem",
-        "type": "string (required full visible locale name and accessible name)",
+        "type": "string (required full locale name and accessible name)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherItem.label",
-          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
+          "revision": "sha256:9549dedeb4cfff7bdca2e03de5da9903af8a2175c55bea8549b370df65fa8706"
         }
       },
       {
@@ -2048,7 +2048,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
+          "revision": "sha256:58ddc8ef69133e64093a515181efdc9df1d0245626af16feaa693390061f80e1"
         }
       },
       {
@@ -2158,7 +2158,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -2168,7 +2168,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselItem",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -2355,7 +2355,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -2412,7 +2412,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -2449,7 +2449,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -2469,7 +2469,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
+          "revision": "sha256:58ddc8ef69133e64093a515181efdc9df1d0245626af16feaa693390061f80e1"
         }
       },
       {
@@ -2516,7 +2516,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -2553,7 +2553,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -2788,7 +2788,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherItem.icon",
-          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
+          "revision": "sha256:9549dedeb4cfff7bdca2e03de5da9903af8a2175c55bea8549b370df65fa8706"
         }
       },
       {
@@ -3673,7 +3673,7 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps",
-          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
+          "revision": "sha256:58ddc8ef69133e64093a515181efdc9df1d0245626af16feaa693390061f80e1"
         }
       }
     ]
@@ -4140,7 +4140,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       },
       {
@@ -4160,7 +4160,7 @@
         "source": {
           "path": "packages/ui/src/molecules/language-switcher/types.ts",
           "symbol": "LanguageSwitcherProps.items",
-          "revision": "sha256:e98a01682ed5694aeacb1051c5bb8ef951a6be6c3ea68dd577824f49b2fdd1eb"
+          "revision": "sha256:9549dedeb4cfff7bdca2e03de5da9903af8a2175c55bea8549b370df65fa8706"
         }
       },
       {
@@ -4180,7 +4180,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -4367,7 +4367,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -4839,6 +4839,16 @@
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
           "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+        }
+      },
+      {
+        "component": "LanguageSwitcher",
+        "type": "boolean",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/language-switcher/types.ts",
+          "symbol": "LanguageSwitcherProps.hideLabel",
+          "revision": "sha256:9549dedeb4cfff7bdca2e03de5da9903af8a2175c55bea8549b370df65fa8706"
         }
       }
     ]
@@ -6017,7 +6027,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       },
       {
@@ -8996,7 +9006,7 @@
         "source": {
           "path": "packages/ui/src/molecules/carousel/types.ts",
           "symbol": "CarouselProps",
-          "revision": "sha256:40c35b497aa4b910f3f6e8902fc86c72cdaefc638a1065833f5a8ab0c1a65292"
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       }
     ]
@@ -9861,7 +9871,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       }
     ]
@@ -9934,7 +9944,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:6265b44bedc401d3e3611e62ef09e72d5c054b569de6b005d75e63aba0aa3ec2"
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
         }
       }
     ]
@@ -9942,8 +9952,8 @@
   {
     "id": "progress-fill-color",
     "name": "color",
-    "meaning": "Overrides only the filled portion of a progress indicator with a validated opaque per-instance sRGB hex color.",
-    "whenToUse": "Independent progress indicators need consumer-supplied identity colors while the component owns the track, geometry and semantics.",
+    "meaning": "Overrides only the filled portion of a progress bar or independent measurement arc with a validated opaque six-digit sRGB hex series color.",
+    "whenToUse": "Consumers need to distinguish series without taking over track paint, geometry, condition treatment or semantics.",
     "avoid": "Semantic tone or preset variant selection, track paint, opacity, gradients or arbitrary CSS values.",
     "status": "proposed",
     "approval": null,
@@ -9957,7 +9967,86 @@
         "source": {
           "path": "packages/ui/src/atoms/progress-bar/types.ts",
           "symbol": "ProgressBarProps.color",
-          "revision": "sha256:144093ad5e22a95bbce278dcdbc66ce3f631fa013a9dfacf962e8012c7494e2e"
+          "revision": "sha256:58ddc8ef69133e64093a515181efdc9df1d0245626af16feaa693390061f80e1"
+        }
+      },
+      {
+        "component": "GaugeGroupRing",
+        "type": "string (optional; opaque six-digit hexadecimal sRGB)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/gauge-group/types.ts",
+          "symbol": "GaugeGroupRing.color",
+          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+        }
+      }
+    ]
+  },
+  {
+    "id": "scroll-track-edge-fade",
+    "name": "fadeEdges",
+    "meaning": "Opt in to a decorative alpha fade at both horizontal edges of a native scrolling track.",
+    "whenToUse": "A scrollable rail may soften the clipped edges while retaining an unfaded focus state.",
+    "avoid": "Surface paint, a color overlay, visibility of the scrollbar, or hiding content from assistive technology.",
+    "status": "proposed",
+    "approval": null,
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Carousel",
+        "type": "boolean (optional; default false; rail only)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/carousel/types.ts",
+          "symbol": "CarouselProps",
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+        }
+      }
+    ]
+  },
+  {
+    "id": "native-scrollbar-visibility",
+    "name": "hideScrollbar",
+    "meaning": "Visually hide a native scrollbar without removing the scroll container or its scrolling behavior.",
+    "whenToUse": "A scrollable rail has persistent navigation controls and a visible position cue.",
+    "avoid": "Disabling scrolling, replacing native input, hiding the controls or changing the accepted item.",
+    "status": "proposed",
+    "approval": null,
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Carousel",
+        "type": "boolean (optional; default false; rail only)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/carousel/types.ts",
+          "symbol": "CarouselProps",
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
+        }
+      }
+    ]
+  },
+  {
+    "id": "scroll-track-coverflow",
+    "name": "coverflow",
+    "meaning": "Opt into a rail's scroll-linked 3D presentation of neighboring items around its flat current item.",
+    "whenToUse": "A native rail supports perspective styling independently of its current-item treatment.",
+    "avoid": "Autoplay, a new navigation model, arbitrary angle or depth inputs, or transforms on the native snap boxes.",
+    "status": "proposed",
+    "approval": null,
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Carousel",
+        "type": "boolean (optional; default false; rail only)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/carousel/types.ts",
+          "symbol": "CarouselProps",
+          "revision": "sha256:d62ef368b408de97b6772ced30e2a4eb28e158d68694cda3f236cfdee983347c"
         }
       }
     ]

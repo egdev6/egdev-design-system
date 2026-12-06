@@ -23,6 +23,11 @@ export type GaugeGroupRing = {
    * @default Data unavailable
    */
   unavailableText?: string;
+  /** Opaque six-digit sRGB hex (#rrggbb, case-insensitive) for a normal, available reading's arc only.
+   * Omitted or invalid colors and non-normal states keep preset paint.
+   * @control text
+   */
+  color?: string;
 } & (
   | {
       /** Consumer-selected condition.
@@ -124,6 +129,9 @@ export const groupFrameVariants = cva(
     defaultVariants: { size: 'md' }
   }
 );
+export const groupArcColorVariants = cva('', {
+  variants: { customColor: { true: '[--eg-gauge-fill:var(--eg-gauge-ring-color)]' } }
+});
 export const groupSlotVariants = cva('eg-gauge-group-slot', {
   variants: {
     index: {

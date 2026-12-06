@@ -113,17 +113,38 @@ export type CarouselProps = Omit<
    */
   messages?: Partial<CarouselMessages>;
   /**
-   * Track spacing and scrollbar presentation. `rail` centers the current item and can reveal neighbors without hiding
-   * the platform scrollbar. In the Pulso document, give the rail the available section width; only its header and
-   * progress use the inset content row. `full-width` hides the scrollbar while keeping native scrolling and inset focus.
+   * Track spacing and scrollbar presentation. `rail` centers the current item, can reveal neighbors and keeps the
+   * platform scrollbar unless `hideScrollbar` is enabled. In Pulso, give the rail the available section width;
+   * only its header and progress use the inset content row. `full-width` always hides the scrollbar with native
+   * scrolling and inset focus.
    * @control select
    * @default default
    */
   trackLayout?: 'default' | 'full-width' | 'rail';
   /**
+   * Fade both horizontal edges of the rail. The fade clears when the viewport contains focus, in forced colors
+   * or when reduced transparency is requested. Ignored on other layouts.
+   * @control boolean
+   * @default false
+   */
+  fadeEdges?: boolean;
+  /**
+   * Hide the rail's native scrollbar without disabling scrolling or navigation. Ignored on other layouts.
+   * @control boolean
+   * @default false
+   */
+  hideScrollbar?: boolean;
+  /**
+   * Recede and turn non-current, unfocused posters in a 3D rail. Flat in reduced motion and forced colors.
+   * Replaces the Pulso backing dimming, not the current-emphasis frame. Ignored on other layouts.
+   * @control boolean
+   * @default false
+   */
+  coverflow?: boolean;
+  /**
    * Visual treatment of the slides. `current-emphasis` reserves a border and frames the current slide with a brand
-   * border and glow. The Pulso rail also dims neighboring TipCards' decorative backing, not their artwork, labels or
-   * focus. Otherwise neighboring paint stays unchanged. `full-width` resolves to `default`.
+   * border and glow. Without coverflow, the Pulso rail also dims neighboring TipCards' decorative backing, not their
+   * artwork, labels or focus. `full-width` resolves to `default`.
    * @control select
    * @default default
    */
@@ -168,13 +189,30 @@ export const carouselControlsVariants = cva('flex items-center gap-3');
 export const carouselActionsVariants = cva('min-w-0 max-w-full');
 export const carouselCounterVariants = cva('font-display text-meta tabular-nums text-fg-secondary');
 export const carouselCurrentVariants = cva('text-fg-default');
+const hiddenScrollbar = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+
+export const carouselRailFadeVariants = cva([
+  'mask-[var(--mask-pulso-rail-edge,linear-gradient(90deg,transparent,var(--color-primitive-black)_12%,var(--color-primitive-black)_88%,transparent))]',
+  'focus-within:mask-none [@media(prefers-reduced-transparency:reduce),(forced-colors:active)]:mask-none'
+]);
+
+export const carouselCoverflowViewportVariants = cva('min-w-0');
+// Only the inner poster moves. The parent is the stable snap, focus and measurement box.
+export const carouselCoverflowContentVariants = cva([
+  'h-full transform-3d backface-hidden',
+  '[:where(:not([aria-current=true]):not(:focus-within))>&]:transform-[translateZ(calc(var(--eg-rail-ad)*-120px))_rotateY(calc(var(--eg-rail-d)*-14deg))_scale(calc(1_-_var(--eg-rail-ad)*.1))]',
+  '[:where(:not([aria-current=true]):not(:focus-within))>&]:opacity-[calc(1_-_var(--eg-rail-ad)*.45)]',
+  '[:where(:not([aria-current=true]):not(:focus-within))>&_img]:[filter:brightness(calc(1_-_var(--eg-rail-ad)*.35))]',
+  '[@media(prefers-reduced-motion:reduce),(forced-colors:active)]:transform-none [@media(prefers-reduced-motion:reduce),(forced-colors:active)]:opacity-100 [@media(prefers-reduced-motion:reduce),(forced-colors:active)]:[&_img]:filter-none'
+]);
+
 export const carouselTrackVariants = cva(
   'flex min-w-0 overflow-x-auto snap-x snap-mandatory scroll-auto group-data-[state=dragging]:snap-none group-data-[state=dragging]:cursor-grabbing',
   {
     variants: {
       trackLayout: {
         default: 'gap-7',
-        'full-width': 'gap-0 p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'full-width': ['gap-0 p-0', hiddenScrollbar],
         // Keep the same symmetric endpoints in both registers. Pulso reserves inline room for the focus ring.
         rail: [
           '[--eg-carousel-rail-basis:min(calc(4*var(--space-20)),calc(100%_-_min(50%,var(--space-24))))] [&>*+*]:ms-7 not-empty:before:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)] not-empty:after:flex-[0_0_calc((100%_-_var(--eg-carousel-rail-basis))/2)]',
@@ -186,16 +224,25 @@ export const carouselTrackVariants = cva(
           '[@media(width>=961px)]:[:root[data-eg-register=pulso]_&]:[padding-block:var(--space-5)_var(--space-7)]'
         ]
       },
-      variant: { default: '', 'current-emphasis': '' }
+      variant: { default: '', 'current-emphasis': '' },
+      hideScrollbar: { true: '', false: '' },
+      coverflow: { true: '', false: '' }
     },
     // The old layout's padding never competes with emphasis padding and remains below the gap.
     compoundVariants: [
       { trackLayout: 'default', variant: 'default', class: 'p-2' },
       { trackLayout: 'default', variant: 'current-emphasis', class: 'px-6 pt-5 pb-7' },
       { trackLayout: 'rail', variant: 'default', class: 'py-4' },
-      { trackLayout: 'rail', variant: 'current-emphasis', class: 'pt-6 pb-8' }
+      { trackLayout: 'rail', variant: 'current-emphasis', class: 'pt-6 pb-8' },
+      { trackLayout: 'rail', hideScrollbar: true, class: hiddenScrollbar },
+      {
+        trackLayout: 'rail',
+        coverflow: true,
+        class:
+          'perspective-[1400px] perspective-origin-center [@media(prefers-reduced-motion:reduce),(forced-colors:active)]:perspective-none'
+      }
     ],
-    defaultVariants: { trackLayout: 'default', variant: 'default' }
+    defaultVariants: { trackLayout: 'default', variant: 'default', hideScrollbar: false, coverflow: false }
   }
 );
 export const carouselSlideVariants = cva('box-border min-w-0 shrink-0 snap-center rounded-lg outline-none', {
@@ -206,7 +253,8 @@ export const carouselSlideVariants = cva('box-border min-w-0 shrink-0 snap-cente
         'focus-visible:outline-solid focus-visible:outline-(length:--focus-width) focus-visible:outline-focus-ring focus-visible:-outline-offset-(--focus-width)',
       rail: 'focus-visible:shadow-[var(--shadow-focus)] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-width) forced-colors:focus-visible:outline-[color:CanvasText]'
     },
-    variant: { default: '', 'current-emphasis': '' }
+    variant: { default: '', 'current-emphasis': '' },
+    coverflow: { true: '', false: '' }
   },
   // Recipe R1 (spec v0.4): a transparent frame on every slide, painted only while the slide is `aria-current`.
   // `rounded-xl` replaces the base `rounded-lg`; the compound focus shadow lists the ring first so it paints above
@@ -224,8 +272,14 @@ export const carouselSlideVariants = cva('box-border min-w-0 shrink-0 snap-cente
     {
       trackLayout: 'rail',
       variant: 'current-emphasis',
+      class: 'forced-colors:aria-[current=true]:focus-visible:outline-[color:CanvasText]'
+    },
+    { trackLayout: 'rail', coverflow: true, class: 'relative transform-3d aria-[current=true]:z-1 focus-within:z-1' },
+    {
+      trackLayout: 'rail',
+      variant: 'current-emphasis',
+      coverflow: false,
       class: [
-        'forced-colors:aria-[current=true]:focus-visible:outline-[color:CanvasText]',
         // A TipCard can contain raster text. Filter only its inherited Surface backing behind the media and caption.
         '[:root[data-eg-register=pulso]_&>article.eg-tip-card]:relative [:root[data-eg-register=pulso]_&>article.eg-tip-card]:isolate',
         '[:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:content-none [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:absolute [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:inset-0 [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:-z-10 [:root[data-eg-register=pulso]_&>article.eg-tip-card]:before:rounded-[inherit]',
@@ -235,7 +289,7 @@ export const carouselSlideVariants = cva('box-border min-w-0 shrink-0 snap-cente
       ]
     }
   ],
-  defaultVariants: { trackLayout: 'default', variant: 'default' }
+  defaultVariants: { trackLayout: 'default', variant: 'default', coverflow: false }
 });
 export const carouselProgressVariants = cva('self-center w-full max-w-[calc(var(--space-20)*4)]', {
   variants: {

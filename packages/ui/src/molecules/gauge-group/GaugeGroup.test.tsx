@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { GaugeGroup, type GaugeGroupItems, type GaugeGroupProps, type GaugeGroupSize } from './index';
 
 const readings: GaugeGroupItems = [
@@ -157,6 +157,111 @@ describe('GaugeGroup', () => {
     }
   );
 
+  it.each([
+    { size: 'md', hideList: false },
+    { size: 32, hideList: true }
+  ] as const)('paints only the chosen normal arcs in a compact $size diagram', ({ size, hideList }) => {
+    const props = { label: 'Usage', size, density: 'compact', hideList, center: '42' } as const;
+    const items = [
+      { label: 'Session', value: 42.5 },
+      { label: 'Daily', value: 40, valueText: '40 of 100 used', state: 'normal' },
+      { label: 'Weekly', value: 25 }
+    ] as const satisfies GaugeGroupItems;
+    const { container, rerender } = render(<GaugeGroup {...props} items={items} />);
+    const group = screen.getByRole('group', { name: 'Usage' });
+    const list = within(group).getByRole('list');
+    const listMarkup = list.outerHTML;
+    const baseline = container.innerHTML;
+    const arcs = group.querySelectorAll<HTMLElement>('.eg-gauge-arc');
+    const uncoloredPeer = arcs.item(2).outerHTML;
+    const diagram = arcs.item(0).parentElement?.parentElement;
+    const diagramRoot = diagram?.cloneNode();
+    const slotClasses = () => [...group.querySelectorAll('.eg-gauge-group-slot')].map((slot) => slot.className);
+    const uncoloredSlotClasses = slotClasses();
+
+    const colored: GaugeGroupItems = [{ ...items[0], color: '#12ABef' }, { ...items[1], color: '#000000' }, items[2]];
+    rerender(<GaugeGroup {...props} items={colored} />);
+    expect([...group.querySelectorAll('[style*="--eg-gauge-ring-color"]')]).toEqual([arcs.item(0), arcs.item(1)]);
+    for (const [index, color] of ['#12abef', '#000000'].entries()) {
+      const arc = arcs.item(index);
+      expect(arc.style.getPropertyValue('--eg-gauge-ring-color')).toBe(color);
+      expect(arc.style).toHaveLength(2);
+      expect(declarations(arc, '--eg-gauge-fill')).toEqual(['[--eg-gauge-fill:var(--eg-gauge-ring-color)]']);
+      expect(arc).toHaveClass('rounded-full', '[--eg-gauge-track:--alpha(var(--color-fg-default)/10%)]');
+    }
+    expect([...arcs].map((arc) => arc.style.getPropertyValue('--eg-gauge-value'))).toEqual(['42.5', '40', '25']);
+    expect(arcs.item(2).outerHTML).toBe(uncoloredPeer);
+    expect(diagram?.cloneNode().isEqualNode(diagramRoot ?? null)).toBe(true);
+    expect(slotClasses()).toEqual(uncoloredSlotClasses);
+    expect(group.querySelector('[color]')).toBeNull();
+    expect(list.outerHTML).toBe(listMarkup);
+    expect(list.classList.contains('sr-only')).toBe(hideList);
+    expect(within(list).getByRole('meter', { name: 'Session' })).toHaveAttribute('aria-valuenow', '42.5');
+    expect(within(list).getByRole('meter', { name: 'Daily' })).toHaveAttribute('aria-valuetext', '40 of 100 used');
+    expect(within(list).getByText('Middle')).toBeInTheDocument();
+
+    rerender(<GaugeGroup {...props} items={items} />);
+    expect(container.innerHTML).toBe(baseline);
+  });
+
+  it.each(['warning', 'critical', 'muted'] as const)('keeps %s treatment and cues over color', (state) => {
+    const reading = { label: 'Session', value: 42, state, stateText: 'Review session' };
+    const { container, rerender } = render(<GaugeGroup label='Usage' items={[reading]} />);
+    const baseline = container.innerHTML;
+
+    rerender(<GaugeGroup label='Usage' items={[{ ...reading, state: 'normal', color: '#12ABef' }]} />);
+    expect(container.querySelector<HTMLElement>('.eg-gauge-arc')?.style.getPropertyValue('--eg-gauge-ring-color')).toBe(
+      '#12abef'
+    );
+
+    rerender(<GaugeGroup label='Usage' items={[{ ...reading, color: '#12ABef' }]} />);
+    expect(container.innerHTML).toBe(baseline);
+    expect(screen.getByRole('meter', { name: 'Session' })).toHaveAccessibleDescription('Review session');
+  });
+
+  it.each([
+    ['empty', ''],
+    ['shorthand', '#123'],
+    ['with alpha', '#12345678'],
+    ['missing the hash', '123456'],
+    ['non-hexadecimal', '#12gh56'],
+    ['a named color', 'red'],
+    ['a CSS color function', 'rgb(20 30 40)'],
+    ['a CSS variable', 'var(--color-fg-brand-default)'],
+    ['a gradient', 'linear-gradient(red, blue)'],
+    ['with leading whitespace', ' #123456'],
+    ['with a trailing newline', '#123456\n'],
+    ['not a string', 123456]
+  ])('restores uncolored markup without warnings when a ring color is %s', (_case, color) => {
+    const reading = { label: 'Session', value: 42 };
+    const { container, rerender } = render(<GaugeGroup label='Usage' items={[reading]} />);
+    const baseline = container.innerHTML;
+    rerender(<GaugeGroup label='Usage' items={[{ ...reading, color: '#ABCDEF' }]} />);
+    const warn = vi.spyOn(console, 'warn');
+    const error = vi.spyOn(console, 'error');
+    try {
+      // A caller outside TypeScript can also supply a non-string value.
+      rerender(<GaugeGroup label='Usage' items={[{ ...reading, color: color as string }]} />);
+      expect(container.innerHTML).toBe(baseline);
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it('leaves unavailable readings unpainted with their original fallback', () => {
+    const missing = { label: 'Offline', value: NaN };
+    const { container, rerender } = render(<GaugeGroup label='Usage' items={[missing, readings[1]]} />);
+    const baseline = container.innerHTML;
+    rerender(<GaugeGroup label='Usage' items={[{ ...missing, color: '#12ABef' }, readings[1]]} />);
+    expect(container.innerHTML).toBe(baseline);
+    expect(screen.getByText('Data unavailable')).toBeVisible();
+    expect(screen.queryByRole('meter', { name: 'Offline' })).not.toBeInTheDocument();
+    expect(container.querySelectorAll('.eg-gauge-arc')).toHaveLength(1);
+  });
+
   it('protects the root, merges layout and retains only root external descriptions', () => {
     const hostile = {
       role: 'button',
@@ -194,6 +299,7 @@ describe('GaugeGroup', () => {
   it('keeps tuple and root public type boundaries', () => {
     expectTypeOf<{ label: string; items: GaugeGroupItems }>().toExtend<GaugeGroupProps>();
     expectTypeOf<GaugeGroupItems['length']>().toEqualTypeOf<1 | 2 | 3>();
+    expectTypeOf<GaugeGroupItems[number]['color']>().toEqualTypeOf<string | undefined>();
     expectTypeOf<GaugeGroupProps['size']>().toEqualTypeOf<GaugeGroupSize | number | undefined>();
     expectTypeOf<GaugeGroupProps['density']>().toEqualTypeOf<'default' | 'compact' | undefined>();
     expectTypeOf<GaugeGroupProps['hideList']>().toEqualTypeOf<boolean | undefined>();

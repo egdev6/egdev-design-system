@@ -24,6 +24,7 @@ type LanguageSwitcherResult = {
   labelClassName: string;
   textClassName: string;
   checkClassName: string;
+  hideLabel: boolean;
 };
 
 const hasText = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
@@ -39,6 +40,7 @@ export function useLanguageSwitcher(props: LanguageSwitcherProps): LanguageSwitc
   const {
     label,
     items,
+    hideLabel = false,
     className,
     children: _children,
     role: _role,
@@ -72,7 +74,7 @@ export function useLanguageSwitcher(props: LanguageSwitcherProps): LanguageSwitc
   }
 
   const oneCurrent = (first['aria-current'] === 'true') !== (second['aria-current'] === 'true');
-  const linkClassName = cn(languageSwitcherLinkVariants());
+  const linkClassName = cn(languageSwitcherLinkVariants({ hideLabel }));
   const destination = (item: LanguageSwitcherItem, hrefLang: string): Destination => ({
     label: item.label,
     icon: item.icon,
@@ -91,7 +93,8 @@ export function useLanguageSwitcher(props: LanguageSwitcherProps): LanguageSwitc
     listClassName: cn(languageSwitcherListVariants()),
     itemClassName: cn(languageSwitcherItemVariants()),
     labelClassName: cn(languageSwitcherLabelVariants()),
-    textClassName: cn(languageSwitcherTextVariants()),
-    checkClassName: cn(languageSwitcherCheckVariants())
+    textClassName: cn(languageSwitcherTextVariants({ hideLabel })),
+    checkClassName: cn(languageSwitcherCheckVariants()),
+    hideLabel
   };
 }
