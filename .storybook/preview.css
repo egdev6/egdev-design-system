@@ -65,6 +65,7 @@
 @source "../packages/ui/src/primitives/divider/Divider.stories.tsx";
 @source "../packages/ui/src/primitives/grid/Grid.stories.tsx";
 @source "../packages/ui/src/primitives/label/Label.stories.tsx";
+@source "../packages/ui/src/primitives/pressable/Pressable.stories.tsx";
 @source "../packages/ui/src/primitives/prose/Prose.stories.tsx";
 
 @source "../packages/ui/src/primitives/skeleton/Skeleton.stories.tsx";
