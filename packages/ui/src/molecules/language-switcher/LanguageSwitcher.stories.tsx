@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { RegisterPreview } from '../../../../../.storybook/register-preview';
+import { Flag } from '../../atoms/flag';
 import { Icon } from '../../atoms/icon';
 import { TopBar, TopBarBrand, TopBarEnd } from '../../organisms/top-bar';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -54,13 +55,13 @@ export const DistinctLabelAndTargetLanguage: Story = {
 /** The full language names and current check stand on their own without artwork. */
 export const TextOnly: Story = { args: { label: 'Language', items: textLinks } };
 
-/** Only the supplied flags are visible; both registers keep their current-link treatment. */
+/** Inline Flag artwork replaces emoji; full language names remain accessible in both registers. */
 export const FlagsOnly: Story = {
   args: {
     label: 'Language',
     items: [
-      { ...textLinks[0], icon: '🇬🇧' },
-      { ...textLinks[1], icon: '🇪🇸' }
+      { ...textLinks[0], icon: <Flag code='gb' /> },
+      { ...textLinks[1], icon: <Flag code='es' /> }
     ],
     hideLabel: true
   },
