@@ -4,12 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.28.0
 
 ### Added
 
-- Use the decorative `Flag` atom for Spain (`es`) and the United Kingdom (`gb`). Its inline SVG
-  fits the LanguageSwitcher icon slot without relying on platform emoji fonts. (#740)
+- Show consistent flags for Spain (`es`) and the United Kingdom (`gb`) with the decorative
+  `Flag` atom. Its inline SVG fits the `LanguageSwitcher` icon slot without relying on platform
+  emoji fonts. (#740)
 
 ## 0.27.0
 

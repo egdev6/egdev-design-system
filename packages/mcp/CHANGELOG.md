@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.4
 
 ### Changed
 
-- Refresh the README examples for the new Flag reference in `@egdev/system`. Tools and schemas
-  are unchanged. Refs #740.
+- Look up the `Flag` atom and its required country `code` in the pinned `@egdev/system`
+  0.30.0 artifact. The README examples match; tools and schemas are unchanged. Refs #740.
 
 ## 0.6.3
 
