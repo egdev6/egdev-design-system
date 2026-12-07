@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.30.0
 
 ### Added
 
-- Look up the Flag atom and its required country `code` in `design-system.json` and `system.md`.
-  (#740)
+- Look up the `Flag` atom and its required country `code` in `design-system.json` and
+  `system.md`. (#740)
 
 ## 0.29.1
 
