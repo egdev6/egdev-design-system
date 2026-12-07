@@ -14,7 +14,7 @@ Quorb follow-up to #741, filed 2026-12-07; solution chosen by the owner in this 
 - T2 — S3 registry amendment of `decorative-separation` + GaugeGroup usage re-pins — parent inline — done (test:props 158)
 - T3 — S2–S3 Pressable spec v0.2, CompactOrb story/tests without foreignObject — parent inline — done
 - T4 — integration: catalog, artifact, system.md, MCP README, storybook/artifact tests, changelogs — parent inline — done (5,083 tests; lint, typecheck, artifact/system/props checks)
-- T5 — Verify, PR, release, correct #741 comment, close #746, notify Quorb — parent — in progress
+- T5 — Verify, PR, release, correct #741 comment, close #746, notify Quorb — parent — done (PR #747, release #748; #746 closed; #741 comment corrected; Quorb notified)
 
 ## Log
 
