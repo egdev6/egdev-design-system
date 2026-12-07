@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Describe GaugeGroup `decorative`, the Pressable v0.2 orb composition and the widened `decorative`
+  naming convention in `design-system.json` and `system.md`. (#746)
+
 ## 0.31.0
 
 ### Added

@@ -223,7 +223,8 @@ const postReceiptUsages = [
     'preset-dimensions',
     'decorative-center-content',
     'visually-hidden-list',
-    'ring-density'
+    'ring-density',
+    'decorative-separation'
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/gauge-group/types.ts#GaugeGroupProps'
@@ -1038,7 +1039,8 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
         'panel-footer': 'docs/decisions/prop-naming-molecule-specs-approval.json',
         'tooltip-content': 'docs/decisions/prop-naming-atom-specs-approval.json',
         'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json',
-        'close-auto-focus': 'docs/components/popover/v0.1/prop-naming-approval.json'
+        'close-auto-focus': 'docs/components/popover/v0.1/prop-naming-approval.json',
+        'decorative-separation': 'docs/decisions/prop-naming-molecule-specs-approval.json'
       };
       if (Object.hasOwn(amendments, entry.id)) {
         const reference = amendments[entry.id];
@@ -1930,6 +1932,55 @@ test('DialogContent binds the narrow close auto-focus amendment without rewritin
       }
     ]
   );
+  const changed = structuredClone(registry);
+  changed.find(({ id }) => id === entry.id).meaning += ' Changed.';
+  assert.throws(() => validate(changed), /approval/i);
+  validate(registry);
+});
+
+test('GaugeGroup binds the widened decorative amendment without rewriting Divider history', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const reference = 'docs/components/gauge-group/v0.5/prop-naming-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.evidence.ownerChoice, 'decorative, ampliando la convención (recomendado)');
+  assert.equal(receipt.evidence.channel, 'odd/tasks/gaugegroup-decorative-746.md#log');
+  const [prior] = receipt.priorReceipts;
+  assert.equal(prior.path, 'docs/decisions/prop-naming-molecule-specs-approval.json');
+  assert.equal(prior.wholeFileSHA256, digest(fs.readFileSync(resolve(root, prior.path))));
+  const previous = JSON.parse(fs.readFileSync(resolve(root, prior.path), 'utf8')).entries.find(
+    ({ scope }) => scope === 'convention:decorative-separation'
+  );
+  assert.deepEqual(receipt.semanticAmendments, [
+    {
+      id: 'decorative-separation',
+      previousReference: prior.path,
+      previousContentHash: previous.contentHash,
+      changedFields: ['meaning', 'whenToUse', 'avoid']
+    }
+  ]);
+  const entry = registry.find(({ id }) => id === 'decorative-separation');
+  const { approval, usages, ...convention } = entry;
+  const scope = 'convention:decorative-separation';
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  assert.deepEqual(
+    receipt.entries.find((binding) => binding.scope === scope),
+    { scope, contentHash, convention }
+  );
+  const path = 'packages/ui/src/molecules/gauge-group/types.ts';
+  assert.deepEqual(
+    usages.map(({ component, type }) => [component, type]),
+    [
+      ['Divider', 'boolean'],
+      ['GaugeGroup', 'boolean']
+    ]
+  );
+  assert.deepEqual(usages[1].source, {
+    path,
+    symbol: 'GaugeGroupProps',
+    revision: digest(fs.readFileSync(resolve(root, path)))
+  });
   const changed = structuredClone(registry);
   changed.find(({ id }) => id === entry.id).meaning += ' Changed.';
   assert.throws(() => validate(changed), /approval/i);

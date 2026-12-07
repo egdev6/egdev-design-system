@@ -1,0 +1,45 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Widen decorative-separation to passive visual decoration hidden from assistive technology, so GaugeGroup can reuse decorative.",
+  "evidence": {
+    "channel": "odd/tasks/gaugegroup-decorative-746.md#log",
+    "logEntry": "L3",
+    "ownerChoice": "decorative, ampliando la convención (recomendado)",
+    "date": "2026-12-07",
+    "plan": "docs/components/gauge-group/v0.5/implementation-plan.md",
+    "interpretation": "Scoped convention approval only; not native review authority. No alias, exception or new convention."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "wholeFileSHA256": "sha256:2ef1fd8192f5004da741b83570a08b4a2e517cee6e714cd6154e37d67b53e838"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "decorative-separation",
+      "previousReference": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "previousContentHash": "sha256:2de412c2d3093a4d26054772a3c483d68ac81e342850449dd6fdcd1543f48006",
+      "changedFields": ["meaning", "whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:decorative-separation",
+      "contentHash": "sha256:0e4550306b0cbb26d7d23cb36298cb39e3017fdab36b4abca01f0737c6a0a17d",
+      "convention": {
+        "id": "decorative-separation",
+        "name": "decorative",
+        "meaning": "Whether passive visual decoration is hidden from assistive technology rather than exposed as meaningful content, such as a separator beside text or a measurement diagram inside a named action.",
+        "whenToUse": "A passive component supports both a semantic use and a decorative use without changing its paint, for example a separator between content regions or a diagram whose meaning another element already conveys.",
+        "avoid": "Hiding the only representation of meaningful content, naming controls, interactive window splitters, visibility toggles or changing focus behavior.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

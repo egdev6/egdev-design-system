@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { Pressable } from '../../primitives/pressable';
 import { GaugeGroup, type GaugeGroupItems, type GaugeGroupProps, type GaugeGroupSize } from './index';
 
 const readings: GaugeGroupItems = [
@@ -544,5 +545,89 @@ describe('GaugeGroup', () => {
     { label: 'Usage', items: [{ label: 'X', value: 1, unavailableText: '' }, readings[1]] }
   ])('rejects invalid input %j', (props) => {
     expect(() => render(<GaugeGroup {...(props as unknown as GaugeGroupProps)} />)).toThrow(TypeError);
+  });
+
+  describe('decorative', () => {
+    it('renders only a phrasing, accessibility-hidden diagram without list, meters or group name', () => {
+      const { container } = render(
+        <GaugeGroup
+          label='Usage'
+          items={threeReadings}
+          decorative={true}
+          density='compact'
+          size={32}
+          center='IO'
+          id='orb'
+          className='m-2'
+          aria-describedby='external'
+        />
+      );
+      const root = container.firstElementChild;
+      expect(root?.tagName).toBe('SPAN');
+      expect(root).toHaveClass('eg-gauge-group', 'm-2');
+      expect(root).toHaveAttribute('id', 'orb');
+      expect(root).toHaveAttribute('aria-hidden', 'true');
+      expect(root).not.toHaveAttribute('role');
+      expect(root).not.toHaveAttribute('aria-label');
+      expect(root).not.toHaveAttribute('aria-describedby');
+      expect(container.querySelectorAll('div, ol, ul, li, p')).toHaveLength(0);
+      expect(container.querySelectorAll('[role], [aria-valuenow], [id]:not(#orb)')).toHaveLength(0);
+      expect(screen.queryByRole('group')).toBeNull();
+      expect(screen.queryByRole('meter')).toBeNull();
+      expect(screen.queryByRole('list')).toBeNull();
+      expect(container.querySelectorAll('.eg-gauge-arc')).toHaveLength(3);
+      expect(container.querySelector('.eg-gauge-group-center')).toHaveTextContent('IO');
+      expect(container).not.toHaveTextContent('Outer');
+      expect(container).not.toHaveTextContent('Review');
+    });
+
+    it('keeps the diagram geometry of the default render', () => {
+      const props = { label: 'Usage', items: threeReadings, density: 'compact', size: 32 } as const;
+      const { container: plain } = render(<GaugeGroup {...props} />);
+      const { container: decorative } = render(<GaugeGroup {...props} decorative={true} />);
+      const frame = (container: HTMLElement) => container.querySelector('.eg-gauge-group > :first-child');
+      expect(frame(decorative)?.tagName).toBe('SPAN');
+      expect(frame(decorative)?.className).toBe(frame(plain)?.className);
+      expect(frame(decorative)?.getAttribute('style')).toBe(frame(plain)?.getAttribute('style'));
+      expect(frame(decorative)?.innerHTML).toBe(frame(plain)?.innerHTML);
+    });
+
+    it('ignores hideList and still validates its input', () => {
+      const { container } = render(<GaugeGroup label='Usage' items={readings} decorative={true} hideList={true} />);
+      expect(container.querySelector('ol')).toBeNull();
+      expect(() =>
+        render(<GaugeGroup {...({ label: ' ', items: readings, decorative: true } as unknown as GaugeGroupProps)} />)
+      ).toThrow(TypeError);
+      expect(() =>
+        render(<GaugeGroup {...({ label: 'Usage', items: [], decorative: true } as unknown as GaugeGroupProps)} />)
+      ).toThrow(TypeError);
+    });
+
+    it('is valid content inside Pressable, which keeps the only accessible name', async () => {
+      const onClick = vi.fn();
+      render(
+        <Pressable label='Open widget, Session 42.5 / 100' radius='full' onClick={onClick}>
+          <GaugeGroup label='Usage' items={threeReadings} decorative={true} density='compact' size='sm' />
+        </Pressable>
+      );
+      const button = screen.getByRole('button', { name: 'Open widget, Session 42.5 / 100' });
+      expect(button.querySelectorAll('div, ol, ul, li, p')).toHaveLength(0);
+      expect(within(button).queryByRole('meter')).toBeNull();
+      expect(within(button).queryByRole('group')).toBeNull();
+      await userEvent.click(button);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('restores the full semantic render when decorative is turned off', () => {
+      const { container, rerender } = render(<GaugeGroup label='Usage' items={readings} decorative={true} />);
+      rerender(<GaugeGroup label='Usage' items={readings} decorative={false} />);
+      expect(container.firstElementChild?.tagName).toBe('DIV');
+      expect(screen.getByRole('group', { name: 'Usage' })).not.toHaveAttribute('aria-hidden');
+      expect(screen.getAllByRole('meter')).toHaveLength(2);
+    });
+
+    it('types decorative as an optional boolean', () => {
+      expectTypeOf<GaugeGroupProps['decorative']>().toEqualTypeOf<boolean | undefined>();
+    });
   });
 });

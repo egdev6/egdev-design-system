@@ -126,30 +126,27 @@ describe('Pressable', () => {
     const toggle = vi.fn();
     render(
       <Pressable label='Performance readings' radius='full' aria-expanded={false} onClick={toggle}>
-        <svg aria-hidden='true' focusable='false'>
-          <foreignObject width='100%' height='100%'>
-            <GaugeGroup
-              label='Performance levels'
-              density='compact'
-              size={48}
-              hideList={true}
-              center='IO'
-              items={[
-                { label: 'Processor', value: 68 },
-                { label: 'Memory', value: 52 },
-                { label: 'Disk', value: 29 }
-              ]}
-            />
-          </foreignObject>
-        </svg>
+        <GaugeGroup
+          label='Performance levels'
+          decorative={true}
+          density='compact'
+          size={48}
+          center='IO'
+          items={[
+            { label: 'Processor', value: 68 },
+            { label: 'Memory', value: 52 },
+            { label: 'Disk', value: 29 }
+          ]}
+        />
       </Pressable>
     );
     const orb = screen.getByRole('button', { name: 'Performance readings', expanded: false });
     expect(orb.children).toHaveLength(1);
-    expect(orb.firstElementChild).toBeInstanceOf(SVGElement);
+    expect(orb.firstElementChild?.tagName).toBe('SPAN');
     expect(orb.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(within(orb).getAllByRole('meter', { hidden: true })).toHaveLength(3);
-    expect(within(orb).queryByRole('meter')).not.toBeInTheDocument();
+    expect(orb.querySelectorAll('div, ol, ul, li, p, foreignObject')).toHaveLength(0);
+    expect(orb.querySelectorAll('.eg-gauge-arc')).toHaveLength(3);
+    expect(within(orb).queryByRole('meter', { hidden: true })).not.toBeInTheDocument();
     expect(orb).toHaveClass('size-fit', 'rounded-full');
     await user.click(orb);
     expect(toggle).toHaveBeenCalledTimes(1);

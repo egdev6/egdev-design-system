@@ -1193,6 +1193,7 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
   ]);
   assert.deepEqual(rows('GaugeGroup'), [
     ['center', false, null],
+    ['decorative', false, 'false'],
     ['density', false, 'default'],
     ['hideList', false, 'false'],
     ['items', true, null],
@@ -1223,6 +1224,7 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
     ['ColorSwatchGroup', 'size', 'enum'],
     ['GaugeGroup', 'size', 'number | GaugeGroupSize'],
     ['GaugeGroup', 'hideList', 'boolean'],
+    ['GaugeGroup', 'decorative', 'boolean'],
     ['GaugeGroup', 'density', 'enum'],
     ['Field', 'aside', 'ReactNode'],
     ['Field', 'hint', 'string'],
@@ -1248,6 +1250,12 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
       components: [component]
     });
   }
+  assert.deepEqual(namingCore(propNaming.find(({ id }) => id === 'decorative-separation')), {
+    id: 'decorative-separation',
+    name: 'decorative',
+    status: 'approved',
+    components: ['Divider', 'GaugeGroup']
+  });
   assert.ok(propNaming.find(({ id }) => id === 'localized-messages').components.includes('Sidebar'));
   assert.ok(propNaming.find(({ id }) => id === 'preset-dimensions').components.includes('ColorSwatchGroup'));
   assert.equal(catalog.find(({ name }) => name === 'ModuleRail').available, false);
@@ -1270,7 +1278,8 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
   for (const [name, path] of [
     ['Sidebar', 'sidebar/v0.4/spec.md'],
     ['ColorSwatchGroup', 'color-swatch-group/v0.3/spec.md'],
-    ['GaugeGroup', 'gauge-group/v0.4/spec.md'],
+    ['GaugeGroup', 'gauge-group/v0.5/spec.md'],
+    ['Pressable', 'pressable/v0.2/spec.md'],
     ['ProgressBar', 'progress-bar/v0.4/spec.md'],
     ['Field', 'field/v0.7/spec.md'],
     ['Field', 'field/v0.8/spec.md'],

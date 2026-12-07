@@ -64,6 +64,7 @@ export function useGaugeGroup({
   size = 'md',
   density = 'default',
   hideList = false,
+  decorative = false,
   center,
   className,
   'aria-describedby': describedBy,
@@ -100,11 +101,13 @@ export function useGaugeGroup({
   return {
     rootProps: {
       ...rest,
-      role: 'group' as const,
-      'aria-label': label,
-      'aria-describedby': [...new Set((describedBy ?? '').split(/\s+/).filter(Boolean))].join(' ') || undefined,
+      role: decorative ? undefined : ('group' as const),
+      'aria-label': decorative ? undefined : label,
+      'aria-describedby': decorative
+        ? undefined
+        : [...new Set((describedBy ?? '').split(/\s+/).filter(Boolean))].join(' ') || undefined,
       'aria-labelledby': undefined,
-      'aria-hidden': undefined,
+      'aria-hidden': decorative ? ('true' as const) : undefined,
       'aria-live': undefined,
       'aria-disabled': undefined,
       'aria-valuemin': undefined,
@@ -121,6 +124,7 @@ export function useGaugeGroup({
       style: undefined,
       className: cn(groupRootVariants(), className)
     },
+    decorative,
     frameClassName: cn(groupFrameVariants({ size: customSize ? 'custom' : preset })),
     frameStyle,
     centerClassName: cn(groupCenterVariants({ count, scaled: customSize, density })),

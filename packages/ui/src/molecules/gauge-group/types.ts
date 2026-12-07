@@ -106,6 +106,13 @@ export type GaugeGroupProps = Omit<
    * @default false
    */
   hideList?: boolean;
+  /** Renders only the diagram as phrasing content hidden from assistive technology, without the list,
+   * meters or group name, so it is valid inside an action such as Pressable. The label is still
+   * validated but not exposed: the action's accessible name must summarize the readings that matter.
+   * @control boolean
+   * @default false
+   */
+  decorative?: boolean;
   /** Decorative, non-interactive content already represented in the readings.
    * @control false
    * @controlReason Non-serializable ReactNode; see CenterContent.
