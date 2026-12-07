@@ -1008,7 +1008,9 @@ const postReceiptProposals = [
   // #731 approves the Carousel options, not their global naming conventions.
   'scroll-track-edge-fade',
   'native-scrollbar-visibility',
-  'scroll-track-coverflow'
+  'scroll-track-coverflow',
+  // #740 authorizes Flag's code, not a global naming convention.
+  'flag-country-code'
 ];
 function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
   return beforeIndicatorConventions(registry)
@@ -4126,8 +4128,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // #710 proposes visually-hidden-value and ring-density.
   // #724 proposes progress-fill-color.
   // #731 proposes scroll-track-edge-fade, native-scrollbar-visibility and scroll-track-coverflow.
-  assert.equal(actual.length, 217);
-  assert.equal(beforeIndicatorConventions(actual).length, 214);
+  // #740 proposes flag-country-code.
+  assert.equal(actual.length, 218);
+  assert.equal(beforeIndicatorConventions(actual).length, 215);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

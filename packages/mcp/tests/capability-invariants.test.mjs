@@ -135,7 +135,8 @@ test('invariant 4: every published enum value is found, and a made-up value list
       });
     }
   }
-  assert.equal(checked, 829);
+  // Flag.code publishes es and gb (#740).
+  assert.equal(checked, 831);
 });
 
 test('invariant 5: no shipped enum prop lacks values', () => {

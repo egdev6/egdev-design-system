@@ -1445,6 +1445,25 @@ describe('Storybook TypeScript docgen contract', () => {
     }
     expect(publicAPI.Footer).toBeDefined();
   });
+  it('extracts only the required Flag code select and its two stories (FL-04)', () => {
+    const path = 'atoms/flag';
+    const doc = parser.parse(source(`${path}/Flag.tsx`)).find(({ displayName }) => displayName === 'Flag');
+    expect(Object.keys(doc?.props ?? {})).toEqual(['code']);
+    expect(doc?.props.code).toMatchObject({
+      required: true,
+      defaultValue: null,
+      type: { name: 'enum' },
+      tags: { control: 'select' }
+    });
+    expect(doc?.props.code?.type.value.map(({ value }: { value: string }) => normalize(value))).toEqual(['es', 'gb']);
+
+    const types = ast(source(`${path}/types.ts`));
+    const props = ownProps(types, ['FlagProps']);
+    expect(props.map((prop) => prop.name.getText(types))).toEqual(['code']);
+    expect(props.flatMap((prop) => ts.getJSDocTags(prop).map(({ tagName }) => tagName.text))).toEqual(['control']);
+    expect(exportedStoryNames(ast(source(`${path}/Flag.stories.tsx`)))).toEqual(['Spain', 'UnitedKingdom']);
+  });
+
   it('LS-AC07 and LS3-04 extract switcher inputs, defaults, native boundaries and item metadata', {
     timeout: heavyDocgenTimeoutMs
   }, () => {
@@ -2875,6 +2894,7 @@ describe('Storybook TypeScript docgen contract', () => {
       './atoms/dropzone',
       './atoms/embed',
       './atoms/field-message',
+      './atoms/flag',
       './atoms/gauge',
       './atoms/icon',
       './atoms/icon-button',
@@ -3025,6 +3045,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'EmptyState',
       'Field',
       'FieldMessage',
+      'Flag',
       'Footer',
       'FooterBrand',
       'FooterLegal',
