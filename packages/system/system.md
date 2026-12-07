@@ -2856,6 +2856,20 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · Portal
     - No statically extracted anatomy.
   - children: ReactNode; Layered content to render out of tree. The property is required, but ReactNode may be empty. (components[] · packages/ui/src/primitives/portal/types.ts)
   - container: Element \| DocumentFragment \| null; Ready client-side mount node. Absent or null uses document.body after mounting. To wait for a node, render Portal conditionally; null does not defer mounting. Do not supply a DOM container during server rendering. (components[] · packages/ui/src/primitives/portal/types.ts)
+### Pressable
+catalog[] · docs/catalog.json · @egdev/ui · primitive · native button / Slot
+- Pressable (components[] · packages/ui/src/primitives/pressable/types.ts): Content-sized native action or slotted host with a required name and no surface paint.
+  - Visual anatomy (source classes; unresolved is not a guessed value):
+    - pressableVariants base: p-0 → --spacing-0
+    - pressableVariants base: shadow-none → unresolved
+    - pressableVariants base: text-inherit → unresolved
+    - pressableVariants base: focus-visible:[box-shadow:var(--shadow-focus)] → --shadow-focus
+    - pressableVariants radius=md: rounded-md → --radius-md
+    - pressableVariants radius=full: rounded-full → --radius-full
+  - asChild: boolean; Merge onto one compatible host through Radix Slot instead of rendering a native button. (components[] · packages/ui/src/primitives/pressable/types.ts)
+  - children: ReactNode \| ReactElement<unknown, string \| JSXElementConstructor<any>>; Phrasing content without nested controls or tab stops; sizes the button. One keyboard-operable host, such as a button or link, that spreads props and forwards its ref. (components[] · packages/ui/src/primitives/pressable/types.ts)
+  - label: string; Meaningful, non-blank accessible name. A non-blank native aria-label overrides it; aria-labelledby keeps its standard precedence. (components[] · packages/ui/src/primitives/pressable/types.ts)
+  - radius: enum (full, md); Corner radius only. Full gives a circle around square content and a pill otherwise. (components[] · packages/ui/src/primitives/pressable/types.ts)
 ### Prose
 catalog[] · docs/catalog.json · @egdev/ui · primitive · —
 - Prose (components[] · packages/ui/src/primitives/prose/types.ts): Passive reading column for converted, sanitized long-form content: one div that gives bare semantic children a token-backed presentation with a built-in reading measure.
@@ -4006,7 +4020,7 @@ Not exported:
 - absolute-deadline-text: deadlineText; approved; Countdown; Human-readable date, time and timezone describing the absolute deadline independently of the changing remaining duration. (propNaming[] · skills/_shared/prop-naming.json)
 - accent-line-break: accentBreak; approved; Heading, SectionHeader, Text; Whether the component's trailing text accent begins on a separate visual line. (propNaming[] · skills/_shared/prop-naming.json)
 - accepted-file-types: acceptedTypes; approved; AttachmentField; Explicit list of MIME types a file field accepts; files outside it are rejected by the component itself. (propNaming[] · skills/_shared/prop-naming.json)
-- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, NavList, NavListAction, NowStrip, Pagination, PopoverContent, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation; The accessible name of the control or displayed magnitude. (propNaming[] · skills/_shared/prop-naming.json)
+- accessible-name: label; approved; AppIcon, AttachmentField, Avatar, Breadcrumb, BreadcrumbItem, ButtonGroup, CalendarGrid, Carousel, CarouselItem, ChipGroup, ChipGroupOption, ColorSwatchGroup, ColorSwatchGroupOption, CommandPalette, CommandPaletteItem, Countdown, Dropzone, Embed, Field, FooterNavigation, FooterNavigationItem, Gauge, GaugeGroup, GaugeGroupRing, Icon, IconButton, Kbd, LanguageSwitcher, LanguageSwitcherItem, Logo, MeterRow, NavList, NavListAction, NowStrip, Pagination, PopoverContent, Pressable, ProgressBar, ProjectCardCode, RadioGroup, SearchTrigger, SectionNav, SelectTile, SelectTileOption, Slider, SocialLinkItem, SocialLinks, Spinner, Stat, StepMeter, TabBar, Table, Tabs, TerminalCard, Timeline, ToastProvider, Toggle, TopBar, TopBarMobileNavigation; The accessible name of the control or displayed magnitude. (propNaming[] · skills/_shared/prop-naming.json)
 - action-alternative-text: actionAltText; approved; Toast; Text describing how to perform a transient component's action through another, persistent route. (propNaming[] · skills/_shared/prop-naming.json)
 - active-row: activeRowId; approved; Table; Id of the consumer-designated current row of a data collection, exposed as aria-current and given a distinct non-color cue; independent of selection. (propNaming[] · skills/_shared/prop-naming.json)
 - active-section-id: activeId; approved; SectionNav; The host-designated identity of the current section in an ordered section navigation. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4043,7 +4057,7 @@ Not exported:
 - content-tags: tags; approved; DetailHeader; Ordered short classification labels of a content unit, rendered as non-interactive pills. (propNaming[] · skills/_shared/prop-naming.json)
 - control-label-wrap: labelWrap; approved; Button, Tabs; Whether a control permits its visible label to wrap, including inside long unbroken words. (propNaming[] · skills/_shared/prop-naming.json)
 - corner-badge-icon: badgeIcon; approved; Indicator; System glyph shown in a small decorative badge overlaid on a corner of the component, such as the network of a channel avatar. (propNaming[] · skills/_shared/prop-naming.json)
-- corner-radius: radius; approved; Surface; Preset corner radius of a container, mapped to radius tokens. (propNaming[] · skills/_shared/prop-naming.json)
+- corner-radius: radius; approved; Pressable, Surface; Preset corner radius of a container, mapped to radius tokens. (propNaming[] · skills/_shared/prop-naming.json)
 - cover-badge: coverBadge; approved; ArticleFeatureCover, TipCard; Short non-interactive category or flag annotation rendered as a Badge over or beside a media cover or poster, outside selectable-option semantics. (propNaming[] · skills/_shared/prop-naming.json)
 - cross-axis-alignment: alignItems; approved; Cluster, Grid, Stack; Alignment of a layout container's children along its cross axis. (propNaming[] · skills/_shared/prop-naming.json)
 - deadline-expiration: onExpire; approved; Countdown; Notification that the client observed a countdown deadline reached, receiving the expired instant in Unix epoch milliseconds. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4187,7 +4201,7 @@ Not exported:
 - side-navigation: sideNavigation; approved; AppShell; Consumer-supplied primary navigation region that a layout template docks beside its main content, such as a sidebar or compact rail organism. (propNaming[] · skills/_shared/prop-naming.json)
 - signal-pulse: pulse; approved; Skeleton, StatusDot; Whether a decorative signal indicator or placeholder plays its pulse animation; reduced-motion preferences always stop it. (propNaming[] · skills/_shared/prop-naming.json)
 - single-line-text-truncation: truncate; approved; Text; Opt in to visually eliding overflowing text to one line without removing its underlying content. (propNaming[] · skills/_shared/prop-naming.json)
-- slot-composition: asChild; approved; AlertDialogAction, AlertDialogCancel, AlertDialogTrigger, ArticleFeature, Button, Cluster, DialogClose, DialogTrigger, Grid, GridItem, IconButton, Link, ListItem, PopoverClose, PopoverTrigger, Stack, Surface, Text, VisuallyHidden; Render the component's behavior and styling onto its single child element through Radix Slot instead of its default element. (propNaming[] · skills/_shared/prop-naming.json)
+- slot-composition: asChild; approved; AlertDialogAction, AlertDialogCancel, AlertDialogTrigger, ArticleFeature, Button, Cluster, DialogClose, DialogTrigger, Grid, GridItem, IconButton, Link, ListItem, PopoverClose, PopoverTrigger, Pressable, Stack, Surface, Text, VisuallyHidden; Render the component's behavior and styling onto its single child element through Radix Slot instead of its default element. (propNaming[] · skills/_shared/prop-naming.json)
 - sort-change: onSortChange; approved; Table; Notification that the user requested a different sort column or direction, receiving the next sort state. (propNaming[] · skills/_shared/prop-naming.json)
 - square-particle-direction: squareDirection; approved; ; Screen-space movement direction of the square particle family. (propNaming[] · skills/_shared/prop-naming.json)
 - step-count: steps; approved; StepMeter; Total number of discrete steps of a stepped scale. (propNaming[] · skills/_shared/prop-naming.json)

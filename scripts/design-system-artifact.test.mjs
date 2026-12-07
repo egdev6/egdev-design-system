@@ -934,8 +934,8 @@ test('artifact identifies the design system and its package version set', () => 
   const artifact = read('packages/system/design-system.json');
   assert.equal(artifact.name, 'egdev-design-system');
   assert.equal(artifact.schemaVersion, '1.0.0');
-  assert.equal(artifact.components.length, 193);
-  assert.equal(artifact.catalog.length, 118);
+  assert.equal(artifact.components.length, 194);
+  assert.equal(artifact.catalog.length, 119);
   assert.equal(artifact.propNaming.length, 218);
   assert.deepEqual(
     artifact.packages,
@@ -986,6 +986,52 @@ test('Flag publishes the decorative atom and its required country code (#740)', 
   assert.equal(code.name, 'code');
   assert.equal(code.status, 'proposed');
   assert.deepEqual(code.components, ['Flag']);
+});
+
+test('Pressable publishes only its supported radius values and shares the approved naming conventions (#741)', () => {
+  const artifact = read('packages/system/design-system.json');
+  const pressable = artifact.components.find(({ name }) => name === 'Pressable');
+  assert.equal(pressable.package, '@egdev/ui');
+  assert.equal(pressable.source, 'packages/ui/src/primitives/pressable/types.ts');
+  assert.deepEqual(
+    pressable.composedOf.map(({ name }) => name),
+    ['Slot']
+  );
+  assert.deepEqual(
+    pressable.props.map(({ name, required, default: defaultValue }) => [name, required, defaultValue]),
+    [
+      ['asChild', false, 'false'],
+      ['children', false, null],
+      ['label', true, null],
+      ['radius', false, 'md']
+    ]
+  );
+  assert.deepEqual(propValues(artifact, 'Pressable', 'radius'), ['full', 'md']);
+  const [recipe] = pressable.anatomy;
+  assert.deepEqual(Object.keys(recipe.variants), ['radius']);
+  assert.deepEqual(Object.keys(recipe.variants.radius).sort(), ['full', 'md']);
+  assert.deepEqual(
+    artifact.catalog.find(({ name }) => name === 'Pressable'),
+    {
+      name: 'Pressable',
+      level: 'primitive',
+      package: '@egdev/ui',
+      radix: 'native button / Slot',
+      composes: [],
+      action: 'nuevo',
+      available: true
+    }
+  );
+  assert.deepEqual(
+    artifact.propNaming
+      .filter(({ components }) => components.includes('Pressable'))
+      .map(({ id, name, status }) => [id, name, status]),
+    [
+      ['accessible-name', 'label', 'approved'],
+      ['corner-radius', 'radius', 'approved'],
+      ['slot-composition', 'asChild', 'approved']
+    ]
+  );
 });
 
 test('compound parts expose source descriptions and child constraints', () => {
@@ -3875,10 +3921,9 @@ test('enum values are complete, typed and sorted independently of recipe axes', 
       }
     }
   }
-  // Flag adds the required country-code enum, not a recipe axis (#740).
-  assert.equal(enumCount, 174);
-  // Closing now uses its existing titleVariant prop as a heading recipe axis (#737).
-  assert.equal(axisCount, 95);
+  // Pressable adds one enum that is also a recipe axis (#741).
+  assert.equal(enumCount, 175);
+  assert.equal(axisCount, 96);
   assert.deepEqual(propValues(artifact, 'ColorSwatchGroup', 'size'), ['md', 'sm']);
   assert.deepEqual(propValues(artifact, 'GaugeGroup', 'density'), ['compact', 'default']);
   assert.deepEqual(propValues(artifact, 'Heading', 'level'), [1, 2, 3, 4, 5, 6]);

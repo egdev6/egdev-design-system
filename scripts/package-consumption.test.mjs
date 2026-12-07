@@ -7619,6 +7619,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'PopoverContent',
   'PopoverTrigger',
   'Portal',
+  'Pressable',
   'PreviewFrame',
   'ProgressBar',
   'ProjectCard',
@@ -10921,7 +10922,7 @@ HTMLElement.prototype.hasPointerCapture = () => false;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 stage('setup:complete');
 const { act, createElement, createRef } = await import('react');
-const { Avatar, Badge, Button, Icon, Label, Link, SearchTrigger, Slot, Slottable } = await import('@egdev/ui');
+const { Avatar, Badge, Button, Icon, Label, Link, Pressable, SearchTrigger, Slot, Slottable } = await import('@egdev/ui');
 const { createRoot, hydrateRoot } = await import('react-dom/client');
 const { renderToString } = await import('react-dom/server');
 const { CountdownActionSample } = await import('./consumer.ts');
@@ -10979,6 +10980,29 @@ try {
   streamLink.focus();
   assert.equal(document.activeElement, streamLink);
   await act(async () => root.render(null));
+  // Pressable forwards native and slotted refs in both React versions.
+  const pressableButtonRef = createRef();
+  const pressableSlotRef = createRef();
+  const pressableChildRef = createRef();
+  await act(async () => root.render(createElement('div', { id: 'packed-pressable' },
+    createElement(Pressable, { label: 'Readings', ref: pressableButtonRef }, 'Open'),
+    createElement(Pressable, { label: 'Notes', asChild: true, radius: 'full', ref: pressableSlotRef },
+      createElement('a', { href: '#notes', ref: pressableChildRef }, 'Open')))));
+  const [pressableButton, pressableLink] = document.getElementById('packed-pressable').children;
+  assert.equal(pressableButtonRef.current, pressableButton);
+  assert.equal(pressableSlotRef.current, pressableLink);
+  assert.equal(pressableChildRef.current, pressableLink);
+  assert.equal(pressableButton.tagName, 'BUTTON');
+  assert.equal(pressableButton.type, 'button');
+  assert.equal(pressableButton.getAttribute('aria-label'), 'Readings');
+  assert.ok(pressableButton.classList.contains('rounded-md'));
+  assert.equal(pressableLink.tagName, 'A');
+  assert.equal(pressableLink.getAttribute('href'), '#notes');
+  assert.equal(pressableLink.getAttribute('aria-label'), 'Notes');
+  assert.ok(pressableLink.classList.contains('rounded-full'));
+  assert.equal(pressableLink.hasAttribute('radius'), false);
+  await act(async () => root.render(null));
+  assert.deepEqual([pressableButtonRef.current, pressableSlotRef.current, pressableChildRef.current], [null, null, null]);
   // Grid client render: both parts mount without a wrapper, and a rerender swaps the utility of a changed prop.
   const { GridSamples } = await import('./consumer.ts');
   const { Grid, GridItem } = await import('@egdev/ui');

@@ -9,7 +9,7 @@ Se genera con `python scripts/build_catalog.py` a partir de `scripts/catalog_dat
 
 | Acción | Componentes |
 |---|---|
-| nuevo | 39 |
+| nuevo | 40 |
 | mantener | 30 |
 | mover | 26 |
 | extraer | 12 |
@@ -21,7 +21,7 @@ Se genera con `python scripts/build_catalog.py` a partir de `scripts/catalog_dat
 
 | Destino | Componentes |
 |---|---|
-| @egdev/ui | 118 |
+| @egdev/ui | 119 |
 | Mando | 6 |
 | Cadencia | 1 |
 | Web (egdev.es) | 0 |
@@ -46,6 +46,7 @@ Leyenda de acciones: **mantener** (sigue igual), **renombrar**, **separar** (un 
 | **AspectRatio** | — | AspectRatio | — | nuevo | Implemented in @egdev/ui: unpainted responsive media geometry using Radix AspectRatio. See issue #78; consumer compositions own media semantics and Material. |
 | **Portal** | — | Portal | — | nuevo | Implemented unstyled out-of-tree div with eg-portal, ready custom container and forwarded div ref. No focus, positioning, presence or z-index policy; Radix-specific components keep their own portals. Contract: issue #97 v0.1. |
 | **Label** | — | Label | — | nuevo | Implemented native form label via `@radix-ui/react-label`: `field`/`choice` typography, `eg-label`, native association and forwarded label ref. No stylesheet or `asChild`; future Field composes it. Contract: [#87](https://github.com/egdev6/egdev-design-system/issues/87). |
+| **Pressable** | — | native button / Slot | — | nuevo | Implemented React primitive under the [v0.1 contract](components/pressable/v0.1/spec.md) ([#741](https://github.com/egdev6/egdev-design-system/issues/741)): content-sized, unpainted native button or Radix Slot host with a required accessible name, md/full radius presets, token-backed focus and motion, forwarded refs and disabled behavior. No stylesheet. GaugeGroup and Surface are example content, not runtime dependencies. |
 | **Skeleton** | — | — | — | nuevo | Implemented React primitive under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/102#issuecomment-6251558042) plus the approved v0.2 delta: decorative placeholder in line/block/circle silhouettes with token preset sizes, hidden semantics and host-owned loading/busy state. On-by-default decorative opacity pulse with reduced-motion always static; consumers may pass pulse={false}. No stylesheet or Radix base. |
 
 ### Átomos
