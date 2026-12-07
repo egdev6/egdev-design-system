@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.31.0
 
 ### Added
 
 - Look up the `Pressable` primitive, its required accessible label, Slot composition and `md`/`full`
-  radius presets in `design-system.json` and `system.md`. (#741)
+  `radius` presets in `design-system.json` and `system.md`. (#741)
 
 ## 0.30.0
 

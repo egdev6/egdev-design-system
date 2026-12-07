@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.5
 
 ### Changed
 
-- Look up `Pressable` and its `md` and `full` radius presets. The README search totals match the
-  updated system artifact; tools and schemas are unchanged. Refs #741.
+- Look up `Pressable` and its `md` and `full` radius presets in the pinned `@egdev/system`
+  0.31.0 artifact. The README examples match; tools and schemas are unchanged. Refs #741.
 
 ## 0.6.4
 
