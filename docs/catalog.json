@@ -363,6 +363,17 @@
     "notas": "Implemented React atom under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/62): V4 isotype (mark) or isotype with white name (wordmark) as inline SVG data with the --logo-red/--logo-red-shade token inks, 28/32/36px heights, named span image or native link with the focus ring. No asChild, ref or stylesheet; legacy eg-logo CSS untouched."
   },
   {
+    "actual": "—",
+    "nivelActual": "—",
+    "nombre": "Flag",
+    "nivel": "atom",
+    "destino": "ui",
+    "radix": "—",
+    "compone": "—",
+    "accion": "nuevo",
+    "notas": "Decorative national flag artwork under the [v0.1 contract](components/flag/v0.1/spec.md) ([#740](https://github.com/egdev6/egdev-design-system/issues/740)). The closed es/gb set renders inline SVG in a token-sized 3:2 frame for LanguageSwitcher or another named host. Fixed SVG fills are scoped to the artwork; forced colors keep the pattern with a system-color edge. No Radix base, stylesheet or native prop forwarding."
+  },
+  {
     "actual": "Pixel",
     "nivelActual": "átomo",
     "nombre": "Pixel",

@@ -7554,6 +7554,7 @@ assert.deepEqual(Object.keys(await import('@egdev/ui')).sort(), [
   'EmptyState',
   'Field',
   'FieldMessage',
+  'Flag',
   'Footer',
   'FooterBrand',
   'FooterLegal',

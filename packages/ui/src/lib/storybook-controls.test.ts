@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { jsdocControlsEnhancer, mapJSDocControls } from '../../../../.storybook/jsdoc-controls';
 import config from '../../../../.storybook/main';
 import preview from '../../../../.storybook/preview';
+import { Spain, UnitedKingdom } from '../atoms/flag/Flag.stories';
 import { FillColors, MutedWithColor, Default as ProgressBarDefault } from '../atoms/progress-bar/ProgressBar.stories';
 import * as switchStories from '../atoms/switch/Switch.stories';
 import { Default as GaugeGroupDefault, SeriesColorOrb } from '../molecules/gauge-group/GaugeGroup.stories';
@@ -152,7 +153,8 @@ const components = [
   ['EmptyState', 'molecules/empty-state'],
   ['Breadcrumb', 'molecules/breadcrumb'],
   ['Embed', 'atoms/embed'],
-  ['ColorSwatchGroup', 'molecules/color-swatch-group']
+  ['ColorSwatchGroup', 'molecules/color-swatch-group'],
+  ['Flag', 'atoms/flag']
 ] as const;
 const expectedIconNames = [
   'github',
@@ -531,6 +533,7 @@ const expected: Record<string, Record<string, string | false>> = {
   avatar: { src: 'text', label: 'text', size: 'select', paused: 'boolean' },
   navlist: { label: 'text', items: false, onNavigate: false },
   languageswitcher: { label: 'text', items: false },
+  flag: { code: 'select' },
   breadcrumb: { label: 'text', items: false, onNavigate: false },
   embed: { label: 'text', ratio: 'number', src: 'text', children: false, fallback: false, loading: 'select' },
   pagination: {
@@ -938,6 +941,7 @@ const ownPropCounts: Record<string, number> = {
   searchtrigger: 3,
   navlist: 3,
   languageswitcher: 2,
+  flag: 1,
   breadcrumb: 3,
   embed: 6,
   pagination: 6,
@@ -1222,6 +1226,20 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.actions?.table?.disable).toBeUndefined();
     expect(argTypes.actions?.table?.defaultValue).toBeUndefined();
     expect(args).toEqual({});
+  });
+
+  it('presents the required Flag country code as a two-option select without a default (FL-04)', () => {
+    const { argTypes, args } = story('Flag');
+    expect(Object.keys(argTypes)).toEqual(['code']);
+    expect(argTypes.code).toMatchObject({
+      control: { type: 'select' },
+      options: ['es', 'gb'],
+      type: { required: true }
+    });
+    expect(argTypes.code?.table?.defaultValue).toBeUndefined();
+    expect(args).toEqual({});
+    expect(Spain.args).toEqual({ code: 'es' });
+    expect(UnitedKingdom.args).toEqual({ code: 'gb' });
   });
 
   it('LS-AC07 and LS3-04 map the group name, pair and optional flags-only toggle without injecting args', () => {

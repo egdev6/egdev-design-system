@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Refresh the README examples for the new Flag reference in `@egdev/system`. Tools and schemas
+  are unchanged. Refs #740.
+
 ## 0.6.3
 
 ### Changed

@@ -10060,5 +10060,28 @@
         }
       }
     ]
+  },
+  {
+    "id": "flag-country-code",
+    "name": "code",
+    "meaning": "Lowercase country code identifying one flag in the component's closed artwork set.",
+    "whenToUse": "Select a supported country flag for decorative display.",
+    "avoid": "BCP 47 language tags, locale selection, arbitrary SVG content or a text alternative.",
+    "status": "proposed",
+    "approval": null,
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Flag",
+        "type": "FlagCode ('es' | 'gb')",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/atoms/flag/types.ts",
+          "symbol": "FlagProps",
+          "revision": "sha256:90777be5121fa791d4820555455e5816f094b7c7d7eb7685140c1e10df2f65c5"
+        }
+      }
+    ]
   }
 ]

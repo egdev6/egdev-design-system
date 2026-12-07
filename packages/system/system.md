@@ -2320,6 +2320,12 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
   - children: ReactNode; Plain text works with every tone. An empty string renders nothing. Rich description, such as code, a link or a supplemental button. Null, undefined, booleans and the empty string render nothing. (components[] · packages/ui/src/atoms/field-message/types.ts)
   - icon: enum (alert, arrow-down, arrow-left, arrow-right, arrow-up-right, bell, bookmark, bot, calendar, check, chevron-down, circle-alert, circle-check, close, compass, copy, discord, download, external-link, flask, github, grip, hammer, inbox, info, instagram, keyboard, layout-grid, lightbulb, linkedin, log-out, menu, minus, palette, panel-left-close, panel-left-open, pause, pencil, play, plug, plus, radio, refresh-cw, search, send, settings, shuffle, terminal, tiktok, trash, twitch, upload, user, users, x, youtube); Optional decorative glyph override. When omitted, semantic tones derive their status glyph; description has no glyph. No accessible label is added to the icon. (components[] · packages/ui/src/atoms/field-message/types.ts)
   - tone: enum (description, error, info, success, warning); Semantic text treatment; does not set control validity or a live-region role. Rich content is available only in the description tone, including when tone is omitted. (components[] · packages/ui/src/atoms/field-message/types.ts)
+### Flag
+catalog[] · docs/catalog.json · @egdev/ui · atom · —
+- Flag (components[] · packages/ui/src/atoms/flag/types.ts): One decorative national flag with fixed inline SVG artwork for a named host.
+  - Visual anatomy (source classes; unresolved is not a guessed value):
+    - flagFrameVariants base: rounded-[calc(var(--radius-sm)/2)] → --radius-sm
+  - code: enum (es, gb); Lowercase country code: Spain (es) or the United Kingdom (gb). (components[] · packages/ui/src/atoms/flag/types.ts)
 ### Gauge
 catalog[] · docs/catalog.json · @egdev/ui · atom · — (native role=meter)
 - Gauge (components[] · packages/ui/src/atoms/gauge/types.ts): A passive, bounded circular measurement; center content must be non-interactive.
@@ -4072,6 +4078,7 @@ Not exported:
 - files-received: onFiles; approved; Dropzone; Notification carrying the files the user picked, dropped or pasted into a file target. (propNaming[] · skills/_shared/prop-naming.json)
 - files-rejected: onFilesRejected; approved; AttachmentField; Notification carrying the files a file field refused to attach, each with the rule it broke. (propNaming[] · skills/_shared/prop-naming.json)
 - filled-glyph: filled; approved; Icon; Renders a stroke glyph with a solid currentColor fill in addition to its stroke. (propNaming[] · skills/_shared/prop-naming.json)
+- flag-country-code: code; proposed; Flag; Lowercase country code identifying one flag in the component's closed artwork set. (propNaming[] · skills/_shared/prop-naming.json)
 - floating-align: align; approved; Menu, PopoverContent; Alignment of floating content along the chosen side of its trigger (start, center or end) before collision handling. (propNaming[] · skills/_shared/prop-naming.json)
 - floating-side: side; approved; Menu, PopoverContent, Tooltip; The preferred side of the trigger where floating content is placed before collision handling. (propNaming[] · skills/_shared/prop-naming.json)
 - grid-columns: columnCount; approved; Grid; Number of equal-width columns of a grid layout container. (propNaming[] · skills/_shared/prop-naming.json)

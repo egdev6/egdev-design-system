@@ -934,9 +934,9 @@ test('artifact identifies the design system and its package version set', () => 
   const artifact = read('packages/system/design-system.json');
   assert.equal(artifact.name, 'egdev-design-system');
   assert.equal(artifact.schemaVersion, '1.0.0');
-  assert.equal(artifact.components.length, 192);
-  assert.equal(artifact.catalog.length, 117);
-  assert.equal(artifact.propNaming.length, 217);
+  assert.equal(artifact.components.length, 193);
+  assert.equal(artifact.catalog.length, 118);
+  assert.equal(artifact.propNaming.length, 218);
   assert.deepEqual(
     artifact.packages,
     ['tokens', 'ui'].map((name) => {
@@ -954,6 +954,38 @@ test('artifact includes public component exports and their own props', () => {
     gauge.props.some(({ name }) => name === 'value'),
     'Gauge documents its own value prop'
   );
+});
+
+test('Flag publishes the decorative atom and its required country code (#740)', () => {
+  const { components, catalog, propNaming } = read('packages/system/design-system.json');
+  const flag = components.find(({ name }) => name === 'Flag');
+  assert.equal(flag.package, '@egdev/ui');
+  assert.equal(flag.props.length, 1);
+  assert.deepEqual(flag.props[0], {
+    name: 'code',
+    type: 'enum',
+    required: true,
+    default: null,
+    description: 'Lowercase country code: Spain (es) or the United Kingdom (gb).',
+    deprecated: false,
+    values: ['es', 'gb']
+  });
+  assert.deepEqual(
+    catalog.find(({ name }) => name === 'Flag'),
+    {
+      name: 'Flag',
+      level: 'atom',
+      package: '@egdev/ui',
+      radix: '—',
+      composes: [],
+      action: 'nuevo',
+      available: true
+    }
+  );
+  const code = propNaming.find(({ id }) => id === 'flag-country-code');
+  assert.equal(code.name, 'code');
+  assert.equal(code.status, 'proposed');
+  assert.deepEqual(code.components, ['Flag']);
 });
 
 test('compound parts expose source descriptions and child constraints', () => {
@@ -3843,7 +3875,8 @@ test('enum values are complete, typed and sorted independently of recipe axes', 
       }
     }
   }
-  assert.equal(enumCount, 173);
+  // Flag adds the required country-code enum, not a recipe axis (#740).
+  assert.equal(enumCount, 174);
   // Closing now uses its existing titleVariant prop as a heading recipe axis (#737).
   assert.equal(axisCount, 95);
   assert.deepEqual(propValues(artifact, 'ColorSwatchGroup', 'size'), ['md', 'sm']);
