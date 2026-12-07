@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.6.6
 
 ### Changed
 
-- Look up GaugeGroup `decorative` and the widened `decorative` naming convention. The README
-  examples match the updated system artifact; tools and schemas are unchanged. Refs #746.
+- Look up GaugeGroup `decorative` and the widened `decorative` naming convention in the pinned
+  `@egdev/system` 0.32.0 artifact. The README examples match; tools and schemas are unchanged.
+  Refs #746.
 
 ## 0.6.5
 
