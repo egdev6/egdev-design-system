@@ -337,7 +337,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -818,7 +818,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -1838,7 +1838,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -1848,7 +1848,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -2365,7 +2365,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -2422,7 +2422,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -2459,7 +2459,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -2526,7 +2526,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -2563,7 +2563,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -4160,7 +4160,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       },
       {
@@ -4684,16 +4684,16 @@
   {
     "id": "decorative-separation",
     "name": "decorative",
-    "meaning": "Whether a passive separator is visual decoration rather than a meaningful content boundary exposed to assistive technology.",
-    "whenToUse": "A separator supports both decorative use beside text and semantic use between content regions without changing its paint.",
-    "avoid": "Hiding meaningful content, naming controls, interactive window splitters, visibility toggles or changing focus behavior.",
+    "meaning": "Whether passive visual decoration is hidden from assistive technology rather than exposed as meaningful content, such as a separator beside text or a measurement diagram inside a named action.",
+    "whenToUse": "A passive component supports both a semantic use and a decorative use without changing its paint, for example a separator between content regions or a diagram whose meaning another element already conveys.",
+    "avoid": "Hiding the only representation of meaningful content, naming controls, interactive window splitters, visibility toggles or changing focus behavior.",
     "status": "approved",
     "aliases": [],
     "exceptions": [],
     "approval": {
-      "reference": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "reference": "docs/components/gauge-group/v0.5/prop-naming-approval.json",
       "scope": "convention:decorative-separation",
-      "contentHash": "sha256:2de412c2d3093a4d26054772a3c483d68ac81e342850449dd6fdcd1543f48006"
+      "contentHash": "sha256:0e4550306b0cbb26d7d23cb36298cb39e3017fdab36b4abca01f0737c6a0a17d"
     },
     "usages": [
       {
@@ -4704,6 +4704,16 @@
           "path": "packages/ui/src/primitives/divider/types.ts",
           "symbol": "DividerProps",
           "revision": "sha256:34e4dece18b59fe810f9bf76aa3d799ee6ae759348776fa1513de7425413d152"
+        }
+      },
+      {
+        "component": "GaugeGroup",
+        "type": "boolean",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/gauge-group/types.ts",
+          "symbol": "GaugeGroupProps",
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       }
     ]
@@ -9911,7 +9921,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       }
     ]
@@ -9984,7 +9994,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupProps",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       }
     ]
@@ -10017,7 +10027,7 @@
         "source": {
           "path": "packages/ui/src/molecules/gauge-group/types.ts",
           "symbol": "GaugeGroupRing.color",
-          "revision": "sha256:dd88d4f7321743bcdc6f7406c0211ccb53fbfc0ced01fa492c33c20afc3d44de"
+          "revision": "sha256:55c14fb9e56723582f00a6e285df8b3bbbc83e198cdcddae9de06bc7bae8b770"
         }
       }
     ]

@@ -370,7 +370,15 @@ const expected: Record<string, Record<string, string | false>> = {
     size: 'select',
     hideValue: 'boolean'
   },
-  gaugegroup: { label: 'text', items: false, size: false, density: 'select', hideList: 'boolean', center: false },
+  gaugegroup: {
+    label: 'text',
+    items: false,
+    size: false,
+    density: 'select',
+    hideList: 'boolean',
+    decorative: 'boolean',
+    center: false
+  },
   articlefeature: {
     title: 'text',
     href: 'text',
@@ -876,7 +884,7 @@ const ownPropCounts: Record<string, number> = {
   topbarsearchfull: 1,
   topbarusermenu: 1,
   colorswatchgroup: 7,
-  gaugegroup: 6,
+  gaugegroup: 7,
   articlefeature: 10,
   articlefeaturecover: 4,
   terminalcard: 3,
@@ -1679,6 +1687,9 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.hideList?.control).toEqual({ type: 'boolean' });
     expect(argTypes.hideList?.type?.required).not.toBe(true);
     expect(argTypes.hideList?.table?.defaultValue?.summary).toBe('false');
+    expect(argTypes.decorative?.control).toEqual({ type: 'boolean' });
+    expect(argTypes.decorative?.type?.required).not.toBe(true);
+    expect(argTypes.decorative?.table?.defaultValue?.summary).toBe('false');
     for (const name of ['id', 'title', 'aria-describedby', 'className']) {
       expect(argTypes[name], name).toBeDefined();
     }

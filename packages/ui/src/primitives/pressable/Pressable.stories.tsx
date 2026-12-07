@@ -69,11 +69,7 @@ function OrbDisclosure(args: PressableProps) {
           args.onClick?.(event);
         }}
       >
-        <svg aria-hidden='true' focusable='false' className='block size-14'>
-          <foreignObject width='100%' height='100%'>
-            <GaugeGroup label='System load' items={readings} size='sm' density='compact' hideList={true} center='IO' />
-          </foreignObject>
-        </svg>
+        <GaugeGroup label='System load' items={readings} size='sm' density='compact' decorative={true} center='IO' />
       </Pressable>
       <dl id={panelId} hidden={!expanded}>
         {readings.map(({ label, valueText }) => (
@@ -88,8 +84,8 @@ function OrbDisclosure(args: PressableProps) {
 }
 
 /**
- * The compact three-reading GaugeGroup supplies the diameter. SVG keeps its flow markup out of the
- * button's HTML content model and hides decorative art. Activating the orb exposes the separate readings.
+ * The compact three-reading GaugeGroup supplies the diameter. Its decorative render is hidden phrasing
+ * content, valid inside the button. Activating the orb exposes the separate readings.
  */
 export const CompactOrb: Story = {
   args: { label: 'Performance readings', radius: 'full', onClick: action('onClick') },

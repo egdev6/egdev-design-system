@@ -5,18 +5,33 @@ import { useGaugeGroup } from './useGaugeGroup';
 /** Independent passive measurements with a decorative concentric diagram. */
 export const GaugeGroup: FC<GaugeGroupProps> = (props) => {
   const group = useGaugeGroup(props);
+  const diagram = (
+    <>
+      {group.rows.map(
+        (row, index) =>
+          row.available && (
+            <span className={row.slotClassName} key={index}>
+              <span className={row.arcClassName} data-state={row.state} style={row.arcStyle} />
+            </span>
+          )
+      )}
+      {group.showCenter && <span className={group.centerClassName}>{group.center}</span>}
+    </>
+  );
+  if (group.decorative) {
+    // Phrasing-only markup, hidden as a whole, so it is valid inside a native button.
+    return (
+      <span {...group.rootProps}>
+        <span className={group.frameClassName} style={group.frameStyle}>
+          {diagram}
+        </span>
+      </span>
+    );
+  }
   return (
     <div {...group.rootProps}>
       <div className={group.frameClassName} style={group.frameStyle} aria-hidden='true'>
-        {group.rows.map(
-          (row, index) =>
-            row.available && (
-              <span className={row.slotClassName} key={index}>
-                <span className={row.arcClassName} data-state={row.state} style={row.arcStyle} />
-              </span>
-            )
-        )}
-        {group.showCenter && <span className={group.centerClassName}>{group.center}</span>}
+        {diagram}
       </div>
       {/* Keep list semantics in Safari even with list-style: none. */}
       <ol className={group.listClassName} role='list'>

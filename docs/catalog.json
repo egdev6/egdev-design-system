@@ -129,7 +129,7 @@
     "radix": "native button / Slot",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React primitive under the [v0.1 contract](components/pressable/v0.1/spec.md) ([#741](https://github.com/egdev6/egdev-design-system/issues/741)): content-sized, unpainted native button or Radix Slot host with a required accessible name, md/full radius presets, token-backed focus and motion, forwarded refs and disabled behavior. No stylesheet. GaugeGroup and Surface are example content, not runtime dependencies."
+    "notas": "Implemented React primitive under the [v0.2 contract](components/pressable/v0.2/spec.md) ([#741](https://github.com/egdev6/egdev-design-system/issues/741), [#746](https://github.com/egdev6/egdev-design-system/issues/746)): content-sized, unpainted native button or Radix Slot host with a required accessible name, md/full radius presets, token-backed focus and motion, forwarded refs and disabled behavior. No stylesheet. A decorative GaugeGroup and Surface are example content, not runtime dependencies."
   },
   {
     "actual": "Button",
@@ -1042,7 +1042,7 @@
     "radix": "— (native group and meters)",
     "compone": "Shared private Gauge geometry",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui under [v0.4 (#724)](components/gauge-group/v0.4/spec.md): one to three independent passive readings with a decorative transparent concentric diagram and ordered list. A finite positive numeric size sets the diameter in CSS pixels and scales ring inset and stroke; `hideList` visually hides the list without removing it from the accessibility tree. Compact density halves the inter-ring gap without changing the diameter or stroke. Optional `GaugeGroupRing.color` accepts an opaque six-digit sRGB hex for an available normal reading's arc only. Non-normal conditions keep their own paint and text cues. No aggregate or GaugeDock extension."
+    "notas": "Implemented in @egdev/ui under [v0.5 (#746)](components/gauge-group/v0.5/spec.md): one to three independent passive readings with a decorative transparent concentric diagram and ordered list. A finite positive numeric size sets the diameter in CSS pixels and scales ring inset and stroke; `hideList` visually hides the list without removing it from the accessibility tree. Compact density halves the inter-ring gap without changing the diameter or stroke. Optional `GaugeGroupRing.color` accepts an opaque six-digit sRGB hex for an available normal reading's arc only. Non-normal conditions keep their own paint and text cues. `decorative` renders only the hidden diagram as phrasing content, valid inside Pressable. No aggregate or GaugeDock extension."
   },
   {
     "actual": "—",

@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Put a compact GaugeGroup inside `Pressable` with `decorative`: it renders only the diagram as
+  hidden phrasing content, valid inside a button, while the action's label names it. The Pressable
+  `CompactOrb` example no longer needs an SVG `foreignObject`. (#746)
+
 ## 0.29.0
 
 ### Added
