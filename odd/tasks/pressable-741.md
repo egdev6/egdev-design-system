@@ -11,7 +11,7 @@ Quorb request; the owner chose a new primitive on 2026-12-07 in this session. Pl
 
 - T1 — S1–S2 primitive (cataloging, spec, component) — worker — done (11 tests; name Pressable confirmed)
 - T2 — rename shape → radius (L3) + integration (barrel, registry, catalog, artifacts) — worker — done (5,077 tests; prepass 0; Chromium orb captures reviewed)
-- T3 — full Verify, PR, release, close #741, notify Quorb — parent — in progress
+- T3 — full Verify, PR, release, close #741, notify Quorb — parent — done (PR #744, release #745; #741 closed; Quorb notified)
 
 ## Log
 
