@@ -2330,6 +2330,16 @@
           "symbol": "EmbedProps",
           "revision": "sha256:debbddc467385adcdbe1ce8cdbb9ab7fd6c0d294c7abee1ad536070dc60fae39"
         }
+      },
+      {
+        "component": "Pressable",
+        "type": "string",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/primitives/pressable/types.ts",
+          "symbol": "PressableProps",
+          "revision": "sha256:bd5d80530be72550fda8929e8e22d2ca5923de7c46f89d6995a0078bd0247b2e"
+        }
       }
     ]
   },
@@ -3190,6 +3200,16 @@
           "path": "packages/ui/src/primitives/grid/types.ts",
           "symbol": "GridItemProps",
           "revision": "sha256:10398d7b05fbcf83df1dc4b41522f1fa1b4bbee79f8c66359ce8fd2f9a815a39"
+        }
+      },
+      {
+        "component": "Pressable",
+        "type": "boolean",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/primitives/pressable/types.ts",
+          "symbol": "PressableProps",
+          "revision": "sha256:bd5d80530be72550fda8929e8e22d2ca5923de7c46f89d6995a0078bd0247b2e"
         }
       }
     ]
@@ -7346,6 +7366,16 @@
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
           "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
+        }
+      },
+      {
+        "component": "Pressable",
+        "type": "PressableRadius (md|full)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/primitives/pressable/types.ts",
+          "symbol": "PressableProps",
+          "revision": "sha256:bd5d80530be72550fda8929e8e22d2ca5923de7c46f89d6995a0078bd0247b2e"
         }
       }
     ]

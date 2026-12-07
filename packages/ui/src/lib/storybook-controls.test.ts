@@ -154,7 +154,8 @@ const components = [
   ['Breadcrumb', 'molecules/breadcrumb'],
   ['Embed', 'atoms/embed'],
   ['ColorSwatchGroup', 'molecules/color-swatch-group'],
-  ['Flag', 'atoms/flag']
+  ['Flag', 'atoms/flag'],
+  ['Pressable', 'primitives/pressable']
 ] as const;
 const expectedIconNames = [
   'github',
@@ -660,6 +661,7 @@ const expected: Record<string, Record<string, string | false>> = {
     children: false,
     level: 'select'
   },
+  pressable: { label: 'text', radius: 'select', asChild: 'boolean', children: false },
   surface: { tone: 'select', elevation: 'select', padding: 'select', radius: 'select', asChild: 'boolean' },
   visuallyhidden: { children: false, asChild: 'boolean' },
   skeleton: { variant: 'select', size: 'select', pulse: 'boolean' },
@@ -967,6 +969,7 @@ const ownPropCounts: Record<string, number> = {
   griditem: 3,
   text: 8,
   heading: 7,
+  pressable: 4,
   surface: 5
 };
 const ownPropCount = (name: string): number => {
@@ -1225,6 +1228,21 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(argTypes.actions).toMatchObject({ control: false, type: { required: false } });
     expect(argTypes.actions?.table?.disable).toBeUndefined();
     expect(argTypes.actions?.table?.defaultValue).toBeUndefined();
+    expect(args).toEqual({});
+  });
+
+  it('presents the required Pressable name and optional radius and Slot controls without injecting args (#741)', () => {
+    const { argTypes, args } = story('Pressable');
+    expect(argTypes.label).toMatchObject({ control: { type: 'text' }, type: { name: 'string', required: true } });
+    expect(argTypes.label?.table?.defaultValue).toBeUndefined();
+    expect(argTypes.radius).toMatchObject({
+      control: { type: 'select' },
+      options: ['md', 'full'],
+      type: { required: false }
+    });
+    expect(argTypes.asChild).toMatchObject({ control: { type: 'boolean' }, type: { required: false } });
+    expect(argTypes.children).toMatchObject({ control: false, type: { required: false } });
+    expect(argTypes.shape).toBeUndefined();
     expect(args).toEqual({});
   });
 
@@ -1868,6 +1886,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
         'Grid',
         'GridItem',
         'Text',
+        'Pressable',
         'Surface',
         'Link',
         'IconButton',
@@ -1935,6 +1954,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       }
     ],
     ['Heading', { variant: '"section"', foreground: '"inherit"', tone: '"canvas"', accentBreak: 'true', level: '2' }],
+    ['Pressable', { radius: '"md"', asChild: 'false' }],
     ['Prose', { size: '"md"', tone: '"canvas"' }],
     ['EmptyState', { level: '3' }],
     ['Surface', { tone: '"surface-1"', elevation: '1', padding: '"md"', radius: '"xl"', asChild: 'false' }],

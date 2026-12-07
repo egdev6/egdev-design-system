@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Look up `Pressable` and its `md` and `full` radius presets. The README search totals match the
+  updated system artifact; tools and schemas are unchanged. Refs #741.
+
 ## 0.6.4
 
 ### Changed

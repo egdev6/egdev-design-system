@@ -10949,6 +10949,48 @@ test('SectionHeader ships native passive SSR composition with decorative rule an
   }
 });
 
+test('Pressable ships its focus and motion utilities in the production stylesheet (#741)', () => {
+  const source = readFileSync(resolve(root, 'packages/ui/src/styles/compiled.css'), 'utf8');
+  assert.match(source, /^@source "\.\.\/primitives\/pressable\/types\.ts";$/m);
+  const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  const rule = (utility, state, declaration, guards = []) => {
+    const selector = `.${utility.replace(/[^\w-]/g, '\\$&')}`;
+    const index = utilities.indexOf(selector);
+    assert.ok(index >= 0, `Missing emitted utility ${utility}`);
+    const block = cssBlock(utilities.slice(index), /^[^{]+\{/);
+    assert.ok(block.slice(selector.length, block.indexOf('{')).includes(state), utility);
+    assert.match(block, declaration, utility);
+    const conditions = enclosingBlocks(utilities, index).join(' ').replace(/\s/g, '');
+    for (const guard of guards) {
+      assert.ok(conditions.includes(guard), `${utility} must be inside ${guard}`);
+    }
+    return block;
+  };
+  rule('focus-visible:[box-shadow:var(--shadow-focus)]', ':focus-visible', /box-shadow:\s*var\(--shadow-focus\)/);
+  for (const [utility, declaration] of [
+    ['outline-solid', /outline-style:\s*solid/],
+    ['outline-(length:--focus-width)', /outline-width:\s*var\(--focus-width\)/],
+    ['outline-offset-(--focus-offset)', /outline-offset:\s*var\(--focus-offset\)/],
+    ['outline-[color:Highlight]', /outline-color:\s*highlight/i]
+  ]) {
+    rule(`forced-colors:focus-visible:${utility}`, ':focus-visible', declaration, ['(forced-colors:active)']);
+  }
+  const enabled = '[&:not(:disabled):not([data-disabled])';
+  const noPreference = '(prefers-reduced-motion:no-preference)';
+  for (const [utility, state, guards] of [
+    [
+      `motion-safe:${enabled}:not(:active)]:hover:-translate-y-(--border-width)`,
+      ':hover',
+      [noPreference, '(hover:hover)']
+    ],
+    [`motion-safe:${enabled}]:active:translate-y-(--border-width)`, ':active', [noPreference]]
+  ]) {
+    const block = rule(utility, state, /--tw-translate-y:[^;]*var\(--border-width\)/, guards);
+    assert.match(block, /\btranslate:\s*var\(--tw-translate-x\)\s+var\(--tw-translate-y\)/);
+  }
+});
+
 test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal and Slot with passive SSR semantics', async () => {
   const exported = await import(artifact('ui', ui.exports['.'].import));
   assert.deepEqual(
@@ -11070,6 +11112,7 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
       'PopoverContent',
       'PopoverTrigger',
       'Portal',
+      'Pressable',
       'PreviewFrame',
       'ProgressBar',
       'ProjectCard',
@@ -11244,6 +11287,11 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'Surface must be a React 18-compatible forwardRef bridge with a public ref'
   );
   assert.equal(typeof exported.surfaceVariants, 'function', 'Surface composition recipe must stay a public export');
+  assert.equal(
+    exported.Pressable?.$$typeof,
+    Symbol.for('react.forward_ref'),
+    'Pressable forwards native and slotted refs'
+  );
   for (const name of ['Text', 'Heading']) {
     assert.equal(typeof exported[name], 'function', `${name} must be a plain function component without a ref API`);
   }
@@ -11598,6 +11646,9 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'PopoverTriggerProps',
     'Portal',
     'PortalProps',
+    'Pressable',
+    'PressableProps',
+    'PressableRadius',
     'PreviewFrame',
     'PreviewFrameProps',
     'PreviewFrameZone',
@@ -12113,6 +12164,9 @@ test('UI root exports the layout primitives, Surface, Gauge, AspectRatio, Portal
     'MeterRowVariant',
     'Portal',
     'PortalProps',
+    'Pressable',
+    'PressableProps',
+    'PressableRadius',
     'Prose',
     'ProseProps',
     'ProseSize',

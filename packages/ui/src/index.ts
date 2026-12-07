@@ -231,6 +231,8 @@ export type { LabelProps, LabelVariant } from './primitives/label';
 export { Label, labelVariants } from './primitives/label';
 export type { PortalProps } from './primitives/portal';
 export { Portal } from './primitives/portal';
+export type { PressableProps, PressableRadius } from './primitives/pressable';
+export { Pressable } from './primitives/pressable';
 export type { ProseProps, ProseSize, ProseTone } from './primitives/prose';
 export { Prose } from './primitives/prose';
 export * from './primitives/skeleton';

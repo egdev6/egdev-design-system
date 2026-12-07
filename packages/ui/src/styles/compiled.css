@@ -73,6 +73,7 @@
 @source "../primitives/divider/types.ts";
 @source "../primitives/grid/types.ts";
 @source "../primitives/label/types.ts";
+@source "../primitives/pressable/types.ts";
 @source "../primitives/prose/types.ts";
 
 @source "../primitives/skeleton/types.ts";

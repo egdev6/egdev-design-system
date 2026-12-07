@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Use `Pressable` to give caller-sized content a named native action or Radix Slot host without
+  adding button paint. Its `md` and `full` radius presets preserve visible focus on tiles and
+  circular controls such as a compact GaugeGroup orb. (#741)
+
 ## 0.28.0
 
 ### Added

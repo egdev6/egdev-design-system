@@ -2981,6 +2981,7 @@ describe('Storybook TypeScript docgen contract', () => {
       './primitives/grid',
       './primitives/label',
       './primitives/portal',
+      './primitives/pressable',
       './primitives/prose',
       './primitives/skeleton',
       './primitives/slot',
@@ -3110,6 +3111,7 @@ describe('Storybook TypeScript docgen contract', () => {
       'PopoverContent',
       'PopoverTrigger',
       'Portal',
+      'Pressable',
       'PreviewFrame',
       'ProgressBar',
       'ProjectCard',
@@ -3779,7 +3781,38 @@ describe('Storybook TypeScript docgen contract', () => {
       source('primitives/stack/Cluster.tsx'),
       source('primitives/text/Text.tsx'),
       source('primitives/text/Heading.tsx'),
-      source('primitives/surface/Surface.tsx')
+      source('primitives/surface/Surface.tsx'),
+      source('primitives/pressable/Pressable.tsx')
+    ]);
+  });
+
+  it('extracts Pressable naming, radius and Slot metadata from the public declarations (#741)', () => {
+    const path = 'primitives/pressable';
+    const props = docs.find(({ displayName }) => displayName === 'Pressable')?.props ?? {};
+    expect(publicAPI.Pressable).toBeDefined();
+    expect(props.label).toMatchObject({ required: true, defaultValue: null, tags: { control: 'text' } });
+    // Docgen concatenates the identical tags from the two branches; the enhancer reconciles them.
+    expect(props.asChild).toMatchObject({
+      required: false,
+      type: { name: 'boolean' },
+      tags: { control: 'boolean\nboolean' }
+    });
+    expect(normalize(props.asChild?.defaultValue?.value)).toBe('false');
+    expect(props.radius).toMatchObject({ required: false, type: { name: 'enum' }, tags: { control: 'select' } });
+    expect(normalize(props.radius?.defaultValue?.value)).toBe('md');
+    expect(props.radius?.type.value.map(({ value }: { value: string }) => normalize(value))).toEqual(['md', 'full']);
+    expect(props.children).toMatchObject({
+      required: false,
+      defaultValue: null,
+      tags: { control: 'false\nfalse', controlReason: expect.stringMatching(/Non-serializable React/) }
+    });
+    expect(props.shape).toBeUndefined();
+    expect(exportedStoryNames(ast(source(`${path}/Pressable.stories.tsx`)))).toEqual([
+      'Default',
+      'Disabled',
+      'AsChildLink',
+      'CompactOrb',
+      'RoundedTile'
     ]);
   });
 
@@ -4714,7 +4747,8 @@ describe('Storybook TypeScript docgen contract', () => {
       'Cluster',
       'Text',
       'Heading',
-      'Surface'
+      'Surface',
+      'Pressable'
     ]);
     expect(Object.keys(gaugeControls)).toHaveLength(8);
   });

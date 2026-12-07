@@ -121,6 +121,17 @@
     "notas": "Implemented native form label via `@radix-ui/react-label`: `field`/`choice` typography, `eg-label`, native association and forwarded label ref. No stylesheet or `asChild`; future Field composes it. Contract: [#87](https://github.com/egdev6/egdev-design-system/issues/87)."
   },
   {
+    "actual": "—",
+    "nivelActual": "—",
+    "nombre": "Pressable",
+    "nivel": "primitive",
+    "destino": "ui",
+    "radix": "native button / Slot",
+    "compone": "—",
+    "accion": "nuevo",
+    "notas": "Implemented React primitive under the [v0.1 contract](components/pressable/v0.1/spec.md) ([#741](https://github.com/egdev6/egdev-design-system/issues/741)): content-sized, unpainted native button or Radix Slot host with a required accessible name, md/full radius presets, token-backed focus and motion, forwarded refs and disabled behavior. No stylesheet. GaugeGroup and Surface are example content, not runtime dependencies."
+  },
+  {
     "actual": "Button",
     "nivelActual": "átomo",
     "nombre": "Button",

@@ -915,7 +915,14 @@ const postReceiptUsages = [
   { conventionId: 'slot-composition', source: 'packages/ui/src/primitives/grid/types.ts#GridProps' },
   { conventionId: 'slot-composition', source: 'packages/ui/src/primitives/grid/types.ts#GridItemProps' },
   { conventionId: 'progress-fill-color', source: 'packages/ui/src/atoms/progress-bar/types.ts#ProgressBarProps.color' },
-  { conventionId: 'progress-fill-color', source: 'packages/ui/src/molecules/gauge-group/types.ts#GaugeGroupRing.color' }
+  {
+    conventionId: 'progress-fill-color',
+    source: 'packages/ui/src/molecules/gauge-group/types.ts#GaugeGroupRing.color'
+  },
+  ...['accessible-name', 'slot-composition', 'corner-radius'].map((conventionId) => ({
+    conventionId,
+    source: 'packages/ui/src/primitives/pressable/types.ts#PressableProps'
+  }))
 ];
 // These proposed or independently approved conventions postdate the immutable historical receipts.
 const postReceiptProposals = [
