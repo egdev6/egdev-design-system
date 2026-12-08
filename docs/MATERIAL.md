@@ -80,6 +80,21 @@ pie:      background: var(--color-surface-0); border-top: 1px solid var(--color-
 - **Bandas.** Cabecera de TerminalCard y CommunityCard en `surface-2`; pie de NowCard en `surface-0`.
 - Historical location: `legacy/bundle.css`. Preserve these styles and consumers until visual parity and an explicitly approved migration; porting does not automatically authorize moving/deleting rules.
 
+## App-controlled surface opacity
+
+`--color-surface-overlay` is level 2 at a fixed alpha. When an app lets the user scale a floating surface's opacity at runtime ([#750](https://github.com/egdev6/egdev-design-system/issues/750)), derive the fill from the level-2 token instead of re-declaring its RGB value. No extra token is needed:
+
+```css
+/* --panel-alpha: app-owned number from 0 to 1 */
+background-color: color-mix(in srgb, var(--color-surface-2) calc(var(--panel-alpha) * 100%), transparent);
+```
+
+The equivalent Tailwind v4 utility is `bg-surface-2/[calc(var(--panel-alpha)*100%)]`; `bg-surface-2/(--panel-alpha)` works only when the property holds a percentage. Both fall back to solid level 2 without `color-mix`. The fill follows the register, because Pulso redefines level 2.
+
+- At 1 the result is solid level 2. Keep the floating-surface edge, elevation and blur; this replaces only the fill.
+- Lower alpha shows more backdrop. Text and controls on the surface must keep 4.5:1 and 3:1 against the actual composite, so clamp the app's minimum or ensure a dark, controlled backdrop.
+- Use solid level 2 when the user requests reduced transparency, and in forced colors.
+
 ## Pulso website register
 
 The old grey reading wash above is historical for the website; Grafito apps and legacy styles are unchanged. The Pulso host sets `data-eg-register="pulso"` on `<html>` before first paint and paints the body from the document tokens. Keep `WebTemplate`, `SectionShell register="pro"`, and `Footer register="none"` transparent in reading groups. Put scenic effects behind content; do not add washes or masks at reading seams.
