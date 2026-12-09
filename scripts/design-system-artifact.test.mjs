@@ -1506,7 +1506,7 @@ test('publishes the Table caption and alignment contract and compact Kbd and rec
   assert.deepEqual(namingCore(propNaming.find(({ id }) => id === 'table-cell-vertical-alignment')), {
     id: 'table-cell-vertical-alignment',
     name: 'verticalAlign',
-    status: 'proposed',
+    status: 'approved', // owner approval 2026-12-09 (#776)
     components: ['Table']
   });
 });
