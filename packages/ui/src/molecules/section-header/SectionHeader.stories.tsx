@@ -51,10 +51,10 @@ export const AccentBreak: Story = {
 export const MissingOptionalParts: Story = {
   args: { title: 'Nothing reserved.' },
   render: (args) => (
-    <>
+    <main>
       <SectionHeader {...args} variant='split' eyebrow='No lede' />
       <SectionHeader {...args} variant='inline' lede='No eyebrow means no orphan rule.' />
-    </>
+    </main>
   )
 };
 
@@ -62,14 +62,14 @@ export const MissingOptionalParts: Story = {
 export const HeadingLevels: Story = {
   args: { title: 'Document hierarchy.' },
   render: (args) => (
-    <>
+    <main>
       <SectionHeader {...args} level={1} />
       <SectionHeader {...args} level={2} />
       <SectionHeader {...args} level={3} />
       <SectionHeader {...args} level={4} />
       <SectionHeader {...args} level={5} />
       <SectionHeader {...args} level={6} />
-    </>
+    </main>
   )
 };
 
@@ -119,10 +119,10 @@ export const Multilingual: Story = {
     ]
   },
   render: (args) => (
-    <div className='flex flex-col gap-10'>
+    <main className='flex flex-col gap-10'>
       <SectionHeader {...args} variant='stack' />
       <SectionHeader {...args} variant='split' />
       <SectionHeader {...args} variant='inline' />
-    </div>
+    </main>
   )
 };

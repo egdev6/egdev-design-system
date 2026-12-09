@@ -88,7 +88,7 @@ function OrbDisclosure(args: PressableProps) {
  * content, valid inside the button. Activating the orb exposes the separate readings.
  */
 export const CompactOrb: Story = {
-  args: { label: 'Performance readings', radius: 'full', onClick: action('onClick') },
+  args: { label: 'IO performance readings', radius: 'full', onClick: action('onClick') },
   render: (args) => <OrbDisclosure {...args} />
 };
 

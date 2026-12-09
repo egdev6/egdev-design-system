@@ -348,7 +348,12 @@ export const FillHost: Story = {
         <PanelHeader>
           <h2>Workspace summary</h2>
         </PanelHeader>
-        <PanelBody>{longBody}</PanelBody>
+        <PanelBody>
+          <Button variant='secondary' onClick={action('view-details')}>
+            View workspace details
+          </Button>
+          {longBody}
+        </PanelBody>
         <PanelFooter>
           <Button variant='secondary' onClick={action('refresh-summary')}>
             Refresh summary

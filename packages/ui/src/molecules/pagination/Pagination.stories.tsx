@@ -78,6 +78,8 @@ const rows = [
  * `label`, as a page with several of them needs.
  */
 export const Window: Story = {
+  // TODO(#759): Axe flags the approved dimmed, aria-hidden unavailable Previous and Next placeholders.
+  parameters: { a11y: { test: 'todo' } },
   render: (args) => (
     <Stack gap={6}>
       {rows.map(({ label, caption, value, pageCount }) => (

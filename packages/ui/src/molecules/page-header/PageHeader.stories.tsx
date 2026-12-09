@@ -95,11 +95,13 @@ export const Constrained: Story = {
 /** All six semantic ranks retain the same compact recipe; choose rank for the document outline. */
 export const HeadingLevels: Story = {
   render: () => (
-    <Stack>
-      {([1, 2, 3, 4, 5, 6] as const).map((level) => (
-        <PageHeader key={level} title={`Heading level ${level}`} level={level} />
-      ))}
-    </Stack>
+    <main>
+      <Stack>
+        {([1, 2, 3, 4, 5, 6] as const).map((level) => (
+          <PageHeader key={level} title={`Heading level ${level}`} level={level} />
+        ))}
+      </Stack>
+    </main>
   )
 };
 

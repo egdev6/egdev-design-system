@@ -27,10 +27,12 @@ const items: TopBarItem[] = [
 const brand = (
   <TopBarBrand>
     <span className='inline-flex items-center'>
-      <Link href='#home' aria-label='Studio home' arrow={false}>
-        <Logo variant='mark' size='sm' />
+      <Link href='#home' arrow={false}>
+        <span aria-hidden='true'>
+          <Logo variant='mark' size='sm' />
+        </span>
         <span className='flex flex-col'>
-          <span className='font-display text-heading-small uppercase text-fg-default'>Studio</span>
+          <span className='font-display text-heading-small uppercase text-fg-default'>Studio</span>{' '}
           <span className='text-label-default font-[var(--text-body-muted--font-weight)] text-fg-secondary'>
             Design system
           </span>
