@@ -10,9 +10,7 @@
     "interpretation": "Scoped convention approval only; not native review authority."
   },
   "priorReceipts": [],
-  "previouslyProposedNowApproved": [
-    "table-cell-vertical-alignment"
-  ],
+  "previouslyProposedNowApproved": ["table-cell-vertical-alignment"],
   "semanticAmendments": [],
   "entries": [
     {
