@@ -136,7 +136,7 @@ test('invariant 4: every published enum value is found, and a made-up value list
     }
   }
   // Pressable.radius publishes full and md (#741).
-  assert.equal(checked, 833);
+  assert.equal(checked, 840); // #752 adds AppIcon size "xs"; #776 adds Table verticalAlign, Kbd and ShortcutRecorder sizes (+6).
 });
 
 test('invariant 5: no shipped enum prop lacks values', () => {

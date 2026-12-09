@@ -8,6 +8,8 @@ a local tarball from `pnpm release:pack`.
 
 ### Added
 
+- Use `AppIcon size="xs"` for a 20px frame with a 10px monogram fallback and tighter tracking
+  for three graphemes. Existing presets and image behavior are unchanged. (#752)
 - Set Table `verticalAlign="center"` to center body cells; override individual columns with their
   own `verticalAlign`. The table default stays `top`. (#776)
 - Choose `size="sm"` for tighter Kbd padding or a compact ShortcutRecorder. Omitted size and

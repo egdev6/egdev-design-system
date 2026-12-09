@@ -49,19 +49,23 @@ describe('AppIcon public contract', () => {
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 
-  it('shows immediate fallback, then a contained decorative image and exactly one image role', async () => {
-    render(<AppIcon monogram='Ab' src='logo.png' label='Application' />);
-    const root = screen.getByRole('img', { name: 'Application' });
-    expect(root).toHaveTextContent('Ab');
-    expect(root.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(root.querySelector('img')).toBeNull();
-    await settleImage('load');
-    await waitFor(() => expect(root.querySelector('img')).toHaveAttribute('src', 'logo.png'));
-    expect(root.querySelector('img')).toHaveAttribute('alt', '');
-    expect(root.querySelector('img')).toHaveClass('size-full', 'object-contain', 'object-center');
-    expect(root).not.toHaveTextContent('Ab');
-    expect(screen.getAllByRole('img')).toEqual([root]);
-  });
+  it.each([undefined, 'xs'] as const)(
+    'shows immediate fallback then a contained decorative image at %s',
+    async (size) => {
+      render(<AppIcon monogram='Ab' src='logo.png' label='Application' size={size} />);
+      const root = screen.getByRole('img', { name: 'Application' });
+      expect(root).toHaveTextContent('Ab');
+      expect(root.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+      expect(root.querySelector('img')).toBeNull();
+      await settleImage('load');
+      await waitFor(() => expect(root.querySelector('img')).toHaveAttribute('src', 'logo.png'));
+      expect(root.querySelector('img')).toHaveAttribute('alt', '');
+      expect(root.querySelector('img')).toHaveClass('size-full', 'object-contain', 'object-center');
+      expect(root.querySelector('img')).not.toHaveClass('text-micro');
+      expect(root).not.toHaveTextContent('Ab');
+      expect(screen.getAllByRole('img')).toEqual([root]);
+    }
+  );
 
   it('recovers from an error when the source changes and returns to fallback when removed', async () => {
     const { rerender } = render(<AppIcon monogram='Aa' label='Application' src='broken.png' />);
@@ -156,6 +160,37 @@ describe('AppIcon public contract', () => {
   });
 
   it.each([
+    ['A', false],
+    ['AB', false],
+    ['ABC', true],
+    ['👩🏽‍💻A', false],
+    ['A\u0301BC', true]
+  ] as const)('uses the xs micro recipe for %s (compact: %s)', (monogram, compact) => {
+    render(<AppIcon monogram={monogram} label='Application' size='xs' />);
+    const root = screen.getByRole('img', { name: 'Application' });
+    const fallback = screen.getByText(monogram);
+    expect(root).toHaveClass(
+      'eg-app-icon',
+      'eg-surface',
+      'rounded-md',
+      'overflow-hidden',
+      'size-6.25',
+      '[:root[data-eg-register=pulso]_&]:size-5'
+    );
+    expect(root).not.toHaveAttribute('style');
+    expect(root.querySelector('img')).toBeNull();
+    expect(fallback.parentElement).toBe(root);
+    expect(fallback.textContent).toBe(monogram);
+    expect(fallback).toHaveAttribute('aria-hidden', 'true');
+    expect(fallback).toHaveClass('font-sans', 'text-fg-default', 'text-micro', 'place-items-center');
+    if (compact) {
+      expect(fallback).not.toHaveClass('tracking-[var(--text-label-default--letter-spacing)]');
+    } else {
+      expect(fallback).toHaveClass('tracking-[var(--text-label-default--letter-spacing)]');
+    }
+  });
+
+  it.each([
     ['sm', 'size-8', 'text-label-default'],
     ['md', 'size-10', 'text-body-default'],
     ['lg', 'size-12', 'text-body-default']
@@ -171,6 +206,7 @@ describe('AppIcon public contract', () => {
       'text-fg-default',
       text
     );
+    expect(root.firstElementChild).not.toHaveClass('text-micro');
   });
 
   it('uses md by default and merges supported layout classes last', () => {

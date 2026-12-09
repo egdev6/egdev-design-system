@@ -13909,8 +13909,8 @@ const partialTypography = ${JSON.stringify(partialTypography)};
 // Prose v0.1 adds the owner-confirmed --container-prose reading measure (#569): 313 + 1 = 314.
 // Field v0.5 adds six approved row typography declarations (#668): 314 + 6 = 320.
 // #708 adds nine owner-approved stacking layer tokens: 320 + 9 = 329.
-// #726 adds the owner-approved red-250 primitive: 329 + 1 = 330.
-assert.equal(names.length, 330, 'Packed native artifact must expose 330 variables');
+// #726 adds red-250 and #752 adds micro with its three companions: 329 + 1 + 4 = 334.
+assert.equal(names.length, 334, 'Packed native artifact must expose 334 variables');
 for (const token of names) assert.ok(emitted.includes(token + ':'), 'Missing shipped token definition ' + token);
 for (const token of ['--color-surface-0', '--radius-full', '--shadow-well']) assert.ok(emitted.includes('var(' + token + ')'), 'UI must consume shipped token ' + token);
 for (const name of typography) {

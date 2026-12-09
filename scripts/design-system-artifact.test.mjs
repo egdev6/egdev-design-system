@@ -3756,6 +3756,13 @@ test('the generator publishes only authored scope rows and preserves byte-identi
     ['--text-row-label--line-height', '1.35']
   ].map(([name, value]) => ({ name, value, group: 'theme' }));
   const isRowToken = ({ name }) => rowTypography.some((row) => row.name === name);
+  const microTypography = [
+    ['--text-micro', '10px'],
+    ['--text-micro--font-weight', '600'],
+    ['--text-micro--letter-spacing', '-0.08em'],
+    ['--text-micro--line-height', '1.2']
+  ].map(([name, value]) => ({ name, value, group: 'theme' }));
+  const isMicroToken = ({ name }) => /^--text-micro(?:--|$)/.test(name);
   const isLayerToken = ({ name }) => name.startsWith('--z-index-');
   const brandInk = { name: '--color-primitive-red-250', value: '#FF7A93', group: 'theme' };
   const isBrandInk = ({ name }) => name === brandInk.name;
@@ -3765,6 +3772,7 @@ test('the generator publishes only authored scope rows and preserves byte-identi
   const overlayFallback = { name: '--color-surface-overlay', value: 'var(--color-surface-2)', group: 'theme' };
   for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
     assert.deepEqual(artifact.tokens.filter(isRowToken), rowTypography);
+    assert.deepEqual(artifact.tokens.filter(isMicroToken), microTypography);
     assert.deepEqual(artifact.tokens.filter(isLayerToken), layers);
     assert.deepEqual(artifact.tokens.filter(isBrandInk), [brandInk]);
     assert.deepEqual(
@@ -3772,11 +3780,14 @@ test('the generator publishes only authored scope rows and preserves byte-identi
       [overlayFallback],
       '#728: the default fact is the solid fallback, not the conditional 93% fill'
     );
-    assert.equal(artifact.tokens.length, 321 + layers.length);
+    // #752 adds four micro rows, independently asserted above.
+    assert.equal(artifact.tokens.length, 325 + layers.length);
     // Exact 314 sorted default rows, independent of checkout history. After the var-based
     // --shadow-focus pin (Pulso T2b), #728 changes only --color-surface-overlay (theme):
     // rgba(35, 36, 40, 0.84) → var(--color-surface-2). Scoped overlay inks are not default facts.
-    const original = artifact.tokens.filter((row) => !isRowToken(row) && !isLayerToken(row) && !isBrandInk(row));
+    const original = artifact.tokens.filter(
+      (row) => !isRowToken(row) && !isMicroToken(row) && !isLayerToken(row) && !isBrandInk(row)
+    );
     assert.equal(
       createHash('sha256').update(JSON.stringify(original)).digest('hex'),
       'a7e9dc4411d134d41e9a52d6b69aac3ecd784ffe03f9846a4d8ebdc6811add49'

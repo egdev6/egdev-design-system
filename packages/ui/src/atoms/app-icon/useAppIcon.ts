@@ -11,11 +11,13 @@ type AppIconResult = {
   fallbackClassName: string;
 };
 
+const graphemeSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+
 /** Derive passive naming and classes; Radix manages image loading and fallback. */
 export function useAppIcon(props: AppIconProps): AppIconResult {
   // Untyped callers must not override the owned host, semantics or passive behavior.
   const {
-    monogram: _monogram,
+    monogram,
     src,
     label,
     size = 'md',
@@ -37,6 +39,7 @@ export function useAppIcon(props: AppIconProps): AppIconResult {
     ...rest
   } = props as AppIconProps & ComponentPropsWithoutRef<'span'> & { ref?: unknown; asChild?: unknown; alt?: unknown };
   const name = label?.trim() ? label : undefined;
+  const compactTracking = size === 'xs' && [...(graphemeSegmenter?.segment(monogram) ?? monogram)].length === 3;
   return {
     rootProps: {
       ...rest,
@@ -52,6 +55,6 @@ export function useAppIcon(props: AppIconProps): AppIconResult {
     },
     src: src?.trim() ? src : undefined,
     imageClassName: cn(appIconImageVariants()),
-    fallbackClassName: cn(appIconFallbackVariants({ size }))
+    fallbackClassName: cn(appIconFallbackVariants({ size, compactTracking }))
   };
 }

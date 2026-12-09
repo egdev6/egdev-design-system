@@ -5176,7 +5176,8 @@ describe('AppIcon identity metadata contract', () => {
     expect(doc?.props.size?.type.value.map(({ value }: { value: string }) => normalize(value)).sort()).toEqual([
       'lg',
       'md',
-      'sm'
+      'sm',
+      'xs'
     ]);
     expect(defaults(source('atoms/app-icon/useAppIcon.ts'), false)).toEqual({ size: 'md' });
     for (const prop of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className']) {
@@ -5208,6 +5209,7 @@ describe('AppIcon identity metadata contract', () => {
     expect(exportedStoryNames(stories)).toEqual([
       'Default',
       'Sizes',
+      'ExtraSmall',
       'WithImage',
       'NonSquareImage',
       'MissingImage',

@@ -15,8 +15,8 @@ const wideArtwork =
  * Radix Avatar owns image loading and fallback. The existing Surface recipe supplies Material.
  *
  * ## Usage guidelines
- * Supply one or two meaningful grapheme clusters. Add a localized label when meaningful;
- * omit it beside equivalent visible text or within a named control. Source trust belongs to the
+ * Supply one or two meaningful grapheme clusters, or three at xs. Add a localized label
+ * when meaningful; omit it beside equivalent visible text or within a named control. Source trust belongs to the
  * consumer. Root className supports outer placement only, not size or appearance overrides.
  */
 const meta = {
@@ -31,16 +31,19 @@ type Story = StoryObj<typeof meta>;
 /** Required initials only, preserving the decorative md default. */
 export const Default: Story = {};
 
-/** All three approved square sizes and their fallback typography. */
+/** All four square sizes and their fallback typography. */
 export const Sizes: Story = {
   render: () => (
     <div className='flex items-center gap-4'>
-      {(['sm', 'md', 'lg'] as const).map((size) => (
+      {(['xs', 'sm', 'md', 'lg'] as const).map((size) => (
         <AppIcon key={size} monogram='Eg' label={`Example app ${size}`} size={size} />
       ))}
     </div>
   )
 };
+
+/** A 20px frame with a three-letter monogram at 10px and tighter tracking. */
+export const ExtraSmall: Story = { args: { size: 'xs', monogram: 'TVE', label: 'Example provider' } };
 
 /** Self-contained square artwork replaces the fallback when loaded. */
 export const WithImage: Story = { args: { label: 'Example application', src: squareArtwork } };

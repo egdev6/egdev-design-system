@@ -16,6 +16,7 @@ const tokenTypographySizes = [
   'body-muted',
   'label-default',
   'label-eyebrow',
+  'micro',
   'nav-row',
   'nav-group',
   'nav-count',

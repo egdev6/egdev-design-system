@@ -209,6 +209,10 @@ Representative source recipes, not a computed cascade; unresolved means no token
 | --text-meta--font-weight | 600 | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-meta--letter-spacing | 0.08em | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-meta--line-height | 1.3 | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-micro | 10px | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-micro--font-weight | 600 | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-micro--letter-spacing | -0.08em | theme |  | tokens[] · packages/tokens/src/theme.css |
+| --text-micro--line-height | 1.2 | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-nav-count | 11.5px | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-nav-group | 14px | theme |  | tokens[] · packages/tokens/src/theme.css |
 | --text-nav-group--letter-spacing | 0.14em | theme |  | tokens[] · packages/tokens/src/theme.css |
@@ -2154,13 +2158,14 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Avatar
 - AppIcon (components[] · packages/ui/src/atoms/app-icon/types.ts): Passive application identity with Radix-managed image fallback.
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - appIconFallbackVariants base: font-sans → --font-sans
+    - appIconFallbackVariants size=xs: text-micro → --text-micro
     - appIconFallbackVariants size=sm: text-label-default → --text-label-default
     - appIconFallbackVariants size=md: text-body-default → --text-body-default
     - appIconFallbackVariants size=lg: text-body-default → --text-body-default
     - surfaceVariants({ tone: 'surface-1', elevation: 0, radius: 'md', padding: 'none' }) · packages/ui/src/atoms/app-icon/useAppIcon.ts; see Surface anatomy
   - label: string; Accessible app name. An absent or blank label makes the icon decorative. (components[] · packages/ui/src/atoms/app-icon/types.ts)
-  - monogram: string; Consumer-supplied app initials, rendered exactly as provided when the image is unavailable. Supply one or two meaningful grapheme clusters. (components[] · packages/ui/src/atoms/app-icon/types.ts)
-  - size: enum (lg, md, sm); Square frame size. (components[] · packages/ui/src/atoms/app-icon/types.ts)
+  - monogram: string; Consumer-supplied app initials, rendered exactly as provided when the image is unavailable. Supply one or two meaningful grapheme clusters, or three at size xs. (components[] · packages/ui/src/atoms/app-icon/types.ts)
+  - size: enum (lg, md, sm, xs); Square frame size. The xs preset is 20px in Grafito and Pulso. (components[] · packages/ui/src/atoms/app-icon/types.ts)
   - src: string; Identity image source. Empty or whitespace-only values show the monogram instead. (components[] · packages/ui/src/atoms/app-icon/types.ts)
 ### Avatar
 catalog[] · docs/catalog.json · @egdev/ui · atom · Avatar
@@ -4307,7 +4312,7 @@ Not exported:
 - pending-activity: loading; approved; Button, Input; The control has started an operation that is still pending; it stays focusable but cannot be activated again. (propNaming[] · skills/_shared/prop-naming.json)
 - pointer-tilt: pointerTilt; approved; ; Whether a decorative effect may apply a bounded pointer-relative tilt when its motion and input policy permits it. (propNaming[] · skills/_shared/prop-naming.json)
 - portal-container: container; approved; AlertDialogContent, DialogContent, Portal; The DOM node that a component's portalled content is rendered into instead of the document body. (propNaming[] · skills/_shared/prop-naming.json)
-- preset-dimensions: size; approved; AppIcon, Avatar, Button, ColorSwatchGroup, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, Kbd, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, ShortcutRecorder, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle; Component-specific dimensions from the shared SizeScale preset scale: 'sm' \| 'md' \| 'lg' \| 'xl'. (propNaming[] · skills/_shared/prop-naming.json)
+- preset-dimensions: size; approved; AppIcon, Avatar, Button, ColorSwatchGroup, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, Kbd, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, ShortcutRecorder, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle; Component-specific dimensions from the shared SizeScale preset scale: 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'. (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-change: onPressedChange; approved; Chip, Toggle; Notification of a user-driven change of a toggle control's pressed state, with the next boolean. (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-state: pressed; approved; Chip, Toggle; Controlled on/off pressed state of a toggle control, exposed as aria-pressed. (propNaming[] · skills/_shared/prop-naming.json)
 - preview-thumbnail: thumb; approved; SelectTileOption; Decorative preview image data for a selectable option whose identity is already supplied by its visible label. (propNaming[] · skills/_shared/prop-naming.json)

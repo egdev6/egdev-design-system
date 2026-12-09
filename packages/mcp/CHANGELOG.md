@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Look up the micro typography tokens, AppIcon's `xs` preset and the widened size convention
+  through the updated system artifact. Tools and schemas are unchanged. (#752)
 - Look up Table's no-gap caption behavior and body-cell alignment, plus the compact Kbd and
   ShortcutRecorder presets, in the system artifact. Tools and schemas are unchanged. (#776)
 

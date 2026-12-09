@@ -56,7 +56,7 @@ Follow the [owner decision for #761 (L2)](../../odd/tasks/improvements-761.md#lo
 
 - **Refs:** Every new component accepts React 19 `ref` as a prop, typed for and attached to its root element. Migrate an existing component's ref API only when touching that component under a separate migration decision.
 - **`asChild`:** Primitives and interactive atoms must offer it; organisms and templates must not. Wherever exposed, use a discriminated union: `asChild?: false` for the default element and `asChild: true` for the slotted child, never a plain `boolean`.
-- **Sizes:** The shared preset `SizeScale` is `'sm' | 'md' | 'lg' | 'xl'`. Each component that offers size presets must choose a contiguous subset in ascending order (`'md' | 'lg'`, not `'sm' | 'lg'`). Rendered dimensions remain component-specific.
+- **Sizes:** The shared preset `SizeScale` is `'xs' | 'sm' | 'md' | 'lg' | 'xl'`. Each component that offers size presets must choose a contiguous subset in ascending order (`'md' | 'lg'`, not `'sm' | 'lg'`). Rendered dimensions remain component-specific. See the [#752 owner decision (L3)](../../odd/tasks/quorb-752.md#log).
 - **Prop roles and messages:** `tone` is a color role, `variant` is structure, and `status` is data state. At every level, a `messages` prop must be declared as `messages?: Partial<XMessages>`, with defaults for omitted entries. Use the [prop naming registry](#prop-naming-registry) for these conventions.
 
 ## Public prop controls
