@@ -781,3 +781,18 @@
     --shadow-pulso-glow: 0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent);
   }
 }
+
+/* #728: Scope ink to the existing Surface overlay recipe. */
+:where(.eg-surface.bg-surface-overlay) {
+  --color-fg-brand-raised: var(--color-primitive-red-250);
+  --color-fg-brand-default: var(--color-fg-brand-raised);
+  --color-fg-brand-hover: var(--color-fg-brand-raised);
+  --color-link-default: var(--color-fg-brand-raised);
+  --color-link-hover: var(--color-primitive-red-200);
+}
+
+@media (hover: hover) {
+  :where(.eg-surface.bg-surface-overlay) .eg-link.text-link-default:hover {
+    --color-link-default: var(--color-link-hover);
+  }
+}

@@ -78,11 +78,12 @@ The shared overlay uses `color-mix(in srgb, var(--color-surface-2) 93%, transpar
 in both registers and starts from solid level 2 when color mixing is unavailable. Keep the
 strong edge and elevation in the fallback. Reduced transparency also disables the backdrop filter.
 
-On `Surface tone="overlay"` and compositions using its recipe, the existing brand and default
-Link ink roles resolve to red-250 for small text; a plain Link (including the deprecated
-`underlined` alias) uses red-200 on hover while keeping its underline at rest. Quiet Links
-stay neutral. Do not carry canvas-only neon text onto the overlay. This does not change ink
-outside the overlay, the soft brand Badge's red-250, or the focus and primary-action tokens.
+The token stylesheet scopes the existing brand and default Link ink roles to the shared overlay
+class pair (`.eg-surface.bg-surface-overlay`). They resolve to red-250 for small text. A plain
+Link (including the deprecated `underlined` alias) uses red-200 on hover while keeping its
+underline at rest. Quiet Links stay neutral. Do not carry canvas-only neon text onto the overlay.
+This does not change ink outside the overlay, the soft brand Badge's red-250, or the focus
+and primary-action tokens.
 
 The [contrast check](../scripts/overlay-contrast.mjs) measures the painted overlay over a
 uniform white underlay, including local tints and gradient stops. It requires at least

@@ -1583,7 +1583,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:19f982956ba7abcd16b6a262a7a7f79b59093fa8c34bea2c59dcfe88328a58c0"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       },
       {
@@ -1700,7 +1700,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:19f982956ba7abcd16b6a262a7a7f79b59093fa8c34bea2c59dcfe88328a58c0"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       }
     ]
@@ -3145,7 +3145,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:19f982956ba7abcd16b6a262a7a7f79b59093fa8c34bea2c59dcfe88328a58c0"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       },
       {
@@ -7300,7 +7300,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:19f982956ba7abcd16b6a262a7a7f79b59093fa8c34bea2c59dcfe88328a58c0"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       },
       {
@@ -7391,7 +7391,7 @@
         "source": {
           "path": "packages/ui/src/primitives/surface/types.ts",
           "symbol": "SurfaceProps",
-          "revision": "sha256:19f982956ba7abcd16b6a262a7a7f79b59093fa8c34bea2c59dcfe88328a58c0"
+          "revision": "sha256:021489fe66250ac42ef57af12ed460470744b4985cfd00dc89c6350cb01bd54f"
         }
       },
       {

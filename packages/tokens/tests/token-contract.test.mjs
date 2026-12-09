@@ -395,6 +395,30 @@ test('#728: both registers share the guarded 93% overlay with a solid level-2 fa
   }
 });
 
+const overlayInkRule = /:where\(\.eg-surface\.bg-surface-overlay\)\s*\{([^}]+)\}/;
+const overlayLinkHoverRule =
+  /@media\s*\(hover:\s*hover\)\s*\{\s*:where\(\.eg-surface\.bg-surface-overlay\) \.eg-link\.text-link-default:hover\s*\{([^}]+)\}\s*\}/;
+
+test('#728: token CSS owns the overlay-only brand and plain Link hover aliases', () => {
+  for (const [label, css] of [
+    ['source', themeSource],
+    ['native', readFileSync(at('../dist/tokens.css'), 'utf8')]
+  ]) {
+    const overlay = overlayInkRule.exec(css)?.[1];
+    const hover = overlayLinkHoverRule.exec(css)?.[1];
+    assert.ok(overlay, `${label}: scope brand ink to the shared Surface overlay classes`);
+    assert.ok(hover, `${label}: scope Link ink to plain overlay links on hover-capable pointers`);
+    assert.deepEqual(extractDeclarations(overlay), [
+      { name: '--color-fg-brand-raised', value: 'var(--color-primitive-red-250)' },
+      { name: '--color-fg-brand-default', value: 'var(--color-fg-brand-raised)' },
+      { name: '--color-fg-brand-hover', value: 'var(--color-fg-brand-raised)' },
+      { name: '--color-link-default', value: 'var(--color-fg-brand-raised)' },
+      { name: '--color-link-hover', value: 'var(--color-primitive-red-200)' }
+    ]);
+    assert.deepEqual(extractDeclarations(hover), [{ name: '--color-link-default', value: 'var(--color-link-hover)' }]);
+  }
+});
+
 test('WR-01/06: the scoped paint, focus and solid fallback survive compilation without leaking into Grafito', () => {
   const native = readFileSync(at('../dist/tokens.css'), 'utf8');
   const authored = {
@@ -448,7 +472,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
 test('unscoped source and native CSS retain the approved byte baseline', () => {
   // Built from origin/main 1677c0c with the pinned toolchain, before adding the register.
   // Re-pinned for the var-based focus shadow (Pulso T2b) and the shared guarded overlay fill (#728).
-  // Strip the register blocks and the separately tested #668, #708 and #726 additions, not reprinted CSS.
+  // Strip the register blocks and separately tested #668, #708, #726 and #728 scoped additions.
   const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
   const mixBranch = '@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\)';
   const desktop = '@media \\(min-width: 961px\\)';
@@ -457,8 +481,13 @@ test('unscoped source and native CSS retain the approved byte baseline', () => {
   const layerAddition = /^(?: {2}\/\* --z-index-[a-z-]+ — [^\n]*\*\/\n)? {2}--z-index-[a-z-]+: \d+;\n/gm;
   const brandInkAddition =
     /^(?: {2}\/\* --color-primitive-red-250 — [^\n]*\*\/\n)? {2}--color-primitive-red-250: #FF7A93;\n/gm;
+  const overlayInkAddition = new RegExp(
+    String.raw`\n\n?(?:/\* #728: Scope ink to the existing Surface overlay recipe\. \*/\n)?${overlayInkRule.source}\n\n?${overlayLinkHoverRule.source}(?=\n)`
+  );
   const sha = (css) => {
-    let payload = withoutPulso(css).replace(layerAddition, '').replace(brandInkAddition, '');
+    let payload = withoutPulso(css.replace(overlayInkAddition, ''))
+      .replace(layerAddition, '')
+      .replace(brandInkAddition, '');
     for (const [name, value] of Object.entries(rowTypography)) {
       payload = payload.replace(`\n  ${name}: ${value};\n`, '\n');
     }
