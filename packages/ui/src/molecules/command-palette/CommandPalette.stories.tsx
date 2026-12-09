@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
 import { action } from 'storybook/actions';
+import { searchShortcutHintA11y } from '../../../../../.storybook/a11y-exceptions';
 import { Button } from '../../atoms/button';
 import { SearchTrigger } from '../../atoms/search-trigger';
 import { CommandPalette } from './CommandPalette';
@@ -26,8 +27,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {
-  // TODO(#759): Axe counts the decorative keyboard hint in the visible label; the approved button name excludes it.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 2.5.3 (Label in Name): The Kbd is a separate shortcut hint, not part of the button's visible label.
+  parameters: { a11y: searchShortcutHintA11y },
   render: function DefaultStory(args) {
     const [open, setOpen] = useState(false);
     useEffect(() => {
@@ -50,7 +51,7 @@ export const Default: Story = {
     }, []);
     return (
       <CommandPalette {...args} open={open} onOpenChange={setOpen}>
-        <SearchTrigger shortcut='⌘K' />
+        <SearchTrigger shortcut='⌘K' aria-keyshortcuts='Meta+K Control+K' />
       </CommandPalette>
     );
   }

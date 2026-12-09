@@ -97,7 +97,7 @@ export function useField({
     labelRowProps: { className: cn(fieldLabelRowVariants({ layout })) },
     message,
     messageProps: { id: messageId, tone: invalid ? 'error' : hintTone },
-    messageWrapperProps: { className: cn(fieldMessageVariants({ layout })) },
+    messageWrapperProps: { className: cn(fieldMessageVariants({ layout, dim: invalid })) },
     asideProps: visibleAside
       ? { id: asideId, children: aside, className: cn(fieldMessageVariants({ layout, dim: false })) }
       : undefined,

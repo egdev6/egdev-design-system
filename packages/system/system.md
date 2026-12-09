@@ -649,9 +649,11 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · — (Move menu, no dr
     - calendarGridMetaVariants base: text-label-default → --text-label-default
     - calendarGridTodayVariants base: font-display → --font-display
     - calendarGridTodayVariants base: text-meta → --text-meta
+    - calendarGridTodayVariants base: [:root:not([data-eg-register=pulso])_&]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))] → --color-primitive-red-250, --color-fg-brand-raised
     - calendarGridVariants base: font-sans → --font-sans
     - calendarGridWeekdayVariants base: font-display → --font-display
     - calendarGridWeekdayVariants base: text-meta → --text-meta
+    - calendarGridWeekdayVariants today=true: [:root:not([data-eg-register=pulso])_&]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))] → --color-primitive-red-250, --color-fg-brand-raised
   - items: CalendarGridDay[]; Ordered days, 1-7, rendered as equal columns or stacked lanes. (components[] · packages/ui/src/organisms/calendar-grid/types.ts)
   - label: string; Accessible name of the planning region, such as Week of October 5. (components[] · packages/ui/src/organisms/calendar-grid/types.ts)
   - level: enum (2, 3, 4, 5, 6); Rank of the day headings. (components[] · packages/ui/src/organisms/calendar-grid/types.ts)
@@ -2099,6 +2101,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · ScrollArea
     - timelineCategoryVariants base: font-display → --font-display
     - timelineCategoryVariants base: text-label-eyebrow → --text-label-eyebrow
     - timelineCategoryVariants base: [&_.eg-icon]:text-inherit → unresolved
+    - timelineCategoryVariants base: [:root:not([data-eg-register=pulso])_li[data-state=highlighted]>&]:data-[tone=brand]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))] → --color-primitive-red-250, --color-fg-brand-raised
     - timelineEmptyVariants base: p-2 → --spacing-2
     - timelineEmptyVariants base: font-sans → --font-sans
     - timelineEmptyVariants base: text-body-default → --text-body-default
@@ -2114,6 +2117,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · ScrollArea
     - timelineListVariants base: p-0 → --spacing-0
     - timelineMessageVariants command=true: font-mono → --font-mono
     - timelineMessageVariants command=true: text-code → --text-code
+    - timelineMessageVariants command=true: [:root:not([data-eg-register=pulso])_&]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))] → --color-primitive-red-250, --color-fg-brand-raised
     - timelinePlatformVariants base: rounded-sm → --radius-sm
     - timelineScrollbarVariants base: p-0.5 → --spacing
     - timelineThumbVariants base: rounded-full → --radius-full

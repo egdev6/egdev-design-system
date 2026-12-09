@@ -81,6 +81,31 @@ describe('CalendarGrid', () => {
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
   });
 
+  it('uses the raised red-250 ink only for the current weekday and Today cue in Grafito', async () => {
+    const ink =
+      '[:root:not([data-eg-register=pulso])_&]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))]';
+    render(<CalendarGrid label='Week of October 5' items={week} />);
+    for (const word of ['Wed', 'Today']) {
+      expect(screen.getByText(word)).toHaveClass('text-fg-brand-raised', ink);
+    }
+    expect(screen.getByText('Mon')).toHaveClass('text-fg-muted');
+    expect(screen.getByText('Mon')).not.toHaveClass(ink);
+    expect(screen.getByText('7')).toHaveClass('text-fg-default');
+    expect(screen.getByText('7')).not.toHaveClass(ink);
+    expect(screen.getByText('New')).toHaveClass('text-fg-brand-raised');
+    expect(screen.getByText('New')).not.toHaveClass(ink);
+
+    const css = await buildProductionCss();
+    const local = findEmitted(css, ink);
+    expect(local?.selector).toBe(':root:not([data-eg-register=pulso]) &');
+    expect(declared(local?.declarations ?? '', 'color')).toMatch(
+      /^var\(--color-primitive-red-250,\s*var\(--color-fg-brand-raised\)\)$/
+    );
+    expect(declared(findEmitted(css, 'text-fg-brand-raised')?.declarations ?? '', 'color')).toBe(
+      'var(--color-fg-brand-raised, var(--color-primitive-red-neon))'
+    );
+  });
+
   it('marks only today, names it in the heading and shows the visible Today cue', () => {
     render(<CalendarGrid label='Week of October 5' items={week} />);
     const region = screen.getByRole('region', { name: 'Week of October 5' });

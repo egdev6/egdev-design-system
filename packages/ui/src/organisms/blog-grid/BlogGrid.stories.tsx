@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactNode, useLayoutEffect } from 'react';
+import { decorativeCoverWordA11y } from '../../../../../.storybook/a11y-exceptions';
 import { Link } from '../../atoms/link';
 import { ArticleFeature, ArticleFeatureCover } from '../../molecules/article-feature';
 import { ListItem, ListItemBody, ListItemContent, ListItemTitle } from '../../molecules/list-item';
@@ -48,8 +49,8 @@ const archive = (
 
 /** Feature, semantic editorial rows and independent archive. */
 export const Default: Story = {
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y },
   args: {
     children: (
       <>
@@ -62,8 +63,8 @@ export const Default: Story = {
 };
 /** Empty rows omit the list but preserve the archive. */
 export const EmptyRows: Story = {
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y },
   args: {
     children: (
       <>
@@ -76,8 +77,8 @@ export const EmptyRows: Story = {
 };
 /** The archive is optional. */
 export const WithoutArchive: Story = {
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y },
   args: {
     children: (
       <>
@@ -90,8 +91,8 @@ export const WithoutArchive: Story = {
 /** Each editorial ListItem is slotted onto its own anchor, separate from the other links. */
 export const ComposedLinks: Story = {
   ...Default,
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } }
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y }
 };
 function PulsoDocument({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
@@ -149,20 +150,20 @@ export const PulsoEditorialRow: Story = {
 /** Inspect the layout above the viewport breakpoint. */
 export const Wide: Story = {
   ...Default,
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } }
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y }
 };
 /** Inspect natural row heights at or below the breakpoint. */
 export const Narrow: Story = {
   ...Default,
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y },
   args: { ...Default.args, className: 'max-w-sm' }
 };
 /** Long content remains consumer-owned and should wrap without clipping. */
 export const LongContent: Story = {
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y },
   args: {
     children: (
       <>
@@ -188,8 +189,8 @@ export const LongContent: Story = {
 
 /** Host composition: the host names the section with SectionShell and places SectionHeader above BlogGrid. */
 export const HostComposition: Story = {
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y },
   args: {
     children: (
       <>

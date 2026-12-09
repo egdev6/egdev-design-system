@@ -120,8 +120,12 @@ export const calendarGridHeaderVariants = cva('flex items-baseline gap-2 pt-1 px
 
 export const calendarGridHeaderRowVariants = cva('flex grow items-baseline justify-between gap-2');
 
+// The tinted Today lane needs raised red-250 ink on its small weekday and Today text in Grafito.
+const calendarGridTodayInk =
+  'text-fg-brand-raised [:root:not([data-eg-register=pulso])_&]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))]';
+
 export const calendarGridWeekdayVariants = cva('font-display text-meta uppercase text-fg-muted', {
-  variants: { today: { true: 'text-fg-brand-raised', false: '' } },
+  variants: { today: { true: calendarGridTodayInk, false: '' } },
   defaultVariants: { today: false }
 });
 
@@ -133,7 +137,7 @@ export const calendarGridDayNumberVariants = cva('font-display text-heading-smal
   defaultVariants: { today: false, past: false }
 });
 
-export const calendarGridTodayVariants = cva('font-display text-meta uppercase text-fg-brand-raised');
+export const calendarGridTodayVariants = cva(['font-display text-meta uppercase', calendarGridTodayInk]);
 
 export const calendarGridEntryListVariants = cva('m-0 p-0 list-none flex flex-col gap-2');
 

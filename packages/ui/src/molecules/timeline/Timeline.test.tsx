@@ -2,6 +2,7 @@ import { render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { useTimeline } from '@/molecules/timeline/useTimeline';
+import { buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import type { TimelineChatItem, TimelineEvent, TimelineProps } from './index';
 import { Timeline } from './index';
 
@@ -37,6 +38,70 @@ beforeAll(() =>
   )
 );
 afterAll(() => vi.unstubAllGlobals());
+
+describe('Timeline Grafito raised brand ink (#771)', () => {
+  let css = '';
+  beforeAll(async () => {
+    css = await buildProductionCss();
+  });
+
+  it('uses raised red-250 for command text in both command row states only', () => {
+    const ink =
+      '[:root:not([data-eg-register=pulso])_&]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))]';
+    render(
+      <Timeline
+        label='Chat'
+        variant='chat'
+        items={[
+          chat,
+          { ...chat, id: 'command', message: '!report', command: true },
+          { ...chat, id: 'highlighted-command', message: '!details', command: true, highlighted: true }
+        ]}
+      />
+    );
+    for (const command of ['!report', '!details']) {
+      expect(screen.getByText(command)).toHaveClass('text-fg-brand-raised', ink);
+    }
+    const plain = screen.getByText('Hello');
+    expect(plain).not.toHaveClass('text-fg-brand-raised');
+    expect(plain).not.toHaveClass(ink);
+    for (const qualifier of screen.getAllByText('Command')) {
+      expect(qualifier.closest('.eg-badge')).not.toHaveClass(ink);
+    }
+
+    const local = findEmitted(css, ink);
+    expect(local?.selector).toBe(':root:not([data-eg-register=pulso]) &');
+    expect(declared(local?.declarations ?? '', 'color')).toMatch(
+      /^var\(--color-primitive-red-250,\s*var\(--color-fg-brand-raised\)\)$/
+    );
+  });
+
+  it('uses raised red-250 for highlighted brand categories but not for other event text', () => {
+    const ink =
+      '[:root:not([data-eg-register=pulso])_li[data-state=highlighted]>&]:data-[tone=brand]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))]';
+    render(
+      <Timeline
+        label='Events'
+        items={[
+          { ...event, category: 'Release', tone: 'brand', highlighted: true },
+          { ...event, id: 'standard', category: 'Regular update', tone: 'brand' },
+          { ...event, id: 'neutral', category: 'Session marker', highlighted: true }
+        ]}
+      />
+    );
+    const marked = screen.getByText('Release');
+    expect(marked).toHaveClass('data-[tone=brand]:text-fg-brand-raised', ink);
+    const local = findEmitted(css, ink);
+    expect(local?.selector).toContain(':root:not([data-eg-register=pulso]) ');
+    expect(declared(local?.declarations ?? '', 'color')).toMatch(
+      /^var\(--color-primitive-red-250,\s*var\(--color-fg-brand-raised\)\)$/
+    );
+    const selector = local?.selector.replaceAll('&', '.eg-timeline__type') ?? '';
+    expect(marked.matches(selector)).toBe(true);
+    expect(screen.getByText('Regular update').matches(selector)).toBe(false);
+    expect(screen.getByText('Session marker').matches(selector)).toBe(false);
+  });
+});
 
 describe('Timeline public contract', () => {
   it('defaults to a named live-off events region and native ordered list', () => {

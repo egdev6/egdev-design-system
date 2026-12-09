@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { decorativeCoverWordA11y } from '../../../../../.storybook/a11y-exceptions';
 import { Badge } from '../../atoms/badge';
 import { ArticleFeature, ArticleFeatureCover } from '../../molecules/article-feature';
 import { CommunityCard } from '../../molecules/community-card';
@@ -44,8 +45,8 @@ export const Localized: Story = { args: { messages: { skipToContent: 'Jump to ma
  * Effects and choreography remain the host's responsibility.
  */
 export const CatalogPage: Story = {
-  // TODO(#759): Axe checks the approved 7%-white decorative cover word as text; the cover recipe needs separate review.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): The aria-hidden cover word is purely decorative.
+  parameters: { a11y: decorativeCoverWordA11y },
   args: {
     topBar: (
       <TopBar label='Main navigation' items={[{ id: 'writing', label: 'Writing', href: '#writing' }]}>
