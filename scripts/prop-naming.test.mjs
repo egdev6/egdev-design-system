@@ -5,6 +5,8 @@ import * as fs from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { evidencePath } from './lib/repo-files.mjs';
+import { testRepo } from './lib/test-repo.mjs';
 import * as props from './prop-naming.mjs';
 
 const { renderRegistry, runCli, validateRegistry } = props;
@@ -1020,7 +1022,66 @@ const postReceiptProposals = [
   // #740 authorizes Flag's code, not a global naming convention.
   'flag-country-code'
 ];
-function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
+// These three immutable receipts predate whole-file predecessor pins. Their original
+// content-hash and owner-decision tests below still apply; new receipts must pin exact bytes.
+const legacyUnpinnedAmendments = new Set([
+  'docs/decisions/prop-naming-web-section-approval.json',
+  'docs/decisions/prop-naming-web-template-approval.json',
+  'docs/decisions/prop-naming-content-description-approval.json'
+]);
+function beforePostChainAmendments(entry, receiptRoot) {
+  const visited = new Set();
+  while (entry.approval?.reference.endsWith('.json') && !entry.approval.reference.startsWith('https://')) {
+    const { reference, scope, contentHash } = entry.approval;
+    // The delegated chain and its parallel NowCard branch are projected at individual test boundaries.
+    if (receiptChain.includes(relocatedReceiptPath(reference)) || reference === parallelNowCardReceiptReference) {
+      break;
+    }
+    const receipt = JSON.parse(fs.readFileSync(evidencePath(receiptRoot, reference), 'utf8'));
+    const amendments = receipt.semanticAmendments?.filter(
+      (item) => item.id === entry.id || (item.previousId && receipt.entries.length === 1)
+    );
+    if (!amendments?.length) {
+      break;
+    }
+    assert.equal(amendments.length, 1, reference);
+    assert.ok(!visited.has(reference), `Cyclic amendment history: ${reference}`);
+    visited.add(reference);
+    assert.equal(receipt.kind, 'human-approval-record', reference);
+    assert.equal(receipt.nativeReviewApproval, false, reference);
+    const approved = receipt.entries.find((record) => record.scope === scope);
+    assert.equal(approved?.contentHash, contentHash, reference);
+    assert.equal(props.conventionHash(approved.convention), contentHash, reference);
+    assert.equal(props.conventionHash(entry), contentHash, entry.id);
+
+    const [amendment] = amendments;
+    const { previousReference, previousContentHash } = amendment;
+    const bytes = fs.readFileSync(evidencePath(receiptRoot, relocatedReceiptPath(previousReference)));
+    const pin = receipt.priorReceipts?.find(({ path }) => path === previousReference);
+    if (pin || !legacyUnpinnedAmendments.has(reference)) {
+      assert.equal(pin?.wholeFileSHA256, digest(bytes), `Predecessor receipt bytes: ${previousReference}`);
+    }
+    const previousId = amendment.previousId ?? entry.id;
+    const previous = JSON.parse(bytes).entries.find((record) => record.scope === `convention:${previousId}`);
+    assert.equal(previous?.contentHash, previousContentHash, previousReference);
+    assert.equal(props.conventionHash(previous.convention), previousContentHash, previousReference);
+    if (!legacyUnpinnedAmendments.has(reference)) {
+      assert.deepEqual(amendment.changedFields, props.conventionChanges(previous.convention, approved.convention));
+    }
+
+    const approval = { reference: previousReference, scope: previous.scope, contentHash: previousContentHash };
+    if (entry.id === 'tooltip-content') {
+      // Preserve the key order used by the frozen atom receipt projection.
+      const { aliases, exceptions, ...convention } = previous.convention;
+      entry = { ...convention, approval, aliases, exceptions, usages: entry.usages };
+    } else {
+      entry = { ...previous.convention, approval, usages: entry.usages };
+    }
+  }
+  return entry;
+}
+
+function historicalRegistry(registry, reviewedUsages = postReceiptUsages, receiptRoot = root) {
   return beforeIndicatorConventions(registry)
     .filter(({ id }) => !postReceiptProposals.includes(id))
     .map((entry) => {
@@ -1031,48 +1092,7 @@ function historicalRegistry(registry, reviewedUsages = postReceiptUsages) {
               reviewed.conventionId === entry.id && reviewed.source === `${usage.source.path}#${usage.source.symbol}`
           )
       );
-      const amendments = {
-        'scene-media': 'docs/components/hero/v0.1/prop-naming-approval-scene-media.json',
-        'scene-social': 'docs/components/hero/v0.1/prop-naming-approval-scene-social.json',
-        'panel-header': 'docs/decisions/prop-naming-molecule-specs-approval.json',
-        'trailing-actions': 'docs/decisions/prop-naming-molecule-specs-approval.json',
-        'panel-footer': 'docs/decisions/prop-naming-molecule-specs-approval.json',
-        'tooltip-content': 'docs/decisions/prop-naming-atom-specs-approval.json',
-        'dialog-overlay-scope': 'docs/components/dialog/v0.2/prop-naming-approval.json',
-        'close-auto-focus': 'docs/components/popover/v0.1/prop-naming-approval.json',
-        'decorative-separation': 'docs/decisions/prop-naming-molecule-specs-approval.json'
-      };
-      if (Object.hasOwn(amendments, entry.id)) {
-        const reference = amendments[entry.id];
-        const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-        const previous = receipt.entries.find(({ scope }) => scope === `convention:${entry.id}`);
-        if (entry.id === 'tooltip-content') {
-          const { aliases, exceptions, ...convention } = previous.convention;
-          return {
-            ...convention,
-            approval: { reference, scope: previous.scope, contentHash: previous.contentHash },
-            aliases,
-            exceptions,
-            usages
-          };
-        }
-        return {
-          ...previous.convention,
-          approval: { reference, scope: previous.scope, contentHash: previous.contentHash },
-          usages
-        };
-      }
-      if (entry.id !== 'content-description') {
-        return { ...entry, usages };
-      }
-      const reference = 'docs/decisions/prop-naming-organism-specs-approval.json';
-      const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-      const previous = receipt.entries.find(({ scope }) => scope === 'convention:dialog-description');
-      return {
-        ...previous.convention,
-        approval: { reference, scope: previous.scope, contentHash: previous.contentHash },
-        usages
-      };
+      return beforePostChainAmendments({ ...entry, usages }, receiptRoot);
     });
 }
 
@@ -4116,6 +4136,63 @@ test('historical registry removes only exact reviewed convention and source pair
   assert.deepEqual(historicalRegistry(fixture, []), fixture);
 });
 const digest = (bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+test('historical registry derives amendments from pinned receipts without filtering other usages', (t) => {
+  const repo = testRepo(t, []);
+  const convention = {
+    id: 'test-approval',
+    name: 'sample',
+    meaning: 'The reviewed meaning.',
+    whenToUse: 'For the sample.',
+    avoid: 'Other uses.',
+    status: 'approved',
+    aliases: [],
+    exceptions: []
+  };
+  const scope = `convention:${convention.id}`;
+  const first = 'docs/first.json';
+  const second = 'docs/second.json';
+  const third = 'docs/third.json';
+  const record = (value) => ({ scope, contentHash: props.conventionHash(value), convention: value });
+  const writeReceipt = (reference, value, previousReference, previous) => {
+    const priorReceipts = previous
+      ? [{ path: previousReference, wholeFileSHA256: digest(repo.read(previousReference)) }]
+      : [];
+    const semanticAmendments = previous
+      ? [
+          {
+            id: value.id,
+            previousReference,
+            previousContentHash: props.conventionHash(previous),
+            changedFields: ['meaning']
+          }
+        ]
+      : [];
+    repo.write(
+      reference,
+      JSON.stringify({
+        kind: 'human-approval-record',
+        nativeReviewApproval: false,
+        priorReceipts,
+        semanticAmendments,
+        entries: [record(value)]
+      })
+    );
+  };
+  const amended = { ...convention, meaning: 'One reviewed amendment.' };
+  const current = { ...convention, meaning: 'A second reviewed amendment.' };
+  writeReceipt(first, convention);
+  writeReceipt(second, amended, first, convention);
+  writeReceipt(third, current, second, amended);
+  const usages = [{ source: { path: 'example.ts', symbol: 'ExampleProps' } }];
+  const registry = [
+    { ...current, approval: { reference: third, scope, contentHash: props.conventionHash(current) }, usages }
+  ];
+  assert.deepEqual(historicalRegistry(registry, [], repo.root), [
+    { ...convention, approval: { reference: first, scope, contentHash: props.conventionHash(convention) }, usages }
+  ]);
+  repo.write(second, `${repo.read(second)}\n`);
+  assert.throws(() => historicalRegistry(registry, [], repo.root), /Predecessor receipt bytes/);
+});
 test('LiveBandVod records the two L14 naming approvals and reviewed prop declarations', () => {
   const reference = 'docs/components/live-band/v0.2/prop-naming-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));

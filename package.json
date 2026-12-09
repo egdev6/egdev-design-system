@@ -44,7 +44,10 @@
     "props:check": "node scripts/prop-naming.mjs --check",
     "release:pack": "node scripts/release-pack.mjs",
     "props:docs": "node scripts/prop-naming.mjs --write",
-    "test:props": "node --test scripts/prop-naming.test.mjs",
+    "props:rebase": "node scripts/props-rebase.mjs",
+    "props:receipt": "node scripts/props-receipt.mjs",
+    "docs:hash": "node scripts/docs-hash.mjs",
+    "test:props": "node --test scripts/prop-naming.test.mjs scripts/props-tools.test.mjs scripts/docs-hash.test.mjs",
     "tokens": "pnpm --filter @egdev/tokens run build"
   },
   "devDependencies": {
