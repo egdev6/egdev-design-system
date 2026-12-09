@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { runnerImport } from 'vite';
+import { build, runnerImport } from 'vite';
 import { buildProductionCss } from '../packages/ui/src/test/css-output.ts';
 
 // #728: use the shipped token CSS, production utilities and rendered components.
@@ -128,14 +128,61 @@ function fixture({ Badge, CalendarGrid, Link, Surface, Timeline }) {
 }
 
 const uiSource = new URL('../packages/ui/src/', import.meta.url);
+const resolve = { alias: { '@': fileURLToPath(uiSource).replace(/\/$/, '') } };
 const { module: ui } = await runnerImport(fileURLToPath(new URL('index.ts', uiSource)), {
   envDir: false,
-  resolve: { alias: { '@': fileURLToPath(uiSource).replace(/\/$/, '') } },
+  resolve,
   environments: { inline: { optimizeDeps: { noDiscovery: true } } }
 });
-const [tokenCss, uiCss] = await Promise.all([
+
+// #780: mount the public components in Chromium so Radix creates their actual portalled panels.
+async function buildPortalFixture() {
+  const input = 'virtual:overlay-portals';
+  const entry = `\0${input}`;
+  const result = await build({
+    configFile: false,
+    envDir: false,
+    resolve,
+    // This browser-only fixture does not need to preserve the modules' "use client" directives.
+    logLevel: 'error',
+    plugins: [
+      {
+        name: 'overlay-portals',
+        resolveId: (id) => (id === input ? entry : undefined),
+        load: (id) =>
+          id === entry
+            ? `import { createElement as h } from 'react';
+              import { createRoot } from 'react-dom/client';
+              import { CommandPalette, SectionNav, TopBar, TopBarBrand } from '@/index.ts';
+              const items = [{ id: 'details', label: 'Details', href: '#details' }];
+              createRoot(document.querySelector('#portals')).render(h('main', null,
+                h(TopBar, {
+                  label: 'Main navigation', items,
+                  mobileNavigation: { label: 'Open menu', title: 'Menu', dismissLabel: 'Close menu' }
+                }, h(TopBarBrand, null, h('a', { href: '#details' }, 'Example site'))),
+                h(CommandPalette, { items: [], label: 'Site search' },
+                  h('button', { type: 'button' }, 'Open search')),
+                h(SectionNav, {
+                  label: 'Section index', disclosureLabel: '01 Details section index', nextLabel: 'Go to Details',
+                  items, activeId: 'details', value: 50
+                })
+              ));`
+            : undefined
+      }
+    ],
+    build: { write: false, modulePreload: false, rolldownOptions: { input, output: { format: 'iife' } } }
+  });
+  const script = result.output.find((item) => item.type === 'chunk' && item.isEntry);
+  if (!script) {
+    throw new Error('Overlay portal fixture did not emit an entry');
+  }
+  return script.code;
+}
+
+const [tokenCss, uiCss, portalScript] = await Promise.all([
   readFile(new URL('../packages/tokens/dist/tokens.css', import.meta.url), 'utf8'),
-  buildProductionCss()
+  buildProductionCss(),
+  buildPortalFixture()
 ]);
 const browser = await chromium.launch();
 const failures = [];
@@ -145,21 +192,44 @@ try {
   await page.setContent(`<!doctype html><html lang="en"><body style="background: white">${fixture(ui)}</body></html>`);
   await page.addStyleTag({ content: tokenCss });
   await page.addStyleTag({ content: uiCss });
+  const portals = await browser.newPage({ reducedMotion: 'reduce' });
+  portals.setDefaultTimeout(5000);
+  await portals.setContent(
+    '<!doctype html><html lang="en"><body style="background: white"><div id="portals" style="padding-top: 6rem"></div></body></html>'
+  );
+  await portals.addStyleTag({ content: tokenCss });
+  await portals.addStyleTag({ content: uiCss });
+  await portals.addScriptTag({ content: portalScript });
   const overlay = page.getByTestId('overlay');
   const reference = (token) =>
     page.getByTestId('color-reference').evaluate((probe, name) => {
       probe.style.color = `var(--color-${name})`;
       return getComputedStyle(probe).color;
     }, token);
-  const readOverlay = () =>
-    overlay.evaluate((element) => {
-      const { backgroundColor, backdropFilter } = getComputedStyle(element);
-      return { backgroundColor, backdropFilter };
+  const readOverlay = (panel) =>
+    panel.evaluate((element) => {
+      const { backgroundColor, backdropFilter, borderTopColor, boxShadow } = getComputedStyle(element);
+      return { backgroundColor, backdropFilter, borderTopColor, boxShadow };
     });
   const assert = (condition, message) => {
     if (!condition) {
       failures.push(message);
     }
+  };
+  const setRegister = (target, register) =>
+    target.evaluate((name) => {
+      if (name === 'pulso') {
+        document.documentElement.dataset.egRegister = name;
+      } else {
+        document.documentElement.removeAttribute('data-eg-register');
+      }
+    }, register);
+  const assertFill = (label, backgroundColor, base, baseName) => {
+    const fill = srgb(backgroundColor);
+    assert(
+      fill.alpha === 0.93 && fill.channels.every((channel, i) => Math.abs(channel - base.channels[i]) < 1e-5),
+      `${label}: expected a 93% ${baseName} overlay, got ${backgroundColor}`
+    );
   };
   const cdp = await page.context().newCDPSession(page);
   const setTransparency = (value) =>
@@ -169,22 +239,57 @@ try {
         { name: 'prefers-reduced-transparency', value }
       ]
     });
+  const sectionNav = { name: 'SectionNav', trigger: '01 Details section index', dialog: 'Section index', width: 1280 };
+  const portalledPanels = [
+    { name: 'CommandPalette', trigger: 'Open search', dialog: 'Site search', width: 1280 },
+    sectionNav,
+    { name: 'TopBar mobile menu', trigger: 'Open menu', dialog: 'Menu', width: 390 }
+  ];
   for (const register of ['grafito', 'pulso']) {
-    await page.evaluate((name) => {
-      if (name === 'pulso') {
-        document.documentElement.dataset.egRegister = name;
-      } else {
-        document.documentElement.removeAttribute('data-eg-register');
-      }
-    }, register);
+    await setRegister(page, register);
+    await setRegister(portals, register);
     await page.mouse.move(0, 0);
-    const { backgroundColor } = await readOverlay();
+    const normal = await readOverlay(overlay);
+    const { backgroundColor } = normal;
     const levelTwo = await reference('surface-2');
-    const fill = srgb(backgroundColor);
-    assert(
-      fill.alpha === 0.93 && fill.channels.every((channel, i) => Math.abs(channel - srgb(levelTwo).channels[i]) < 1e-5),
-      `${register}: expected a 93% level-2 overlay, got ${backgroundColor}`
-    );
+    const isPulso = register === 'pulso';
+    const base = srgb(isPulso ? await reference('bg-canvas') : levelTwo);
+    const baseName = isPulso ? 'canvas' : 'level-2';
+    assertFill(register, backgroundColor, base, baseName);
+    assert(normal.backdropFilter === 'blur(20px) saturate(1.5)', `${register}: keep overlay blur and saturation`);
+    const portalCases = isPulso ? [...portalledPanels, { ...sectionNav, bounded: true }] : portalledPanels;
+    for (const { name, trigger, dialog, width, bounded } of portalCases) {
+      if (bounded) {
+        await portals.evaluate(() => {
+          document.documentElement.dataset.egPulsoGlass = 'bounded';
+        });
+      }
+      await portals.setViewportSize({ width, height: 800 });
+      await portals.getByRole('button', { name: trigger, exact: true }).click();
+      const panel = portals.getByRole('dialog', { name: dialog, exact: true });
+      const { backgroundColor: fill, backdropFilter } = await readOverlay(panel);
+      const label = `${register}: ${name}${bounded ? ' (bounded)' : ''}`;
+      console.log(`${label} (${width}px) — ${fill}`);
+      if (isPulso && name === sectionNav.name) {
+        // #780 preserves the independent #698 dock paint, with or without a bounded backdrop.
+        const [expectedFill, expectedFilter] = bounded
+          ? ['rgba(10, 10, 10, 0.92)', 'blur(16px)']
+          : ['rgb(10, 10, 10)', 'none'];
+        assert(
+          fill === expectedFill && backdropFilter === expectedFilter,
+          `${label}: expected #698 fill ${expectedFill} and filter ${expectedFilter}, got ${fill} and ${backdropFilter}`
+        );
+      } else {
+        assertFill(label, fill, base, baseName);
+      }
+      await portals.keyboard.press('Escape');
+      await panel.waitFor({ state: 'hidden' });
+      if (bounded) {
+        await portals.evaluate(() => {
+          document.documentElement.removeAttribute('data-eg-pulso-glass');
+        });
+      }
+    }
     const rows = [];
     for (const { role, text, ink, hover, minimum = 4.5 } of measurements) {
       const target = overlay.getByText(text, { exact: true });
@@ -304,10 +409,14 @@ try {
       );
     }
     await setTransparency('reduce');
-    const reduced = await readOverlay();
+    const reduced = await readOverlay(overlay);
     assert(
       reduced.backgroundColor === levelTwo && reduced.backdropFilter === 'none',
       `${register}: reduced transparency must use solid level 2 with no filter, got ${JSON.stringify(reduced)}`
+    );
+    assert(
+      reduced.borderTopColor === normal.borderTopColor && reduced.boxShadow === normal.boxShadow,
+      `${register}: reduced transparency must keep the overlay border and shadows`
     );
     await setTransparency('no-preference');
   }
@@ -316,7 +425,7 @@ try {
     process.exitCode = 1;
   } else {
     console.log(
-      `\n${measurements.length * 2} contrast checks passed; preserved Link behavior and solid reduced-transparency paint.`
+      `\n${measurements.length * 2} contrast checks and 7 portalled panel fills passed; preserved Link and reduced-transparency behavior.`
     );
   }
 } finally {

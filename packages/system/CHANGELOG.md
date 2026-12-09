@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Look up the shared 93% Pulso canvas overlay fill in the Pulso token scope. The default
+  overlay token fact is unchanged. (#780)
+
 ## 0.33.0
 
 ### Added

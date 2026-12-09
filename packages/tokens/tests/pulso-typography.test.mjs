@@ -142,8 +142,12 @@ test('Pulso neutral and raised ink, control boundaries and focus keep contrast a
   const tint = resolve('--color-surface-3');
   const white = resolve('--color-fg-default');
   const sheen = Number(resolve('--gradient-sheen').match(/rgba\(255, 255, 255, ([\d.]+)\)/)[1]);
-  const overlayAlpha = Number(resolve('--color-surface-overlay').match(/ ([\d.]+)%/)[1]) / 100;
-  const overlay = composite(resolve('--color-surface-2'), overlayAlpha, white);
+  // #780: measure the actual overlay mix; its base is no longer level 2.
+  const overlayMix = /^color-mix\(in srgb, (#[\da-f]{6}) ([\d.]+)%, transparent\)$/i.exec(
+    resolve('--color-surface-overlay')
+  );
+  assert.ok(overlayMix, 'expected the sRGB overlay mix');
+  const overlay = composite(overlayMix[1], Number(overlayMix[2]) / 100, white);
   const painted = [tint, composite(white, sheen, tint), overlay];
   for (const [recipe, ink] of [
     ['body-default', '--color-fg-default'],

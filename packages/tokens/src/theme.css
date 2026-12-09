@@ -186,7 +186,7 @@
   /* The owner retained neon Link text and red-200 hover, including the contrast trade-off. */
   --color-link-default: var(--color-fg-brand-raised);
   --color-link-hover: var(--color-primitive-red-200);
-  /* --color-surface-overlay — Solid level-2 fallback. The supported branch uses level 2 at 93% in both registers (#728). */
+  /* --color-surface-overlay — Solid level-2 fallback. Grafito uses level 2 at 93% with color mixing (#728). */
   --color-surface-overlay: var(--color-surface-2);
   /* --color-border-hairline — Material v2 · separación de superficies (tarjetas, tablas, barras). Decorativo: los controles siguen con color-border-control (≥3:1). */
   --color-border-hairline: rgba(255, 255, 255, 0.08);
@@ -780,8 +780,17 @@
   }
 }
 
+@supports not (color: color-mix(in srgb, black, transparent)) {
+  :root[data-eg-register="pulso"] {
+    /* #780: keep the overlay token on the solid page canvas without color mixing. */
+    --color-surface-overlay: var(--color-bg-canvas);
+  }
+}
+
 @supports (color: color-mix(in srgb, black, transparent)) {
   :root[data-eg-register="pulso"] {
+    /* #780: match the Pulso page rather than the raised tonal ladder. */
+    --color-surface-overlay: color-mix(in srgb, var(--color-bg-canvas) 93%, transparent);
     --color-surface-pulso-card: color-mix(in srgb, var(--color-surface-1) 92%, transparent);
     --shadow-pulso-glow: 0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent);
   }
