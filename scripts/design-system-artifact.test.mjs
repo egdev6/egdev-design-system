@@ -123,6 +123,143 @@ test('SectionPanel publishes its bounded API and the extracted ModuleCard band g
   assert.deepEqual(conventions.sort(), ['heading-eyebrow', 'heading-level', 'heading-title', 'visual-treatment']);
 });
 
+test('shared UI lib focus rings publish the concrete classes and token references', () => {
+  const artifact = read('packages/system/design-system.json');
+  const offset = 'forced-colors:focus-visible:outline-offset-(--focus-offset)';
+  const inset = 'forced-colors:focus-visible:-outline-offset-(--focus-width)';
+  const ring = (third, token) => [
+    { className: 'forced-colors:focus-visible:outline-solid', tokens: [], unresolved: false },
+    {
+      className: 'forced-colors:focus-visible:outline-(length:--focus-width)',
+      tokens: ['--focus-width'],
+      unresolved: false
+    },
+    { className: third, tokens: [token], unresolved: false },
+    { className: 'forced-colors:focus-visible:outline-[color:Highlight]', tokens: [], unresolved: false }
+  ];
+  const calendar = artifact.components.find(({ name }) => name === 'CalendarGrid');
+  const tabs = artifact.components.find(({ name }) => name === 'Tabs');
+  const add = calendar.anatomy.find(({ name }) => name === 'calendarGridAddVariants');
+  const trigger = tabs.anatomy.find(({ name }) => name === 'tabsTriggerVariants');
+  const facts = (ids) =>
+    ids.map((id) => artifact.anatomyUtilities[id]).filter(({ className }) => className.startsWith('forced-colors:'));
+  const outsideRing = ring(offset, '--focus-offset');
+  const insetRing = ring(inset, '--focus-width');
+  assert.deepEqual(facts(add.base), outsideRing);
+  assert.deepEqual(facts(trigger.variants.variant.underline), insetRing);
+  const classes = (items) => items.map(({ className }) => className).join(' ');
+  const addClasses = calendar.variants.find(({ name }) => name === add.name).classes.join(' ');
+  const triggerClasses = tabs.variants.find(({ name }) => name === trigger.name).classes.join(' ');
+  assert.ok(addClasses.includes(classes(outsideRing)));
+  assert.ok(triggerClasses.includes(classes(insetRing)));
+  const markdown = renderSystemMd(artifact);
+  assert.ok(markdown.includes(`calendarGridAddVariants base: ${offset} → --focus-offset`));
+  assert.ok(markdown.includes(`tabsTriggerVariants variant=underline: ${inset} → --focus-width`));
+  assert.doesNotMatch(markdown, /forcedColors(?:Inset)?FocusRing → unresolved/);
+});
+
+test('shared UI lib Surface recipes publish concrete options without guessing ModuleCard conditions', () => {
+  const artifact = read('packages/system/design-system.json');
+  const project = artifact.components.find(({ name }) => name === 'ProjectCard');
+  const moduleCard = artifact.components.find(({ name }) => name === 'ModuleCard');
+  const projectShell = "{ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }";
+  const shell = project.surfaceUsage.find(({ arguments: args }) => args === projectShell);
+  assert.deepEqual(shell, {
+    source: 'packages/ui/src/molecules/project-card/useProjectCard.ts',
+    arguments: projectShell
+  });
+  const usage = moduleCard.surfaceUsage.map(({ arguments: args }) => args.replace(/\s+/g, ' '));
+  assert.deepEqual(usage.sort(), [
+    "{ tone: 'overlay', padding: 'none', radius: 'xl' }",
+    "{ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }",
+    "{ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }",
+    "{ tone: 'surface-3', elevation: 0, padding: 'none', radius: 'none' }",
+    "{ tone: effectiveTone === 'overlay' ? 'surface-1' : 'surface-0', elevation: 0, padding: 'none', radius: 'none' }"
+  ]);
+  const markdown = renderSystemMd(artifact);
+  const shellLine = `surfaceVariants(${projectShell}) · packages/ui/src/molecules/project-card/useProjectCard.ts`;
+  assert.ok(markdown.includes(shellLine));
+  assert.doesNotMatch(markdown, /surfaceVariants\([^\n]*card(?:Shell|Band)Recipe/);
+});
+
+test('shared UI lib extraction follows aliases and spread order but not runtime or non-lib values', () => {
+  const lib = 'packages/ui/src/lib/card-surface.ts';
+  const foreign = 'packages/ui/src/primitives/text/types.ts';
+  const types = 'packages/ui/src/atoms/button/types.ts';
+  const hook = 'packages/ui/src/atoms/button/useButton.ts';
+  const hookSource = readFileSync(hook, 'utf8');
+  const buttonCall = 'cn(buttonVariants({ variant, size, labelWrap }),';
+  assert.ok(hookSource.includes(buttonCall));
+  const files = new Map([
+    [
+      lib,
+      `${readFileSync(lib, 'utf8')}
+export const artifactLiteralClass = \`p-3 shadow-edge\`;
+export const artifactDynamicClass = String('p-5');
+export let artifactMutableClass = 'p-6';
+export const artifactLiteralRecipe = { tone: 'surface-3', elevation: 2, padding: 'md', radius: 'lg' } as const;
+export const artifactDynamicRecipe = { tone: String('surface-1'), elevation: 1 };
+`
+    ],
+    [
+      foreign,
+      `${readFileSync(foreign, 'utf8')}
+export const artifactForeignClass = 'p-7';
+export const artifactForeignRecipe = { tone: 'surface-3', elevation: 0 } as const;
+`
+    ],
+    [
+      types,
+      `${readFileSync(types, 'utf8')}
+import { artifactLiteralClass as artifactAliasedClass, artifactDynamicClass, artifactMutableClass } from '../../lib/card-surface';
+import { artifactForeignClass } from '../../primitives/text/types';
+export const artifactLibVariants = cva([artifactAliasedClass, artifactDynamicClass, artifactMutableClass, artifactForeignClass, String(artifactAliasedClass)]);
+`
+    ],
+    [
+      hook,
+      `import { artifactLibVariants } from './types';
+import { artifactLiteralRecipe as recipe, artifactDynamicRecipe } from '../../lib/card-surface';
+import { artifactForeignRecipe } from '../../primitives/text/types';
+import { surfaceVariants } from '../../primitives/surface';
+${hookSource.replace(buttonCall, 'cn(artifactLibVariants(), buttonVariants({ variant, size, labelWrap }),')}
+function artifactSurfaceFixtures(padding: 'sm' | 'md') {
+  surfaceVariants({ ...recipe, padding: 'sm', elevation: 0 });
+  surfaceVariants({ ...recipe, padding });
+  surfaceVariants({ ...artifactDynamicRecipe, padding: 'sm' });
+  surfaceVariants(artifactForeignRecipe);
+}
+`
+    ]
+  ]);
+  const result = artifactWithFiles(files);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  const artifact = JSON.parse(result.stdout);
+  const button = artifact.components.find(({ name }) => name === 'Button');
+  const base = button.anatomy.find(({ name }) => name === 'artifactLibVariants').base;
+  const facts = base.map((id) => artifact.anatomyUtilities[id]);
+  const unresolved = [
+    'artifactDynamicClass',
+    'artifactMutableClass',
+    'artifactForeignClass',
+    'String(artifactAliasedClass)'
+  ].map((className) => ({ className, tokens: [], unresolved: true }));
+  assert.deepEqual(facts, [
+    { className: 'p-3', tokens: ['--spacing-3'], unresolved: false },
+    { className: 'shadow-edge', tokens: ['--shadow-edge'], unresolved: false },
+    ...unresolved
+  ]);
+  assert.deepEqual(button.variants.find(({ name }) => name === 'artifactLibVariants').classes, ['p-3 shadow-edge']);
+  const usages = button.surfaceUsage.map(({ arguments: args }) => args);
+  assert.deepEqual(usages, [
+    'artifactForeignRecipe',
+    "{ ...artifactDynamicRecipe, padding: 'sm' }",
+    '{ ...recipe, padding }',
+    "{ tone: 'surface-3', elevation: 0, padding: 'sm', radius: 'lg' }"
+  ]);
+});
+
 test('Icon name remains a required enum and publishes the declared glyph values', () => {
   const artifact = read('packages/system/design-system.json');
   const icon = artifact.components.find(({ name }) => name === 'Icon');
@@ -421,8 +558,7 @@ test('Link publishes the quiet variant and keeps each variant ink in its own rec
   assert.match(variant.description, /quiet/);
   assert.match(variant.description, /underlined/);
   assert.doesNotMatch(variant.description, /only treatment/);
-  // The builder reads string literals inside the cva call and does not follow module-level constants. The three
-  // recipes therefore stay inline literals: a refactor into shared constants would drop every Link ink from here.
+  // Keep the inks scoped to their variants; the shared base is not a fourth treatment.
   const recipe = link.variants.find(({ name }) => name === 'linkVariants');
   assert.ok(recipe, 'Link must publish linkVariants');
   const [base = ''] = recipe.classes;

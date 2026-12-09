@@ -1,7 +1,9 @@
 import { type ComponentPropsWithoutRef, type ReactNode, useId } from 'react';
 import type { BadgeProps } from '../../atoms/badge';
 import type { IconProps } from '../../atoms/icon';
+import { cardBandRecipe, cardShellRecipe } from '../../lib/card-surface';
 import { cn } from '../../lib/cn';
+import { isNonBlank, textOrUndefined } from '../../lib/text';
 import { surfaceVariants } from '../../primitives/surface';
 import {
   bandBodyVariants,
@@ -48,7 +50,6 @@ export type UseModuleCardResult = {
 };
 
 const present = (slot: ReactNode) => slot !== undefined && slot !== null && typeof slot !== 'boolean';
-const phrase = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback);
 const statuses = {
   default: { tone: 'info', name: 'bell', key: 'defaultStatus', text: 'Ready' },
   error: { tone: 'danger', name: 'alert', key: 'errorStatus', text: 'Needs attention' },
@@ -71,7 +72,7 @@ export function useModuleCard({
   ...native
 }: ModuleCardProps): UseModuleCardResult {
   const headingId = useId();
-  const valid = typeof title === 'string' && title.trim().length > 0;
+  const valid = isNonBlank(title);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('ModuleCard requires a non-empty title. Nothing was rendered.');
   }
@@ -105,12 +106,9 @@ export function useModuleCard({
       'data-variant': effectiveVariant,
       'data-tone': effectiveTone,
       className: cn(
-        surfaceVariants({
-          tone: effectiveTone,
-          ...(effectiveTone === 'surface-1' ? { elevation: 1 } : {}),
-          padding: 'none',
-          radius: 'xl'
-        }),
+        effectiveTone === 'overlay'
+          ? surfaceVariants({ tone: 'overlay', padding: 'none', radius: 'xl' })
+          : surfaceVariants({ ...cardShellRecipe, padding: 'none' }),
         moduleCardVariants(),
         className
       )
@@ -121,12 +119,9 @@ export function useModuleCard({
     headProps: {
       className: cn(
         banded &&
-          surfaceVariants({
-            tone: effectiveTone === 'overlay' ? 'surface-3' : 'surface-2',
-            elevation: 0,
-            padding: 'none',
-            radius: 'none'
-          }),
+          (effectiveTone === 'overlay'
+            ? surfaceVariants({ tone: 'surface-3', elevation: 0, padding: 'none', radius: 'none' })
+            : surfaceVariants(cardBandRecipe)),
         moduleCardHeadVariants(),
         banded && bandHeadVariants(),
         banded && moduleCardBandOverlayVariants()
@@ -149,7 +144,10 @@ export function useModuleCard({
         moduleCardFootVariants({ banded })
       )
     },
-    badgeProps: { tone: statusContent.tone, children: phrase(messages?.[statusContent.key], statusContent.text) },
+    badgeProps: {
+      tone: statusContent.tone,
+      children: textOrUndefined(messages?.[statusContent.key]) ?? statusContent.text
+    },
     statusIconProps: { name: statusContent.name, className: cn(moduleCardStatusIconVariants()) },
     icon,
     children,

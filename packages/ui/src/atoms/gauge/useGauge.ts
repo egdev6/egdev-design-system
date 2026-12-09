@@ -1,5 +1,6 @@
 import { type ComponentPropsWithoutRef, type CSSProperties, type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
+import { ariaLabelledByReset, meterInteractionKeys, stripProps } from '@/lib/native-props';
 import { gaugeConditionIconPaths, normalizeGaugeMeasurement } from './gauge-model';
 import {
   type GaugeProps,
@@ -11,6 +12,8 @@ import {
   gaugeIconVariants,
   gaugeRootVariants
 } from './types';
+
+const rootPropResets = stripProps({}, ['aria-hidden', 'aria-live', 'aria-disabled', ...meterInteractionKeys]);
 
 type GaugeStyle = CSSProperties & { '--eg-gauge-size'?: string; '--eg-gauge-value'?: number };
 type UseGaugeReturn = {
@@ -75,17 +78,8 @@ export const useGauge = ({
       'aria-valuetext': resolvedValueText,
       'aria-describedby': descriptions.join(' ') || undefined,
       'data-state': state,
-      'aria-labelledby': undefined,
-      'aria-hidden': undefined,
-      'aria-live': undefined,
-      'aria-disabled': undefined,
-      tabIndex: undefined,
-      accessKey: undefined,
-      contentEditable: undefined,
-      dangerouslySetInnerHTML: undefined,
-      onClick: undefined,
-      onChange: undefined,
-      defaultValue: undefined,
+      ...ariaLabelledByReset,
+      ...rootPropResets,
       className: cn(gaugeRootVariants(), className),
       style: geometry
     },

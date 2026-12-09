@@ -1,5 +1,7 @@
 import { type ComponentPropsWithoutRef, useId } from 'react';
+import { cardShellRecipe } from '../../lib/card-surface';
 import { cn } from '../../lib/cn';
+import { isNonBlank, textOrUndefined } from '../../lib/text';
 import { surfaceVariants } from '../../primitives/surface';
 import {
   type TipCardLevel,
@@ -39,12 +41,12 @@ export function useTipCard({
   ...native
 }: TipCardProps): UseTipCardResult {
   const headingId = useId();
-  const valid = typeof title === 'string' && title.trim().length > 0;
+  const valid = isNonBlank(title);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('TipCard requires a non-empty title. Nothing was rendered.');
   }
   const rank: TipCardLevel = [2, 3, 4, 5, 6].includes(level) ? level : 3;
-  const badgeText = typeof badge === 'string' && badge.trim().length > 0 ? badge : null;
+  const badgeText = textOrUndefined(badge) ?? null;
   const treatment = variant === 'overlay' ? 'overlay' : 'default';
   const overlay = treatment === 'overlay';
   // Remove protected native semantics even at untyped/JavaScript boundaries; children is stripped
@@ -71,7 +73,7 @@ export function useTipCard({
       'aria-labelledby': headingId,
       'data-level': rank,
       className: cn(
-        surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'sm', radius: 'xl' }),
+        surfaceVariants({ ...cardShellRecipe, padding: 'sm' }),
         tipCardVariants({ variant: treatment }),
         className
       )

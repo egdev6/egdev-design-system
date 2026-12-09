@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /** Entry presentation; non-default values need a readable word in meta. */
 export type CalendarGridEntryStatus = 'default' | 'new' | 'failed' | 'done' | 'off';
@@ -138,7 +139,10 @@ export const calendarGridEntryListVariants = cva('m-0 p-0 list-none flex flex-co
 
 export const calendarGridLinkVariants = cva(
   // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-  'rounded-sm text-fg-default no-underline hover:underline focus-visible:shadow-focus focus-visible:outline-none forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
+  [
+    'rounded-sm text-fg-default no-underline hover:underline focus-visible:shadow-focus focus-visible:outline-none',
+    forcedColorsFocusRing
+  ]
 );
 
 export const calendarGridMetaVariants = cva('text-label-default text-fg-muted', {
@@ -146,6 +150,8 @@ export const calendarGridMetaVariants = cva('text-label-default text-fg-muted', 
   defaultVariants: { highlighted: false }
 });
 
-export const calendarGridAddVariants = cva(
-  'mt-auto flex w-full min-h-11 items-center justify-center rounded-md border border-dashed border-transparent bg-transparent text-fg-muted transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:border-border-control hover:text-fg-default focus-visible:border-border-control focus-visible:text-fg-default focus-visible:shadow-focus focus-visible:outline-none forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] motion-reduce:transition-none'
-);
+export const calendarGridAddVariants = cva([
+  'mt-auto flex w-full min-h-11 items-center justify-center rounded-md border border-dashed border-transparent bg-transparent text-fg-muted transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:border-border-control hover:text-fg-default focus-visible:border-border-control focus-visible:text-fg-default focus-visible:shadow-focus focus-visible:outline-none',
+  forcedColorsFocusRing,
+  'motion-reduce:transition-none'
+]);

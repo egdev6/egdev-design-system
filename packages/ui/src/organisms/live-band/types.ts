@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 import type { PhotoFrameProps } from '../../atoms/photo-frame';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 type Protected =
   | 'children'
@@ -97,7 +98,7 @@ export const liveBandVodVariants = cva(
   {
     variants: {
       managed: {
-        true: 'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
+        true: forcedColorsFocusRing,
         false: ''
       }
     }

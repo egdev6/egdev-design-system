@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { textOrUndefined } from '@/lib/text';
 import { accentVariants, type HeadingLevel, type HeadingProps, headingVariants, textForegroundClasses } from './types';
 
 type HeadingElement = `h${HeadingLevel}`;
@@ -47,7 +48,7 @@ export function useHeading({
   const resolvedLevel = level !== undefined && headingLevels.includes(level) ? level : 2;
   const variant = requestedVariant && headingVariantNames.includes(requestedVariant) ? requestedVariant : 'section';
   const resolvedForeground = foreground && Object.hasOwn(textForegroundClasses, foreground) ? foreground : 'inherit';
-  const accentText = variant !== 'compact' && typeof accent === 'string' && accent.trim() !== '' ? accent : undefined;
+  const accentText = variant !== 'compact' ? textOrUndefined(accent) : undefined;
   const accentTone = variant === 'inverse' ? 'flood' : tone === 'raised' ? 'raised' : 'canvas';
   return {
     element: `h${resolvedLevel}`,

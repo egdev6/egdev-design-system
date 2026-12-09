@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { useEffect } from 'react';
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import type { PullQuoteProps, PullQuoteTone, PullQuoteVariant } from './types';
 import {
   pullQuoteAccentVariants,
@@ -25,8 +26,6 @@ type PullQuoteResult = {
   quotationProps: { cite?: string; className: string };
   passageClassName: string;
 };
-
-const filled = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 
 const isDevelopment = () => typeof process === 'undefined' || process.env.NODE_ENV !== 'production';
 
@@ -51,7 +50,7 @@ export function usePullQuote({
     dangerouslySetInnerHTML: _html,
     ...rootProps
   } = native as typeof native & { children?: unknown; role?: unknown; dangerouslySetInnerHTML?: unknown };
-  const visible = filled(text);
+  const visible = isNonBlank(text);
 
   useEffect(() => {
     if (!visible && isDevelopment()) {
@@ -64,11 +63,11 @@ export function usePullQuote({
   return {
     visible,
     text,
-    accent: filled(accent) ? { text: accent, className: pullQuoteAccentVariants({ tone, variant }) } : undefined,
-    source: filled(source) ? { text: source, className: pullQuoteSourceVariants() } : undefined,
+    accent: isNonBlank(accent) ? { text: accent, className: pullQuoteAccentVariants({ tone, variant }) } : undefined,
+    source: isNonBlank(source) ? { text: source, className: pullQuoteSourceVariants() } : undefined,
     rootProps: { ...rootProps, className: cn(pullQuoteVariants({ variant }), className) },
     quotationProps: {
-      ...(filled(cite) ? { cite } : {}),
+      ...(isNonBlank(cite) ? { cite } : {}),
       className: pullQuoteQuotationVariants({ variant })
     },
     passageClassName: pullQuotePassageVariants()

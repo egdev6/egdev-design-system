@@ -2,6 +2,9 @@ import { type CSSProperties, useId } from 'react';
 import { gaugeConditionIconPaths, normalizeGaugeMeasurement } from '../../atoms/gauge/gauge-model';
 import { gaugeArcVariants, gaugeCueVariants, gaugeIconVariants } from '../../atoms/gauge/types';
 import { cn } from '../../lib/cn';
+import { normalizeHex6 } from '../../lib/color';
+import { ariaLabelledByReset, meterInteractionKeys, stripProps } from '../../lib/native-props';
+import { isNonBlank } from '../../lib/text';
 import {
   type GaugeGroupProps,
   type GaugeGroupRing,
@@ -19,16 +22,22 @@ import {
 type GroupFrameStyle = CSSProperties & { '--eg-gauge-group-size': string };
 type GroupArcStyle = CSSProperties & { '--eg-gauge-value': number | undefined; '--eg-gauge-ring-color'?: string };
 
-/** Match ProgressBar validation; exact length also rejects a trailing newline. */
-function isHexColor(value: unknown): value is string {
-  return typeof value === 'string' && value.length === 7 && /^#[0-9a-fA-F]{6}$/.test(value);
-}
+const rootPropResets = stripProps({}, [
+  'aria-live',
+  'aria-disabled',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+  'aria-valuetext',
+  ...meterInteractionKeys,
+  'style'
+]);
 
 function validateText(value: unknown, name: string, required: boolean): void {
   if (value === undefined && !required) {
     return;
   }
-  if (typeof value !== 'string' || !value.trim()) {
+  if (!isNonBlank(value)) {
     throw new TypeError(`GaugeGroup: ${name} must be a non-empty string`);
   }
 }
@@ -79,8 +88,7 @@ export function useGaugeGroup({
   const rows = items.map((item, index) => {
     const model = normalizeGaugeMeasurement(item);
     const state = item.state ?? 'normal';
-    const ringColor =
-      model.available && state === 'normal' && isHexColor(item.color) ? item.color.toLowerCase() : undefined;
+    const ringColor = model.available && state === 'normal' ? normalizeHex6(item.color) : undefined;
     const valueStyle = { '--eg-gauge-value': model.normalized };
     const arcStyle: GroupArcStyle =
       ringColor === undefined ? valueStyle : { ...valueStyle, '--eg-gauge-ring-color': ringColor };
@@ -106,22 +114,9 @@ export function useGaugeGroup({
       'aria-describedby': decorative
         ? undefined
         : [...new Set((describedBy ?? '').split(/\s+/).filter(Boolean))].join(' ') || undefined,
-      'aria-labelledby': undefined,
+      ...ariaLabelledByReset,
       'aria-hidden': decorative ? ('true' as const) : undefined,
-      'aria-live': undefined,
-      'aria-disabled': undefined,
-      'aria-valuemin': undefined,
-      'aria-valuemax': undefined,
-      'aria-valuenow': undefined,
-      'aria-valuetext': undefined,
-      tabIndex: undefined,
-      accessKey: undefined,
-      contentEditable: undefined,
-      dangerouslySetInnerHTML: undefined,
-      onClick: undefined,
-      onChange: undefined,
-      defaultValue: undefined,
-      style: undefined,
+      ...rootPropResets,
       className: cn(groupRootVariants(), className)
     },
     decorative,

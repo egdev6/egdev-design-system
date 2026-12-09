@@ -2,6 +2,7 @@
 
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import {
   type BreadcrumbItem,
   type BreadcrumbProps,
@@ -60,8 +61,6 @@ function warn(message: string): void {
     console.warn(message);
   }
 }
-
-const isNonBlank = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
 /**
  * Name the landmark from label, validate and classify the supplied entries by position, and compose the class of

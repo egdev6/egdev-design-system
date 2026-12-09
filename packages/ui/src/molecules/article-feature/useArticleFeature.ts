@@ -3,7 +3,9 @@
 import * as SlotPrimitive from '@radix-ui/react-slot';
 import { type ComponentPropsWithoutRef, isValidElement, type ReactElement, type ReactNode, useId } from 'react';
 import { PhotoFrame } from '../../atoms/photo-frame';
+import { cardShellRecipe } from '../../lib/card-surface';
 import { cn } from '../../lib/cn';
+import { isNonBlank, textOrUndefined } from '../../lib/text';
 import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import type { ArticleFeatureCoverProps, ArticleFeatureLevel, ArticleFeatureProps } from './types';
 import {
@@ -69,14 +71,14 @@ export function useArticleFeature(props: ArticleFeatureProps): UseArticleFeature
     ...rest
   } = props as ArticleFeatureMergedProps;
   const headingId = useId();
-  const valid = typeof title === 'string' && title.trim().length > 0;
+  const valid = isNonBlank(title);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('ArticleFeature requires a non-empty title. Nothing was rendered.');
   }
   const rank: ArticleFeatureLevel = [2, 3, 4, 5, 6].includes(level) ? level : 3;
-  const eyebrowText = typeof eyebrow === 'string' && eyebrow.trim().length > 0 ? eyebrow : null;
-  const detailText = typeof detail === 'string' && detail.trim().length > 0 ? detail : null;
-  const actionText = typeof actionLabel === 'string' && actionLabel.trim().length > 0 ? actionLabel : null;
+  const eyebrowText = textOrUndefined(eyebrow) ?? null;
+  const detailText = textOrUndefined(detail) ?? null;
+  const actionText = textOrUndefined(actionLabel) ?? null;
   return {
     valid,
     root: asChild ? SlotPrimitive.Root : 'a',
@@ -84,7 +86,7 @@ export function useArticleFeature(props: ArticleFeatureProps): UseArticleFeature
       ...rest,
       'data-level': rank,
       className: cn(
-        surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }),
+        surfaceVariants({ ...cardShellRecipe, padding: 'md' }),
         articleFeatureVariants(),
         pulsoGlassCardVariants(),
         className
@@ -102,7 +104,7 @@ export function useArticleFeature(props: ArticleFeatureProps): UseArticleFeature
     detail: detailText,
     detailProps: { className: cn(articleFeatureDetailVariants()) },
     metaProps: { className: cn(articleFeatureMetaVariants()) },
-    description: typeof description === 'string' && description.trim().length > 0 ? description : null,
+    description: textOrUndefined(description) ?? null,
     descriptionProps: { className: cn(articleFeatureDescriptionVariants()) },
     separatorProps: { 'aria-hidden': true },
     action: actionText,
@@ -143,20 +145,16 @@ export function useArticleFeatureCover(props: ArticleFeatureCoverProps): UseArti
         'ArticleFeatureCover requires the composed PhotoFrame to use ratio="auto"; a child with its own ratio breaks the reserved 16:8 cover.'
       );
     }
-    if (
-      (typeof process === 'undefined' || process.env.NODE_ENV !== 'production') &&
-      typeof coverWord === 'string' &&
-      coverWord.trim().length > 0
-    ) {
+    if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && isNonBlank(coverWord)) {
       console.warn(
         'ArticleFeatureCover ignores coverWord when a media child is supplied; the media cover wins the cover region.'
       );
     }
   }
-  const word = media === null && typeof coverWord === 'string' && coverWord.trim().length > 0 ? coverWord : null;
+  const word = media === null ? (textOrUndefined(coverWord) ?? null) : null;
   const mark = word !== null && isValidElement(coverMark) ? coverMark : null;
   const marked = mark !== null;
-  const badgeText = typeof badge === 'string' && badge.trim().length > 0 ? badge : null;
+  const badgeText = textOrUndefined(badge) ?? null;
   return {
     coverProps: {
       'data-cover': media === null ? 'generative' : 'media',

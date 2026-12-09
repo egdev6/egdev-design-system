@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import {
   type LanguageSwitcherItem,
   type LanguageSwitcherProps,
@@ -27,13 +28,11 @@ type LanguageSwitcherResult = {
   hideLabel: boolean;
 };
 
-const hasText = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
-
 const hasDestination = (item: LanguageSwitcherItem | undefined): item is LanguageSwitcherItem =>
-  hasText(item?.href) &&
-  hasText(item?.label) &&
-  hasText(item?.lang) &&
-  (item.hrefLang == null || hasText(item.hrefLang));
+  isNonBlank(item?.href) &&
+  isNonBlank(item?.label) &&
+  isNonBlank(item?.lang) &&
+  (item.hrefLang == null || isNonBlank(item.hrefLang));
 
 /** Validate the host's data and derive link attributes without taking ownership of selection or navigation. */
 export function useLanguageSwitcher(props: LanguageSwitcherProps): LanguageSwitcherResult | null {
@@ -60,7 +59,7 @@ export function useLanguageSwitcher(props: LanguageSwitcherProps): LanguageSwitc
     ...rest
   } = props as LanguageSwitcherProps & Record<string, unknown>;
 
-  if (!hasText(label) || !Array.isArray(items) || items.length !== 2) {
+  if (!isNonBlank(label) || !Array.isArray(items) || items.length !== 2) {
     return null;
   }
   const [first, second] = items;

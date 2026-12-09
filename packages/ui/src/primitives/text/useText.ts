@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { textOrUndefined } from '@/lib/text';
 import {
   accentVariants,
   type TextForeground,
@@ -66,8 +67,7 @@ export function useText({
   const variant = requestedVariant && textVariantNames.includes(requestedVariant) ? requestedVariant : 'eyebrow';
   const isBody = variant === 'body' || variant === 'body-large' || variant === 'lede';
   const resolvedForeground = foreground && foregroundNames.includes(foreground) ? foreground : 'inherit';
-  const accentText =
-    !isBody && variant !== 'eyebrow' && typeof accent === 'string' && accent.trim() !== '' ? accent : undefined;
+  const accentText = !isBody && variant !== 'eyebrow' ? textOrUndefined(accent) : undefined;
   const accentTone = variant === 'inverse' ? 'flood' : tone === 'raised' ? 'raised' : 'canvas';
   return {
     asChild,

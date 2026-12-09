@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/cn';
+import { ariaLabelledByReset } from '@/lib/native-props';
 import {
   type AvatarProps,
   avatarFallbackIconVariants,
@@ -23,7 +24,7 @@ export function useAvatar({ src, label, size = 'md', paused = false, className, 
       ...rest,
       role: label ? 'img' : undefined,
       'aria-label': label || undefined,
-      'aria-labelledby': undefined,
+      ...ariaLabelledByReset,
       'aria-hidden': label ? undefined : true,
       'data-state': paused ? 'paused' : 'active',
       className: cn(avatarVariants({ size }), className)

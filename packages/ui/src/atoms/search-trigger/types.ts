@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /**
  * Native search launcher. Activation only requests search: the host owns the palette, its
@@ -39,7 +40,7 @@ export const searchTriggerVariants = cva(
     'transition-[border-color,color] duration-(--duration-fast) ease-(--ease-out) motion-reduce:transition-none',
     'enabled:hover:border-border-brand enabled:hover:text-fg-secondary focus-visible:outline-none focus-visible:shadow-focus',
     // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-    'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
+    forcedColorsFocusRing,
     'disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed',
     '[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-primitive-neutral-950',
     '[:root[data-eg-register=pulso]_.eg-topbar_&]:bg-none',

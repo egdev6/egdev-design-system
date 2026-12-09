@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactElement } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 export type IconButtonVariant = 'ghost' | 'outline' | 'primary' | 'secondary';
 export type IconButtonSize = 'sm' | 'md' | 'lg';
@@ -56,7 +57,11 @@ export type IconButtonProps = Omit<ComponentPropsWithoutRef<'button'>, 'children
 // Every legacy root property is explicitly replaced in the utilities layer; no modifier classes.
 // #553: forced colors drops the box-shadow focus indicator, so a system-color line takes over behind forced-colors.
 export const iconButtonVariants = cva(
-  "eg-icon-btn group/icon-button relative box-border inline-grid place-items-center flex-none p-0 border-solid border-transparent no-underline cursor-pointer transform-none translate-none scale-100 after:content-[''] after:absolute after:left-[calc(50%_-_var(--space-14)_/_2)] after:top-[calc(50%_-_var(--space-14)_/_2)] after:size-14 [[data-icon-button-target=compact]>&]:after:content-none [transition:color_var(--duration-fast)_var(--ease-out),background-color_var(--duration-fast)_var(--ease-out),border-color_var(--duration-base)_var(--ease-out),box-shadow_var(--duration-base)_var(--ease-out)] motion-safe:[&:not([data-disabled]):active]:[transition:color_var(--duration-press)_var(--ease-out),background-color_var(--duration-press)_var(--ease-out),border-color_var(--duration-press)_var(--ease-out),box-shadow_var(--duration-press)_var(--ease-out)] focus-visible:outline-none focus-visible:shadow-focus forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] data-disabled:opacity-45 data-disabled:pointer-events-none data-disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-100",
+  [
+    "eg-icon-btn group/icon-button relative box-border inline-grid place-items-center flex-none p-0 border-solid border-transparent no-underline cursor-pointer transform-none translate-none scale-100 after:content-[''] after:absolute after:left-[calc(50%_-_var(--space-14)_/_2)] after:top-[calc(50%_-_var(--space-14)_/_2)] after:size-14 [[data-icon-button-target=compact]>&]:after:content-none [transition:color_var(--duration-fast)_var(--ease-out),background-color_var(--duration-fast)_var(--ease-out),border-color_var(--duration-base)_var(--ease-out),box-shadow_var(--duration-base)_var(--ease-out)] motion-safe:[&:not([data-disabled]):active]:[transition:color_var(--duration-press)_var(--ease-out),background-color_var(--duration-press)_var(--ease-out),border-color_var(--duration-press)_var(--ease-out),box-shadow_var(--duration-press)_var(--ease-out)] focus-visible:outline-none focus-visible:shadow-focus",
+    forcedColorsFocusRing,
+    'data-disabled:opacity-45 data-disabled:pointer-events-none data-disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-100'
+  ],
   {
     variants: {
       variant: {

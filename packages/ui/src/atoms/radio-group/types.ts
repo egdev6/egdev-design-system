@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /** One selectable text option. Values must be unique and non-empty within a group. */
 export type RadioGroupOption = {
@@ -99,7 +100,7 @@ const radioGroupItemVariants = cva([
   'data-[state=checked]:border-state-selected data-[state=checked]:bg-[image:var(--gradient-state-selected)] data-[state=checked]:shadow-[var(--shadow-state-selected)]',
   'focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)]',
   // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-  'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
+  forcedColorsFocusRing,
   // #219 option A: an invalid group tints each unchecked radio well and doubles the border;
   // checked radios keep their opaque primary fill, so only the danger border applies there.
   'group-aria-invalid:border-status-danger group-aria-invalid:border-(length:--border-width-invalid) group-aria-invalid:bg-status-danger-bg',

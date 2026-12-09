@@ -3,6 +3,8 @@
 import type * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import { type ChangeEvent, type ComponentPropsWithoutRef, type CSSProperties, useId } from 'react';
 import { cn } from '@/lib/cn';
+import { isOpaqueHex6, normalizeHex6 } from '@/lib/color';
+import { isNonBlank } from '@/lib/text';
 import { type ColorSwatchGroupOption, type ColorSwatchGroupProps, colorSwatchGroupVariants } from './types';
 
 const forbidden = new Set([
@@ -20,16 +22,11 @@ const forbidden = new Set([
   'ref'
 ]);
 
-/** Length also excludes the trailing newline accepted by JavaScript's $ anchor. */
-function isHexColor(value: unknown): value is string {
-  return typeof value === 'string' && value.length === 7 && /^#[0-9a-fA-F]{6}$/.test(value);
-}
-
 function acceptedOptions(options: ColorSwatchGroupOption[]): ColorSwatchGroupOption[] {
   const seen = new Set<string>();
   const accepted: ColorSwatchGroupOption[] = [];
   for (const option of options) {
-    if (!option || !isHexColor(option.value) || typeof option.label !== 'string' || !option.label.trim()) {
+    if (!option || !isOpaqueHex6(option.value) || !isNonBlank(option.label)) {
       continue;
     }
     const color = option.value.toLowerCase();
@@ -88,8 +85,8 @@ export function useColorSwatchGroup({
   const legendId = `${id}-legend`;
   const inputId = `${id}-custom`;
   const geometry = { size };
-  const validValue = isHexColor(value);
-  const current = validValue ? value.toLowerCase() : null;
+  const current = normalizeHex6(value);
+  const validValue = current !== undefined;
   const choices = acceptedOptions(options);
   const selected = choices.find((option) => option.value.toLowerCase() === current);
   const nativeProps: Record<string, unknown> = {};
@@ -107,42 +104,45 @@ export function useColorSwatchGroup({
   };
   const requestCustom = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.currentTarget.value;
-    if (disabled || !validValue || !isHexColor(next) || next.toLowerCase() === current) {
+    if (disabled || !validValue) {
+      return;
+    }
+    const normalized = normalizeHex6(next);
+    if (normalized === undefined || normalized === current) {
       return;
     }
     onValueChange(next);
   };
   const customState: 'checked' | 'unchecked' = validValue && !selected ? 'checked' : 'unchecked';
-  const custom =
-    typeof customLabel === 'string' && customLabel.trim()
-      ? {
-          // Remount across validity changes rather than switching the native input's controlledness.
-          key: validValue ? 'valid' : 'invalid',
-          frameProps: {
-            // The same ring marks the custom control only for an accepted non-preset color.
-            'data-state': customState,
-            className: cn(colorSwatchGroupVariants.customFrame(geometry))
-          },
-          spectrumProps: { 'aria-hidden': true, className: cn(colorSwatchGroupVariants.spectrum(geometry)) },
-          badgeProps: { 'aria-hidden': true, className: cn(colorSwatchGroupVariants.badge()) },
-          labelProps: {
-            htmlFor: inputId,
-            className: cn(colorSwatchGroupVariants.customLabel()),
-            children: customLabel
-          },
-          inputProps: {
-            id: inputId,
-            type: 'color',
-            disabled: disabled || !validValue,
-            value: validValue ? value : undefined,
-            onChange: requestCustom,
-            className: cn(colorSwatchGroupVariants.customInput())
-          }
+  const custom = isNonBlank(customLabel)
+    ? {
+        // Remount across validity changes rather than switching the native input's controlledness.
+        key: validValue ? 'valid' : 'invalid',
+        frameProps: {
+          // The same ring marks the custom control only for an accepted non-preset color.
+          'data-state': customState,
+          className: cn(colorSwatchGroupVariants.customFrame(geometry))
+        },
+        spectrumProps: { 'aria-hidden': true, className: cn(colorSwatchGroupVariants.spectrum(geometry)) },
+        badgeProps: { 'aria-hidden': true, className: cn(colorSwatchGroupVariants.badge()) },
+        labelProps: {
+          htmlFor: inputId,
+          className: cn(colorSwatchGroupVariants.customLabel()),
+          children: customLabel
+        },
+        inputProps: {
+          id: inputId,
+          type: 'color',
+          disabled: disabled || !validValue,
+          value: validValue ? value : undefined,
+          onChange: requestCustom,
+          className: cn(colorSwatchGroupVariants.customInput())
         }
-      : null;
+      }
+    : null;
 
   return {
-    visible: typeof label === 'string' && label.trim().length > 0,
+    visible: isNonBlank(label),
     rootProps: { ...nativeProps, disabled, dir, className: cn(colorSwatchGroupVariants.root(), className) },
     legendProps: { id: legendId, className: cn(colorSwatchGroupVariants.legend()), children: label },
     groupProps: {

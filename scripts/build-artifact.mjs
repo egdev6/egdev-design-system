@@ -12,6 +12,7 @@ import {
   extractGroupedDeclarations,
   extractTokenDeclarations
 } from '../packages/tokens/scripts/token-css.mjs';
+import { createUiLibLiteralResolver } from './lib/artifact-static-literals.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(resolve(root, path), 'utf8'));
@@ -25,6 +26,7 @@ const program = ts.createProgram(
   parsed.options
 );
 const checker = program.getTypeChecker();
+const { classListFromLib, surfaceArgument } = createUiLibLiteralResolver(checker, pathOf);
 // React's installed CSS typings provide the hyphenated standard, logical and SVG property list.
 // Reuse the declaration already loaded by this program rather than a versioned pnpm store path.
 const cssSource = program.getSourceFiles().find((source) => /[/\\]csstype[/\\]index\.d\.ts$/.test(source.fileName));
@@ -208,15 +210,24 @@ function variants(file) {
         continue;
       }
       const classes = [];
-      const visit = (node) => {
-        if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      // A variant class sits beneath an axis and a value; runtime expressions disable import resolution.
+      const visit = (node, variantDepth = 0) => {
+        if (ts.isStringLiteralLike(node)) {
           classes.push(node.text);
+        } else if (variantDepth === 0 && ts.isIdentifier(node)) {
+          const shared = classListFromLib(node);
+          if (shared !== undefined) {
+            classes.push(shared);
+          }
         } else if (ts.isPropertyAssignment(node)) {
-          visit(textRecipeObject(node.initializer, source));
+          visit(textRecipeObject(node.initializer, source), variantDepth > 0 ? variantDepth - 1 : -1);
         } else if (ts.isSpreadAssignment(node)) {
-          visit(textRecipeObject(node.expression, source));
+          visit(textRecipeObject(node.expression, source), variantDepth > 0 ? variantDepth : -1);
         } else {
-          ts.forEachChild(node, visit);
+          const literalContainer =
+            (variantDepth > 0 && ts.isObjectLiteralExpression(node)) ||
+            (variantDepth === 0 && ts.isArrayLiteralExpression(node));
+          ts.forEachChild(node, (child) => visit(child, literalContainer ? variantDepth : -1));
         }
       };
       if (call.arguments[0]) {
@@ -230,7 +241,7 @@ function variants(file) {
           }
           const key = property.name.getText(source).replace(/^['"]|['"]$/g, '');
           if (key === 'variants') {
-            visit(property.initializer);
+            visit(property.initializer, 2);
           }
           if (key === 'compoundVariants' && ts.isArrayLiteralExpression(property.initializer)) {
             for (const compound of property.initializer.elements) {
@@ -620,25 +631,39 @@ function layoutUtility(className) {
 
 function anatomyClasses(node, source, layout = false) {
   const result = [];
-  // Reject nonliteral elements rather than following aliases, so cycles stay unresolved.
+  // Local constants must be literal; do not follow aliases or cycles.
   function literalClass(item) {
-    return (
-      ts.isStringLiteral(item) ||
-      ts.isNoSubstitutionTemplateLiteral(item) ||
-      (ts.isArrayLiteralExpression(item) && item.elements.every(literalClass))
-    );
+    return ts.isStringLiteralLike(item) || (ts.isArrayLiteralExpression(item) && item.elements.every(literalClass));
+  }
+  function recordClasses(text, fromLib = false) {
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+      const fact = utilityAnatomy(word) ?? (layout ? layoutUtility(word) : null);
+      if (fact) {
+        result.push(internUtility(fact));
+      } else if (fromLib) {
+        // Show the actual imported class rather than the identifier, even for utilities outside the anatomy vocabulary.
+        const refs = [...new Set([...word.matchAll(/--[a-zA-Z][\w-]*/g)].map(([name]) => name))];
+        result.push(
+          internUtility({
+            className: word,
+            tokens: refs.filter((name) => tokenNames.has(name)),
+            unresolved: refs.some((name) => !tokenNames.has(name))
+          })
+        );
+      }
+    }
   }
   function visit(item) {
-    if (ts.isStringLiteral(item) || ts.isNoSubstitutionTemplateLiteral(item)) {
-      for (const word of item.text.split(/\s+/).filter(Boolean)) {
-        const fact = utilityAnatomy(word) ?? (layout ? layoutUtility(word) : null);
-        if (fact) {
-          result.push(internUtility(fact));
-        }
-      }
+    if (ts.isStringLiteralLike(item)) {
+      recordClasses(item.text);
     } else if (ts.isArrayLiteralExpression(item)) {
       item.elements.forEach(visit);
     } else if (ts.isTemplateExpression(item) || ts.isIdentifier(item) || ts.isCallExpression(item)) {
+      const shared = classListFromLib(item);
+      if (shared !== undefined) {
+        recordClasses(shared, true);
+        return;
+      }
       const declaration = ts.isIdentifier(item) && checker.getSymbolAtLocation(item)?.valueDeclaration;
       const initializer =
         declaration &&
@@ -930,7 +955,7 @@ function surfaceUsage(entry) {
         if (ts.isCallExpression(node) && node.expression.getText(source) === 'surfaceVariants') {
           found.push({
             source: pathOf(source.fileName),
-            arguments: node.arguments.map((arg) => arg.getText(source)).join(', ')
+            arguments: node.arguments.map(surfaceArgument).join(', ')
           });
         }
         ts.forEachChild(node, visit);

@@ -1,5 +1,6 @@
 import { Children, type ComponentPropsWithoutRef } from 'react';
 import { cn } from '../../lib/cn';
+import { isNonBlank } from '../../lib/text';
 import { surfaceVariants } from '../../primitives/surface/types';
 import {
   type LiveBandFieldProps,
@@ -69,7 +70,7 @@ function resolveThumbnail(input: LiveBandVodProps['thumbnail']): VodThumbnail | 
     return undefined;
   }
   const { src, alt } = input;
-  if (typeof src !== 'string' || !src.trim() || typeof alt !== 'string' || (alt !== '' && !alt.trim())) {
+  if (!isNonBlank(src) || (alt !== '' && !isNonBlank(alt))) {
     return undefined;
   }
   return { src, alt };

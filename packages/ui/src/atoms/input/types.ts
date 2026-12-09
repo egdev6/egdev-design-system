@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /** Control height preset: `md` 44px (touch minimum), `sm` 36px for dense pointer UIs. */
 export type InputSize = 'md' | 'sm';
@@ -61,7 +62,11 @@ export const inputVariants = cva(
 /** Material well recipe with native hover, focus, read-only, invalid and disabled states. */
 export const inputControlVariants = cva(
   // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-  'box-border w-full min-w-0 rounded-md border border-control-boundary bg-control-well shadow-[var(--shadow-well)] font-sans text-fg-default placeholder:text-fg-muted transition-[border-color,box-shadow] ease-out duration-[var(--duration-fast)] motion-reduce:transition-none hover:border-fg-muted read-only:hover:border-border-control focus-visible:outline-none focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg aria-invalid:hover:border-status-danger aria-invalid:focus-visible:border-status-danger disabled:cursor-not-allowed',
+  [
+    'box-border w-full min-w-0 rounded-md border border-control-boundary bg-control-well shadow-[var(--shadow-well)] font-sans text-fg-default placeholder:text-fg-muted transition-[border-color,box-shadow] ease-out duration-[var(--duration-fast)] motion-reduce:transition-none hover:border-fg-muted read-only:hover:border-border-control focus-visible:outline-none focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)]',
+    forcedColorsFocusRing,
+    'aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg aria-invalid:hover:border-status-danger aria-invalid:focus-visible:border-status-danger disabled:cursor-not-allowed'
+  ],
   {
     variants: {
       size: {

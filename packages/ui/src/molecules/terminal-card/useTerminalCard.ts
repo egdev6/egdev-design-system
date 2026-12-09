@@ -1,5 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { cardBandRecipe, cardShellRecipe } from '@/lib/card-surface';
 import { cn } from '@/lib/cn';
+import { isNonBlank, textOrUndefined } from '@/lib/text';
 import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import {
   type TerminalCardBarProps,
@@ -81,7 +83,7 @@ function passiveNativeProps<T extends Record<string, unknown>>(native: T): T {
  * injected role, naming, style or HTML content never reach the DOM.
  */
 export function useTerminalCard({ label, children, className, ...native }: TerminalCardProps): UseTerminalCardResult {
-  const valid = typeof label === 'string' && label.trim().length > 0;
+  const valid = isNonBlank(label);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('TerminalCard requires a non-empty label. Nothing was rendered.');
   }
@@ -92,7 +94,7 @@ export function useTerminalCard({ label, children, className, ...native }: Termi
       role: 'group',
       'aria-label': label,
       className: cn(
-        surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }),
+        surfaceVariants({ ...cardShellRecipe, padding: 'none' }),
         terminalCardVariants(),
         pulsoGlassCardVariants(),
         className
@@ -104,14 +106,10 @@ export function useTerminalCard({ label, children, className, ...native }: Termi
 
 /** Resolve the bar band, the decorative glyph, the wrapped path text and the optional shell. */
 export function useTerminalCardBar({ children, shell, className }: TerminalCardBarProps): UseTerminalCardBarResult {
-  const shellText = typeof shell === 'string' && shell.trim().length > 0 ? shell : undefined;
+  const shellText = textOrUndefined(shell);
   return {
     rootProps: {
-      className: cn(
-        surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }),
-        terminalCardBarVariants(),
-        className
-      )
+      className: cn(surfaceVariants(cardBandRecipe), terminalCardBarVariants(), className)
     },
     glyphProps: { name: 'terminal', className: glyphClasses },
     pathProps: { className: pathClasses },

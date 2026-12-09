@@ -2,6 +2,7 @@
 
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import {
   defaultPaginationMessages,
   type PaginationMessages,
@@ -90,7 +91,6 @@ function warn(message: string): void {
   }
 }
 
-const isNonBlank = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 // Keys the contract owns: label names the landmark and the derived row owns the content. They are removed at untyped

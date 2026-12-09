@@ -9,6 +9,7 @@ import {
   useId
 } from 'react';
 import { cn } from '../../lib/cn';
+import { isNonBlank } from '../../lib/text';
 import {
   type FooterBrandProps,
   type FooterLegalProps,
@@ -38,13 +39,7 @@ type Parts = {
 };
 
 function validItems(items: FooterNavigationProps['items']): FooterNavigationProps['items'] {
-  return items.filter(
-    (item) =>
-      typeof item.href === 'string' &&
-      item.href.length > 0 &&
-      typeof item.label === 'string' &&
-      item.label.trim().length > 0
-  );
+  return items.filter((item) => typeof item.href === 'string' && item.href.length > 0 && isNonBlank(item.label));
 }
 
 function collect(
@@ -73,7 +68,7 @@ function collect(
       legal.push(child);
     } else if (child.type === parts.navigation) {
       const props = child.props as FooterNavigationProps;
-      if (typeof props.label === 'string' && props.label.trim() && validItems(props.items).length) {
+      if (isNonBlank(props.label) && validItems(props.items).length) {
         grid.push(child);
       }
     } else {
@@ -125,7 +120,7 @@ export function useFooterBrand({ children, className, ...rest }: FooterBrandProp
 export function useFooterNavigation({ label, level = 2, items, className, ...rest }: FooterNavigationProps) {
   const id = useId();
   const entries = validItems(items);
-  const valid = typeof label === 'string' && label.trim().length > 0 && entries.length > 0;
+  const valid = isNonBlank(label) && entries.length > 0;
   // The current-page mark is host data: it is forwarded as supplied, never validated, counted or inferred.
   const links = entries.map((item) => ({
     item,

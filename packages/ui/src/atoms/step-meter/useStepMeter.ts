@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import { type StepMeterProps, stepMeterStepVariants, stepMeterVariants } from './types';
 
 const DEFAULT_STEPS = 4;
@@ -53,7 +54,7 @@ export function useStepMeter(props: StepMeterProps): UseStepMeterResult {
       passthrough[key] = entry;
     }
   }
-  const named = typeof label === 'string' && label.trim().length > 0;
+  const named = isNonBlank(label);
   const measured = typeof value === 'number' && Number.isFinite(value);
   // Same development-only guard as NowCard; each invalid input has its own warning and nothing is rendered.
   if (typeof process === 'undefined' || process.env.NODE_ENV !== 'production') {

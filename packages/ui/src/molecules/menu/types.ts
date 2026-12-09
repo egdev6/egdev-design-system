@@ -2,6 +2,7 @@ import { cva } from 'class-variance-authority';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import type { IconName } from '../../atoms/icon';
 import { cn } from '../../lib/cn';
+import { forcedColorsFocusRing, forcedColorsInsetFocusRing } from '../../lib/focus-ring';
 import { surfaceVariants } from '../../primitives/surface';
 
 /** Entry color treatment; the label always carries the meaning. */
@@ -241,7 +242,11 @@ export const menuVariants = cva(
 
 export const menuItemVariants = cva(
   // #553: the indicator sits inside the box here, so the forced-colors line does too (an outer offset would be clipped).
-  'group flex items-center gap-3 px-3 py-2.25 pointer-coarse:min-h-11 rounded-md text-label-default text-fg-secondary no-underline cursor-pointer select-none outline-none transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] data-highlighted:bg-fg-default/6 data-highlighted:text-fg-default focus-visible:inset-ring-2 focus-visible:inset-ring-focus-ring-inverse forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:-outline-offset-(--focus-width) forced-colors:focus-visible:outline-[color:Highlight] data-disabled:opacity-45 data-disabled:pointer-events-none motion-reduce:transition-none',
+  [
+    'group flex items-center gap-3 px-3 py-2.25 pointer-coarse:min-h-11 rounded-md text-label-default text-fg-secondary no-underline cursor-pointer select-none outline-none transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] data-highlighted:bg-fg-default/6 data-highlighted:text-fg-default focus-visible:inset-ring-2 focus-visible:inset-ring-focus-ring-inverse',
+    forcedColorsInsetFocusRing,
+    'data-disabled:opacity-45 data-disabled:pointer-events-none motion-reduce:transition-none'
+  ],
   {
     variants: {
       tone: {
@@ -278,7 +283,9 @@ export const accountMenuRecipeVariants = cva('', {
       panel: 'min-w-62.5',
       trigger: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'full' }),
-        'group inline-flex items-center gap-1 min-h-10 pointer-coarse:min-h-11 pl-1 pr-1.5 border-border-hairline-strong text-fg-secondary cursor-pointer hover:bg-surface-2 hover:border-border-brand hover:text-fg-default aria-expanded:bg-surface-2 aria-expanded:border-border-brand aria-expanded:text-fg-default focus-visible:outline-none focus-visible:shadow-focus forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none'
+        'group inline-flex items-center gap-1 min-h-10 pointer-coarse:min-h-11 pl-1 pr-1.5 border-border-hairline-strong text-fg-secondary cursor-pointer hover:bg-surface-2 hover:border-border-brand hover:text-fg-default aria-expanded:bg-surface-2 aria-expanded:border-border-brand aria-expanded:text-fg-default focus-visible:outline-none focus-visible:shadow-focus',
+        forcedColorsFocusRing,
+        'transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none'
       ),
       caret:
         'size-4 transition-transform duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-safe:group-aria-expanded:rotate-180 motion-reduce:transition-none',

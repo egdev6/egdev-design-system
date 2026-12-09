@@ -1,6 +1,7 @@
 import type * as TogglePrimitive from '@radix-ui/react-toggle';
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 export type ToggleSize = 'sm' | 'md' | 'lg';
 
@@ -78,7 +79,11 @@ export type ToggleProps = Omit<
 // Private recipes: only Toggle and its public types are exported from the component barrel.
 export const toggleVariants = cva(
   // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-  'eg-toggle group/toggle box-border inline-flex shrink-0 items-center justify-center m-0 py-0 border border-solid border-transparent rounded-md bg-transparent bg-none [box-shadow:none] font-sans text-label-default text-fg-secondary text-center no-underline appearance-none cursor-pointer gap-2 outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-(--duration-fast) ease-(--ease-out) data-[state=off]:hover:text-fg-default data-[state=off]:hover:bg-action-primary-bg-default data-[state=on]:bg-surface-3 data-[state=on]:bg-[image:var(--gradient-sheen)] data-[state=on]:border-border-hairline-strong data-[state=on]:[box-shadow:var(--shadow-edge-strong),var(--shadow-elev-1)] data-[state=on]:text-fg-default focus-visible:[box-shadow:var(--shadow-focus)] data-[state=on]:focus-visible:[box-shadow:var(--shadow-focus)] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] active:scale-97 active:duration-(--duration-press) active:ease-(--ease-snappy) data-disabled:opacity-45 data-disabled:pointer-events-none data-disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:transform-none motion-reduce:scale-100 motion-reduce:active:scale-100',
+  [
+    'eg-toggle group/toggle box-border inline-flex shrink-0 items-center justify-center m-0 py-0 border border-solid border-transparent rounded-md bg-transparent bg-none [box-shadow:none] font-sans text-label-default text-fg-secondary text-center no-underline appearance-none cursor-pointer gap-2 outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-(--duration-fast) ease-(--ease-out) data-[state=off]:hover:text-fg-default data-[state=off]:hover:bg-action-primary-bg-default data-[state=on]:bg-surface-3 data-[state=on]:bg-[image:var(--gradient-sheen)] data-[state=on]:border-border-hairline-strong data-[state=on]:[box-shadow:var(--shadow-edge-strong),var(--shadow-elev-1)] data-[state=on]:text-fg-default focus-visible:[box-shadow:var(--shadow-focus)] data-[state=on]:focus-visible:[box-shadow:var(--shadow-focus)]',
+    forcedColorsFocusRing,
+    'active:scale-97 active:duration-(--duration-press) active:ease-(--ease-snappy) data-disabled:opacity-45 data-disabled:pointer-events-none data-disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:transform-none motion-reduce:scale-100 motion-reduce:active:scale-100'
+  ],
   {
     variants: {
       size: { sm: 'h-8 px-2', md: 'h-10 px-3', lg: 'h-12 px-3' },

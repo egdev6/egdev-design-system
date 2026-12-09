@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /** Selection cardinality; single radios cannot be cleared by reactivation. */
 export type SelectTileType = 'single' | 'multiple';
@@ -258,6 +259,6 @@ export const selectTileVariants = {
     'absolute inset-0 w-full h-full rounded-lg border-0 border-solid bg-transparent bg-none p-0 cursor-pointer appearance-none',
     'focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed',
     // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-    'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
+    forcedColorsFocusRing
   ])
 };

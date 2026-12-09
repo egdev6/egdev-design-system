@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 export type SwitchSize = 'sm' | 'md' | 'lg';
 
@@ -70,7 +71,7 @@ export const switchVariants = cva(
     'data-[state=checked]:bg-[image:var(--gradient-state-selected)] data-[state=checked]:border-state-selected data-[state=checked]:shadow-[var(--shadow-state-selected)]',
     'focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)]',
     // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-    'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
+    forcedColorsFocusRing,
     // #219 option A: error lives inside the control. Unchecked errors tint the well; checked errors
     // keep their opaque primary fill, so only the danger border width and color apply there.
     'aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg',

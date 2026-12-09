@@ -14,6 +14,7 @@ import {
   useState
 } from 'react';
 import { cn } from '../../lib/cn';
+import { isNonBlank } from '../../lib/text';
 import { surfaceVariants } from '../../primitives/surface';
 import {
   type TopBarMobileNavigation,
@@ -292,9 +293,7 @@ export function useTopBar(
     !slots.mobile &&
     items.length > 0 &&
     mobileNavigation &&
-    [mobileNavigation.label, mobileNavigation.title, mobileNavigation.dismissLabel].every(
-      (value) => typeof value === 'string' && value.trim().length > 0
-    )
+    [mobileNavigation.label, mobileNavigation.title, mobileNavigation.dismissLabel].every(isNonBlank)
       ? mobileNavigation
       : undefined;
   const mobile = useCompactNavigation(config, Boolean(slots.end));

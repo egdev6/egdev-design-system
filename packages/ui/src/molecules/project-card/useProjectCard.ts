@@ -7,7 +7,9 @@ import {
   type ReactNode,
   useId
 } from 'react';
+import { cardShellRecipe } from '../../lib/card-surface';
 import { cn } from '../../lib/cn';
+import { isNonBlank, textOrUndefined } from '../../lib/text';
 import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import {
   type ProjectCardBackdropProps,
@@ -107,15 +109,15 @@ export function useProjectCard(
   parts?: Parts
 ): UseProjectCardResult {
   const headingId = useId();
-  const valid = typeof title === 'string' && title.trim().length > 0;
+  const valid = isNonBlank(title);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('ProjectCard requires a non-empty title. Nothing was rendered.');
   }
   const effectiveVariant = variant === 'featured' ? 'featured' : 'default';
   const effectiveSize = size === 'sm' ? 'sm' : 'md';
   const rank: ProjectCardLevel = [2, 3, 4, 5, 6].includes(level) ? level : 3;
-  const eyebrowText = typeof eyebrow === 'string' && eyebrow.trim().length > 0 ? eyebrow : null;
-  const indexText = typeof index === 'string' && index.trim().length > 0 ? index : null;
+  const eyebrowText = textOrUndefined(eyebrow) ?? null;
+  const indexText = textOrUndefined(index) ?? null;
   // Remove protected native semantics even at untyped/JavaScript boundaries.
   const {
     role: _role,
@@ -155,7 +157,7 @@ export function useProjectCard(
       'data-variant': effectiveVariant,
       'data-size': effectiveSize,
       className: cn(
-        surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'md', radius: 'xl' }),
+        surfaceVariants({ ...cardShellRecipe, padding: 'md' }),
         projectCardVariants({ variant: effectiveVariant, size: effectiveSize }),
         projectCardBodyVariants(),
         pulsoGlassCardVariants({ hoverPaint: true }),

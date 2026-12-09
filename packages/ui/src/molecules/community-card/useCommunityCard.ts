@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Children, type ComponentPropsWithoutRef, type FC, Fragment, isValidElement, useId } from 'react';
+import { cardBandRecipe, cardShellRecipe } from '../../lib/card-surface';
 import { cn } from '../../lib/cn';
+import { isNonBlank, textOrUndefined } from '../../lib/text';
 import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import {
   type CommunityCardActionProps,
@@ -71,12 +73,12 @@ export function useCommunityCard(
   markComponent: FC<CommunityCardMarkProps>
 ): UseCommunityCardResult {
   const headingId = useId();
-  const valid = typeof title === 'string' && title.trim().length > 0;
+  const valid = isNonBlank(title);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('CommunityCard requires a non-empty title. Nothing was rendered.');
   }
   const rank: CommunityCardLevel = [2, 3, 4, 5, 6].includes(level) ? level : 3;
-  const eyebrowText = typeof eyebrow === 'string' && eyebrow.trim().length > 0 ? eyebrow : null;
+  const eyebrowText = textOrUndefined(eyebrow) ?? null;
   const marks: ReactElement[] = [];
   const restNodes: ReactNode[] = [];
   partitionChildren(children, markComponent, marks, restNodes);
@@ -103,17 +105,14 @@ export function useCommunityCard(
       'aria-labelledby': headingId,
       'data-level': rank,
       className: cn(
-        surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }),
+        surfaceVariants({ ...cardShellRecipe, padding: 'none' }),
         communityCardVariants(),
         pulsoGlassCardVariants(),
         className
       )
     },
     bandProps: {
-      className: cn(
-        surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }),
-        communityCardBandVariants()
-      )
+      className: cn(surfaceVariants(cardBandRecipe), communityCardBandVariants())
     },
     topRowProps: { className: cn(communityCardTopRowVariants()) },
     eyebrowProps: { className: cn(communityCardEyebrowVariants()) },
@@ -146,10 +145,8 @@ export function useCommunityCardMarkImage({
   height
 }: CommunityCardMarkImageProps): (CommunityCardMarkImageProps & { className: string }) | null {
   if (
-    typeof src !== 'string' ||
-    !src.trim() ||
-    typeof alt !== 'string' ||
-    (alt !== '' && !alt.trim()) ||
+    !isNonBlank(src) ||
+    (alt !== '' && !isNonBlank(alt)) ||
     !Number.isSafeInteger(width) ||
     width <= 0 ||
     !Number.isSafeInteger(height) ||
