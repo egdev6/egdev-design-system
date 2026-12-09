@@ -1808,7 +1808,7 @@
         "source": {
           "path": "packages/ui/src/organisms/tab-bar/types.ts",
           "symbol": "TabBarProps",
-          "revision": "sha256:0ea79ce6d91c30838af890c520786a1d1cd866b1d310b3579eff3d09e23ad672"
+          "revision": "sha256:fcd2edd2e01ec9ce4864ef78ad853cfcb143990595ebb06baa414c26da8229b1"
         }
       },
       {
@@ -1818,7 +1818,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -1828,7 +1828,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteItem",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -2738,7 +2738,7 @@
         "source": {
           "path": "packages/ui/src/organisms/tab-bar/types.ts",
           "symbol": "TabBarItem",
-          "revision": "sha256:0ea79ce6d91c30838af890c520786a1d1cd866b1d310b3579eff3d09e23ad672"
+          "revision": "sha256:fcd2edd2e01ec9ce4864ef78ad853cfcb143990595ebb06baa414c26da8229b1"
         }
       },
       {
@@ -2748,7 +2748,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteItem",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -4140,7 +4140,7 @@
         "source": {
           "path": "packages/ui/src/organisms/tab-bar/types.ts",
           "symbol": "TabBarProps",
-          "revision": "sha256:0ea79ce6d91c30838af890c520786a1d1cd866b1d310b3579eff3d09e23ad672"
+          "revision": "sha256:fcd2edd2e01ec9ce4864ef78ad853cfcb143990595ebb06baa414c26da8229b1"
         }
       },
       {
@@ -4150,7 +4150,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -4347,7 +4347,7 @@
         "source": {
           "path": "packages/ui/src/organisms/tab-bar/types.ts",
           "symbol": "TabBarProps",
-          "revision": "sha256:0ea79ce6d91c30838af890c520786a1d1cd866b1d310b3579eff3d09e23ad672"
+          "revision": "sha256:fcd2edd2e01ec9ce4864ef78ad853cfcb143990595ebb06baa414c26da8229b1"
         }
       },
       {
@@ -4357,7 +4357,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -4989,7 +4989,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -5086,7 +5086,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -5183,7 +5183,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -5428,7 +5428,7 @@
         "source": {
           "path": "packages/ui/src/organisms/tab-bar/types.ts",
           "symbol": "TabBarProps",
-          "revision": "sha256:0ea79ce6d91c30838af890c520786a1d1cd866b1d310b3579eff3d09e23ad672"
+          "revision": "sha256:fcd2edd2e01ec9ce4864ef78ad853cfcb143990595ebb06baa414c26da8229b1"
         }
       },
       {
@@ -6725,7 +6725,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteItem",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -7449,7 +7449,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       },
       {
@@ -7634,7 +7634,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       }
     ]
@@ -7661,7 +7661,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       }
     ]
@@ -7688,7 +7688,7 @@
         "source": {
           "path": "packages/ui/src/molecules/command-palette/types.ts",
           "symbol": "CommandPaletteProps",
-          "revision": "sha256:113eb338ef8e9d1706b975ca016f9573f9ce9c5ddb4944e86930698bb696e19b"
+          "revision": "sha256:a7df209dc501a20a7c240fee114c9b84a2b97dc22470919a4807e57fcf573c80"
         }
       }
     ]

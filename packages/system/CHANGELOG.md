@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Look up the TabBar and CommandPalette focus utilities in `design-system.json`, including
+  the forced-colors outlines and the CommandPalette focus underline. (#758)
+
 ## 0.32.0
 
 ### Changed
