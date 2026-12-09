@@ -39,7 +39,14 @@ the tarballs. A failed verification writes no `release.json`.
   "commit": "<40-hex design system HEAD at pack time>",
   "dirty": false,
   "packages": [
-    { "name": "@egdev/ui", "version": "0.3.1", "file": "egdev-ui-0.3.1.tgz", "sha256": "<64-hex>" }
+    {
+      "name": "@egdev/ui",
+      "version": "0.3.1",
+      "file": "egdev-ui-0.3.1.tgz",
+      "sha256": "<64-hex>",
+      "tarballBytes": 420000,
+      "distBytes": 2700000
+    }
   ],
   "resolves": [
     { "issue": 123, "package": "@egdev/ui", "version": "0.3.1" }
@@ -52,14 +59,16 @@ the tarballs. A failed verification writes no `release.json`.
   (ignored files such as `release/` do not count). `release:pack` records the flag and still packs;
   consumers refuse a dirty release unless they opt in explicitly.
 - `packages` lists every tarball written by the run, in release-set order, with the sha256 of the
-  file on disk. `@egdev/cli` is the last entry.
+  file on disk. `@egdev/cli` is the last entry. `tarballBytes` measures the compressed file;
+  `distBytes`, when present, sums regular file sizes under the package's local `dist/` at pack time.
+  These size fields are additive in schema version 1 and do not replace hash verification.
 - `resolves` collects `(#N)` issue references from every versioned section of each packed
   `CHANGELOG.md`, including earlier versions but never `## Unreleased`. Comma lists such as
   `(#12, #34)` also work. It records each issue and package once, at the oldest section where the
   pair appears, sorted by issue number and then package name. With no references it is `[]`.
   The field is additive: older `schemaVersion: 1` releases may omit it.
-- The file has no timestamp and a fixed key order, so the same tarballs and tree give byte-identical
-  output. It is written under a temporary name and renamed into place.
+- The file has no timestamp and a fixed key order, so the same tarballs, build sizes, and tree
+  provenance give byte-identical output. It is written under a temporary name and renamed into place.
 
 ## Independent versions, manual bumps
 

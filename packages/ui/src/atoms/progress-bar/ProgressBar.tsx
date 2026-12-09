@@ -1,3 +1,5 @@
+'use client';
+
 import * as ProgressPrimitive from '@radix-ui/react-progress';
 import type { FC } from 'react';
 import type { ProgressBarProps } from './types';

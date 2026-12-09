@@ -1,3 +1,5 @@
+'use client';
+
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 import { useId, useRef } from 'react';
 import { cn } from '../../lib/cn';

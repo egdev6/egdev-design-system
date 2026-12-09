@@ -35,9 +35,9 @@ Both installation paths consume exactly the tarballs of one `release:pack` run.
 
 ## Prerequisites
 
-- **Node.js 24**, the range declared by `engines` in the repository root. `@egdev/cli` declares
-  `engines.node` `>=24 <25`, so the app's CI must run Node 24 too: move a CI pinned to Node 22 before
-  adding `ds:doctor` (Nexo had to, egdev6/nexo#67).
+- **Node.js 24**, the range declared by `engines` in the repository root and all packages that
+  ship Node executables (`@egdev/cli`, `@egdev/mcp`, and `@egdev/system`). The app's CI must run
+  Node 24 too: move a CI pinned to Node 22 before adding `ds:doctor` (Nexo had to, egdev6/nexo#67).
 - **pnpm or npm** in the app. For pnpm, use the `pnpm@10.34.6` pin the repository uses, so tarball
   resolution behaves identically. yarn and bun are not supported.
 - **Vite or Next.js.** `egdev-ds` finds the CSS entry through `index.html` (Vite) or
@@ -299,8 +299,9 @@ an effects color, or a hard-coded substitute.
 
 ## Next.js App Router
 
-When rendering `@egdev/ui` from a Server Component, import through a client entry in your app.
-Re-export only the UI symbols the route needs:
+The UI package preserves module boundaries and client directives. Direct imports into Next.js
+Server Components have not been verified. Keep using a client entry in your app for App Router
+routes, and re-export only the UI symbols the route needs:
 
 ```tsx
 // src/app/ui-client.ts
@@ -324,8 +325,7 @@ Keep global [stylesheet imports](#component-stylesheets) in the app layout's sha
 (for example, `src/app/globals.css`).
 
 `Badge` is a Client Component in this setup and can still render in the initial server HTML.
-The client entry does not disable SSR or require `dynamic(..., { ssr: false })`. Direct imports
-from `@egdev/ui` in Server Components remain unsupported, even for passive widgets.
+The client entry does not disable SSR or require `dynamic(..., { ssr: false })`.
 
 ## Manual fallback
 

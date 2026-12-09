@@ -1,3 +1,5 @@
+'use client';
+
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import type { FC } from 'react';
 import { forwardRef } from 'react';

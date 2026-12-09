@@ -1,3 +1,5 @@
+'use client';
+
 import * as PortalPrimitive from '@radix-ui/react-portal';
 import { forwardRef } from 'react';
 import type { PortalProps } from './types';

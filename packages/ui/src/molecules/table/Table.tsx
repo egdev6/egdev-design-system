@@ -1,3 +1,5 @@
+'use client';
+
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area';
 import { Checkbox } from '../../atoms/checkbox';
 import { Icon } from '../../atoms/icon';

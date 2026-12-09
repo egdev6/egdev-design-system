@@ -1,3 +1,5 @@
+'use client';
+
 import type { FC } from 'react';
 import type { PullQuoteProps } from './types';
 import { usePullQuote } from './usePullQuote';

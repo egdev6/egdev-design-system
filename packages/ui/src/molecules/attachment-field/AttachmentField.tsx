@@ -1,3 +1,5 @@
+'use client';
+
 import type { FC } from 'react';
 import { Dropzone } from '../../atoms/dropzone';
 import { FieldMessage } from '../../atoms/field-message';

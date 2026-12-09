@@ -1,3 +1,5 @@
+'use client';
+
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group';
 import type { FC } from 'react';

@@ -4,7 +4,7 @@ import { EventEmitter, once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
@@ -4810,11 +4810,14 @@ function assertGaugeCSS(css) {
 }
 
 // Reused inside the installed fixture, against shipped CSS and both consumer build paths.
-function assertDividerCSS(css, bundle) {
-  // eg-divider is a stable public marker, not a utility: with no stylesheet the CSS
-  // must carry the data-orientation recipes only, and the JS bundle the marker.
+function assertDividerCSS(css, modules) {
+  // eg-divider is a stable public marker, not a utility: CSS carries the orientation
+  // recipes, and the JavaScript reachable from the package root carries the marker.
   assert.doesNotMatch(css, /\.eg-divider\s*[,{]/, 'Divider marker must not become a CSS rule');
-  assert.ok(bundle.includes('eg-divider'), 'Divider JS bundle must carry the stable marker');
+  assert.ok(
+    modules.some(({ source }) => source.includes('eg-divider')),
+    'Divider JS must carry the stable marker'
+  );
   assert.ok(css.includes(String.raw`min-w-0`), 'Missing Divider base guard utility');
   // The horizontal rule fades physically to the right from the brand border token to a 0% stop.
   assert.ok(css.includes(String.raw`bg-linear-to-r`), 'Missing Divider gradient direction');
@@ -7353,17 +7356,64 @@ function assertCommunityPulsoCSS(css) {
   );
 }
 
+const uiSourceDir = join(root, 'packages/ui/src');
+const uiModulePaths = readdirSync(uiSourceDir, { recursive: true, withFileTypes: true })
+  .filter((file) => file.isFile() && /\.tsx?$/.test(file.name) && !/\.(?:d|stories|test)\.tsx?$/.test(file.name))
+  .map((file) =>
+    relative(uiSourceDir, join(file.parentPath, file.name))
+      .split(sep)
+      .join('/')
+      .replace(/\.tsx?$/, '.js')
+  )
+  .filter((file) => !file.startsWith('test/'));
+
+// Read only the graph reachable from the installed root, not orphaned files or dependencies.
+// With preserveModulesRoot: 'src', each reachable JS file must map to an authored UI module.
+const uiGraph = `
+import assert from 'node:assert/strict';
+import { readFileSync, realpathSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+const authoredModules = new Set(${JSON.stringify(uiModulePaths)});
+export function readInstalledUiModules() {
+  const entry = realpathSync(fileURLToPath(import.meta.resolve('@egdev/ui')));
+  const dist = dirname(entry);
+  const modules = new Map();
+  const pending = [entry];
+  while (pending.length) {
+    const file = pending.pop();
+    if (modules.has(file)) continue;
+    const path = relative(dist, file).split(sep).join('/');
+    assert.ok(authoredModules.has(path), 'UI must not bundle non-UI modules, including React: ' + path);
+    const source = readFileSync(file, 'utf8');
+    assert.ok(source.trim(), 'Empty packed UI module: ' + path);
+    const imports = ts.preProcessFile(source, true).importedFiles.map(({ fileName }) => fileName);
+    modules.set(file, { source, imports });
+    for (const specifier of imports) {
+      if (specifier.startsWith('./') || specifier.startsWith('../')) {
+        pending.push(realpathSync(resolve(dirname(file), specifier)));
+      }
+    }
+  }
+  assert.ok(modules.size > 1, 'UI must ship separate modules reachable from its root');
+  return [...modules.values()];
+}
+`;
+
 const entries = `
 import assert from 'node:assert/strict';
 import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import { readInstalledUiModules } from './ui-graph.mjs';
 const focusShadowDeclaration = ${focusShadowDeclaration};
 const entry = fileURLToPath(import.meta.resolve('@egdev/ui'));
 assert.ok(!realpathSync(entry).startsWith(${JSON.stringify(root)}), 'UI must be installed outside the workspace');
 const ui = JSON.parse(readFileSync(resolve(dirname(entry), '../package.json'), 'utf8'));
+const uiModules = readInstalledUiModules();
 const accentEntry = fileURLToPath(import.meta.resolve('@egdev/tokens/accent'));
 assert.ok(!realpathSync(accentEntry).startsWith(${JSON.stringify(root)}), 'Accent must be installed outside the workspace');
 const { createAccentTheme } = await import('@egdev/tokens/accent');
@@ -7389,10 +7439,10 @@ const shippedStyles = readFileSync(styles, 'utf8');
 assert.doesNotMatch(shippedStyles, /@(import|reference|source|tailwind|theme|custom-variant|apply)\\b/, 'Packed CSS must be ready for native consumption');
 assert.ok(shippedStyles.includes('.eg-gauge-arc'), 'Packed styles must retain Gauge geometry');
 assert.ok(shippedStyles.includes('.min-w-0'), 'Packed styles must retain the AspectRatio min-width guard');
-assert.ok(readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8').includes('eg-divider'), 'Packed JS must retain the Divider marker');
-assert.ok(readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8').includes('eg-terminal-card'), 'Packed JS must retain the TerminalCard marker');
+assert.ok(uiModules.some(({ source }) => source.includes('eg-divider')), 'Packed JS must retain the Divider marker');
+assert.ok(uiModules.some(({ source }) => source.includes('eg-terminal-card')), 'Packed JS must retain the TerminalCard marker');
 assert.doesNotMatch(shippedStyles, /\\.eg-terminal-card__?[a-z]*\\s*[{,]/, 'TerminalCard marker must not become a shipped CSS rule');
-assert.ok(readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8').includes('eg-community-card'), 'Packed JS must retain the CommunityCard marker');
+assert.ok(uiModules.some(({ source }) => source.includes('eg-community-card')), 'Packed JS must retain the CommunityCard marker');
 ${assertTopBarConsumerCSS.toString()}
 assertTopBarConsumerCSS(shippedStyles);
 ${assertCommunityCardConsumerCSS.toString()}
@@ -7777,7 +7827,7 @@ ${assertAppIconCSS.toString()}
 assertAppIconCSS(shippedStyles);
 assertGaugeCSS(shippedStyles);
 assertIconCSS(shippedStyles);
-assertDividerCSS(shippedStyles, readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8'));
+assertDividerCSS(shippedStyles, uiModules);
 assertSkeletonCSS(shippedStyles);
 assertSpinnerCSS(shippedStyles);
 assertLogoCSS(shippedStyles);
@@ -7803,12 +7853,7 @@ const fromUI = createRequire(entry);
 for (const name of ['react', 'react-dom']) {
   assert.equal(realpathSync(local.resolve(name)), realpathSync(fromUI.resolve(name)), name + ' must have one physical instance');
 }
-assert.ok(ts.preProcessFile(readFileSync(entry, 'utf8')).importedFiles.some(({ fileName }) => /^react($|\\/)/.test(fileName)), 'UI must import external React');
-const map = JSON.parse(readFileSync(entry + '.map', 'utf8'));
-assert.ok(map.sources.length > 0, 'React exclusion needs a nonempty library source map');
-for (const source of map.sources) {
-  assert.doesNotMatch(source, /(?:^|\\/)(?:react|react-dom)\\/(?:cjs|index|jsx)/, 'UI must not bundle React implementation');
-}
+assert.ok(uiModules.some(({ imports }) => imports.some((specifier) => /^react($|\\/)/.test(specifier))), 'UI must import external React');
 console.log(JSON.stringify({ ui: ui.version, react: (await import('react')).version, dedup: ['react', 'react-dom'], externalReact: true }));
 `;
 
@@ -13645,7 +13690,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { extractTokenDeclarations, PULSO_SELECTOR, toDeclarationMap } from './token-css.mjs';
 import { JSDOM } from ${JSON.stringify(import.meta.resolve('jsdom'))};
 import { CountdownActionSample, NowCardSamples } from './consumer.ts';
+import { readInstalledUiModules } from './ui-graph.mjs';
 const focusShadowDeclaration = ${focusShadowDeclaration};
+const uiModules = readInstalledUiModules();
 const instances = { react: new Set(), 'react-dom': new Set() };
 const result = await build({ configFile: false, logLevel: 'error', build: { cssMinify: false }, plugins: [{
   name: 'consumer-react-instances',
@@ -13730,7 +13777,7 @@ assertAppIconCSS(emitted);
 assertGaugeCSS(emitted);
 ${assertTopBarConsumerCSS.toString()}
 assertTopBarConsumerCSS(emitted);
-assertDividerCSS(emitted, readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8'));
+assertDividerCSS(emitted, uiModules);
 assert.match(
   emitted,
   /\\.min-w-0\\s*\\{[^}]*min-width:\\s*(?:0|0px|var\\(--space-0\\))\\s*;/,
@@ -13973,7 +14020,7 @@ assertBadgeCSS(twCss);
 assertAvatarCSS(twCss);
 assertAppIconCSS(twCss);
 assertGaugeCSS(twCss);
-assertDividerCSS(twCss, readFileSync(fileURLToPath(import.meta.resolve('@egdev/ui')), 'utf8'));
+assertDividerCSS(twCss, uiModules);
 assert.match(
   twCss,
   /\\.min-w-0\\s*\\{[^}]*min-width:\\s*(?:0|0px|var\\(--space-0\\))\\s*;/,
@@ -14927,7 +14974,7 @@ for (const [react, [types, domTypes]] of Object.entries(versions)) {
         extends: './tsconfig.json',
         include: ['article-feature.ts']
       });
-      for (const [name, source] of Object.entries({ entries, ssr, csr, css })) {
+      for (const [name, source] of Object.entries({ 'ui-graph': uiGraph, entries, ssr, csr, css })) {
         write(`${name}.mjs`, source);
       }
       write(

@@ -15,11 +15,12 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import test, { after } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import ts from 'typescript';
 import {
   changelogError,
   completeReleasePack,
@@ -138,7 +139,7 @@ test('pnpm release:pack writes the versioned release set', async (t) => {
     }
   });
 
-  await t.test('release.json records the commit, the dirty flag and the sha256 of every tarball', () => {
+  await t.test('release.json records the commit, dirty flag, hashes and byte counts of the release', () => {
     const manifest = JSON.parse(readFileSync(join(releaseDir, 'release.json'), 'utf8'));
     assert.deepEqual(Object.keys(manifest), ['schemaVersion', 'commit', 'dirty', 'packages', 'resolves']);
     assert.ok(Array.isArray(manifest.resolves));
@@ -154,9 +155,18 @@ test('pnpm release:pack writes the versioned release set', async (t) => {
       manifest.packages,
       members.map((member) => {
         const file = tarballName(member.name, member.version);
-        return { name: member.name, version: member.version, file, sha256: sha256Of(join(releaseDir, file)) };
+        const path = join(releaseDir, file);
+        const distFiles = [...packedFiles(path)].filter(({ name }) => name.startsWith('package/dist/'));
+        return {
+          name: member.name,
+          version: member.version,
+          file,
+          sha256: sha256Of(path),
+          tarballBytes: statSync(path).size,
+          ...(distFiles.length ? { distBytes: distFiles.reduce((sum, { size }) => sum + size, 0) } : {})
+        };
       }),
-      'release.json must list every tarball in release-set order with its real sha256'
+      'release.json must list every tarball in release-set order with its real hash and sizes'
     );
     assert.ok(
       run.stdout.split('\n').includes(`release.json: ${manifest.commit}${manifest.dirty ? ' (dirty)' : ''}`),
@@ -179,12 +189,62 @@ test('pnpm release:pack writes the versioned release set', async (t) => {
     const ui = packedEntry('@egdev/ui');
     const manifest = readPackedManifest(ui.path);
     assert.equal(manifest.exports['./styles.css'], './dist/styles.css');
-    const styles = [...packedFiles(ui.path)].filter(({ name }) => name === 'package/dist/styles.css');
+    assert.deepEqual(manifest.sideEffects, ['**/*.css']);
+    const files = [...packedFiles(ui.path)];
+    assert.ok(files.every(({ name }) => !name.startsWith('package/src/') && !name.endsWith('.map')));
+    const styles = files.filter(({ name }) => name === 'package/dist/styles.css');
     assert.equal(styles.length, 1);
     assert.equal(styles[0].content, readFileSync(join(ui.directory, 'dist/styles.css'), 'utf8'));
     assert.match(styles[0].content, /@layer theme, base, components, utilities;/);
     assert.ok(/@container\s*\(width\s*=\s*900px\)/.test(styles[0].content), 'The inclusive TopBar query is packed');
     assert.doesNotMatch(styles[0].content, /@layer base\s*\{|--color-primitive-red-neon\s*:/);
+  });
+
+  await t.test('packed UI JavaScript maps to authored modules and preserves client directives (#756)', (context) => {
+    const ui = packedEntry('@egdev/ui');
+    const dist = join(ui.directory, 'dist');
+    const prefix = 'package/dist/';
+    const modules = [...packedFiles(ui.path)].filter(({ name }) => name.startsWith(prefix) && name.endsWith('.js'));
+    const builtPaths = readdirSync(dist, { recursive: true, withFileTypes: true })
+      .filter((file) => file.isFile() && file.name.endsWith('.js'))
+      .map((file) => prefix + relative(dist, join(file.parentPath, file.name)).split(sep).join('/'))
+      .sort();
+    assert.ok(builtPaths.length > 1, 'UI must emit more than its root JavaScript entry');
+    assert.deepEqual(
+      modules.map(({ name }) => name).sort(),
+      builtPaths,
+      'The tarball must contain every emitted JavaScript module exactly once'
+    );
+    let clientModules = 0;
+    for (const { name, content } of modules) {
+      const stem = name.slice(prefix.length, -'.js'.length);
+      const sources = ['.ts', '.tsx']
+        .map((extension) => join(ui.directory, 'src', stem + extension))
+        .filter((path) => existsSync(path) && statSync(path).isFile());
+      assert.equal(sources.length, 1, `${name} must map to exactly one authored UI module`);
+      const [source] = sources;
+      const packedClient = hasClientDirective(name, content);
+      assert.equal(packedClient, hasClientDirective(source, readFileSync(source, 'utf8')), `${name}: client directive`);
+      if (packedClient) {
+        clientModules++;
+      }
+    }
+    assert.ok(clientModules > 0 && clientModules < modules.length, 'UI must ship client and server-safe modules');
+    context.diagnostic(`Checked ${modules.length} packed JavaScript modules; ${clientModules} client prologues`);
+  });
+
+  await t.test('tokens expose the package manifest and keep CSS side effects', () => {
+    const manifest = readPackedManifest(packedEntry('@egdev/tokens').path);
+    assert.equal(manifest.exports['./package.json'], './package.json');
+    assert.deepEqual(manifest.sideEffects, ['**/*.css']);
+    assert.equal(manifest.exports['./tokens.css'], './dist/tokens.css');
+    assert.equal(manifest.exports['./theme.css'], './src/theme.css');
+    assert.equal(manifest.exports['./native.css'], './src/native.css');
+  });
+
+  await t.test('UI packs a caret peer on the tokens version', () => {
+    const manifest = readPackedManifest(packedEntry('@egdev/ui').path);
+    assert.equal(manifest.peerDependencies['@egdev/tokens'], `^${manifestVersion('tokens')}`);
   });
 
   await t.test('packed React peers match the tested matrix', () => {
@@ -228,6 +288,8 @@ test('release:pack includes the system artifact in its versioned tarball', () =>
   }
   const manifest = readPackedManifest(entry.path);
   assert.equal(manifest.bin['egdev-system-md'], './src/cli.mjs');
+  assert.equal(manifest.bin['egdev-artboard-check'], './src/check-artboard-cli.mjs');
+  assert.deepEqual(manifest.engines, { node: '>=24.0.0 <25' });
   assert.equal(manifest.exports['.'], './src/render-system-md.mjs');
 });
 
@@ -247,7 +309,8 @@ test('AC20 release:pack includes @egdev/cli with its egdev-ds bin, listed in rel
     name: '@egdev/cli',
     version: entry.version,
     file: entry.file,
-    sha256: sha256Of(entry.path)
+    sha256: sha256Of(entry.path),
+    tarballBytes: statSync(entry.path).size
   });
 });
 
@@ -339,9 +402,22 @@ function* packedFiles(tarball) {
     const name = header.subarray(0, 100).toString('utf8').split('\0')[0].replace(/^\.\//, '');
     const size = Number.parseInt(header.subarray(124, 136).toString('utf8').replace(/\0.*$/, '').trim() || '0', 8);
     const start = offset + 512;
-    yield { name, content: archive.subarray(start, start + size).toString('utf8') };
+    yield { name, size, content: archive.subarray(start, start + size).toString('utf8') };
     offset = start + Math.ceil(size / 512) * 512;
   }
+}
+
+function hasClientDirective(path, text) {
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
+  for (const statement of source.statements) {
+    if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) {
+      return false;
+    }
+    if (statement.expression.text === 'use client') {
+      return true;
+    }
+  }
+  return false;
 }
 
 function readPackedFile(tarball, entry) {
@@ -368,10 +444,18 @@ function fixtureRelease(fixture) {
 
 const fixtureProvenance = { commit: 'a'.repeat(40), dirty: false };
 
-test('writeReleaseManifest writes the release.json schema with the real sha256 values', () => {
+test('writeReleaseManifest writes hashes, tarball bytes and optional dist bytes', () => {
   const fixture = mkdtempSync(join(tmpdir(), 'egdev-release-manifest-'));
   try {
     const packed = fixtureRelease(fixture);
+    const uiDirectory = join(fixture, 'ui');
+    const nested = join(uiDirectory, 'dist', 'atoms');
+    mkdirSync(nested, { recursive: true });
+    const module = 'export const name = "á";\n';
+    const css = '.eg-label { display: block }\n';
+    writeFileSync(join(nested, 'label.js'), module);
+    writeFileSync(join(uiDirectory, 'dist', 'styles.css'), css);
+    packed.find(({ name }) => name === '@egdev/ui').directory = uiDirectory;
     const destination = join(fixture, 'release');
     const written = writeReleaseManifest({ destination, packed, provenance: fixtureProvenance });
     const path = join(destination, RELEASE_MANIFEST_FILE);
@@ -384,7 +468,9 @@ test('writeReleaseManifest writes the release.json schema with the real sha256 v
         name: entry.name,
         version: entry.version,
         file: entry.file,
-        sha256: sha256Of(entry.path)
+        sha256: sha256Of(entry.path),
+        tarballBytes: statSync(entry.path).size,
+        ...(entry.name === '@egdev/ui' ? { distBytes: Buffer.byteLength(module) + Buffer.byteLength(css) } : {})
       })),
       resolves: []
     };

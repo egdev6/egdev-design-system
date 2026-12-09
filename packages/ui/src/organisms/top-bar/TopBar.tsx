@@ -1,3 +1,5 @@
+'use client';
+
 import type { FC } from 'react';
 import { Icon } from '../../atoms/icon';
 import { IconButton } from '../../atoms/icon-button';

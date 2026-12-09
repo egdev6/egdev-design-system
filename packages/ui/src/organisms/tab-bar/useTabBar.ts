@@ -1,3 +1,5 @@
+'use client';
+
 import { cn } from '../../lib/cn';
 import { surfaceVariants } from '../../primitives/surface';
 import type { TabBarProps } from './types';

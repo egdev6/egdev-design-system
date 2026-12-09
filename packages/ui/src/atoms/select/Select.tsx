@@ -1,3 +1,5 @@
+'use client';
+
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { forwardRef } from 'react';
 import { Icon } from '../icon';

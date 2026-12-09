@@ -1,3 +1,5 @@
+'use client';
+
 import * as AccessibleIconPrimitive from '@radix-ui/react-accessible-icon';
 import * as SlotPrimitive from '@radix-ui/react-slot';
 import { forwardRef } from 'react';

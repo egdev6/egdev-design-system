@@ -1,3 +1,5 @@
+'use client';
+
 import type { FC } from 'react';
 import { Surface } from '../../primitives/surface';
 import type { PanelBodyProps, PanelFooterProps, PanelHeaderProps, PanelProps } from './types';

@@ -1,3 +1,5 @@
+'use client';
+
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import type { FC } from 'react';
 import type { RadioGroupProps } from './types';

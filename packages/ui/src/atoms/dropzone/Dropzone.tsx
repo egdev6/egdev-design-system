@@ -1,3 +1,5 @@
+'use client';
+
 import type { FC } from 'react';
 import { Icon } from '../icon';
 import type { DropzoneProps } from './types';

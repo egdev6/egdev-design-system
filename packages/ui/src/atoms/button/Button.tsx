@@ -1,3 +1,5 @@
+'use client';
+
 import * as SlotPrimitive from '@radix-ui/react-slot';
 import { forwardRef } from 'react';
 import { Spinner } from '../spinner';

@@ -1,3 +1,5 @@
+'use client';
+
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import type { FC } from 'react';
 import { Icon } from '../../atoms/icon';

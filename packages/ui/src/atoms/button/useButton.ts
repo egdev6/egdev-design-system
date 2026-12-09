@@ -1,3 +1,5 @@
+'use client';
+
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { type ButtonProps, type ButtonSize, buttonIconVariants, buttonVariants, pulsoCtaVariants } from './types';

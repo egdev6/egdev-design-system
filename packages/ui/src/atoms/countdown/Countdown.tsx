@@ -1,3 +1,5 @@
+'use client';
+
 import { type FC, Fragment } from 'react';
 import type { CountdownProps } from './types';
 import { useCountdown } from './useCountdown';

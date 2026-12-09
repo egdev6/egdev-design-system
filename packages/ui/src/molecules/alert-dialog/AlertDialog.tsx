@@ -1,3 +1,5 @@
+'use client';
+
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { forwardRef, useContext } from 'react';
 import { Button } from '../../atoms/button';

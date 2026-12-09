@@ -1,3 +1,5 @@
+'use client';
+
 import * as VisuallyHiddenPrimitive from '@radix-ui/react-visually-hidden';
 import type { FC } from 'react';
 import type { SpinnerProps } from './types';

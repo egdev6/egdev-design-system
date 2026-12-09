@@ -1,3 +1,5 @@
+'use client';
+
 import type * as TabsPrimitive from '@radix-ui/react-tabs';
 import {
   type ComponentPropsWithoutRef,

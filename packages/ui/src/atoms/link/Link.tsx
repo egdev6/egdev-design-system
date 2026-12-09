@@ -1,3 +1,5 @@
+'use client';
+
 import * as SlotPrimitive from '@radix-ui/react-slot';
 import * as VisuallyHiddenPrimitive from '@radix-ui/react-visually-hidden';
 import { forwardRef } from 'react';

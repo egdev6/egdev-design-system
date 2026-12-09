@@ -1,3 +1,5 @@
+'use client';
+
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible';
 import { type FC, forwardRef } from 'react';
 import { Icon } from '@/atoms/icon';

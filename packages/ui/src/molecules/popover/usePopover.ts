@@ -1,3 +1,5 @@
+'use client';
+
 import type { ComponentPropsWithoutRef } from 'react';
 import { Children, createContext, Fragment, isValidElement, useContext } from 'react';
 import { cn } from '../../lib/cn';

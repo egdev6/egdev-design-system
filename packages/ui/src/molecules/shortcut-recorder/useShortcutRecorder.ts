@@ -1,3 +1,5 @@
+'use client';
+
 import { type ComponentPropsWithoutRef, type KeyboardEvent, type RefObject, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { ButtonProps } from '../../atoms/button';

@@ -1,3 +1,5 @@
+'use client';
+
 import * as SlotPrimitive from '@radix-ui/react-slot';
 import { forwardRef, type Ref } from 'react';
 import type { SurfaceComponent, SurfaceProps } from './types';
