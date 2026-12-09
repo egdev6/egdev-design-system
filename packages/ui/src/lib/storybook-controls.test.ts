@@ -841,152 +841,6 @@ const expected: Record<string, Record<string, string | false>> = {
   terminalcardbar: { children: false, shell: 'text', className: 'text' },
   terminalcardlist: { items: false, className: 'text' }
 };
-const ownPropCounts: Record<string, number> = {
-  websection: 5,
-  webtemplate: 4,
-  labstage: 9,
-  chapterbreak: 8,
-  closing: 8,
-  hero: 10,
-  sectionnav: 10,
-  pixel: 1,
-  stepmeter: 3,
-  prose: 3,
-  emptystate: 5,
-  notesboard: 2,
-  notesboardlist: 1,
-  notesboardside: 1,
-  bloggrid: 1,
-  bloggridfeature: 1,
-  bloggridrows: 1,
-  bloggridrow: 1,
-  bloggridarchive: 1,
-  livebandfield: 1,
-  livebandlist: 1,
-  livebandrow: 1,
-  livebandrows: 1,
-  livebandstreams: 1,
-  livebandvod: 2,
-  nowstrip: 2,
-  footer: 3,
-  footermotto: 1,
-  footerbrand: 1,
-  footernavigation: 3,
-  footersocial: 1,
-  footerlegal: 1,
-  table: 16,
-  sectionshell: 4,
-  topbar: 7,
-  topbarbrand: 1,
-  topbarend: 1,
-  topbarmobiletrigger: 1,
-  topbarsearchcompact: 1,
-  topbarsearchfull: 1,
-  topbarusermenu: 1,
-  colorswatchgroup: 7,
-  gaugegroup: 7,
-  articlefeature: 10,
-  articlefeaturecover: 4,
-  terminalcard: 3,
-  terminalcardbar: 3,
-  terminalcardlist: 2,
-  photoframe: 7,
-  indicator: 8,
-  panel: 5,
-  panelheader: 1,
-  panelbody: 1,
-  panelfooter: 1,
-  collapsible: 5,
-  collapsibleheader: 2,
-  collapsibletrigger: 2,
-  collapsiblecontent: 3,
-  modulecard: 10,
-  nowcard: 6,
-  nowcardbody: 2,
-  nowcardfooter: 2,
-  nowcarddetail: 2,
-  projectcard: 9,
-  projectcardtags: 2,
-  projectcardcode: 3,
-  projectcardfooter: 2,
-  communitycard: 5,
-  communitycardmark: 2,
-  communitycardmarkimage: 4,
-  communitycardaction: 2,
-  tipcard: 7,
-  timeline: 7,
-  selecttile: 12,
-  carousel: 12,
-  appicon: 4,
-  avatar: 4,
-  button: 8,
-  checkbox: 7,
-  chip: 10,
-  chipgroup: 8,
-  countdown: 11,
-  aspectratio: 1,
-  badge: 4,
-  buttongroup: 3,
-  pageheader: 6,
-  dropzone: 6,
-  attachmentfield: 12,
-  gauge: 8,
-  field: 10,
-  fieldmessage: 3,
-  shortcutrecorder: 5,
-  icon: 4,
-  iconbutton: 6,
-  skeleton: 3,
-  spinner: 2,
-  stat: 6,
-  logo: 4,
-  meterrow: 6,
-  statusdot: 2,
-  kbd: 2,
-  link: 6,
-  listitem: 5,
-  listitemtitle: 2,
-  slider: 11,
-  radiogroup: 9,
-  searchtrigger: 3,
-  navlist: 3,
-  languageswitcher: 2,
-  flag: 1,
-  breadcrumb: 3,
-  embed: 6,
-  pagination: 6,
-  detailheader: 9,
-  sociallinks: 8,
-  sectionheader: 9,
-  sectionpanel: 5,
-  notice: 7,
-  switch: 7,
-  tooltip: 4,
-  menu: 10,
-  tabs: 11,
-  progressbar: 7,
-  pullquote: 5,
-  textarea: 1,
-  input: 5,
-  select: 9,
-  toggle: 7,
-  visuallyhidden: 2,
-  stack: 4,
-  cluster: 4,
-  grid: 5,
-  griditem: 3,
-  text: 8,
-  heading: 7,
-  pressable: 4,
-  surface: 5
-};
-const ownPropCount = (name: string): number => {
-  const count = ownPropCounts[name.toLowerCase()];
-  if (count === undefined) {
-    throw new Error(`Missing own prop count for ${name}`);
-  }
-  return count;
-};
 
 describe('pure JSDoc Controls metadata mapping', () => {
   it.each([
@@ -1877,9 +1731,18 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
+  it('matches the reviewed own-prop inventory', () => {
+    const counts = Object.fromEntries(
+      components.map(([name]) => {
+        const key = name.toLowerCase();
+        return [key, Object.keys(expected[key] ?? {}).length];
+      })
+    );
+    expect(counts).toMatchSnapshot();
+  });
+
   it.each(components)('%s maps every annotated own prop after real extraction and inference', (name) => {
     const composed = story(name);
-    expect(Object.keys(expected[name.toLowerCase()] ?? {})).toHaveLength(ownPropCount(name));
     for (const [prop, control] of Object.entries(expected[name.toLowerCase()] ?? {})) {
       expect
         .soft(composed.argTypes[prop]?.control, `${name}.${prop}`)

@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defaultRoot, evidencePath, generatedPath, requireValid, sha256 } from './lib/repo-files.mjs';
 
-const defaultRoot = fileURLToPath(new URL('../', import.meta.url));
+const defaultRegistryPath = 'skills/_shared/prop-naming.json';
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
 const fold = (value) => value.normalize('NFC').toLowerCase();
 function compare(a, b) {
@@ -14,11 +14,6 @@ function compare(a, b) {
     return 1;
   }
   return 0;
-}
-function requireValid(condition, message) {
-  if (!condition) {
-    throw new Error(message);
-  }
 }
 function record(value, fields) {
   requireValid(value && typeof value === 'object' && !Array.isArray(value), 'Expected object');
@@ -31,50 +26,7 @@ function claim(set, key, kind) {
   requireValid(!set.has(key), `Duplicate ${kind}: ${key}`);
   set.add(key);
 }
-// Check lexical containment and real ancestors, including symlinks and absent output leaves.
-function safePath(root, path, io) {
-  requireValid(
-    text(path) &&
-      !isAbsolute(path) &&
-      !path.includes('\\') &&
-      path.split('/').every((part) => part && part !== '.' && part !== '..'),
-    `Invalid relative path: ${path}`
-  );
-  const base = io.realpathSync(root);
-  const target = resolve(base, path);
-  const inside = (candidate) => {
-    const rel = relative(base, candidate);
-    return !isAbsolute(rel) && rel !== '..' && !rel.startsWith('../');
-  };
-  requireValid(inside(target), `Path outside root: ${path}`);
-  let ancestor = target;
-  while (true) {
-    try {
-      io.lstatSync(ancestor);
-      break;
-    } catch (error) {
-      if (error.code !== 'ENOENT' || ancestor === base) {
-        throw error;
-      }
-      ancestor = dirname(ancestor);
-    }
-  }
-  const realAncestor = io.realpathSync(ancestor);
-  requireValid(inside(realAncestor), `Path outside root: ${path}`);
-  return { target, ancestor, realAncestor };
-}
-function evidencePath(root, path, io) {
-  const { target } = safePath(root, path, io);
-  requireValid(io.statSync(target).isFile(), `Evidence must be a file: ${path}`);
-  return target;
-}
-function generatedPath(root, path, io) {
-  const { target, ancestor, realAncestor } = safePath(root, path, io);
-  requireValid(realAncestor === ancestor, 'Generated output must not follow symlinks');
-  return target;
-}
 
-const sha256 = (bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 const hashPattern = /^sha256:[a-f0-9]{64}$/;
 const propPattern = /^[a-z][a-z0-9]*$/i;
 const trimmed = (value) => text(value) && value === value.trim();
@@ -97,20 +49,25 @@ const exceptionPayload = ({ scope, propName, reason }) => ({ scope, propName, re
 export function exceptionHash(exception) {
   return sha256(canonicalJson(exceptionPayload(exception)));
 }
+function conventionPayload({ id, name, meaning, whenToUse, avoid, status, aliases, exceptions }) {
+  return {
+    id,
+    name,
+    meaning,
+    whenToUse,
+    avoid,
+    status,
+    aliases: [...aliases].sort(compare),
+    exceptions: exceptions.map(exceptionPayload).sort((a, b) => compare(canonicalJson(a), canonicalJson(b)))
+  };
+}
 export function conventionHash(entry) {
-  const { id, name, meaning, whenToUse, avoid, status, aliases, exceptions } = entry;
-  return sha256(
-    canonicalJson({
-      id,
-      name,
-      meaning,
-      whenToUse,
-      avoid,
-      status,
-      aliases: [...aliases].sort(compare),
-      exceptions: exceptions.map(exceptionPayload).sort((a, b) => compare(canonicalJson(a), canonicalJson(b)))
-    })
-  );
+  return sha256(canonicalJson(conventionPayload(entry)));
+}
+export function conventionChanges(previous, current) {
+  const before = conventionPayload(previous);
+  const after = conventionPayload(current);
+  return Object.keys(after).filter((key) => canonicalJson(before[key]) !== canonicalJson(after[key]));
 }
 
 // A recoverable location is structural evidence only, never proof of human consent.
@@ -144,15 +101,17 @@ function validateApproval(approval, scope, hash, root, io) {
     `Stale or invalid approval contentHash: ${scope}`
   );
 }
-function validateSource(source, root, io) {
+function validateSource(source, root, io, checkRevisions) {
   record(source, ['path', 'symbol', 'revision']);
   requireValid(trimmed(source.symbol), 'Invalid evidence symbol');
   requireValid(typeof source.revision === 'string' && hashPattern.test(source.revision), 'Invalid evidence revision');
-  const path = evidencePath(root, source.path, io);
-  requireValid(source.revision === sha256(io.readFileSync(path)), `Stale evidence revision: ${source.path}`);
+  if (checkRevisions) {
+    const path = evidencePath(root, source.path, io);
+    requireValid(source.revision === sha256(io.readFileSync(path)), `Stale evidence revision: ${source.path}`);
+  }
 }
 
-export function validateRegistry(registry, { root = defaultRoot, io = fs } = {}) {
+function validateRegistryData(registry, root, io, { checkRevisions = true, previousConvention } = {}) {
   requireValid(Array.isArray(registry) && registry.length > 0, 'Registry must be a nonempty array');
   const ids = new Set();
   const names = new Set();
@@ -218,7 +177,9 @@ export function validateRegistry(registry, { root = defaultRoot, io = fs } = {})
     if (entry.status === 'proposed') {
       requireValid(entry.approval === null, 'Proposed convention approval must be null');
     } else {
-      validateApproval(entry.approval, `convention:${entry.id}`, conventionHash(entry), root, io);
+      // Before creating a receipt, the existing approval must still bind the pre-amendment convention.
+      const approved = previousConvention?.id === entry.id ? previousConvention : entry;
+      validateApproval(entry.approval, `convention:${entry.id}`, conventionHash(approved), root, io);
     }
     const components = new Set();
     for (const usage of entry.usages) {
@@ -230,7 +191,7 @@ export function validateRegistry(registry, { root = defaultRoot, io = fs } = {})
       requireValid(['existing', 'proposed'].includes(usage.status), 'Invalid usage status');
       claim(components, fold(usage.component), 'component usage');
       claim(publicUsages, `${fold(usage.component)}:${fold(entry.name)}`, 'public usage');
-      validateSource(usage.source, root, io);
+      validateSource(usage.source, root, io, checkRevisions);
     }
   }
   // Check after collecting canonical usages so entry ordering cannot hide collisions.
@@ -238,6 +199,20 @@ export function validateRegistry(registry, { root = defaultRoot, io = fs } = {})
     claim(publicUsages, key, 'public usage');
   }
   return registry;
+}
+
+export function validateRegistry(registry, { root = defaultRoot, io = fs } = {}) {
+  return validateRegistryData(registry, root, io);
+}
+
+// Writers leave unrelated source pins untouched. The read-only check still checks every source.
+export function validateRegistryForUpdate(registry, previousConvention) {
+  return validateRegistryData(registry, defaultRoot, fs, { checkRevisions: false, previousConvention });
+}
+
+export function readRegistryForUpdate() {
+  const path = generatedPath(defaultRoot, defaultRegistryPath);
+  return { path, registry: JSON.parse(fs.readFileSync(path, 'utf8')) };
 }
 
 export function renderRegistry(registry) {
@@ -310,7 +285,7 @@ export function runCli(
   args,
   {
     root = defaultRoot,
-    registryPath = 'skills/_shared/prop-naming.json',
+    registryPath = defaultRegistryPath,
     outputPath = 'docs/prop-naming.md',
     io = fs,
     log = (message) => console.error(message)

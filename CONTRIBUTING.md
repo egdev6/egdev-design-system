@@ -14,6 +14,12 @@ Planned work follows ODD. The active roadmap index is issue [#491](https://githu
 
 When a consumer app (Nexo, egdev-website or any other) needs a DS change, follow [consumer-requests.md](docs/distribution/consumer-requests.md): request issue, optional allowlisted mitigation, release-time closing and the consumer upgrade. It also explains how to try an unreleased DS change inside a consumer locally.
 
+## Reviewed hashes and inventories
+
+- After reviewing edited prop sources, run `pnpm props:rebase <path…>`. Record a separately approved semantic change with `pnpm props:receipt <conventionId> --reference <new-receipt.json> --owner-choice "<exact quote>" --channel "odd/tasks/<task>.md#log" [--date YYYY-MM-DD]`. Review the diff, then run `pnpm props:docs`, `pnpm props:check` and `pnpm test:props`. See the [prop-naming registry workflow](skills/_shared/component-contract.md#prop-naming-registry).
+- Use `pnpm docs:hash [paths…]` or `pnpm docs:hash --check [paths…]` to compute or verify declared spec/plan hashes. Use `pnpm docs:hash --write <path…>` only for explicitly named files you may edit.
+- After reviewing an own-prop inventory change, update its snapshot with `pnpm exec vitest run packages/ui/src/lib/storybook-controls.test.ts -u` and inspect the snapshot diff.
+
 ## Tests and releases
 
 - Run `pnpm generate` after changing inputs to the generated artifacts, then run `pnpm generate:check` to check for drift without rewriting files. Python 3 is required for the catalog. CI Verify and the pre-push hook also run the drift check.
