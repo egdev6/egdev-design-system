@@ -299,9 +299,10 @@ an effects color, or a hard-coded substitute.
 
 ## Next.js App Router
 
-The UI package preserves module boundaries and client directives. Direct imports into Next.js
-Server Components have not been verified. Keep using a client entry in your app for App Router
-routes, and re-export only the UI symbols the route needs:
+The UI package preserves module boundaries and client directives, so a Server Component page
+that imports `@egdev/ui` directly now builds (covered by the packed CLI consumer test since #756).
+The verified pattern for rendering and hydration is still a client entry in your app for App
+Router routes, re-exporting only the UI symbols the route needs:
 
 ```tsx
 // src/app/ui-client.ts

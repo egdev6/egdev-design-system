@@ -734,12 +734,12 @@ test('Website #389: packed App Router boundary', { skip, timeout: 1_080_000 }, a
     assert.equal(readFileSync(join(project, 'src/app/globals.css'), 'utf8'), importLines('native'));
   };
 
-  await t.test('direct server import fails at the packed React context boundary', (t) => {
+  await t.test('direct server import builds through per-module client boundaries (#756)', (t) => {
     const project = pnpmNextConsumer(work, 'direct', 'native', { typed: true });
     write(join(project, pageFile), approvedPage.replace("from './ui-client'", "from '@egdev/ui'"));
     install(project, 'direct');
-    // Next's prerender stack points to the route and elides the bundle frames. Resolve the
-    // installed barrel and its React server condition separately instead of matching a minified alias.
+    // The packed root is a passive re-export barrel; client-only React APIs live in modules that
+    // carry their own 'use client' directive, so a Server Component page can import the root.
     const probe = run(project, process.execPath, [
       '--conditions=react-server',
       '--input-type=module',
@@ -751,16 +751,16 @@ console.log(JSON.stringify({ ui: import.meta.resolve('@egdev/ui'), version: Reac
     assert.ok(fileURLToPath(ui).startsWith(join(project, 'node_modules/')));
     const barrel = readFileSync(new URL(ui), 'utf8');
     assert.doesNotMatch(barrel, /^\s*['"]use client['"]/);
-    assert.match(barrel, /\bimport\s*\{[^}]*\bcreateContext\b[^}]*\}\s*from\s*['"]react['"]/);
+    assert.doesNotMatch(barrel, /\bcreateContext\b/);
+    assert.match(barrel, /^import \{ Badge as [\w$]+ \} from "\.\/atoms\/badge\/Badge\.js";$/m);
     assert.deepEqual({ version, context }, { version: versions.react, context: 'undefined' });
-    t.diagnostic(`Installed UI barrel imports createContext; react-server (${version}) provides ${context}`);
+    t.diagnostic(`Installed UI barrel is a passive re-export; react-server (${version}) provides ${context}`);
     const build = run(project, 'pnpm', ['exec', 'next', 'build'], 600_000);
     reportCommand(t, 'pnpm exec next build', build);
     assert.ifError(build.error);
-    assert.equal(build.status, 1, `${build.stdout}\n${build.stderr}`);
-    assert.match(build.stdout, /Finished TypeScript[\s\S]*Collecting page data/);
-    assert.match(build.stderr, /TypeError: [^\n]*\bcreateContext\) is not a function/);
-    assert.match(build.stderr, /Failed to collect page data for \//);
+    assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
+    assert.match(build.stdout, /Compiled successfully/);
+    assert.doesNotMatch(build.stderr, /createContext\) is not a function|Failed to collect page data/);
   });
 
   await t.test('guide client entry renders initial Badge HTML and hydrates controlled Tabs', async (t) => {
