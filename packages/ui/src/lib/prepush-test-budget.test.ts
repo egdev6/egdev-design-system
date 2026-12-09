@@ -11,14 +11,15 @@ const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
 describe('pre-push test run', () => {
-  it('runs the full suite through pnpm test with a 30 s default test and hook timeout', () => {
+  it('runs tests changed against origin/main through pnpm test with the 30 s default timeouts', () => {
     const result = spawnSync('pnpm', ['run', 'test:prepush', '--help'], { cwd: root, encoding: 'utf8' });
     expect(result.error).toBeUndefined();
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
-    expect(result.stdout).toMatch(/^> pnpm test --testTimeout=30000 --hookTimeout=30000 --help$/m);
-    // The worker cap is inherited from `pnpm test`, not repeated.
-    expect(result.stdout).toMatch(/^> vitest run --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000 --help$/m);
+    const args = '--changed=origin/main --passWithNoTests --testTimeout=30000 --hookTimeout=30000 --help';
+    const lines = result.stdout.split(/\r?\n/);
+    expect(lines).toContain(`> pnpm test ${args}`);
+    expect(lines).toContain(`> vitest run ${args}`);
     expect(result.stdout).toContain('Usage:');
   });
 
@@ -27,7 +28,7 @@ describe('pre-push test run', () => {
   });
 
   it('leaves the plain command and CI on the strict defaults', () => {
-    expect(JSON.parse(read('package.json')).scripts.test).toBe('vitest run --maxWorkers=2');
+    expect(JSON.parse(read('package.json')).scripts.test).toBe('vitest run');
     expect(read('vitest.config.ts')).not.toMatch(/testTimeout|hookTimeout/);
     const workflow = read('.github/workflows/build-and-test.yml');
     expect(workflow).toMatch(/^ {8}run: pnpm test$/m);

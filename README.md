@@ -109,7 +109,7 @@ pnpm build
 | Command | What it does |
 |---|---|
 | `pnpm storybook` | Compiles tokens and starts Storybook on port 6006. |
-| `pnpm test` | Runs the Vitest suite with two workers. |
+| `pnpm test` | Runs the full Vitest suite with two workers locally and all available workers in CI. |
 | `pnpm typecheck` | Type-checks the root and every package. |
 | `pnpm lint` | Runs Biome checks (`pnpm format` applies fixes). |
 | `pnpm build` | Builds every package. |
@@ -125,9 +125,9 @@ pnpm build
 | `pnpm system:docs` | Regenerates `system.md`. |
 | `pnpm props:check` | Validates the prop naming registry. |
 
-`pnpm test` uses a two-worker default budget. The pre-push hook runs `pnpm generate:check` and `pnpm test:prepush`. The latter delegates to `pnpm test` with a 30 s default test and hook timeout so a loaded machine does not block a correct push; heavy TypeScript, docgen and CSS-build tests get a shared larger budget in every run. CI and `pnpm test` keep Vitest's default timeout for everything else. Watch and coverage commands retain their existing behavior.
+The pre-push hook runs `pnpm generate:check` and `pnpm test:prepush`. The latter delegates to `pnpm test` with `--changed=origin/main`, permits an empty selection and keeps the 30 s default test and hook timeouts. Heavy TypeScript, docgen and CSS-build tests still get a shared larger budget in every run. CI and `pnpm test` keep Vitest's default timeouts for everything else.
 
-CI (`.github/workflows/build-and-test.yml`) runs two jobs: **Verify** (lint, artifact drift, prop naming, typecheck, build, unit, CLI, token and package tests) and **egdev-ds end to end**.
+CI runs static, artifact, unit and packaging checks in parallel behind the required **Verify** status. **egdev-ds end to end** and **Storybook accessibility (Chromium)** run as separate jobs. See [CI and local hooks](CONTRIBUTING.md#ci-and-local-hooks) for the full layout.
 
 ## Architecture
 

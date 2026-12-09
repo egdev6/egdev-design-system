@@ -15,30 +15,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Verify
+  static:
+    name: Verify static
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    permissions:
-      contents: read
     steps:
-      - name: Checkout without persisted credentials
+      - &checkout
+        name: Checkout without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Set up Node from .nvmrc
+      - &setup-node
+        name: Set up Node from .nvmrc
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          package-manager-cache: false
-      - name: Set up locked pnpm version
+          package-manager-cache: false # pnpm/action-setup caches the store below.
+      - &setup-pnpm
+        name: Set up locked pnpm version and cache its store
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: 10.34.6
           run_install: false
-          cache: false
-      - name: Install locked dependencies without lifecycle scripts
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+      - &install
+        name: Install locked dependencies without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Lint
         run: pnpm lint
@@ -50,22 +52,23 @@ jobs:
         run: pnpm test:props
       - name: Typecheck
         run: pnpm typecheck
+
+  artifact:
+    name: Verify artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # Full history is needed for the PR-only growth summary.
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *setup-node
+      - *setup-pnpm
+      - *install
       - name: Test the design-system artifact
         run: pnpm test:artifact
-      - name: Build packages
-        run: pnpm build
-      - name: Unit tests
-        run: pnpm test
-      - name: Test CLI
-        run: pnpm test:cli
-      - name: Test MCP server and README examples
-        run: pnpm test:mcp
-      - name: Test compiled token contract
-        run: pnpm --filter @egdev/tokens run test
-      - name: Test package exports after build
-        run: pnpm test:package-exports
-      - name: Test packed package consumption (React 18 and 19)
-        run: pnpm test:package-consumption
       - name: Detect artifact changes
         id: artifact_changes
         if: github.event_name == 'pull_request'
@@ -87,34 +90,108 @@ jobs:
           ARTIFACT_BASE: origin/${{ github.base_ref }}
         run: pnpm artifact:growth --base "$ARTIFACT_BASE" >> "$GITHUB_STEP_SUMMARY"
 
-  cli-consumer:
-    # Separate job: real registry installs run in parallel with Verify, with their own timeout,
-    # so a registry outage or a slow cold-cache Next.js build is told apart from the quality gate.
-    name: egdev-ds end to end
+  unit:
+    name: Verify unit
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: read
+    timeout-minutes: 20
     steps:
-      - name: Checkout without persisted credentials
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Node from .nvmrc
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - name: Set up locked pnpm version
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 10.34.6
-          run_install: false
-          cache: false
-      - name: Install locked dependencies without lifecycle scripts
-        run: pnpm install --frozen-lockfile --ignore-scripts
+      - *checkout
+      - *setup-node
+      - *setup-pnpm
+      - *install
+      # This small build keeps the unit suite independent of the packaging build.
+      - name: Build design tokens for unit tests
+        run: pnpm tokens
+      - name: Unit tests
+        run: pnpm test
+
+  build-packages:
+    name: Build packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *setup-node
+      - *setup-pnpm
+      - *install
       - name: Build packages
         run: pnpm build
+      - name: Upload package build output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-build
+          path: |
+            packages/mcp/dist
+            packages/system/design-system.json
+            packages/tokens/dist
+            packages/ui/dist
+          if-no-files-found: error
+          overwrite: true
+
+  packaging:
+    name: Verify packaging
+    needs: build-packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *setup-node
+      - *setup-pnpm
+      - *install
+      - &download-build
+        name: Download package build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-build
+          # Upload preserves paths relative to their common parent, packages/.
+          path: packages
+      - name: Test CLI
+        run: pnpm test:cli
+      - name: Test MCP server and README examples
+        run: pnpm test:mcp
+      - name: Test compiled token contract
+        run: pnpm --filter @egdev/tokens run test
+      - name: Test release preparation and publish dry run
+        run: pnpm test:release
+      - name: Test package exports after build
+        run: pnpm test:package-exports
+      - name: Test packed package consumption (React 18 and 19)
+        run: pnpm test:package-consumption
+
+  verify:
+    # The required status check must not turn a failed or skipped dependency into a skipped gate.
+    name: Verify
+    needs: [static, artifact, unit, build-packages, packaging]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require each Verify job to succeed
+        env:
+          VERIFY_JOBS: ${{ toJSON(needs) }}
+        run: |
+          node <<'NODE'
+          for (const [job, { result }] of Object.entries(JSON.parse(process.env.VERIFY_JOBS))) {
+            if (result !== 'success') {
+              console.error(`${job}: ${result}`);
+              process.exitCode = 1;
+            }
+          }
+          NODE
+
+  cli-consumer:
+    # Registry installs stay separate from the required Verify check and run alongside packaging.
+    name: egdev-ds end to end
+    needs: build-packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - *setup-node
+      - *setup-pnpm
+      - *install
+      - *download-build
       # Real installs from the registry; CI=true makes an unreachable registry fail instead of skip.
       - name: Test egdev-ds end to end (npm + Vite, pnpm + Next.js)
         timeout-minutes: 20
@@ -124,28 +201,24 @@ jobs:
     name: Storybook accessibility (Chromium)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: read
     steps:
-      - name: Checkout without persisted credentials
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Node from .nvmrc
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - name: Set up locked pnpm version
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 10.34.6
-          run_install: false
-          cache: false
-      - name: Install locked dependencies without lifecycle scripts
-        run: pnpm install --frozen-lockfile --ignore-scripts
+      - *checkout
+      - *setup-node
+      - *setup-pnpm
+      - *install
       - name: Build design tokens for the Storybook preview
         run: pnpm tokens
+      - name: Read the locked Playwright version
+        id: playwright
+        run: |
+          version=$(node -p 'require("playwright/package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      # Keep installing system dependencies. Playwright reuses the browser binaries on a cache hit.
       - name: Install Playwright Chromium and system dependencies
         run: pnpm exec playwright install --with-deps chromium
       - name: Run axe on Storybook stories
