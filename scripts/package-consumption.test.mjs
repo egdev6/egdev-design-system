@@ -5009,8 +5009,10 @@ function assertIconCSS(css) {
     [String.raw`.size-\(--icon-size\)`, [/width:\s*var\(--icon-size\)\s*;/, /height:\s*var\(--icon-size\)\s*;/]],
     ['.size-7', [/width:\s*var\(--space-7\)\s*;/, /height:\s*var\(--space-7\)\s*;/]]
   ]) {
+    // #766: the shipped stylesheet is whitespace-compacted, so accept `selector{` and `selector {`.
+    const opener = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{');
     const blocks = css
-      .split(selector + ' {')
+      .split(opener)
       .slice(1)
       .map((rest) => rest.slice(0, rest.indexOf('}')));
     assert.ok(blocks.length > 0, 'Missing Icon utility ' + selector);
