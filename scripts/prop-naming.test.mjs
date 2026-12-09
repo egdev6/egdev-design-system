@@ -12,6 +12,7 @@ import * as props from './prop-naming.mjs';
 const { renderRegistry, runCli, validateRegistry } = props;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourcePath = 'scripts/prop-naming.test.mjs';
+const apiPoliciesLog = 'odd/tasks/improvements-761.md#log';
 const sectionHeightReference = 'docs/components/section-shell/v0.2/prop-naming-approval.json';
 const indicatorReference = 'docs/components/remaining-components/v0.1/ui-first-wave-owner-approvals.md';
 const indicatorConventions = [
@@ -1020,7 +1021,9 @@ const postReceiptProposals = [
   'native-scrollbar-visibility',
   'scroll-track-coverflow',
   // #740 authorizes Flag's code, not a global naming convention.
-  'flag-country-code'
+  'flag-country-code',
+  // #761 introduces the React 19 ref convention after the frozen receipts.
+  'root-element-ref'
 ];
 // These three immutable receipts predate whole-file predecessor pins. Their original
 // content-hash and owner-decision tests below still apply; new receipts must pin exact bytes.
@@ -1070,7 +1073,10 @@ function beforePostChainAmendments(entry, receiptRoot) {
     }
 
     const approval = { reference: previousReference, scope: previous.scope, contentHash: previousContentHash };
-    if (entry.id === 'tooltip-content') {
+    if (receipt.evidence?.channel === apiPoliciesLog) {
+      // The #761 amendments were made in place. Frozen registry digests also pin the approval key's position.
+      entry = { ...entry, ...previous.convention, approval };
+    } else if (entry.id === 'tooltip-content') {
       // Preserve the key order used by the frozen atom receipt projection.
       const { aliases, exceptions, ...convention } = previous.convention;
       entry = { ...convention, approval, aliases, exceptions, usages: entry.usages };
@@ -3688,7 +3694,8 @@ test('Heading binds its compact foreground exception and preserves the Text rece
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const reference = 'docs/components/panel/v0.3/heading-foreground-exception-approval.json';
   const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
-  const entry = registry.find(({ id }) => id === 'surface-material-tone');
+  const current = registry.find(({ id }) => id === 'surface-material-tone');
+  const entry = beforePostChainAmendments(current, root);
   const exception = entry.exceptions.find((item) => item.scope === 'Heading' && item.propName === 'foreground');
   const { approval: binding, usages, ...convention } = entry;
   assert.equal(receipt.kind, 'human-approval-record');
@@ -4264,8 +4271,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // #724 proposes progress-fill-color.
   // #731 proposes scroll-track-edge-fade, native-scrollbar-visibility and scroll-track-coverflow.
   // #740 proposes flag-country-code.
-  assert.equal(actual.length, 218);
-  assert.equal(beforeIndicatorConventions(actual).length, 215);
+  // #761 adds the approved root-element-ref convention.
+  assert.equal(actual.length, 219);
+  assert.equal(beforeIndicatorConventions(actual).length, 216);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {
@@ -7054,6 +7062,81 @@ test('Retired entrance evidence leaves the delay convention approved and shared 
   }
   validate(registry);
 });
+
+const apiRoleChoice = 'tone=color, variant=estructura, status=dato (recomendado)';
+for (const [id, name, ownerChoice, rules] of [
+  [
+    'root-element-ref',
+    'ref',
+    'ref de React 19 en todos (recomendado)',
+    { meaning: /React 19.*root element/, whenToUse: /Every new component accepts ref as a prop/ }
+  ],
+  [
+    'slot-composition',
+    'asChild',
+    'Unión discriminada, por nivel (recomendado)',
+    {
+      whenToUse: /Primitives and interactive atoms.*asChild\?: false.*asChild: true/,
+      avoid: /plain boolean.*organisms or templates/i
+    }
+  ],
+  [
+    'preset-dimensions',
+    'size',
+    'Escala común sm|md|lg|xl (recomendado)',
+    {
+      meaning: /SizeScale.*'sm' \| 'md' \| 'lg' \| 'xl'/,
+      whenToUse: /contiguous subset of SizeScale in ascending order/
+    }
+  ],
+  ['surface-material-tone', 'tone', apiRoleChoice, { meaning: /color role/ }],
+  ['visual-treatment', 'variant', apiRoleChoice, { meaning: /structural alternative/ }],
+  ['item-presentation-status', 'status', apiRoleChoice, { meaning: /Data state of the represented entity/ }],
+  [
+    'localized-messages',
+    'messages',
+    apiRoleChoice,
+    { whenToUse: /At every level.*messages\?: Partial<XMessages>/, avoid: /requiring a complete dictionary/i }
+  ]
+]) {
+  test(`#761 ${name} records the owner-approved API policy`, () => {
+    const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+    const entry = registry.find((candidate) => candidate.id === id);
+    assert.ok(entry, `Missing convention: ${id}`);
+    assert.equal(entry.name, name);
+    assert.equal(entry.status, 'approved');
+    for (const [field, rule] of Object.entries(rules)) {
+      assert.match(entry[field], rule, `${id}.${field}`);
+    }
+
+    const introduced = id === 'root-element-ref';
+    const suffix = introduced ? '' : `-${id}`;
+    const reference = `docs/decisions/prop-naming-api-policies-761${suffix}-approval.json`;
+    const scope = `convention:${id}`;
+    const contentHash = props.conventionHash(entry);
+    const { approval, usages, ...convention } = entry;
+    assert.deepEqual(approval, { reference, scope, contentHash });
+    const receipt = JSON.parse(fs.readFileSync(evidencePath(root, reference), 'utf8'));
+    assert.equal(receipt.kind, 'human-approval-record');
+    assert.equal(receipt.nativeReviewApproval, false);
+    assert.equal(receipt.decision, ownerChoice);
+    assert.equal(receipt.evidence.ownerChoice, ownerChoice);
+    assert.equal(receipt.evidence.channel, apiPoliciesLog);
+    assert.equal(receipt.evidence.date, '2026-12-09');
+    assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+    if (introduced) {
+      assert.deepEqual(receipt.semanticAmendments, []);
+      assert.deepEqual(receipt.priorReceipts, []);
+      assert.deepEqual(usages, []);
+      assert.deepEqual(historicalRegistry([entry]), []);
+    } else {
+      assert.equal(receipt.semanticAmendments.length, 1);
+      assert.equal(receipt.semanticAmendments[0].id, id);
+      // Projection verifies the amendment and its predecessor against the pinned receipt bytes.
+      assert.notEqual(beforePostChainAmendments(entry, root).approval.reference, reference);
+    }
+  });
+}
 
 test('Retired particle direction conventions preserve their delegated approvals', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));

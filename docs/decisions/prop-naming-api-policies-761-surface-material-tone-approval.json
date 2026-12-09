@@ -1,0 +1,64 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "tone=color, variant=estructura, status=dato (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/improvements-761.md#log",
+    "ownerChoice": "tone=color, variant=estructura, status=dato (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/components/panel/v0.3/heading-foreground-exception-approval.json",
+      "wholeFileSHA256": "sha256:f8b82b012da6e5d38af1dcd11bc9607f2c1a4d524c2575ad3ee915b44d0e2b17"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "surface-material-tone",
+      "previousReference": "docs/components/panel/v0.3/heading-foreground-exception-approval.json",
+      "previousContentHash": "sha256:37697bd822f4a58ec20cbddd04bdf05a1714715da89d8005cfbccda2a73529f1",
+      "changedFields": ["meaning", "whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:surface-material-tone",
+      "contentHash": "sha256:196e6aa05386e37e26e32532d16f66499bab5f32bd7ced287ddcdfe0f1b582fb",
+      "convention": {
+        "id": "surface-material-tone",
+        "name": "tone",
+        "meaning": "A component's color role; supported colors are component-specific.",
+        "whenToUse": "Select a supported color role, such as a semantic color family or a material surface tone.",
+        "avoid": "Data state (use status), structure (use variant), a consumer-selected measurement condition (use state), or arbitrary colors.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": [
+          {
+            "scope": "Text",
+            "propName": "foreground",
+            "reason": "Text.tone already selects display-accent material context; semantic body foreground must coexist without overloading it",
+            "approval": {
+              "reference": "docs/components/text/v0.2/foreground-exception-approval.json",
+              "scope": "exception:surface-material-tone:Text:foreground",
+              "contentHash": "sha256:b62666b1c6576fce0700d25571d5fdfbcf0e6381d2e13f8dd052b56ee4e87d04"
+            }
+          },
+          {
+            "scope": "Heading",
+            "propName": "foreground",
+            "reason": "Heading.tone already controls display-accent material context; compact semantic foreground must remain independent",
+            "approval": {
+              "reference": "docs/components/panel/v0.3/heading-foreground-exception-approval.json",
+              "scope": "exception:surface-material-tone:Heading:foreground",
+              "contentHash": "sha256:2df3435a38863b04ca1b49e7e806f39f5a0233437402fdb1cc26a241c1e9a0a9"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

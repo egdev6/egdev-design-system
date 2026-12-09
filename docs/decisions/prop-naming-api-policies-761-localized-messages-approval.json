@@ -1,0 +1,43 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "tone=color, variant=estructura, status=dato (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/improvements-761.md#log",
+    "ownerChoice": "tone=color, variant=estructura, status=dato (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "wholeFileSHA256": "sha256:2ef1fd8192f5004da741b83570a08b4a2e517cee6e714cd6154e37d67b53e838"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "localized-messages",
+      "previousReference": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "previousContentHash": "sha256:555c4e48e004651531f1588e18a8f71781afd8054c2ae113959b2831d86736cd",
+      "changedFields": ["meaning", "whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:localized-messages",
+      "contentHash": "sha256:513a3f5aff18d81fef3904b813c5195bcc0dcd4a2454d529d84dafe6eecf6a0a",
+      "convention": {
+        "id": "localized-messages",
+        "name": "messages",
+        "meaning": "Optional, component-specific overrides for localizable built-in text and text formatters.",
+        "whenToUse": "At every level, declare messages?: Partial<XMessages> with documented defaults for omitted entries.",
+        "avoid": "Requiring a complete dictionary, user-authored content, the primary accessible name (use label), styling, behavior configuration or a global translation provider.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

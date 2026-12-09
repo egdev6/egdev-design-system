@@ -1,0 +1,43 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "tone=color, variant=estructura, status=dato (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/improvements-761.md#log",
+    "ownerChoice": "tone=color, variant=estructura, status=dato (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "wholeFileSHA256": "sha256:2ef1fd8192f5004da741b83570a08b4a2e517cee6e714cd6154e37d67b53e838"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "item-presentation-status",
+      "previousReference": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "previousContentHash": "sha256:8402ef1355689cbd78c154bdc729ea1443566f5401d9a8bb1e18868a77a8d89a",
+      "changedFields": ["meaning", "whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:item-presentation-status",
+      "contentHash": "sha256:fb7c8ceaa297a983cdd2b76fe3b745144d0737ca1bc7e2822d04f73db1d3be3a",
+      "convention": {
+        "id": "item-presentation-status",
+        "name": "status",
+        "meaning": "Data state of the represented entity, such as lifecycle or availability.",
+        "whenToUse": "Represent consumer-supplied data state through data-state with readable status content, without owning its domain transitions.",
+        "avoid": "Color roles (use tone), structure (use variant), Gauge magnitude interpretation (use state), selection, pressed state, disabled controls, or automatic domain state machines.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

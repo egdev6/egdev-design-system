@@ -1,0 +1,31 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "ref de React 19 en todos (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/improvements-761.md#log",
+    "ownerChoice": "ref de React 19 en todos (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [],
+  "entries": [
+    {
+      "scope": "convention:root-element-ref",
+      "contentHash": "sha256:db1af6120688d64cdfe93f4b952664a369e7233c48d2dd828b9106450ad8844e",
+      "convention": {
+        "id": "root-element-ref",
+        "name": "ref",
+        "meaning": "React 19 ref prop attached to a component's root element.",
+        "whenToUse": "Every new component accepts ref as a prop typed for the root it actually renders.",
+        "avoid": "Targeting an internal node, assuming an inherited ref type reaches the DOM, or automatically migrating an existing API.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

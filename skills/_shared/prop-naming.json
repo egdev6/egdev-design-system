@@ -779,14 +779,14 @@
   {
     "id": "preset-dimensions",
     "name": "size",
-    "meaning": "Component-specific dimensions through supported presets or custom dimensions.",
-    "whenToUse": "Choose dimensional presets or custom dimensions supported by the component.",
-    "avoid": "Assuming identical dimensions or accepted types across components; Gauge numeric CSS-pixel support does not extend Tabs or IconButton. Gauge finite-positive validation, invalid-size behavior and any min/max policy still require review.",
+    "meaning": "Component-specific dimensions from the shared SizeScale preset scale: 'sm' | 'md' | 'lg' | 'xl'.",
+    "whenToUse": "Each component that offers size presets must select a contiguous subset of SizeScale in ascending order.",
+    "avoid": "Skipping or reordering presets, assuming identical rendered dimensions, or treating the scale as approval for custom sizes. Separately approved numeric APIs such as Gauge's remain component-scoped.",
     "status": "approved",
     "approval": {
-      "reference": "docs/decisions/prop-naming-gauge-approval.json",
+      "reference": "docs/decisions/prop-naming-api-policies-761-preset-dimensions-approval.json",
       "scope": "convention:preset-dimensions",
-      "contentHash": "sha256:5d812bfb6f9f6d3dc9fc3b5d26840e13d7ed0ccd509768b2e5b15b8ebc676246"
+      "contentHash": "sha256:4c56f73c9c34c5cffd093b57b20f42868b8e730344e42b45fe8c90dd14d5332b"
     },
     "aliases": [],
     "exceptions": [],
@@ -1086,14 +1086,14 @@
   {
     "id": "visual-treatment",
     "name": "variant",
-    "meaning": "Visual treatment within a component's responsibility.",
-    "whenToUse": "Choose presentation such as an outline or segmented treatment.",
-    "avoid": "Consumer-selected condition or Surface material tone.",
+    "meaning": "A structural alternative within a component's responsibility.",
+    "whenToUse": "Choose a supported layout or composition, such as a centered dialog or a sheet.",
+    "avoid": "Color roles (use tone), data state (use status), or changing the component's responsibility.",
     "status": "approved",
     "approval": {
-      "reference": "docs/decisions/prop-naming-atom-specs-approval.json",
+      "reference": "docs/decisions/prop-naming-api-policies-761-visual-treatment-approval.json",
       "scope": "convention:visual-treatment",
-      "contentHash": "sha256:bccb8984aaea33dc2e70aefee09daf2fb1c398da4c4f5536a6699afaf81e1565"
+      "contentHash": "sha256:acc56c12942afc047c101d10e875ba3c957677ad77374cdc9f1aa8e2c49bfd86"
     },
     "aliases": [],
     "exceptions": [],
@@ -1433,14 +1433,14 @@
   {
     "id": "surface-material-tone",
     "name": "tone",
-    "meaning": "A component's color tone: a semantic status family or a material surface tone; values are component-specific.",
-    "whenToUse": "Select the tone family a component supports, such as Badge or Mark status tones.",
-    "avoid": "A consumer-selected measurement condition (use state), arbitrary colors, or assuming every component exposes the same tone values.",
+    "meaning": "A component's color role; supported colors are component-specific.",
+    "whenToUse": "Select a supported color role, such as a semantic color family or a material surface tone.",
+    "avoid": "Data state (use status), structure (use variant), a consumer-selected measurement condition (use state), or arbitrary colors.",
     "status": "approved",
     "approval": {
-      "reference": "docs/components/panel/v0.3/heading-foreground-exception-approval.json",
+      "reference": "docs/decisions/prop-naming-api-policies-761-surface-material-tone-approval.json",
       "scope": "convention:surface-material-tone",
-      "contentHash": "sha256:37697bd822f4a58ec20cbddd04bdf05a1714715da89d8005cfbccda2a73529f1"
+      "contentHash": "sha256:196e6aa05386e37e26e32532d16f66499bab5f32bd7ced287ddcdfe0f1b582fb"
     },
     "aliases": [],
     "exceptions": [
@@ -2998,16 +2998,32 @@
     ]
   },
   {
+    "id": "root-element-ref",
+    "name": "ref",
+    "meaning": "React 19 ref prop attached to a component's root element.",
+    "whenToUse": "Every new component accepts ref as a prop typed for the root it actually renders.",
+    "avoid": "Targeting an internal node, assuming an inherited ref type reaches the DOM, or automatically migrating an existing API.",
+    "status": "approved",
+    "approval": {
+      "reference": "docs/decisions/prop-naming-api-policies-761-approval.json",
+      "scope": "convention:root-element-ref",
+      "contentHash": "sha256:db1af6120688d64cdfe93f4b952664a369e7233c48d2dd828b9106450ad8844e"
+    },
+    "aliases": [],
+    "exceptions": [],
+    "usages": []
+  },
+  {
     "id": "slot-composition",
     "name": "asChild",
     "meaning": "Render the component's behavior and styling onto its single child element through Radix Slot instead of its default element.",
-    "whenToUse": "A consumer must supply the element, such as an anchor or a router link, while keeping the component's contract.",
-    "avoid": "Multiple children, wrapping non-element content, or changing the component's semantic role.",
+    "whenToUse": "Primitives and interactive atoms must offer it. Wherever exposed, use a discriminated union with asChild?: false for the default element and asChild: true for the single child element.",
+    "avoid": "A plain boolean prop, public asChild on organisms or templates, multiple or non-element children, or changing the component's semantic role.",
     "status": "approved",
     "approval": {
-      "reference": "docs/decisions/prop-naming-atom-specs-approval.json",
+      "reference": "docs/decisions/prop-naming-api-policies-761-slot-composition-approval.json",
       "scope": "convention:slot-composition",
-      "contentHash": "sha256:af0de27f67b68a784baa486c45a8f20fb6be09d5d7dd2d9ea63e3f3beb875dbb"
+      "contentHash": "sha256:001d3976cb3e2f518fe9d8ec8f2beadd1a2c88becb3c678c026db53570c8eb88"
     },
     "aliases": [],
     "exceptions": [],
@@ -4318,16 +4334,16 @@
   {
     "id": "localized-messages",
     "name": "messages",
-    "meaning": "Component-specific dictionary of localizable built-in interface text and text formatters, with documented defaults for omitted entries.",
-    "whenToUse": "A composite component owns several related control labels, instructions or announcements that consumers need to translate together.",
-    "avoid": "User-authored content, the component's primary accessible name (use label), styling, behavior configuration or a global translation provider.",
+    "meaning": "Optional, component-specific overrides for localizable built-in text and text formatters.",
+    "whenToUse": "At every level, declare messages?: Partial<XMessages> with documented defaults for omitted entries.",
+    "avoid": "Requiring a complete dictionary, user-authored content, the primary accessible name (use label), styling, behavior configuration or a global translation provider.",
     "status": "approved",
     "aliases": [],
     "exceptions": [],
     "approval": {
-      "reference": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "reference": "docs/decisions/prop-naming-api-policies-761-localized-messages-approval.json",
       "scope": "convention:localized-messages",
-      "contentHash": "sha256:555c4e48e004651531f1588e18a8f71781afd8054c2ae113959b2831d86736cd"
+      "contentHash": "sha256:513a3f5aff18d81fef3904b813c5195bcc0dcd4a2454d529d84dafe6eecf6a0a"
     },
     "usages": [
       {
@@ -5241,16 +5257,16 @@
   {
     "id": "item-presentation-status",
     "name": "status",
-    "meaning": "Consumer-selected lifecycle or availability presentation of a content item, expressed through data-state and accompanied by readable status content.",
-    "whenToUse": "A content item or card represents a default, newly added, failed, completed, empty, dragged or inactive entity without owning its domain transitions.",
-    "avoid": "Gauge magnitude interpretation (use state), material or semantic color families (use tone), selection, pressed state, disabled controls, or automatic domain state machines.",
+    "meaning": "Data state of the represented entity, such as lifecycle or availability.",
+    "whenToUse": "Represent consumer-supplied data state through data-state with readable status content, without owning its domain transitions.",
+    "avoid": "Color roles (use tone), structure (use variant), Gauge magnitude interpretation (use state), selection, pressed state, disabled controls, or automatic domain state machines.",
     "status": "approved",
     "aliases": [],
     "exceptions": [],
     "approval": {
-      "reference": "docs/decisions/prop-naming-molecule-specs-approval.json",
+      "reference": "docs/decisions/prop-naming-api-policies-761-item-presentation-status-approval.json",
       "scope": "convention:item-presentation-status",
-      "contentHash": "sha256:8402ef1355689cbd78c154bdc729ea1443566f5401d9a8bb1e18868a77a8d89a"
+      "contentHash": "sha256:fb7c8ceaa297a983cdd2b76fe3b745144d0737ca1bc7e2822d04f73db1d3be3a"
     },
     "usages": [
       {
