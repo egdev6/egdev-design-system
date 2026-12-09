@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactNode, useLayoutEffect } from 'react';
 import { action } from 'storybook/actions';
+import { searchShortcutHintA11y } from '../../../../../.storybook/a11y-exceptions';
 import { TopBar, TopBarBrand, TopBarSearchCompact, TopBarSearchFull } from '../../organisms/top-bar';
 import { SearchTrigger } from './SearchTrigger';
 
@@ -33,15 +34,15 @@ export const Default: Story = {};
 
 /** macOS hint for a host that registers Meta+K; the hint itself binds nothing. */
 export const MacHint: Story = {
-  // TODO(#759): Axe counts the decorative keyboard hint in the visible label; the approved button name excludes it.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 2.5.3 (Label in Name): The Kbd is a separate shortcut hint, not part of the button's visible label.
+  parameters: { a11y: searchShortcutHintA11y },
   args: { shortcut: '⌘K', 'aria-keyshortcuts': 'Meta+K' }
 };
 
 /** Windows and Linux hint for a host that registers Control+K. */
 export const WindowsHint: Story = {
-  // TODO(#759): Axe counts the decorative keyboard hint in the visible label; the approved button name excludes it.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 2.5.3 (Label in Name): The Kbd is a separate shortcut hint, not part of the button's visible label.
+  parameters: { a11y: searchShortcutHintA11y },
   args: { shortcut: 'Ctrl K', 'aria-keyshortcuts': 'Control+K' }
 };
 
@@ -106,21 +107,15 @@ export const CustomLabel: Story = { args: { label: 'Search articles, tools and s
 
 /** Native disabled launcher: no focus or activation, dimmed once. */
 export const Disabled: Story = {
-  // TODO(#759): Axe counts the decorative keyboard hint in the visible label; the approved button name excludes it.
-  parameters: { a11y: { test: 'todo' } },
-  args: { disabled: true, shortcut: 'Ctrl K' }
+  args: { disabled: true }
 };
 
 /** Supported layout className: the launcher fills its container. */
 export const FullWidth: Story = {
-  // TODO(#759): Axe counts the decorative keyboard hint in the visible label; the approved button name excludes it.
-  parameters: { a11y: { test: 'todo' } },
-  args: { className: 'w-full', shortcut: 'Ctrl K' }
+  args: { className: 'w-full' }
 };
 
 /** Logs the native click a host would use to request opening; no palette opens here. */
 export const Activation: Story = {
-  // TODO(#759): Axe counts the decorative keyboard hint in the visible label; the approved button name excludes it.
-  parameters: { a11y: { test: 'todo' } },
-  args: { onClick: action('onClick'), shortcut: 'Ctrl K' }
+  args: { onClick: action('onClick') }
 };

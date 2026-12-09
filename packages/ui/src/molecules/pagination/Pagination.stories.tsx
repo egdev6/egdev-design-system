@@ -78,8 +78,14 @@ const rows = [
  * `label`, as a page with several of them needs.
  */
 export const Window: Story = {
-  // TODO(#759): Axe flags the approved dimmed, aria-hidden unavailable Previous and Next placeholders.
-  parameters: { a11y: { test: 'todo' } },
+  // WCAG 1.4.3 (Incidental): Unavailable Previous and Next are inactive, aria-hidden placeholders, not links.
+  parameters: {
+    a11y: {
+      config: {
+        rules: [{ id: 'color-contrast', selector: ':not(.eg-pagination li[aria-hidden="true"] > span[data-disabled])' }]
+      }
+    }
+  },
   render: (args) => (
     <Stack gap={6}>
       {rows.map(({ label, caption, value, pageCount }) => (
