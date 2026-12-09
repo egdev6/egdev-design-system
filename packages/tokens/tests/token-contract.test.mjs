@@ -403,24 +403,33 @@ test('Wave 2 and T7 tokens resolve to the approved values only in Pulso', () => 
   }
 });
 
-test('#728: both registers share the guarded 93% overlay with a solid level-2 fallback', () => {
+test('#780: Pulso uses a guarded 93% canvas overlay; Grafito keeps the #728 level-2 recipe', () => {
   const role = '--color-surface-overlay';
-  const fallback = 'var(--color-surface-2)';
+  const levelTwo = 'var(--color-surface-2)';
+  const canvas = 'var(--color-bg-canvas)';
   const modern = tokenCss.COLOR_MIX_SUPPORT;
-  const mixed = 'color-mix(in srgb, var(--color-surface-2) 93%, transparent)';
-  for (const css of [themeSource, readFileSync(at('../dist/tokens.css'), 'utf8')]) {
+  const mix = (base) => `color-mix(in srgb, ${base} 93%, transparent)`;
+  for (const [file, css] of [
+    ['theme.css', themeSource],
+    ['tokens.css', readFileSync(at('../dist/tokens.css'), 'utf8')]
+  ]) {
     const declarations = tokenCss.extractTokenDeclarations(css).filter(({ name }) => name === role);
     assert.deepEqual(
       declarations.map(({ selector, conditions, value }) => [selector, conditions, value]),
       [
-        [null, [], fallback],
-        [null, [modern], mixed]
+        [null, [], levelTwo],
+        [null, [modern], mix(levelTwo)],
+        [pulso, [fallback], canvas],
+        [pulso, [modern], mix(canvas)]
       ],
-      'only the supported branch may be translucent'
+      `${file}: only the supported branch may be translucent`
     );
-    for (const selector of [null, pulso]) {
-      assert.equal(toDeclarationMap(css, { selector }).get(role), fallback);
-      assert.equal(toDeclarationMap(css, { selector, conditions: [modern] }).get(role), mixed);
+    for (const [selector, base] of [
+      [null, levelTwo],
+      [pulso, canvas]
+    ]) {
+      assert.equal(toDeclarationMap(css, { selector, conditions: [fallback] }).get(role), base);
+      assert.equal(toDeclarationMap(css, { selector, conditions: [modern] }).get(role), mix(base));
     }
   }
 });
@@ -469,10 +478,14 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     const scoped = entries.filter(({ selector }) => selector === pulso);
     const layout = ['--content-max', '--container-footer-motto', ...geometry.map(([name]) => name)];
     const paint = scoped.filter(
-      ({ name }) => !name.startsWith('--text-') && !layout.includes(name) && !Object.hasOwn(pulsoParityTokens, name)
+      ({ name }) =>
+        !name.startsWith('--text-') &&
+        !layout.includes(name) &&
+        !Object.hasOwn(pulsoParityTokens, name) &&
+        name !== '--color-surface-overlay' // #780: both overlay branches are asserted separately.
     );
     const modern = tokenCss.COLOR_MIX_SUPPORT;
-    assert.equal(paint.length, 10, 'Pulso inherits the ambient base and overlay in both support branches');
+    assert.equal(paint.length, 10, 'Pulso inherits the ambient base in both support branches');
     assert.deepEqual(Object.fromEntries(paint.map(({ name, value }) => [name, value])), authored);
     for (const { value, conditions } of paint) {
       assert.deepEqual(conditions, value.includes('color-mix(') ? [modern] : []);
@@ -484,7 +497,6 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
       assert.deepEqual(findAliasCycles(effective), []);
     }
     const solid = toDeclarationMap(css, { selector: pulso, conditions: [fallback] });
-    assert.equal(solid.get('--color-surface-overlay'), 'var(--color-surface-2)');
     assert.equal(solid.has('--color-surface-pulso-card'), false);
     assert.equal(solid.has('--shadow-pulso-glow'), false);
     const defaults = toDeclarationMap(css);
@@ -495,7 +507,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     assert.equal(defaults.has('--color-surface-pulso-card'), false);
     assert.equal(defaults.has('--shadow-pulso-glow'), false);
     assert.deepEqual(toDeclarationMap(css, { selector: ':root[data-eg-register="unknown"]' }), defaults);
-    assert.equal(scoped.length, 93, '92 scoped roles and one desktop revaluation');
+    assert.equal(scoped.length, 95, '#780: 93 scoped roles plus the alternate overlay branch and desktop revaluation');
   }
 });
 
@@ -526,7 +538,8 @@ test('unscoped source and native CSS retain the approved byte baseline', () => {
     }
     return createHash('sha256').update(payload).digest('hex');
   };
-  assert.equal(sha(themeSource), '1859e935c7fc65d26efd94920ca4f6365168a0c9faf609003a3b8d5e8a57ea71');
+  // #780: only the default overlay comment changes after stripping the Pulso blocks.
+  assert.equal(sha(themeSource), 'bccb20da54d649d17a02fb89eff23d1c06c769ce0b22a72488ad20a230183496');
   assert.equal(
     sha(readFileSync(at('../dist/tokens.css'), 'utf8')),
     '2473e11f35065adc4ecb047d57f109abdcb799662f7d9ac67ae43581bc9d78f3'

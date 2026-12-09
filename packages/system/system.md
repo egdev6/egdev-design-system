@@ -368,6 +368,7 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--color-surface-1` | `#200C12` | `var(--color-primitive-graphite-900)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-2` | `#2C1119` | `var(--color-primitive-graphite-850)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-3` | `#381822` | `var(--color-primitive-graphite-750)` | tokenScopes[] · packages/tokens/src/theme.css |
+| `--color-surface-overlay` | `color-mix(in srgb, var(--color-bg-canvas) 93%, transparent)` | `var(--color-surface-2)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-card` | `color-mix(in srgb, var(--color-surface-1) 92%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-dock` | `rgba(10, 10, 10, .86)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-dock-list` | `rgba(10, 10, 10, .92)` | No default | tokenScopes[] · packages/tokens/src/theme.css |

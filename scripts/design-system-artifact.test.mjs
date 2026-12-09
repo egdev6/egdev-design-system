@@ -9,6 +9,7 @@ import docgen from 'react-docgen-typescript';
 import ts from 'typescript';
 import { renderSystemMd } from '../packages/system/src/render-system-md.mjs';
 import {
+  COLOR_MIX_SUPPORT,
   extractGroupedDeclarations,
   extractTokenDeclarations,
   PULSO_SELECTOR
@@ -3797,15 +3798,16 @@ test('the generator publishes only authored scope rows and preserves byte-identi
 
 test('the website scale, width and motto measure are scope facts, never new or revalued app tokens', () => {
   const artifact = read('packages/system/design-system.json');
-  const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
+  const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8')).filter(
+    ({ conditions }) => conditions.every((condition) => condition === COLOR_MIX_SUPPORT)
+  );
   const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
   assert.ok(scope);
-  // #728 replaces Pulso's 90% --color-surface-overlay row with a shared guarded 93%
-  // mix at :root. It resolves Pulso's --color-surface-2 without a register-specific row.
-  assert.equal(scope.overrides.length, 92);
-  assert.ok(
-    !scope.overrides.some(({ name }) => name === '--color-surface-overlay'),
-    '#728: the overlay is shared, not an authored Pulso override'
+  // #780 indexes the supported Pulso canvas mix, not the solid no-mix fallback.
+  assert.equal(scope.overrides.length, 93);
+  assert.deepEqual(
+    scope.overrides.filter(({ name }) => name === '--color-surface-overlay'),
+    [{ name: '--color-surface-overlay', value: 'color-mix(in srgb, var(--color-bg-canvas) 93%, transparent)' }]
   );
   // #698: four owner-approved Pulso-scoped tokens (L3, L4); scope facts that never reach the app token list.
   for (const [name, value] of Object.entries({

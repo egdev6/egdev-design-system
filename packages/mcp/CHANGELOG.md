@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Discover the shared Pulso canvas overlay fill through the updated system artifact.
+  The tools and schemas are unchanged. (#780)
+
 ## 0.6.7
 
 ### Changed
