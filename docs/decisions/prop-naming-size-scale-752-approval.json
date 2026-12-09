@@ -1,0 +1,43 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Ampliar la escala a xs|sm|md|lg|xl (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/quorb-752.md#log",
+    "ownerChoice": "Ampliar la escala a xs|sm|md|lg|xl (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/decisions/prop-naming-api-policies-761-preset-dimensions-approval.json",
+      "wholeFileSHA256": "sha256:76f67e74d867a55c349ec2a7eba8964cc212decfc618e336f44c63758221ff13"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "preset-dimensions",
+      "previousReference": "docs/decisions/prop-naming-api-policies-761-preset-dimensions-approval.json",
+      "previousContentHash": "sha256:4c56f73c9c34c5cffd093b57b20f42868b8e730344e42b45fe8c90dd14d5332b",
+      "changedFields": ["meaning"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:preset-dimensions",
+      "contentHash": "sha256:0f37a079ea57e30e3544168425e45c0a3ee49cd9207c88b024732494c1520b62",
+      "convention": {
+        "id": "preset-dimensions",
+        "name": "size",
+        "meaning": "Component-specific dimensions from the shared SizeScale preset scale: 'xs' | 'sm' | 'md' | 'lg' | 'xl'.",
+        "whenToUse": "Each component that offers size presets must select a contiguous subset of SizeScale in ascending order.",
+        "avoid": "Skipping or reordering presets, assuming identical rendered dimensions, or treating the scale as approval for custom sizes. Separately approved numeric APIs such as Gauge's remain component-scoped.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

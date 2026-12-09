@@ -779,26 +779,26 @@
   {
     "id": "preset-dimensions",
     "name": "size",
-    "meaning": "Component-specific dimensions from the shared SizeScale preset scale: 'sm' | 'md' | 'lg' | 'xl'.",
+    "meaning": "Component-specific dimensions from the shared SizeScale preset scale: 'xs' | 'sm' | 'md' | 'lg' | 'xl'.",
     "whenToUse": "Each component that offers size presets must select a contiguous subset of SizeScale in ascending order.",
     "avoid": "Skipping or reordering presets, assuming identical rendered dimensions, or treating the scale as approval for custom sizes. Separately approved numeric APIs such as Gauge's remain component-scoped.",
     "status": "approved",
     "approval": {
-      "reference": "docs/decisions/prop-naming-api-policies-761-preset-dimensions-approval.json",
+      "reference": "docs/decisions/prop-naming-size-scale-752-approval.json",
       "scope": "convention:preset-dimensions",
-      "contentHash": "sha256:4c56f73c9c34c5cffd093b57b20f42868b8e730344e42b45fe8c90dd14d5332b"
+      "contentHash": "sha256:0f37a079ea57e30e3544168425e45c0a3ee49cd9207c88b024732494c1520b62"
     },
     "aliases": [],
     "exceptions": [],
     "usages": [
       {
         "component": "AppIcon",
-        "type": "AppIconSize ('sm' | 'md' | 'lg'; default md)",
+        "type": "AppIconSize ('xs' | 'sm' | 'md' | 'lg'; default md)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/atoms/app-icon/types.ts",
           "symbol": "AppIconProps",
-          "revision": "sha256:251f76d8a3a8b6b74be7d9d40b292babe5904f5238259459ee462851dfc460ff"
+          "revision": "sha256:0f50d395e0b00d20000c608645982cd1a40e03b5839c7cfa8647bf771dd0d00b"
         }
       },
       {
@@ -1778,7 +1778,7 @@
         "source": {
           "path": "packages/ui/src/atoms/app-icon/types.ts",
           "symbol": "AppIconProps",
-          "revision": "sha256:251f76d8a3a8b6b74be7d9d40b292babe5904f5238259459ee462851dfc460ff"
+          "revision": "sha256:0f50d395e0b00d20000c608645982cd1a40e03b5839c7cfa8647bf771dd0d00b"
         }
       },
       {
@@ -3650,12 +3650,12 @@
     "usages": [
       {
         "component": "AppIcon",
-        "type": "string (required app monogram)",
+        "type": "string (required app monogram, one or two graphemes or three at xs)",
         "status": "existing",
         "source": {
           "path": "packages/ui/src/atoms/app-icon/types.ts",
           "symbol": "AppIconProps",
-          "revision": "sha256:251f76d8a3a8b6b74be7d9d40b292babe5904f5238259459ee462851dfc460ff"
+          "revision": "sha256:0f50d395e0b00d20000c608645982cd1a40e03b5839c7cfa8647bf771dd0d00b"
         }
       }
     ]
@@ -3682,7 +3682,7 @@
         "source": {
           "path": "packages/ui/src/atoms/app-icon/types.ts",
           "symbol": "AppIconProps",
-          "revision": "sha256:251f76d8a3a8b6b74be7d9d40b292babe5904f5238259459ee462851dfc460ff"
+          "revision": "sha256:0f50d395e0b00d20000c608645982cd1a40e03b5839c7cfa8647bf771dd0d00b"
         }
       }
     ]

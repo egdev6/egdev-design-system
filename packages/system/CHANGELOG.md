@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Look up the 10px micro typography recipe, AppIcon's `xs` preset and the shared
+  `xs | sm | md | lg | xl` size convention in the generated reference. (#752)
+
 ### Changed
 
 - Look up the TabBar and CommandPalette focus utilities in `design-system.json`, including

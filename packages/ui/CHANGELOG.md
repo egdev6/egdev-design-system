@@ -6,6 +6,11 @@ a local tarball from `pnpm release:pack`.
 
 ## Unreleased
 
+### Added
+
+- Use `AppIcon size="xs"` for a 20px frame with a 10px monogram fallback and tighter tracking
+  for three graphemes. Existing presets and image behavior are unchanged. (#752)
+
 ### Changed
 
 - Import components from the same `@egdev/ui` root. Separate ESM modules preserve client

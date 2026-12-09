@@ -13,6 +13,7 @@ const { renderRegistry, runCli, validateRegistry } = props;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourcePath = 'scripts/prop-naming.test.mjs';
 const apiPoliciesLog = 'odd/tasks/improvements-761.md#log';
+const sizeScaleLog = 'odd/tasks/quorb-752.md#log';
 const sectionHeightReference = 'docs/components/section-shell/v0.2/prop-naming-approval.json';
 const indicatorReference = 'docs/components/remaining-components/v0.1/ui-first-wave-owner-approvals.md';
 const indicatorConventions = [
@@ -1032,12 +1033,16 @@ const legacyUnpinnedAmendments = new Set([
   'docs/decisions/prop-naming-web-template-approval.json',
   'docs/decisions/prop-naming-content-description-approval.json'
 ]);
-function beforePostChainAmendments(entry, receiptRoot) {
+function beforePostChainAmendments(entry, receiptRoot, stopAtReference) {
   const visited = new Set();
   while (entry.approval?.reference.endsWith('.json') && !entry.approval.reference.startsWith('https://')) {
     const { reference, scope, contentHash } = entry.approval;
     // The delegated chain and its parallel NowCard branch are projected at individual test boundaries.
-    if (receiptChain.includes(relocatedReceiptPath(reference)) || reference === parallelNowCardReceiptReference) {
+    if (
+      reference === stopAtReference ||
+      receiptChain.includes(relocatedReceiptPath(reference)) ||
+      reference === parallelNowCardReceiptReference
+    ) {
       break;
     }
     const receipt = JSON.parse(fs.readFileSync(evidencePath(receiptRoot, reference), 'utf8'));
@@ -1073,8 +1078,8 @@ function beforePostChainAmendments(entry, receiptRoot) {
     }
 
     const approval = { reference: previousReference, scope: previous.scope, contentHash: previousContentHash };
-    if (receipt.evidence?.channel === apiPoliciesLog) {
-      // The #761 amendments were made in place. Frozen registry digests also pin the approval key's position.
+    if ([apiPoliciesLog, sizeScaleLog].includes(receipt.evidence?.channel)) {
+      // #761 and #752 amend in place. Frozen registry digests also pin the approval key's position.
       entry = { ...entry, ...previous.convention, approval };
     } else if (entry.id === 'tooltip-content') {
       // Preserve the key order used by the frozen atom receipt projection.
@@ -7101,17 +7106,18 @@ for (const [id, name, ownerChoice, rules] of [
 ]) {
   test(`#761 ${name} records the owner-approved API policy`, () => {
     const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
-    const entry = registry.find((candidate) => candidate.id === id);
-    assert.ok(entry, `Missing convention: ${id}`);
+    const current = registry.find((candidate) => candidate.id === id);
+    assert.ok(current, `Missing convention: ${id}`);
+    const introduced = id === 'root-element-ref';
+    const suffix = introduced ? '' : `-${id}`;
+    const reference = `docs/decisions/prop-naming-api-policies-761${suffix}-approval.json`;
+    const entry = beforePostChainAmendments(current, root, reference);
     assert.equal(entry.name, name);
     assert.equal(entry.status, 'approved');
     for (const [field, rule] of Object.entries(rules)) {
       assert.match(entry[field], rule, `${id}.${field}`);
     }
 
-    const introduced = id === 'root-element-ref';
-    const suffix = introduced ? '' : `-${id}`;
-    const reference = `docs/decisions/prop-naming-api-policies-761${suffix}-approval.json`;
     const scope = `convention:${id}`;
     const contentHash = props.conventionHash(entry);
     const { approval, usages, ...convention } = entry;
@@ -7137,6 +7143,50 @@ for (const [id, name, ownerChoice, rules] of [
     }
   });
 }
+
+test('#752 widens the contiguous size policy and binds the owner amendment without rewriting #761', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const entry = registry.find(({ id }) => id === 'preset-dimensions');
+  const scale = "'xs' | 'sm' | 'md' | 'lg' | 'xl'";
+  assert.equal(entry.meaning, `Component-specific dimensions from the shared SizeScale preset scale: ${scale}.`);
+  assert.equal(
+    entry.whenToUse,
+    'Each component that offers size presets must select a contiguous subset of SizeScale in ascending order.'
+  );
+  const contract = fs.readFileSync(resolve(root, 'skills/_shared/component-contract.md'), 'utf8');
+  assert.ok(contract.includes(`The shared preset \`SizeScale\` is \`${scale}\`.`));
+  assert.deepEqual(entry.exceptions, []);
+  assert.equal(
+    entry.usages.find(({ component }) => component === 'AppIcon').type,
+    "AppIconSize ('xs' | 'sm' | 'md' | 'lg'; default md)"
+  );
+
+  const reference = 'docs/decisions/prop-naming-size-scale-752-approval.json';
+  const previousReference = 'docs/decisions/prop-naming-api-policies-761-preset-dimensions-approval.json';
+  const scope = 'convention:preset-dimensions';
+  const ownerChoice = 'Ampliar la escala a xs|sm|md|lg|xl (recomendado)';
+  const { approval, usages, ...convention } = entry;
+  const contentHash = props.conventionHash(entry);
+  assert.deepEqual(approval, { reference, scope, contentHash });
+  const receipt = JSON.parse(fs.readFileSync(evidencePath(root, reference), 'utf8'));
+  const previousBytes = fs.readFileSync(evidencePath(root, previousReference));
+  assert.equal(receipt.kind, 'human-approval-record');
+  assert.equal(receipt.nativeReviewApproval, false);
+  assert.equal(receipt.decision, ownerChoice);
+  assert.equal(receipt.evidence.ownerChoice, ownerChoice);
+  assert.equal(receipt.evidence.channel, sizeScaleLog);
+  assert.equal(receipt.evidence.date, '2026-12-09');
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
+  assert.deepEqual(receipt.priorReceipts, [{ path: previousReference, wholeFileSHA256: digest(previousBytes) }]);
+  assert.deepEqual(receipt.semanticAmendments, [
+    {
+      id: entry.id,
+      previousReference,
+      previousContentHash: JSON.parse(previousBytes).entries[0].contentHash,
+      changedFields: ['meaning']
+    }
+  ]);
+});
 
 test('Retired particle direction conventions preserve their delegated approvals', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
