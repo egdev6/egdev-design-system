@@ -11,6 +11,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 import { pulsoParityTokens } from '../packages/tokens/tests/fixtures/pulso-parity.mjs';
+import { cssBlock, cssRuleOpening } from './lib/css-block.mjs';
 import { focusShadowDeclaration } from './lib/focus-shadow.mjs';
 import { packReleaseSet } from './lib/pack-packages.mjs';
 import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
@@ -5008,8 +5009,10 @@ function assertIconCSS(css) {
     [String.raw`.size-\(--icon-size\)`, [/width:\s*var\(--icon-size\)\s*;/, /height:\s*var\(--icon-size\)\s*;/]],
     ['.size-7', [/width:\s*var\(--space-7\)\s*;/, /height:\s*var\(--space-7\)\s*;/]]
   ]) {
+    // #766: the shipped stylesheet is whitespace-compacted, so accept `selector{` and `selector {`.
+    const opener = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{');
     const blocks = css
-      .split(selector + ' {')
+      .split(opener)
       .slice(1)
       .map((rest) => rest.slice(0, rest.indexOf('}')));
     assert.ok(blocks.length > 0, 'Missing Icon utility ' + selector);
@@ -5192,7 +5195,7 @@ function assertSwitchCSS(css) {
   );
   assert.match(css, /--tw-translate-y:\s*0/, 'The translate pair must resolve without Tailwind');
   for (const token of 'w-7 h-4 size-2.5 w-9 h-5 size-3.5 w-11 h-6 size-4.5'.split(' ')) {
-    assert.ok(css.includes(`.${token.replace('.', '\\.')} {`), `Missing Switch geometry ${token}`);
+    assert.match(css, cssRuleOpening(`.${token.replace('.', '\\.')}`), `Missing Switch geometry ${token}`);
   }
   const checked = String.raw`\[data-state="checked"\]\s*\{[^}]*--tw-translate-x:\s*`;
   const state = String.raw`data-\\\[state\\=checked\\\]\\:`;
@@ -6242,10 +6245,14 @@ function assertConsumerRule(css, utility, selector, declaration) {
     .replaceAll('data-eg-pulso-glass="bounded"', 'data-eg-pulso-glass=bounded')
     .replaceAll('data-state=glass', 'data-state="glass"');
   const candidate = '.' + utility.replace(/[^\w-]/g, '\\$&');
-  const exact = selector.replaceAll('&', () => candidate) + ' {';
-  const offset = compiled.indexOf(exact);
-  assert.ok(offset >= 0, `Missing packed selector ${exact}`);
-  assert.match(compiled.slice(offset + exact.length, compiled.indexOf('}', offset)), declaration, utility);
+  const exact = selector.replaceAll('&', () => candidate);
+  const opening = cssRuleOpening(exact).exec(compiled);
+  assert.ok(opening, `Missing packed selector ${exact}`);
+  assert.match(
+    compiled.slice(opening.index + opening[0].length, compiled.indexOf('}', opening.index)),
+    declaration,
+    utility
+  );
 }
 
 function assertTerminalCardConsumerCSS(css) {
@@ -7037,7 +7044,7 @@ function assertLiveBandConsumerCSS(css) {
 }
 
 function assertNowStripConsumerCSS(css) {
-  const start = css.indexOf('@layer utilities {');
+  const start = cssRuleOpening('@layer utilities').exec(css)?.index ?? -1;
   assert.ok(start >= 0);
   const utilities = css.slice(start);
   const match = /@media\s*\(\s*width\s*<=\s*860px\s*\)\s*\{/.exec(utilities);
@@ -7060,7 +7067,7 @@ function assertNowStripConsumerCSS(css) {
 }
 
 function assertFooterConsumerCSS(css) {
-  const start = css.indexOf('@layer utilities {');
+  const start = cssRuleOpening('@layer utilities').exec(css)?.index ?? -1;
   assert.ok(start >= 0, 'Footer requires shipped utilities');
   let depth = 0;
   let end = css.indexOf('{', start);
@@ -7097,7 +7104,7 @@ function assertFooterConsumerCSS(css) {
 }
 
 function assertTopBarConsumerCSS(css) {
-  const start = css.indexOf('@layer utilities {');
+  const start = cssRuleOpening('@layer utilities').exec(css)?.index ?? -1;
   assert.ok(start >= 0, 'Missing utilities layer');
   const utilities = css.slice(start);
   for (const selector of [
@@ -7204,8 +7211,8 @@ function assertSectionShellConsumerCSS(css) {
     assert.ok(css.includes(selector), 'Missing SectionShell utility ' + selector);
   }
   assert.match(css, /prefers-reduced-transparency:\s*reduce/);
-  const componentsLayer = css.indexOf('@layer components {');
-  const utilitiesLayer = css.indexOf('@layer utilities {');
+  const componentsLayer = cssRuleOpening('@layer components').exec(css)?.index ?? -1;
+  const utilitiesLayer = cssRuleOpening('@layer utilities').exec(css)?.index ?? -1;
   assert.ok(componentsLayer >= 0 && utilitiesLayer > componentsLayer, 'Legacy section rules precede utility resets');
   assert.match(
     css.slice(componentsLayer, utilitiesLayer),
@@ -7233,8 +7240,9 @@ function assertCommunityMarkImage(document) {
 
 function assertCommunityCardConsumerCSS(css) {
   // Preserve legacy component-layer CSS; the new recipe must add only scanned utilities.
-  assert.ok(css.includes('@layer utilities {'), 'Packed CSS must contain its utilities layer');
-  const utilities = css.slice(css.indexOf('@layer utilities {'));
+  const opening = cssRuleOpening('@layer utilities').exec(css);
+  assert.ok(opening, 'Packed CSS must contain its utilities layer');
+  const utilities = css.slice(opening.index);
   assert.doesNotMatch(
     utilities,
     /\.eg-community-card(?:__[a-z-]+)?\s*[{,]/,
@@ -7443,6 +7451,8 @@ assert.ok(uiModules.some(({ source }) => source.includes('eg-divider')), 'Packed
 assert.ok(uiModules.some(({ source }) => source.includes('eg-terminal-card')), 'Packed JS must retain the TerminalCard marker');
 assert.doesNotMatch(shippedStyles, /\\.eg-terminal-card__?[a-z]*\\s*[{,]/, 'TerminalCard marker must not become a shipped CSS rule');
 assert.ok(uiModules.some(({ source }) => source.includes('eg-community-card')), 'Packed JS must retain the CommunityCard marker');
+${cssBlock.toString()}
+${cssRuleOpening.toString()}
 ${assertTopBarConsumerCSS.toString()}
 assertTopBarConsumerCSS(shippedStyles);
 ${assertCommunityCardConsumerCSS.toString()}
@@ -7527,10 +7537,10 @@ assert.ok(emphasisIndex >= 0, 'Packed CSS must retain the escaped strong selecto
 assert.ok(shippedStyles.slice(emphasisIndex, emphasisIndex + 400).includes('font-weight: var(--text-heading-small--font-weight)'), 'Packed strong weight must use the token');
 const pulsoMotto = ${JSON.stringify(footerMottoSelector)};
 const scopedStyles = shippedStyles.replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso');
-assert.ok(scopedStyles.includes(pulsoMotto + ' {'), 'Packed CSS must retain the scoped Footer motto selector');
+assert.match(scopedStyles, cssRuleOpening(pulsoMotto), 'Packed CSS must retain the scoped Footer motto selector');
 const uncomposed = scopedStyles
-  .replace(${JSON.stringify(heroCapSelector + ' {')}, '')
-  .replace(pulsoMotto + ' {', '');
+  .replace(cssRuleOpening(${JSON.stringify(heroCapSelector)}), '')
+  .replace(cssRuleOpening(pulsoMotto), '');
 assert.doesNotMatch(uncomposed, /\\.eg-(?:text|heading)\\s*[,{]/, 'Text/Heading markers must not become global shipped CSS rules');
 ${assertSurfaceCSS.toString()}
 assertSurfaceCSS(shippedStyles);
@@ -7993,16 +8003,12 @@ function assertCarouselCSS(css) {
 }
 
 function assertLinkCSS(css) {
-  const components = css.match(/^@layer components\s*\{[\s\S]*?^\}/m)?.[0];
+  const components = cssBlock(css, cssRuleOpening('@layer components'));
   const glyph = String.raw`\.eg-icon:where\(:not\(\.eg-link\.eg-btn\s*>\s*\.eg-btn__icon\s+\*\)\)`;
   const motion = new RegExp(
-    String.raw`^[ \t]*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`,
-    'm'
+    String.raw`(?<=^|[{};])\s*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`
   );
-  assert.ok(
-    components && motion.test(components),
-    'Packed Link motion must guard both selectors in the components layer'
-  );
+  assert.match(components, motion, 'Packed Link motion must guard both selectors in the components layer');
   for (const selector of [
     '.border-0',
     '.text-link-default',
@@ -13723,6 +13729,8 @@ for (const value of ['--color-ambient-bg', 'forced-colors']) {
 ${assertButtonCSS.toString()}
 ${assertBadgeCSS.toString()}
 assertBadgeCSS(emitted);
+${cssBlock.toString()}
+${cssRuleOpening.toString()}
 ${assertGaugeCSS.toString()}
 ${assertDividerCSS.toString()}
 ${assertSkeletonCSS.toString()}
@@ -14141,9 +14149,8 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
     [${JSON.stringify(heroCapSelector)}, /font-size:\\s*min\\(var\\(--text-title-show\\),\\s*var\\(--text-display-show\\)\\)/],
     [${JSON.stringify(heroStartSelector)}, /align-self:\\s*start/]
   ]) {
-    const index = scopedCss.indexOf(selector + ' {');
-    assert.ok(index >= 0, mode + ': missing scoped Hero utility ' + selector);
-    assert.match(scopedCss.slice(index, scopedCss.indexOf('}', index)), declaration, mode + ': incorrect Hero declaration');
+    const block = cssBlock(scopedCss, cssRuleOpening(selector));
+    assert.match(block, declaration, mode + ': incorrect Hero declaration');
   }
 }
 writeFileSync('footer-native.css', emitted);
