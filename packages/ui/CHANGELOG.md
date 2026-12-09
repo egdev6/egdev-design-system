@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Changed
+
+- Compact only structural whitespace in `@egdev/ui/styles.css`; the export and sampled computed
+  values are unchanged. Sizes fall from 544,888 to 478,928 bytes raw, from 59,456 to 56,868 bytes
+  with gzip-9, and from 44,837 to 43,790 bytes with Brotli-11. (#766)
+
 ## 0.31.1
 
 ### Fixed

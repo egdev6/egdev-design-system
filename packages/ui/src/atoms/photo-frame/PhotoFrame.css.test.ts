@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { build } from 'vite';
 import { beforeAll, expect, it } from 'vitest';
+import { cssRuleContext } from '../../../../../scripts/lib/css-block.mjs';
 import stylesConfig from '../../../vite.styles.config';
 import { photoFrameLabelVariants } from './types';
 
@@ -34,24 +35,13 @@ function scopedRule(candidate: string) {
   return css.slice(start + selector.length, css.indexOf('}', start) + 1).replace(/\s+/g, '');
 }
 
-function closingBrace(opening: number) {
-  let depth = 1;
-  let cursor = opening + 1;
-  for (; depth > 0 && cursor < css.length; cursor++) {
-    depth += css[cursor] === '{' ? 1 : css[cursor] === '}' ? -1 : 0;
-  }
-  return cursor - 1;
-}
-
 // At-rules that enclose the compiled rule, whitespace removed.
 function conditionsOf(candidate: string) {
   const offset = css.indexOf(`:root[data-eg-register=pulso] ${selectorFor(candidate)}`);
   expect(offset, `Missing compiled Pulso rule for ${candidate}`).toBeGreaterThanOrEqual(0);
-  const start = css.lastIndexOf('\n', offset) + 1;
-  const opening = css.indexOf('{', offset);
-  return [...css.slice(0, start).matchAll(/^[\t ]*(@(?:media|supports)[^{}]+)\{/gm)]
-    .filter((rule) => closingBrace(rule.index + rule[0].length - 1) > opening)
-    .map((rule) => (rule[1] ?? '').replace(/\s/g, ''));
+  return cssRuleContext(css, offset)
+    .parents.filter((header) => /^@(?:media|supports)\b/.test(header))
+    .map((header) => header.replace(/\s/g, ''));
 }
 
 it('emits a local un-bevelled alpha matte, opaque system fallback and the sized diamond', () => {

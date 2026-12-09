@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { build } from 'vite';
 import { beforeAll, expect, it } from 'vitest';
+import { cssRuleContext } from '../../../../../scripts/lib/css-block.mjs';
 import stylesConfig from '../../../vite.styles.config';
 
 let css: string;
@@ -43,9 +44,10 @@ function utilityRule(candidate: string, suffix = '', prefix = '') {
   const selector = selectorFor(candidate);
   const start = css.indexOf(selector);
   expect(start, `Missing compiled utility for ${candidate}`).toBeGreaterThanOrEqual(0);
+  const { start: headerStart } = cssRuleContext(css, start);
   const opening = css.indexOf('{', start);
   const actual = css
-    .slice(css.lastIndexOf('\n', start) + 1, opening)
+    .slice(headerStart, opening)
     .trim()
     .replaceAll('aria-current="true"', 'aria-current=true')
     .replace(/\s*>\s*/g, '>');
@@ -55,19 +57,10 @@ function utilityRule(candidate: string, suffix = '', prefix = '') {
 }
 
 function mediaFor(start: number) {
-  const at = css.lastIndexOf('@media ', start);
-  if (at === -1) {
-    return undefined;
-  }
-  const opening = css.indexOf('{', at);
-  let depth = 1;
-  for (const token of css.slice(opening + 1, start)) {
-    depth += token === '{' ? 1 : token === '}' ? -1 : 0;
-    if (depth === 0) {
-      return undefined;
-    }
-  }
-  return css.slice(at, opening).replace(/\s+/g, '');
+  return cssRuleContext(css, start)
+    .parents.filter((header) => /^@media\b/.test(header))
+    .at(-1)
+    ?.replace(/\s+/g, '');
 }
 
 it('compiles the same alpha-mask profile in both registers, with focus and preference overrides', () => {

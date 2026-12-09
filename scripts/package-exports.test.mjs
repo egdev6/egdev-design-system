@@ -13,6 +13,7 @@ import ts from 'typescript';
 import { readPackedFile } from '../packages/cli/src/release.mjs';
 import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
 import { createUiLibLiteralResolver } from './lib/artifact-static-literals.mjs';
+import { cssBlock, cssRuleOpening } from './lib/css-block.mjs';
 import { emittedFocusShadow, focusShadowDeclaration } from './lib/focus-shadow.mjs';
 import { packReleaseSet, releaseMembers } from './lib/pack-packages.mjs';
 import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
@@ -1100,7 +1101,7 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
   assert.match(rule(logicalEnd), /justify-self:\s*self-end\s*;/);
   const overlay = '[:has(>_&)]:z-modal';
   const panelSelector = ('.' + overlay.replace(/[^\w-]/g, '\\$&')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  assert.match(utilities, new RegExp(String.raw`^\s*\*?:has\(\s*>\s*${panelSelector}\)\s*\{`, 'm'));
+  assert.match(utilities, new RegExp(String.raw`(?<=^|[{};])\s*\*?:has\(\s*>\s*${panelSelector}\)\s*\{`));
   assert.match(rule(overlay), /z-index:\s*var\(--z-index-modal,\s*400\)\s*;/);
   const reduced = rule(reducedName);
   assert.match(reduced, /\[data-state[=\s]+["']?glass/);
@@ -1508,7 +1509,7 @@ test('UI CSS ships one utility stream with TopBar variants after the shared hidd
   );
 
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  assert.equal([...css.matchAll(/^\s*\.hidden\s*\{/gm)].length, 1);
+  assert.equal([...css.matchAll(cssRuleOpening('.hidden', 'g'))].length, 1);
   assert.equal([...css.matchAll(/@layer utilities\s*\{/g)].length, 1);
   const hidden = cssBlock(utilities, /\.hidden\s*\{/);
   assert.match(hidden, /display:\s*none/);
@@ -1527,31 +1528,6 @@ test('UI CSS ships one utility stream with TopBar variants after the shared hidd
   }
   assert.ok(!utilities.includes(String.raw`.w-\[900px\]`), 'Story-only width is not compiled');
 });
-
-// Read a complete emitted block, including nested supports/media rules and quoted values.
-function cssBlock(css, opening) {
-  const match = opening.exec(css);
-  assert.ok(match, `Missing emitted CSS block ${opening}`);
-  let depth = 1;
-  let quote = '';
-  for (let index = match.index + match[0].length; index < css.length; index++) {
-    const char = css[index];
-    if (char === '\\') {
-      index++;
-    } else if (quote) {
-      if (char === quote) {
-        quote = '';
-      }
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (char === '{') {
-      depth++;
-    } else if (char === '}' && --depth === 0) {
-      return css.slice(match.index, index + 1);
-    }
-  }
-  assert.fail(`Unclosed emitted CSS block ${opening}`);
-}
 
 // Headers of the blocks that enclose a position in emitted CSS, outermost first (quote- and escape-aware).
 function enclosingBlocks(css, position) {
@@ -8188,9 +8164,13 @@ test('UI ships the Input well, state and preset utilities without an Input-speci
     at(String.raw`.aria-invalid\:border-status-danger`) >
       at(String.raw`.focus-visible\:shadow-\[var\(--shadow-well\)\,var\(--shadow-focus\)\]`)
   );
-  // The icon offset must follow the symmetric padding so padding-left survives the cascade.
-  assert.ok(at('.pl-9 {') > at('.px-3 {'));
-  assert.ok(at('.pr-9 {') > at('.px-3 {'));
+  // The icon offset must follow the symmetric padding so it survives the cascade.
+  const symmetricPadding = cssRuleOpening('.px-3').exec(utilities);
+  assert.ok(symmetricPadding);
+  for (const selector of ['.pl-9', '.pr-9']) {
+    const iconPadding = cssRuleOpening(selector).exec(utilities);
+    assert.ok(iconPadding && iconPadding.index > symmetricPadding.index, `${selector} must follow .px-3`);
+  }
   assert.match(rule('.pr-9'), /padding-right:\s*calc\(var\(--space-1\)\s*\*\s*9\)/);
   assert.match(rule('.right-3'), /right:\s*var\(--space-3\)/);
   assert.doesNotMatch(css, /\.eg-input[^{]*\{/, 'Input has no stylesheet: its marker carries no rule (D14)');
@@ -8328,8 +8308,7 @@ test('UI keeps both legacy Link hover motion selectors scoped to non-Button glyp
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const glyph = String.raw`\.eg-icon:where\(:not\(\.eg-link\.eg-btn\s*>\s*\.eg-btn__icon\s+\*\)\)`;
   const rule = new RegExp(
-    String.raw`^[ \t]*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`,
-    'm'
+    String.raw`(?<=^|[{};])\s*\.eg-link:hover\s+${glyph}\s*,\s*\.eg-link\.is-hover\s+${glyph}\s*\{\s*transform:\s*translate\(2px,\s*-2px\);?\s*\}`
   );
   const match = rule.exec(css);
   assert.ok(match, 'Both legacy Link hover motion selectors must exclude glyphs in the direct Button icon slot');
@@ -8769,8 +8748,8 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
   }
   const uncomposed = css
     .replaceAll('data-eg-register="pulso"', 'data-eg-register=pulso')
-    .replace(`${pulsoShowCapSelector} {`, '')
-    .replace(`${footerMottoSelector} {`, '');
+    .replace(cssRuleOpening(pulsoShowCapSelector), '')
+    .replace(cssRuleOpening(footerMottoSelector), '');
   assert.doesNotMatch(
     uncomposed,
     /\.eg-(?:text|heading)\s*[,{]/,
