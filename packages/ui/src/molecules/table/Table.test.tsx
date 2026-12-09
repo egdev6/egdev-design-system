@@ -69,10 +69,14 @@ describe('Table', () => {
     const all = screen.getByRole('checkbox', { name: 'Select all rows' }).closest('th');
     const selection = screen.getByRole('checkbox', { name: 'Select Item 10' }).closest('td');
     expect(all).toHaveClass('w-[1%]');
-    expect(selection).toHaveClass('w-[1%]');
+    expect(selection).toHaveClass('w-[1%]', 'align-top');
     expect(screen.getByRole('columnheader', { name: 'Amount' })).toHaveClass('text-end');
-    expect(within(table).getByRole('cell', { name: '10' })).toHaveClass('text-end');
+    expect(within(table).getByRole('cell', { name: '10' })).toHaveClass('text-end', 'align-top');
+    expect(screen.getByRole('rowheader', { name: 'Item 10' })).toHaveClass('align-top');
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('text-start');
+    const caption = within(table).getByRole('caption');
+    expect(caption).toHaveClass('px-4', 'py-3');
+    expect(caption).not.toHaveClass('sr-only');
   });
   it('renders native semantics and a named keyboard viewport', () => {
     render(<Table label='Items' columns={columns} rows={rows} hideLabel={true} maxHeight='sm' />);
@@ -80,6 +84,48 @@ describe('Table', () => {
     expect(screen.getByRole('group', { name: 'Items' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('scope', 'col');
     expect(screen.getByRole('rowheader', { name: 'Item 10' })).toHaveAttribute('scope', 'row');
+  });
+  it('takes the hidden caption itself out of flow while retaining both accessible names', () => {
+    render(<Table label='Items' columns={columns} rows={rows} hideLabel={true} />);
+    const table = screen.getByRole('table', { name: 'Items' });
+    const caption = within(table).getByRole('caption');
+    expect(caption).toHaveTextContent('Items');
+    expect(caption).toHaveClass('sr-only');
+    expect(caption).not.toHaveClass('px-4');
+    expect(caption).not.toHaveClass('py-3');
+    expect(caption).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByRole('group', { name: 'Items' })).toHaveAttribute('aria-labelledby', caption.id);
+  });
+  it('centers populated body cells, including selection and row headers, by table default', () => {
+    render(<Table label='Items' columns={columns} rows={rows} selectable={true} verticalAlign='center' />);
+    const table = screen.getByRole('table', { name: 'Items' });
+    const row = within(table).getByRole('row', { name: /Item 10/ });
+    const rowHeader = within(row).getByRole('rowheader', { name: 'Item 10' });
+    for (const cell of [rowHeader, ...within(row).getAllByRole('cell')]) {
+      expect(cell).toHaveClass('align-middle');
+      expect(cell).not.toHaveClass('align-top');
+    }
+    expect(within(table).getByRole('columnheader', { name: 'Name' })).not.toHaveClass('align-middle');
+    expect(table).not.toHaveAttribute('verticalalign');
+  });
+  it('lets a column center independently or opt out of the table alignment', () => {
+    const centered: typeof columns = columns.map((column) =>
+      column.id === 'amount' ? { ...column, verticalAlign: 'center' } : column
+    );
+    const { rerender } = render(<Table label='Items' columns={centered} rows={rows} />);
+    const rowHeader = screen.getByRole('rowheader', { name: 'Item 10' });
+    const amount = screen.getByRole('cell', { name: '10' });
+    expect(rowHeader).toHaveClass('align-top');
+    expect(amount).toHaveClass('align-middle');
+    expect(amount).not.toHaveClass('align-top');
+
+    const topAligned: typeof columns = columns.map((column) =>
+      column.id === 'name' ? { ...column, verticalAlign: 'top' } : column
+    );
+    rerender(<Table label='Items' columns={topAligned} rows={rows} verticalAlign='center' />);
+    expect(rowHeader).toHaveClass('align-top');
+    expect(rowHeader).not.toHaveClass('align-middle');
+    expect(amount).toHaveClass('align-middle');
   });
   it('sorts and toggles while notifying', async () => {
     const user = userEvent.setup();
@@ -203,6 +249,8 @@ describe('Table', () => {
     expect(screen.getByRole('checkbox', { name: 'Select all rows' })).toBeDisabled();
     rerender(<Table variant='details' label='Items' columns={columns} rows={rows} />);
     expect(within(screen.getByRole('table')).queryAllByRole('columnheader')).toHaveLength(0);
+    expect(screen.getByRole('rowheader', { name: 'Item 10' })).toHaveClass('align-top');
+    expect(screen.getByRole('cell', { name: '10' })).toHaveClass('align-top');
   });
 
   it('gives sort buttons and selection labels a 44.8px coarse-pointer target (#452)', () => {

@@ -10,6 +10,10 @@ a local tarball from `pnpm release:pack`.
 
 - Use `AppIcon size="xs"` for a 20px frame with a 10px monogram fallback and tighter tracking
   for three graphemes. Existing presets and image behavior are unchanged. (#752)
+- Set Table `verticalAlign="center"` to center body cells; override individual columns with their
+  own `verticalAlign`. The table default stays `top`. (#776)
+- Choose `size="sm"` for tighter Kbd padding or a compact ShortcutRecorder. Omitted size and
+  explicit `md` retain the original appearance of both components. (#776)
 
 ### Changed
 
@@ -27,6 +31,7 @@ a local tarball from `pnpm release:pack`.
 
 ### Fixed
 
+- Remove the gap above a Table when `hideLabel` is set without changing its accessible name. (#776)
 - Keep keyboard focus visible on every TabBar link in forced colors. CommandPalette
   now outlines both its focused search field and its active command in forced colors,
   and ships its normal-mode focus underline and inverse active-command outline. (#758)

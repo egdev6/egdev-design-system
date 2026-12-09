@@ -25,8 +25,8 @@ export function Table<TRow extends TableRow>(props: TableProps<TRow>) {
           aria-labelledby={undefined}
           className={t.classes.table}
         >
-          <caption id={`${t.baseId}-caption`} className={t.hideLabel ? undefined : t.classes.caption}>
-            {t.hideLabel ? <VisuallyHidden>{t.label}</VisuallyHidden> : t.label}
+          <caption id={`${t.baseId}-caption`} className={t.classes.caption}>
+            {t.label}
           </caption>
           {t.variant === 'data' && (
             <thead>
@@ -112,16 +112,12 @@ export function Table<TRow extends TableRow>(props: TableProps<TRow>) {
                         scope='row'
                         id={`${t.baseId}-row-${index}`}
                         data-format={column.format ?? 'text'}
-                        className={t.classes.cell(column.format, true)}
+                        className={t.classes.cell(column, true)}
                       >
                         {content}
                       </th>
                     ) : (
-                      <td
-                        key={column.id}
-                        data-format={column.format ?? 'text'}
-                        className={t.classes.cell(column.format)}
-                      >
+                      <td key={column.id} data-format={column.format ?? 'text'} className={t.classes.cell(column)}>
                         {content}
                       </td>
                     );

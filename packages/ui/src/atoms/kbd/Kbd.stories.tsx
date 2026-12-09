@@ -13,8 +13,8 @@ import { Kbd } from './Kbd';
  * ## Usage guidelines
  * Render one Kbd per key and compose combos with plain text separators (`Ctrl` + `K`).
  * Give symbol keys such as ⌘, ↵ or ← a label so screen readers announce a name instead of
- * the glyph. Keep the text short: it never wraps. The treatment is flat by design (hairline
- * border, small radius, secondary text); className supports root margin and alignment only.
+ * the glyph. Keep the text short: it never wraps. Use size="sm" for tighter padding without
+ * smaller text. The flat treatment is unchanged; className supports root margin and alignment only.
  * Containing controls name OS-dependent shortcuts themselves.
  */
 const meta: Meta<typeof Kbd> = {
@@ -29,6 +29,11 @@ type Story = StoryObj<typeof Kbd>;
 /** A single named key read as-is. */
 export const Default: Story = {
   args: { children: 'Esc' }
+};
+
+/** A compact keycap keeps the same text size with tighter padding. */
+export const Small: Story = {
+  args: { children: 'Esc', size: 'sm' }
 };
 
 /** Common key hints; symbol keys carry a spoken label. */

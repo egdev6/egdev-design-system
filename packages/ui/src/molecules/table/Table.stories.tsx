@@ -6,6 +6,7 @@ import { Icon } from '../../atoms/icon';
 import { IconButton } from '../../atoms/icon-button';
 import { Switch } from '../../atoms/switch';
 import { ButtonGroup } from '../button-group';
+import { ShortcutRecorder } from '../shortcut-recorder';
 import { Table } from './Table';
 import type { TableColumn } from './types';
 
@@ -28,6 +29,27 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const HiddenCaption: Story = { args: { hideLabel: true } };
+
+/** The compact table starts at the column headers, but still has its accessible name. */
+export const HiddenLabelNoGap: Story = { args: { hideLabel: true, size: 'sm' } };
+
+/** Center mixed-height body cells; the Count column keeps its own top alignment. */
+export const CenteredRows: Story = {
+  args: {
+    label: 'Shortcuts',
+    verticalAlign: 'center',
+    columns: [
+      ...columns.map<TableColumn<Row>>((column) =>
+        column.id === 'count' ? { ...column, verticalAlign: 'top' } : column
+      ),
+      {
+        id: 'shortcut',
+        header: 'Shortcut',
+        cell: () => <ShortcutRecorder size='sm' defaultValue={{ modifiers: ['ctrl'], key: 'k' }} />
+      }
+    ]
+  }
+};
 export const Sorting: Story = { args: { defaultSort: { columnId: 'count', direction: 'ascending' } } };
 export const Selection: Story = { args: { selectable: true } };
 export const ActiveRow: Story = { args: { activeRowId: 'a' } };

@@ -18,7 +18,7 @@ import type { ShortcutRecorderValue } from './types';
  * Activate the keyboard button, then press at least one modifier and one other key.
  * Escape or leaving the button cancels. Tab and Shift+Tab still move focus normally.
  * In stacked Field, the label and descriptions are linked to the record button automatically.
- * Use className only for root placement, not to restyle internals.
+ * Use size="sm" to match compact settings actions. Use className only for root placement.
  */
 const meta: Meta<typeof ShortcutRecorder> = {
   title: 'Molecules/ShortcutRecorder',
@@ -37,6 +37,11 @@ export const WithShortcut: Story = {
     defaultValue: { modifiers: ['ctrl', 'shift'], key: 'k' },
     onValueChange: action('Shortcut changed')
   }
+};
+
+/** Match compact settings actions while keeping the saved binding editable. */
+export const Small: Story = {
+  args: { size: 'sm', defaultValue: { modifiers: ['ctrl', 'shift'], key: 'k' } }
 };
 
 /** A consumer error stays visible independently of the recording prompt. */

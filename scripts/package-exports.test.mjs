@@ -5471,6 +5471,13 @@ test('table exports native semantics and keeps internal recipes private', async 
   for (const multiplier of [3, 4, 6]) {
     assert.match(css, new RegExp(String.raw`max-height:\s*calc\(var\(--space-24\)\s*\*\s*${multiplier}\)`));
   }
+  const utilities = cssBlock(css, /@layer utilities\s*\{/);
+  const hidden = cssBlock(utilities, /\.sr-only\s*\{/);
+  assert.match(hidden, /position:\s*absolute;/);
+  assert.match(hidden, /padding:\s*0(?:px)?;/);
+  assert.match(hidden, /clip-path:\s*inset\(50%\);/);
+  assert.match(cssBlock(utilities, /\.align-middle\s*\{/), /vertical-align:\s*middle;/);
+  assert.match(cssBlock(utilities, /\.align-top\s*\{/), /vertical-align:\s*top;/);
   const exported = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
@@ -5490,6 +5497,57 @@ test('table exports native semantics and keeps internal recipes private', async 
   for (const name of ['useTable', 'tableVariants', 'tableFrameVariants']) {
     assert.equal(Object.hasOwn(exported, name), false);
   }
+});
+
+test('Table shipped CSS removes the hidden caption gap and keeps the table name', {
+  skip: !existsSync(chromePath) && 'Chrome not installed'
+}, async (t) => {
+  const { Table } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const tokensCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  const styles = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const examples = [false, true].map((hideLabel) =>
+    renderToStaticMarkup(
+      createElement(Table, {
+        label: hideLabel ? 'Hidden caption' : 'Visible caption',
+        hideLabel,
+        size: 'sm',
+        verticalAlign: hideLabel ? 'center' : 'top',
+        rows: [{ id: 'a', name: 'First', count: 10 }],
+        columns: [
+          { id: 'name', header: 'Name', cell: (row) => row.name },
+          { id: 'count', header: 'Count', cell: (row) => row.count, verticalAlign: 'top' }
+        ]
+      })
+    )
+  );
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-table-caption-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  await withPilotBrowser(scratch, async ({ page, evaluate, product }) => {
+    t.diagnostic(product);
+    const { frameTree } = await page('Page.getFrameTree');
+    await page('Page.setDocumentContent', {
+      frameId: frameTree.frame.id,
+      html: `<!doctype html><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+        <style>${tokensCss}</style><style>${styles}</style>${examples.join('')}`
+    });
+    const [visible, hidden] = await evaluate(`Array.from(document.querySelectorAll('table'), (table) => ({
+      gap: table.tHead.getBoundingClientRect().top - table.closest('[role="group"]').getBoundingClientRect().top,
+      alignments: Array.from(table.tBodies[0].rows[0].cells, (cell) => getComputedStyle(cell).verticalAlign)
+    }))`);
+    assert.ok(visible.gap > 0, 'Visible caption still occupies space');
+    assert.equal(hidden.gap, 0, 'Hidden caption leaves no gap at the top of the viewport');
+    assert.deepEqual(visible.alignments, ['top', 'top']);
+    assert.deepEqual(hidden.alignments, ['middle', 'top']);
+    const { nodes } = await page('Accessibility.getFullAXTree');
+    assert.equal(nodes.filter(({ role, ignored }) => !ignored && role?.value === 'caption').length, 2);
+    assert.deepEqual(
+      nodes.filter(({ role, ignored }) => !ignored && role?.value === 'table').map(({ name }) => name.value),
+      ['Visible caption', 'Hidden caption']
+    );
+  });
 });
 
 test('Timeline ships bounded geometry, attribute states, legacy resets and passive SSR semantics', async () => {
@@ -6325,6 +6383,7 @@ test('ShortcutRecorder ships native Field relationships and its scanned layout w
         aside: 'Escape cancels recording.',
         children: createElement(uiModule.ShortcutRecorder, {
           id: 'packed-record',
+          size: 'sm',
           defaultValue: { modifiers: ['ctrl', 'shift'], key: 'k' }
         })
       })
@@ -6338,15 +6397,21 @@ test('ShortcutRecorder ships native Field relationships and its scanned layout w
     assert.equal(document.querySelector('label').htmlFor, record.id);
     assert.deepEqual([record.type, clear.type], ['button', 'button']);
     assert.equal(record.getAttribute('aria-invalid'), 'true');
+    assert.ok(record.classList.contains('size-8'));
+    assert.ok(clear.classList.contains('min-h-10'));
     assert.equal(clear.textContent, 'Clear shortcut');
     assert.equal(clear.hasAttribute('aria-describedby'), false);
     const status = root.querySelector('[role="status"]');
     assert.equal(status.getAttribute('aria-live'), 'polite');
     assert.equal(status.getAttribute('aria-atomic'), 'true');
+    const keycaps = [...status.querySelectorAll('kbd')];
     assert.deepEqual(
-      [...status.querySelectorAll('kbd')].map(({ textContent }) => textContent),
+      keycaps.map(({ textContent }) => textContent),
       ['Ctrl', 'Shift', 'K']
     );
+    for (const keycap of keycaps) {
+      assert.ok(keycap.classList.contains('px-1') && keycap.classList.contains('py-0'));
+    }
     assert.deepEqual(
       record
         .getAttribute('aria-describedby')
@@ -7645,6 +7710,8 @@ test('UI ships the flat Kbd token utilities without a Kbd-specific stylesheet ru
   assert.match(rule('.border-border-subtle'), /border-color:\s*var\(--color-border-subtle[,)]/);
   assert.match(rule(String.raw`.px-1\.5`), /padding-inline:\s*calc\(var\(--(?:space-1|spacing)\)\s*\*\s*1\.5\)\s*;/);
   assert.match(rule(String.raw`.py-0\.5`), /padding-block:\s*calc\(var\(--(?:space-1|spacing)\)\s*\*\s*0\.5\)\s*;/);
+  assert.match(rule('.px-1'), /padding-inline:\s*var\(--space-1\);/);
+  assert.match(rule('.py-0'), /padding-block:\s*var\(--space-0\);/);
   // The hairline needs Tailwind's border-style initial value outside a Tailwind consumer.
   assert.match(css, /@property --tw-border-style\s*\{[^}]*initial-value:\s*solid/);
   // D6 no stylesheet: the only .eg-kbd rules are the retained legacy ones (components layer, below utilities).

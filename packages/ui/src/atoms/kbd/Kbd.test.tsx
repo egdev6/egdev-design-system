@@ -45,6 +45,30 @@ describe('Kbd', () => {
     expect(kbdVariants()).not.toMatch(/shadow|bg-|gradient|animate|transition/);
   });
 
+  it('reduces keycap padding in sm without changing its typography or spoken name', () => {
+    const { container } = render(
+      <Kbd size='sm' label='Command K'>
+        ⌘K
+      </Kbd>
+    );
+    const key = root(container);
+    expect(key).toHaveClass('px-1', 'py-0', 'text-label-default');
+    expect(key).not.toHaveClass('px-1.5');
+    expect(key).not.toHaveClass('py-0.5');
+    expect(key).not.toHaveAttribute('size');
+    expect(screen.getByText('⌘K')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('Command K')).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('uses the original medium keycap recipe when size is omitted or md', () => {
+    const { container, rerender } = render(<Kbd>Esc</Kbd>);
+    const original = root(container).className;
+    expect(root(container)).toHaveClass('px-1.5', 'py-0.5', 'text-label-default');
+    rerender(<Kbd size='md'>Esc</Kbd>);
+    expect(root(container).className).toBe(original);
+    expect(root(container)).not.toHaveAttribute('size');
+  });
+
   it('names a symbol key with a visually hidden label and hides the glyph (KB-03)', () => {
     const { container } = render(<Kbd label='Command K'>⌘K</Kbd>);
     const kbd = root(container);

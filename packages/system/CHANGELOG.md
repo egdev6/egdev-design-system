@@ -6,6 +6,9 @@
 
 - Look up the 10px micro typography recipe, AppIcon's `xs` preset and the shared
   `xs | sm | md | lg | xl` size convention in the generated reference. (#752)
+- Discover Table body-cell alignment, the proposed `table-cell-vertical-alignment` convention,
+  and the Kbd and ShortcutRecorder size presets in `design-system.json` and `system.md`. The
+  Table caption guidance now describes the no-gap `hideLabel` behavior. (#776)
 
 ### Changed
 

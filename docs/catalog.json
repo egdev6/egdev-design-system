@@ -338,7 +338,7 @@
     "radix": "—",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/60): one key or shortcut glyph as native inline kbd text with a flat hairline treatment (label-default recipe, secondary text). Optional label gives symbol keys a spoken name through Radix VisuallyHidden and hides the glyph. Combos are consumer composition. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/60): one key or shortcut glyph as native inline kbd text with a flat hairline treatment (label-default recipe, secondary text). Optional label gives symbol keys a spoken name through Radix VisuallyHidden and hides the glyph. Combos are consumer composition. No stylesheet. [v0.2 (#776)](components/kbd/v0.2/spec.md) adds a compact sm keycap with tighter padding; md preserves the original recipe."
   },
   {
     "actual": "—",
@@ -525,7 +525,7 @@
     "radix": "— (native buttons)",
     "compone": "Button, FieldMessage, Icon, IconButton, Kbd, VisuallyHidden",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [v0.1 contract](components/shortcut-recorder/v0.1/spec.md) for recording or clearing one application-managed shortcut. Controlled or uncontrolled normalized chords, per-key readout, inline feedback and localized copy. Integrates with stacked Field for the record button's label and descriptions. The application owns registration and accelerator conversion. No stylesheet, public ref or asChild."
+    "notas": "Implemented React molecule under the [v0.1 contract](components/shortcut-recorder/v0.1/spec.md) for recording or clearing one application-managed shortcut. Controlled or uncontrolled normalized chords, per-key readout, inline feedback and localized copy. Integrates with stacked Field for the record button's label and descriptions. The application owns registration and accelerator conversion. No stylesheet, public ref or asChild. [v0.2 (#776)](components/shortcut-recorder/v0.2/spec.md) adds sm for the existing small Button, IconButton and Kbd presets; md preserves the original appearance."
   },
   {
     "actual": "MenuList (popup)",
@@ -1141,7 +1141,7 @@
     "radix": "ScrollArea",
     "compone": "Checkbox, Switch, Badge, ButtonGroup",
     "accion": "mantener",
-    "notas": "Working-tree React implementation of a native generic table with local sorting, optional multiple selection and a Radix scroll viewport. Composes Checkbox and Surface; consumers compose Switch, Badge and ButtonGroup. Browser, accessibility and package-consumer verification remain pending. Contract: [#122](https://github.com/egdev6/egdev-design-system/issues/122)."
+    "notas": "Working-tree React implementation of a native generic table with local sorting, optional multiple selection and a Radix scroll viewport. Composes Checkbox and Surface; consumers compose Switch, Badge and ButtonGroup. Full browser, assistive-technology and packed-consumer conformity for the base contract remain unevaluated. Contract: [#122](https://github.com/egdev6/egdev-design-system/issues/122). [v0.2 (#776)](components/table/v0.2/spec.md) keeps a hidden caption accessible without a gap and supports top or center body-cell alignment per table or column."
   },
   {
     "actual": "CalendarGrid",

@@ -1426,6 +1426,11 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     expect(composed.argTypes.label?.control).toEqual({ type: 'text' });
     expect(composed.argTypes.columns?.control).toBe(false);
     expect(composed.argTypes.hideLabel?.control).toEqual({ type: 'boolean' });
+    expect(composed.argTypes.verticalAlign?.control).toEqual({ type: 'select' });
+    // Storybook orders the extracted options; the API default is independent of that order.
+    expect(composed.argTypes.verticalAlign?.options).toEqual(['center', 'top']);
+    expect(composed.argTypes.verticalAlign?.table?.defaultValue?.summary).toBe('"top"');
+    expect(composed.args).not.toHaveProperty('verticalAlign');
   });
   it('maps PageHeader lede and leading action without hiding rows or inventing defaults', () => {
     const metadata = component('PageHeader');
@@ -1637,9 +1642,14 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     const { argTypes, args } = story('ShortcutRecorder');
     const unenhanced = story('ShortcutRecorder', false).argTypes;
     const native = ['id', 'aria-labelledby', 'aria-describedby', 'aria-invalid', 'className'];
+    // #776 adds the size select without changing the existing rows.
     expect(Object.keys(argTypes).sort()).toEqual(
-      [...native, 'value', 'defaultValue', 'onValueChange', 'error', 'messages'].sort()
+      [...native, 'size', 'value', 'defaultValue', 'onValueChange', 'error', 'messages'].sort()
     );
+    expect(argTypes.size?.control).toEqual({ type: 'select' });
+    // The composed order is alphabetic; the separately tested declaration is sm, then md.
+    expect(argTypes.size?.options).toEqual(['md', 'sm']);
+    expect(argTypes.size?.table?.defaultValue?.summary).toBe('"md"');
     for (const name of native) {
       expect(unenhanced[name], name).toBeDefined();
       expect(argTypes[name], name).toEqual(unenhanced[name]);
@@ -2589,7 +2599,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     }
   });
 
-  it('retains Kbd required children and optional label text rows without defaults or extra rows', () => {
+  it('retains Kbd text controls and maps the size select with its medium default', () => {
     const { argTypes, args } = story('Kbd');
     expect(argTypes.children?.type).toMatchObject({ name: 'string', required: true });
     expect(argTypes.children?.control).toEqual({ type: 'text' });
@@ -2598,6 +2608,9 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
     for (const prop of ['children', 'label']) {
       expect(argTypes[prop]?.table?.defaultValue, prop).toBeUndefined();
     }
+    expect(argTypes.size?.control).toEqual({ type: 'select' });
+    expect(argTypes.size?.options).toEqual(['md', 'sm']);
+    expect(argTypes.size?.table?.defaultValue?.summary).toBe('"md"');
     expect(args).toEqual({});
     for (const prop of ['id', 'title', 'className']) {
       expect(argTypes[prop], prop).toEqual(story('Kbd', false).argTypes[prop]);

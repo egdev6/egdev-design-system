@@ -28,6 +28,7 @@ export function useTable<TRow extends TableRow>(props: TableProps<TRow>) {
     rows,
     variant = 'data',
     size = 'md',
+    verticalAlign = 'top',
     maxHeight,
     activeRowId,
     messages,
@@ -102,7 +103,6 @@ export function useTable<TRow extends TableRow>(props: TableProps<TRow>) {
   }
   return {
     label,
-    hideLabel,
     columns,
     variant,
     size,
@@ -129,13 +129,21 @@ export function useTable<TRow extends TableRow>(props: TableProps<TRow>) {
       ),
       viewport: cn(tableViewportVariants({ maxHeight })),
       table: cn(tableVariants()),
-      caption: cn(captionVariants()),
+      caption: cn(captionVariants({ hideLabel })),
       header: (sticky: boolean, format?: TableColumn<TRow>['format']) =>
         cn(headerVariants({ size, sticky }), (format === 'number' || format === 'actions') && 'text-end'),
       selectionHeader: (sticky: boolean) => cn(headerVariants({ size, sticky }), 'w-[1%] whitespace-nowrap'),
-      selectionCell: cn(cellVariants({ size, format: 'text' }), 'w-[1%] whitespace-nowrap'),
-      cell: (format: TableColumn<TRow>['format'], rowHeader = false) =>
-        cn(cellVariants({ size, format: format ?? 'text', rowHeader, details: rowHeader && variant === 'details' })),
+      selectionCell: cn(cellVariants({ size, format: 'text', verticalAlign }), 'w-[1%] whitespace-nowrap'),
+      cell: (column: TableColumn<TRow>, rowHeader = false) =>
+        cn(
+          cellVariants({
+            size,
+            format: column.format ?? 'text',
+            verticalAlign: column.verticalAlign ?? verticalAlign,
+            rowHeader,
+            details: rowHeader && variant === 'details'
+          })
+        ),
       row: cn(rowVariants()),
       sort: cn(sortVariants()),
       code: cn(codeVariants()),

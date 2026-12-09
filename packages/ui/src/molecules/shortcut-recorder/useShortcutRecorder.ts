@@ -59,6 +59,8 @@ type Model = {
   statusProps: ComponentPropsWithoutRef<'div'>;
   keysClassName: string;
   actionsClassName: string;
+  keycapSize: NonNullable<ShortcutRecorderProps['size']>;
+  buttonSize: 'sm' | 'lg';
   keycaps: { key: string; text: string }[];
   empty: string;
   prompt: string | undefined;
@@ -85,6 +87,7 @@ function combinationFrom(event: KeyboardEvent<HTMLButtonElement>): ShortcutRecor
 
 /** Own the edit session; the record button and Field's native label retain their own semantics. */
 export function useShortcutRecorder({
+  size = 'md',
   value,
   defaultValue = null,
   onValueChange,
@@ -131,7 +134,10 @@ export function useShortcutRecorder({
       'aria-atomic': true
     },
     keysClassName: cn(shortcutRecorderKeysVariants()),
-    actionsClassName: cn(shortcutRecorderActionsVariants()),
+    actionsClassName: cn(shortcutRecorderActionsVariants({ size })),
+    keycapSize: size,
+    // Medium keeps the earlier recorder's large-button appearance.
+    buttonSize: size === 'sm' ? 'sm' : 'lg',
     keycaps: current
       ? [
           ...current.modifiers.map((modifier) => ({ key: modifier, text: modifierLabel(modifier) })),
