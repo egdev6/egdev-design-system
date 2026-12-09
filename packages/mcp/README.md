@@ -208,7 +208,7 @@ Success response excerpt:
   ]
 }
 ```
-<!-- mcp-response-sha256: f6d6dca586a4539b0e1f09fe137daeb10ed6ea87eccbdb8753b51be534a3e029 -->
+<!-- mcp-response-sha256: ab7393c07a7f4bd201277e57831a7c21f942647638a9c5675d2957dbd01edb41 -->
 <!-- /mcp-example:get_design_system_md -->
 
 ### Find a capability

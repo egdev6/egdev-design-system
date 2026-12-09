@@ -233,8 +233,9 @@ for (const [label, css] of [
       [raised(level3), [14.06, 8.75, 5.52, 5.66, 5.0, 14.06, 3.33]],
       [raised(mixOver(card, black)), [17.22, 10.72, 6.76, 6.93, 6.12, 17.22, 4.08]],
       [raised(mixOver(card, white)), [13.54, 8.43, 5.32, 5.45, 4.81, 13.54, 3.21]],
-      [mixOver(overlay, black), [17.8, 11.09, 6.99, 7.17, 6.33, 17.8, 4.22]],
-      [mixOver(overlay, white), [14.57, 9.07, 5.72, 5.87, 5.18, 14.57, 3.45]]
+      // #780: the shared Pulso overlay mixes the black canvas instead of level 2.
+      [mixOver(overlay, black), [21, 13.08, 8.25, 8.46, 7.46, 21, 4.98]],
+      [mixOver(overlay, white), [18.76, 11.68, 7.37, 7.55, 6.67, 18.76, 4.45]]
     ]) {
       inks.forEach((ink, index) => {
         assertRatio(ink, background, ratios[index]);

@@ -4,6 +4,13 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Fixed
+
+- Match shared Pulso overlays to the page with a 93% black canvas fill and a solid canvas
+  token fallback. Grafito keeps the 93% level-2 fill. (#780)
+
 ## 0.16.0
 
 ### Added

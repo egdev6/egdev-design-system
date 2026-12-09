@@ -36,8 +36,13 @@ it('integrates every source color once, rather than a curated MDX subset', () =>
   expect(defaults.filter(({ name }) => name === overlay)).toEqual([
     { name: overlay, declaration: 'var(--color-surface-2)', canonical: '#232428' }
   ]);
+  // #780: the Pulso card describes the supported canvas mix, not the level-2 fill or solid fallback.
   expect(parseColorTokens(source, 'pulso').filter(({ name }) => name === overlay)).toEqual([
-    expect.objectContaining({ declaration: 'color-mix(in srgb, var(--color-surface-2) 93%, transparent)' })
+    {
+      name: overlay,
+      declaration: 'color-mix(in srgb, var(--color-bg-canvas) 93%, transparent)',
+      canonical: 'color-mix(in srgb, #000000 93%, transparent)'
+    }
   ]);
 });
 

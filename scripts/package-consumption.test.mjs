@@ -14148,8 +14148,9 @@ for (const [mode, stylesheet] of [['native', emitted], ['Tailwind', twCss]]) {
 }
 writeFileSync('footer-native.css', emitted);
 writeFileSync('footer-tailwind.css', twCss);
-// #728: Pulso no longer overrides --color-surface-overlay; it inherits the shared 93% level-2 mix.
-assert.equal(scoped.length, 92, 'Packed native artifact must expose 92 Pulso roles');
+// #780: the shared overlay now has a Pulso canvas override; count it once across support branches.
+assert.equal(scoped.length, 93, 'Packed native artifact must expose 93 Pulso roles');
+assert.ok(scoped.includes('--color-surface-overlay'), 'Packed native artifact must expose the Pulso overlay override');
 assert.deepEqual(scoped.filter((name) => !names.includes(name)), ${JSON.stringify(
   [
     '--color-surface-pulso-card',
