@@ -1027,7 +1027,7 @@ const postReceiptProposals = [
   'flag-country-code',
   // #761 introduces the React 19 ref convention after the frozen receipts.
   'root-element-ref',
-  // #776 introduces a proposed convention, not a global naming approval.
+  // #776 introduced it as proposed; the owner approved it on 2026-12-09.
   'table-cell-vertical-alignment'
 ];
 // These three immutable receipts predate whole-file predecessor pins. Their original
@@ -1664,13 +1664,21 @@ test('ShortcutRecorder records only its reviewed usages under existing conventio
   validate(registry);
 });
 
-test('Table alignment stays proposed and Kbd size reuses the approved dimension convention (#776)', () => {
+test('Table alignment is owner-approved and Kbd size reuses the approved dimension convention (#776)', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const alignment = registry.find(({ id }) => id === 'table-cell-vertical-alignment');
   const table = 'packages/ui/src/molecules/table/types.ts';
+  const reference = 'docs/decisions/prop-naming-vertical-align-776-approval.json';
+  const receipt = JSON.parse(fs.readFileSync(resolve(root, reference), 'utf8'));
   assert.equal(alignment.name, 'verticalAlign');
-  assert.equal(alignment.status, 'proposed');
-  assert.equal(alignment.approval, null);
+  assert.equal(alignment.status, 'approved');
+  assert.equal(receipt.evidence.ownerChoice, 'Aprobar verticalAlign (recomendado)');
+  assert.deepEqual(receipt.previouslyProposedNowApproved, ['table-cell-vertical-alignment']);
+  const scope = 'convention:table-cell-vertical-alignment';
+  const contentHash = props.conventionHash(alignment);
+  assert.deepEqual(alignment.approval, { reference, scope, contentHash });
+  const { approval, usages, ...convention } = alignment;
+  assert.deepEqual(receipt.entries, [{ scope, contentHash, convention }]);
   assert.deepEqual(alignment.usages, [
     {
       component: 'Table',

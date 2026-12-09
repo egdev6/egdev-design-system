@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
+import { testRepo } from './lib/test-repo.mjs';
 
 const VERSIONS = { tokens: '0.5.0', ui: '0.3.1', system: '0.4.1', mcp: '0.4.1', cli: '0.1.0' };
 const PINS = {
@@ -43,8 +47,9 @@ const USAGE =
   '  <bump>: major, minor, patch, none, or a higher X.Y.Z. Omitted packages default to none.\n';
 const NEXT_STEPS = 'Next: review the diff, run pnpm generate:check, and commit the release changes manually.\n';
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
+const tokenPin = (version) => `  assert.equal(manifest.version, '${version}');\n`;
 
-function fixture(t, { noUnreleased, lock = LOCK } = {}) {
+function fixture(t, { noUnreleased, lock = LOCK, tokenContract } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'egdev-prepare-test-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const files = ['package.json'];
@@ -64,6 +69,9 @@ function fixture(t, { noUnreleased, lock = LOCK } = {}) {
     write(`packages/${name}/CHANGELOG.md`, changelog(name));
   }
   write('pnpm-lock.yaml', lock);
+  if (tokenContract !== undefined) {
+    write('packages/tokens/tests/token-contract.test.mjs', tokenContract);
+  }
   const snapshot = () => ({
     paths: readdirSync(root, { recursive: true }).sort(),
     files: Object.fromEntries(files.map((file) => [file, readFileSync(join(root, file), 'utf8')]))
@@ -109,7 +117,7 @@ function assertPackCheck(calls, root) {
 }
 
 test('prepares the issue example: independent bumps, changelog promotion, exact workspace pin, generation and pack check', async (t) => {
-  const { root, manifest, changelog, snapshot } = fixture(t);
+  const { root, manifest, changelog, snapshot } = fixture(t, { tokenContract: tokenPin(VERSIONS.tokens) });
   const before = snapshot();
   const { calls, ...result } = await invoke(
     root,
@@ -170,6 +178,62 @@ test('accepts major and explicit versions; omitted packages keep versions and ch
   });
 });
 
+test('a tokens minor bump keeps the copied tokens suite passing', async (t) => {
+  const repo = testRepo(t, []);
+  for (const file of ['package.json', 'tsconfig.base.json']) {
+    copyFileSync(new URL(`../${file}`, import.meta.url), repo.path(file));
+  }
+  const tokens = 'packages/tokens';
+  const tokensRoot = repo.path(tokens);
+  mkdirSync(tokensRoot, { recursive: true });
+  for (const entry of ['package.json', 'tsconfig.json', 'vite.config.ts', 'scripts', 'src', 'tests']) {
+    cpSync(new URL(`../${tokens}/${entry}`, import.meta.url), join(tokensRoot, entry), { recursive: true });
+  }
+  // Reuse installed dependencies, but build and run the copied package in scratch.
+  symlinkSync(new URL('../node_modules', import.meta.url), repo.path('node_modules'), 'junction');
+  const manifest = JSON.parse(repo.read(`${tokens}/package.json`));
+  const [major, minor] = manifest.version.split('.').map(Number);
+  const next = `${major}.${minor + 1}.0`;
+  const changelog = (heading) =>
+    `# Changelog\n\n## ${heading}\n\n- Release notes.\n\n## ${manifest.version}\n\n- Previous release.\n`;
+  repo.write(`${tokens}/CHANGELOG.md`, changelog('Unreleased'));
+
+  const { calls, ...result } = await invoke(repo.root, ['--tokens', 'minor']);
+  assert.deepEqual(result, {
+    status: 0,
+    stdout:
+      'generate passed\nrelease:pack passed\nPrepared release:\n' +
+      `  @egdev/tokens ${manifest.version} -> ${next}\n` +
+      NEXT_STEPS,
+    stderr: ''
+  });
+  assertPackCheck(calls, repo.root);
+  assert.deepEqual(JSON.parse(repo.read(`${tokens}/package.json`)), { ...manifest, version: next });
+  assert.equal(repo.read(`${tokens}/CHANGELOG.md`), changelog(next));
+
+  const { build } = await import('vite');
+  await build({
+    root: tokensRoot,
+    configFile: join(tokensRoot, 'vite.config.ts'),
+    configLoader: 'native',
+    envFile: false,
+    cacheDir: repo.path('vite-cache'),
+    logLevel: 'silent'
+  });
+  // Do not inherit the parent test worker context into a new test runner.
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const { status, stdout, stderr, error } = spawnSync(
+    process.execPath,
+    ['--test', '--test-reporter=spec', 'tests/*.test.mjs'],
+    { cwd: tokensRoot, encoding: 'utf8', env, timeout: 30_000 }
+  );
+  assert.ifError(error);
+  assert.equal(stderr, '');
+  assert.equal(status, 0, stdout);
+  assert.match(stdout, /package publishes compiled tokens and keeps backward CSS exports/);
+});
+
 test('help and a none-only run leave a release checkout untouched', async (t) => {
   const { root, snapshot } = fixture(t);
   const before = snapshot();
@@ -217,6 +281,21 @@ test('refuses a bumped package without a top Unreleased section before any write
     calls: []
   });
   assert.deepEqual(snapshot(), before);
+});
+
+test('refuses a missing, stale or duplicate tokens version pin before any writes', async (t) => {
+  for (const tokenContract of ['// No pin.\n', tokenPin('0.4.0'), tokenPin(VERSIONS.tokens).repeat(2)]) {
+    const { root, snapshot } = fixture(t, { tokenContract });
+    const before = snapshot();
+    const result = await invoke(root, ['--tokens', 'minor', '--ui', 'patch']);
+    assert.deepEqual(result, {
+      status: 1,
+      stdout: '',
+      stderr: `@egdev/tokens: tests/token-contract.test.mjs must pin ${VERSIONS.tokens} exactly once.\n`,
+      calls: []
+    });
+    assert.deepEqual(snapshot(), before);
+  }
 });
 
 test('refuses an inconsistent lockfile without making any changes', async (t) => {
