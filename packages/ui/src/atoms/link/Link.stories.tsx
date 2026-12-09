@@ -12,10 +12,10 @@ const RouterLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<'a'>>(
 /**
  * ## Description
  * Text navigation with a centered right arrow. At rest the label carries a text underline, offset by a space
- * token; on hover the arrow moves right and the underline is removed, while the color stays the same. The
- * default look is link-colored text underlined in that color; the `quiet` variant keeps neutral text and paints
- * the underline in the brand color, for links inside cards and footer navigation. Use for secondary links in a
- * block, not primary actions, icon-only navigation or inline prose.
+ * token; on hover the arrow moves right and the underline is removed. Plain links keep their color except
+ * on overlay Surfaces, where ink moves from red-250 to red-200. The `quiet` variant keeps neutral text and a
+ * brand-colored underline at rest, for links inside cards and footer navigation. Use for secondary links
+ * in a block, not primary actions, icon-only navigation or inline prose.
  *
  * ## Dependencies
  * Icon supplies decorative 16px arrows. Radix Slot/Slottable preserve router-link composition;

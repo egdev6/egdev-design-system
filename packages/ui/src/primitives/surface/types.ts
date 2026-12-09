@@ -30,6 +30,13 @@ export const surfaceVariants = cva('eg-surface box-border border border-solid te
       overlay: [
         'bg-surface-overlay backdrop-blur-overlay backdrop-saturate-150',
         'border-border-hairline-strong shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)]',
+        // Scope the existing ink roles to the overlay, including consumers of this shared recipe.
+        // Re-declare the aliases here: inherited custom properties already resolved at the host.
+        '[--color-fg-brand-raised:var(--color-primitive-red-250)]',
+        '[--color-fg-brand-default:var(--color-fg-brand-raised)] [--color-fg-brand-hover:var(--color-fg-brand-raised)]',
+        '[--color-link-default:var(--color-fg-brand-raised)] [--color-link-hover:var(--color-primitive-red-200)]',
+        // Only plain Link (and its underlined alias) uses link ink. Quiet stays neutral.
+        '[@media(hover:hover)]:[&_.eg-link.text-link-default:hover]:text-link-hover',
         '[@media(prefers-reduced-transparency:reduce)]:bg-surface-2',
         '[@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none',
         'not-supports-[backdrop-filter]:bg-surface-2',

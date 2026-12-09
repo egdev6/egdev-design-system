@@ -132,7 +132,7 @@ Representative source recipes, not a computed cascade; unresolved means no token
 | --color-surface-1 | var(--color-primitive-graphite-900) | theme | Elevated surface | tokens[] · packages/tokens/src/theme.css |
 | --color-surface-2 | var(--color-primitive-graphite-850) | theme | Overlay | tokens[] · packages/tokens/src/theme.css |
 | --color-surface-3 | var(--color-primitive-graphite-750) | theme |  | tokens[] · packages/tokens/src/theme.css |
-| --color-surface-overlay | rgba(35, 36, 40, 0.84) | theme | Overlay | tokens[] · packages/tokens/src/theme.css |
+| --color-surface-overlay | var(--color-surface-2) | theme | Overlay | tokens[] · packages/tokens/src/theme.css |
 
 ## Typography
 
@@ -364,7 +364,6 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 | `--color-surface-1` | `#200C12` | `var(--color-primitive-graphite-900)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-2` | `#2C1119` | `var(--color-primitive-graphite-850)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-3` | `#381822` | `var(--color-primitive-graphite-750)` | tokenScopes[] · packages/tokens/src/theme.css |
-| `--color-surface-overlay` | `color-mix(in srgb, var(--color-surface-2) 90%, transparent)` | `rgba(35, 36, 40, 0.84)` | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-card` | `color-mix(in srgb, var(--color-surface-1) 92%, transparent)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-dock` | `rgba(10, 10, 10, .86)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
 | `--color-surface-pulso-dock-list` | `rgba(10, 10, 10, .92)` | No default | tokenScopes[] · packages/tokens/src/theme.css |
@@ -449,7 +448,7 @@ Keep level 1 as the solid card fallback; use the alpha fill only on approved con
 ## Material rules
 
 - Elevated surface: Tonal raised surface with sheen, edge light and two-layer elevation. --color-surface-1: var(--color-primitive-graphite-900), --gradient-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 42%), --color-border-hairline: rgba(255, 255, 255, 0.08), --shadow-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07), --shadow-elev-1: 0 1px 2px rgba(0, 0, 0, 0.7), 0 4px 14px -2px rgba(0, 0, 0, 0.55) (materialRecipes[] · docs/MATERIAL.md; tokens[] · packages/tokens/src/theme.css)
-- Overlay: Translucent floating surface with solid reduced-transparency fallback. --color-surface-overlay: rgba(35, 36, 40, 0.84), --blur-overlay: 20px, --color-border-hairline-strong: rgba(255, 255, 255, 0.14), --shadow-edge-strong: inset 0 1px 0 rgba(255, 255, 255, 0.13), --shadow-elev-3: 0 4px 10px rgba(0, 0, 0, 0.7), 0 28px 70px -10px rgba(0, 0, 0, 0.9), --color-surface-2: var(--color-primitive-graphite-850) (materialRecipes[] · docs/MATERIAL.md; tokens[] · packages/tokens/src/theme.css)
+- Overlay: Translucent floating surface with solid reduced-transparency fallback. --color-surface-overlay: var(--color-surface-2), --blur-overlay: 20px, --color-border-hairline-strong: rgba(255, 255, 255, 0.14), --shadow-edge-strong: inset 0 1px 0 rgba(255, 255, 255, 0.13), --shadow-elev-3: 0 4px 10px rgba(0, 0, 0, 0.7), 0 28px 70px -10px rgba(0, 0, 0, 0.9), --color-surface-2: var(--color-primitive-graphite-850) (materialRecipes[] · docs/MATERIAL.md; tokens[] · packages/tokens/src/theme.css)
 - Well: Recessed fill. --color-surface-0: var(--color-primitive-graphite-950), --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.28) (materialRecipes[] · docs/MATERIAL.md; tokens[] · packages/tokens/src/theme.css)
 
 ## Components
@@ -2528,7 +2527,7 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Slot + VisuallyHidden
   - external: boolean; Open in a new tab with safe rel tokens and a hidden notice; the arrow still points right. (components[] · packages/ui/src/atoms/link/types.ts)
   - href: string; Native destination, required unless asChild is true. Not available with asChild: the child supplies its destination. (components[] · packages/ui/src/atoms/link/types.ts)
   - newTabText: string; Localized screen-reader notice appended only when external is true. (components[] · packages/ui/src/atoms/link/types.ts)
-  - variant: enum (plain, quiet, underlined); Appearance axis. plain is the default treatment: link-coloured text with a text underline at rest that is removed on hover, where the arrow still moves and the colour stays. quiet is for links inside cards and footer navigation: neutral text with a brand-coloured underline at rest, removed on hover the same way; not for inline prose. `underlined` is deprecated: it is an alias that renders exactly like plain, kept so existing consumers do not break, and it will be removed in a later major. Omit the prop instead of requesting underlined. (components[] · packages/ui/src/atoms/link/types.ts)
+  - variant: enum (plain, quiet, underlined); Appearance axis. plain is the default treatment: link-coloured text with a text underline at rest that is removed on hover, where the arrow still moves. The ink changes on hover only on an overlay to `--color-link-hover`. quiet is for links inside cards and footer navigation: neutral text with a brand-coloured underline at rest, removed on hover the same way; not for inline prose. `underlined` is deprecated: it is an alias that renders exactly like plain, kept so existing consumers do not break, and it will be removed in a later major. Omit the prop instead of requesting underlined. (components[] · packages/ui/src/atoms/link/types.ts)
 ### Logo
 catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - Logo (components[] · packages/ui/src/atoms/logo/types.ts): The egdev brand logo: the isotype or the wordmark, as a named image or a named native link.

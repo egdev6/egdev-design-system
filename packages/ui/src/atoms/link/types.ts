@@ -59,9 +59,10 @@ export type LinkProps = Omit<ComponentPropsWithoutRef<'a'>, 'href' | 'children'>
     arrow?: boolean;
     /**
      * Appearance axis. plain is the default treatment: link-coloured text with a text underline at rest that
-     * is removed on hover, where the arrow still moves and the colour stays. quiet is for links inside cards
-     * and footer navigation: neutral text with a brand-coloured underline at rest, removed on hover the same
-     * way; not for inline prose. `underlined` is deprecated: it is an alias that renders exactly like plain,
+     * is removed on hover, where the arrow still moves. The ink changes on hover only on an overlay to
+     * `--color-link-hover`. quiet is for links inside cards and footer navigation: neutral text with a
+     * brand-coloured underline at rest, removed on hover the same way; not for inline prose.
+     * `underlined` is deprecated: it is an alias that renders exactly like plain,
      * kept so existing consumers do not break, and it will be removed in a later major. Omit the prop instead
      * of requesting underlined.
      * @control select

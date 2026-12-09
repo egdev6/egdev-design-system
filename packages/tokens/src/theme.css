@@ -186,8 +186,8 @@
   /* The owner retained neon Link text and red-200 hover, including the contrast trade-off. */
   --color-link-default: var(--color-fg-brand-raised);
   --color-link-hover: var(--color-primitive-red-200);
-  /* --color-surface-overlay — Overlay translúcido (Grafito, surface-2 al 84 %) con blur-overlay y saturate(150%). Alternativa sólida: surface-2. */
-  --color-surface-overlay: rgba(35, 36, 40, 0.84);
+  /* --color-surface-overlay — Solid level-2 fallback. The supported branch uses level 2 at 93% in both registers (#728). */
+  --color-surface-overlay: var(--color-surface-2);
   /* --color-border-hairline — Material v2 · separación de superficies (tarjetas, tablas, barras). Decorativo: los controles siguen con color-border-control (≥3:1). */
   --color-border-hairline: rgba(255, 255, 255, 0.08);
   /* --color-border-hairline-strong — Material v2 · hairline en hover y en overlays. */
@@ -455,6 +455,12 @@
   }
 }
 
+@supports (color: color-mix(in srgb, black, transparent)) {
+  :root {
+    --color-surface-overlay: color-mix(in srgb, var(--color-surface-2) 93%, transparent);
+  }
+}
+
 :root {
   /* color-scheme — The system ships a single dark theme, so native scrollbars, form controls and other browser UI render dark too. */
   color-scheme: dark;
@@ -635,7 +641,7 @@
   --color-surface-1: #200C12;
   --color-surface-2: #2C1119;
   --color-surface-3: #381822;
-  /* #726 (L3–L7): use red-250 for all Pulso raised brand ink and default links. Contrast: 5.66:1 on surface-3 with maximum sheen, 5.34:1 on the overlay over white and 5.84:1 on bounded card glass. */
+  /* #726 (L3–L7): use red-250 for Pulso raised brand ink and default links. #728 uses it for overlay text in both registers. */
   --color-fg-brand-raised: var(--color-primitive-red-250);
   --color-focus-ring: var(--color-primitive-white);
   --shadow-focus: 0 0 0 var(--focus-offset) var(--color-bg-canvas), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--color-focus-ring);
@@ -771,14 +777,7 @@
 
 @supports (color: color-mix(in srgb, black, transparent)) {
   :root[data-eg-register="pulso"] {
-    --color-surface-overlay: color-mix(in srgb, var(--color-surface-2) 90%, transparent);
     --color-surface-pulso-card: color-mix(in srgb, var(--color-surface-1) 92%, transparent);
     --shadow-pulso-glow: 0 0 34px color-mix(in srgb, var(--color-primitive-red-neon) 28%, transparent);
-  }
-}
-
-@supports not (color: color-mix(in srgb, black, transparent)) {
-  :root[data-eg-register="pulso"] {
-    --color-surface-overlay: var(--color-surface-2);
   }
 }

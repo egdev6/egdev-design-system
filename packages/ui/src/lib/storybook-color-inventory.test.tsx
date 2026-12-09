@@ -3,15 +3,14 @@ import { resolve } from 'node:path';
 import { render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ColorInventory, parseColorTokens } from '../../../../.storybook/color-inventory';
+import { extractGroupedDeclarations } from '../../../tokens/scripts/token-css.mjs';
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, '../../../../', path), 'utf8');
 const source = read('packages/tokens/src/theme.css');
-const defaultSource = source.split(':root[data-eg-register="pulso"]')[0] ?? '';
-const declarations = [...defaultSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w*-]+)\s*:\s*([^;]+);/g)]
-  .map((match) => [match[1] ?? '', match[2]?.trim() ?? ''])
-  .filter(
-    ([name = '']) => (name.startsWith('--color-') && name !== '--color-*') || /^--logo-red(?:-shade)?$/.test(name)
-  );
+// Default cards show unconditional declarations; the supported overlay fill is not another token.
+const declarations = extractGroupedDeclarations(source)
+  .filter(({ name }) => (name.startsWith('--color-') && name !== '--color-*') || /^--logo-red(?:-shade)?$/.test(name))
+  .map(({ name, value }) => [name, value]);
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -31,7 +30,15 @@ it('integrates every source color once, rather than a curated MDX subset', () =>
   expect(new Set(names).size).toBe(names.length);
   expect(names.sort()).toEqual(declarations.map(([name]) => name).sort());
   expect(container.querySelectorAll('[data-token] .eg-docs-swatch')).toHaveLength(names.length * 2);
-  expect(parseColorTokens(source).map(({ name, declaration }) => [name, declaration])).toEqual(declarations);
+  const overlay = '--color-surface-overlay';
+  const defaults = parseColorTokens(source);
+  expect(defaults.map(({ name, declaration }) => [name, declaration])).toEqual(declarations);
+  expect(defaults.filter(({ name }) => name === overlay)).toEqual([
+    { name: overlay, declaration: 'var(--color-surface-2)', canonical: '#232428' }
+  ]);
+  expect(parseColorTokens(source, 'pulso').filter(({ name }) => name === overlay)).toEqual([
+    expect.objectContaining({ declaration: 'color-mix(in srgb, var(--color-surface-2) 93%, transparent)' })
+  ]);
 });
 
 it('preserves literals and references while resolving forward aliases and logo colors', () => {

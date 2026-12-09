@@ -21,6 +21,10 @@ const rootLayout = [
 const overlayPaint = [
   'bg-surface-overlay backdrop-blur-overlay backdrop-saturate-150 border-border-hairline-strong',
   'shadow-[var(--shadow-edge-strong),var(--shadow-elev-3)] not-supports-[backdrop-filter]:bg-surface-2',
+  '[--color-fg-brand-raised:var(--color-primitive-red-250)]',
+  '[--color-fg-brand-default:var(--color-fg-brand-raised)] [--color-fg-brand-hover:var(--color-fg-brand-raised)]',
+  '[--color-link-default:var(--color-fg-brand-raised)] [--color-link-hover:var(--color-primitive-red-200)]',
+  '[@media(hover:hover)]:[&_.eg-link.text-link-default:hover]:text-link-hover',
   '[@media(prefers-reduced-transparency:reduce)]:bg-surface-2 [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none',
   `${pulsoFallback}:bg-surface-2 ${pulsoFallback}:backdrop-filter-none`
 ].join(' ');

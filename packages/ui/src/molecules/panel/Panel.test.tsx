@@ -866,20 +866,32 @@ describe('Panel fill contract', () => {
   const guard =
     '[@supports_not_((color:color-mix(in_srgb,black,transparent))_and_((backdrop-filter:blur(0px))_or_(-webkit-backdrop-filter:blur(0px))))]:[:root[data-eg-register=pulso]_&]:';
   const pulsoGuards = ` ${guard}bg-surface-2 ${guard}backdrop-filter-none`;
+  const overlayInk = [
+    '',
+    '[--color-fg-brand-raised:var(--color-primitive-red-250)]',
+    '[--color-fg-brand-default:var(--color-fg-brand-raised)] [--color-fg-brand-hover:var(--color-fg-brand-raised)]',
+    '[--color-link-default:var(--color-fg-brand-raised)] [--color-link-hover:var(--color-primitive-red-200)]',
+    '[@media(hover:hover)]:[&_.eg-link.text-link-default:hover]:text-link-hover'
+  ].join(' ');
   function fingerprint(classes: string[], tone: string) {
     const [root, ...parts] = classes;
     if (root === undefined) {
       throw new Error('Expected Panel root classes');
     }
-    // Keep checking every byte apart from the approved #608 overlay guards and #708 layer rename.
-    expect(root.split(pulsoGuards).length - 1).toBe(tone === 'overlay' ? 1 : 0);
-    const baseline = root.replace(pulsoGuards, '').replace(' before:z-raised ', ' before:z-10 ');
+    // Keep the baseline exact outside the approved #608, #708 and #728 changes.
+    for (const addition of [pulsoGuards, overlayInk]) {
+      expect(root.split(addition).length - 1).toBe(tone === 'overlay' ? 1 : 0);
+    }
+    const baseline = root
+      .replace(pulsoGuards, '')
+      .replace(overlayInk, '')
+      .replace(' before:z-raised ', ' before:z-10 ');
     return createHash('sha256')
       .update(JSON.stringify([baseline, ...parts]))
       .digest('hex');
   }
 
-  it('preserves base class bytes apart from the approved overlay guards and raised layer', () => {
+  it('preserves base class bytes apart from the approved overlay paint and raised layer changes', () => {
     for (const { tone, variant } of matrix) {
       for (const accentEdge of edges) {
         const key = `${tone}|${variant}|${accentEdge ?? 'none'}`;

@@ -24,7 +24,7 @@ const manySections = Array.from({ length: 12 }, (_, index) => ({
  * Set `data-eg-register="pulso"` on the website's `html` element, not on a subtree. Include the visible padded
  * number and current name in the disclosure label and name the actual next destination. Reserve page clearance
  * for the dock. Fixed and portalled glass both require a certified document root; an uncertified backdrop
- * stays opaque. Without the Pulso register, the app presentation is unchanged.
+ * stays opaque. Without the Pulso register, the dock and index use the shared overlay recipe.
  */
 const meta = {
   title: 'Organisms/SectionNav',
@@ -51,14 +51,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 /** Default host-driven navigation. */
-export const Default: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } }
-};
+export const Default: Story = {};
 /** Host acknowledges open requests. */
 export const Controlled: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } },
   render: function Example(args) {
     const [open, setOpen] = useState(false);
     return <SectionNav {...args} open={open} onOpenChange={setOpen} />;
@@ -66,8 +61,6 @@ export const Controlled: Story = {
 };
 /** The final destination wraps to the first. */
 export const LastWrap: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } },
   args: { activeId: 'contact', disclosureLabel: '03 Contact — open section index', nextLabel: 'Go to overview' }
 };
 /** No destinations means no controls. */
@@ -78,8 +71,6 @@ export const Unmatched: Story = { args: { activeId: 'unknown', disclosureLabel: 
 export const Hidden: Story = { args: { hidden: true } };
 /** Long localized names remain host supplied. */
 export const LongLocalizedNames: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } },
   args: {
     disclosureLabel: '01 Overview — open the navigation index for all sections on this page',
     nextLabel: 'Go to the next destination with a longer localized name'
@@ -87,8 +78,6 @@ export const LongLocalizedNames: Story = {
 };
 /** The host provides the visible equivalent of the decorative edge. */
 export const Progress: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } },
   render: (args) => (
     <>
       <p>Page progress: 33%</p>
@@ -101,14 +90,10 @@ export const Progress: Story = {
 };
 /** Open the index and hover or focus its controls to inspect their states. */
 export const Hover: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } },
   args: { defaultOpen: true }
 };
 /** Twelve sections with the tenth current: the open index shows zero-padded numbers across the 09 and 10 boundary. */
 export const ManySections: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } },
   args: {
     items: manySections,
     activeId: 'section-10',
@@ -120,8 +105,6 @@ export const ManySections: Story = {
 };
 /** View the navigation in a narrow host and resize the viewport to inspect fixed positioning. */
 export const Responsive: Story = {
-  // TODO(#728): The approved Grafito neon numbers fall below AA on the overlay.
-  parameters: { a11y: { test: 'todo' } },
   render: (args) => (
     <div className='w-full max-w-[calc(var(--space-24)*5)]'>
       <SectionNav {...args} />
@@ -158,13 +141,17 @@ const waitForPulsoPreview: NonNullable<Story['play']> = async ({ args, canvas })
   if (!(frame instanceof HTMLIFrameElement)) {
     throw new Error('Expected the Pulso preview iframe');
   }
-  await waitFor(() => {
-    const body = frame.contentDocument?.body;
-    if (!body) {
-      throw new Error('The Pulso preview document has not loaded');
-    }
-    within(body).getByRole('navigation', { name: args.label });
-  });
+  await waitFor(
+    () => {
+      const body = frame.contentDocument?.body;
+      if (!body) {
+        throw new Error('The Pulso preview document has not loaded');
+      }
+      within(body).getByRole('navigation', { name: args.label });
+    },
+    // The iframe has a separate Vite module graph to load under the parallel Storybook runner.
+    { timeout: 5000 }
+  );
 };
 
 function pulsoPreview({ compact = false, bright = false } = {}) {

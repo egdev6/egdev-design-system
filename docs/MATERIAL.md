@@ -23,7 +23,7 @@ Origen: la versión 37 del artefacto *EGDEV Foundation* (Claude Design). Materia
 | `--color-surface-1` | #1B1C20 | Tarjetas, paneles, barras laterales, tablas. `--color-bg-surface` es su alias |
 | `--color-surface-2` | #232428 | Hover, cabeceras de tabla y de panel (`--banded`), diálogos |
 | `--color-surface-3` | #2D2E33 | Lo seleccionado (nav activa, segmento, IconButton pulsado) y la cabecera de un panel flotante |
-| `--color-surface-overlay` | rgba(35,36,40,.84) | Lo que flota, siempre con `--blur-overlay` (20px) y `saturate(150%)` |
+| `--color-surface-overlay` | 93% of `--color-surface-2` in Grafito and Pulso | Floating fill with `--blur-overlay` (20px) and `saturate(150%)`; solid level 2 without color mixing or when reduced transparency is requested |
 | `--color-border-hairline` / `-strong` | blanco 8 % / 14 % | Separación de superficies; `-strong` en hover y overlays. Los controles siguen con `--color-border-control` (≥3:1) |
 | `--gradient-sheen` | blanco 4,5 % → 0 | Brillo cenital, apilado sobre el color de la superficie |
 | `--shadow-edge` / `-strong` | inset 1px blanco 7 % / 13 % | Borde de luz |
@@ -31,7 +31,7 @@ Origen: la versión 37 del artefacto *EGDEV Foundation* (Claude Design). Materia
 | `--shadow-well` | inset negro suave | Pozos |
 | `--color-bg-scrim` | #000 | Velo de modales y diálogos (con transparencia) |
 | `--color-fg-muted` · `--color-border-control` | #A1A2A8 · #7A7B81 | Subidos con Grafito para mantener ≥4,5:1 y ≥3:1 en surface-3 |
-| `--color-fg-brand-raised` | #FF6680 | Texto de marca sobre surface-1…3. El neón como texto, solo sobre surface-0 |
+| `--color-fg-brand-raised` | Register ink; red-250 on overlays | Use the raised role for brand text on floating surfaces. Do not use canvas-only neon text on overlays. |
 | `--shadow-ring-brand` | 3px rojo 22 % | Foco suave de campos (no sustituye a `--shadow-focus`) |
 | `--gradient-btn-primary` (+ `-hover`), `--shadow-btn-primary` (+ `-hover`, `-pressed`) | | Botón primario: degradado, bisel y halo. Texto negro ≥4,7:1 en todo el botón |
 | `--gradient-btn-secondary` (+ `-hover`) | | Secundario, sobre surface-1 |
@@ -72,6 +72,22 @@ pie:      background: var(--color-surface-0); border-top: 1px solid var(--color-
 .eg-x:active { transform: translateY(1px) scale(.97); transition-duration: var(--duration-press); transition-timing-function: var(--ease-snappy); }
 ```
 
+### Overlay ink and contrast
+
+The shared overlay uses `color-mix(in srgb, var(--color-surface-2) 93%, transparent)`
+in both registers and starts from solid level 2 when color mixing is unavailable. Keep the
+strong edge and elevation in the fallback. Reduced transparency also disables the backdrop filter.
+
+On `Surface tone="overlay"` and compositions using its recipe, the existing brand and default
+Link ink roles resolve to red-250 for small text; a plain Link (including the deprecated
+`underlined` alias) uses red-200 on hover while keeping its underline at rest. Quiet Links
+stay neutral. Do not carry canvas-only neon text onto the overlay. This does not change ink
+outside the overlay, the soft brand Badge's red-250, or the focus and primary-action tokens.
+
+The [contrast check](../scripts/overlay-contrast.mjs) measures the painted overlay over a
+uniform white underlay, including local tints and gradient stops. It requires at least
+4.5:1 for ordinary text and 3:1 for the measured focus-ring ink.
+
 ## En la web (Pulso)
 
 - **Pro sobre gris, Show sobre negro.** Las secciones de lectura llevan SectionShell `--grafito`: `--color-surface-0` al 50 % sobre el fondo de partículas, que el director baja a 0.6 en perfil `read`. Las escenas (hero, capítulo, Lab, Live, Comunidad, cierre) siguen en negro con el 3D.
@@ -82,7 +98,7 @@ pie:      background: var(--color-surface-0); border-top: 1px solid var(--color-
 
 ## App-controlled surface opacity
 
-`--color-surface-overlay` is level 2 at a fixed alpha. When an app lets the user scale a floating surface's opacity at runtime ([#750](https://github.com/egdev6/egdev-design-system/issues/750)), derive the fill from the level-2 token instead of re-declaring its RGB value. No extra token is needed:
+The shared overlay uses level 2 at 93% opacity. When an app lets the user scale a floating surface's opacity at runtime ([#750](https://github.com/egdev6/egdev-design-system/issues/750)), derive the fill from the level-2 token instead of re-declaring its RGB value. No extra token is needed:
 
 ```css
 /* --panel-alpha: app-owned number from 0 to 1 */
@@ -92,7 +108,7 @@ background-color: color-mix(in srgb, var(--color-surface-2) calc(var(--panel-alp
 The equivalent Tailwind v4 utility is `bg-surface-2/[calc(var(--panel-alpha)*100%)]`; `bg-surface-2/(--panel-alpha)` works only when the property holds a percentage. Both fall back to solid level 2 without `color-mix`. The fill follows the register, because Pulso redefines level 2.
 
 - At 1 the result is solid level 2. Keep the floating-surface edge, elevation and blur; this replaces only the fill.
-- Lower alpha shows more backdrop. Text and controls on the surface must keep 4.5:1 and 3:1 against the actual composite, so clamp the app's minimum or ensure a dark, controlled backdrop.
+- Keep the overlay ink rules when changing the fill. The shared recipe's white-underlay results do not carry over to a lower alpha. Text and controls must keep 4.5:1 and 3:1 against the actual composite, so clamp the app's minimum or ensure a dark, controlled backdrop.
 - Use solid level 2 when the user requests reduced transparency, and in forced colors.
 
 ## Pulso website register
@@ -100,7 +116,7 @@ The equivalent Tailwind v4 utility is `bg-surface-2/[calc(var(--panel-alpha)*100
 The old grey reading wash above is historical for the website; Grafito apps and legacy styles are unchanged. The Pulso host sets `data-eg-register="pulso"` on `<html>` before first paint and paints the body from the document tokens. Keep `WebTemplate`, `SectionShell register="pro"`, and `Footer register="none"` transparent in reading groups. Put scenic effects behind content; do not add washes or masks at reading seams.
 
 - Raise a level-1 body with the same neutral hairline, top sheen, light edge and two-layer elevation as Grafito. Level 2 remains the existing hover/upper band; level 3 remains the highest or selected band. Wells use solid level 0 and the inset shadow without sheen.
-- Floating overlays use the 90% level-2 fill, blur and saturation with the strong edge and elevation 3. Use solid level 2 with no filter when mixing or blur is unavailable or the user requests reduced transparency. Keep edge and elevation in the fallback.
+- Floating overlays use the shared 93% level-2 fill and ink rules above, with blur, saturation, the strong edge and elevation 3. Use solid level 2 with no filter when mixing or blur is unavailable or the user requests reduced transparency. Keep edge and elevation in the fallback.
 - The scoped 92% card finish can replace only the fill of an explicitly approved body over a controlled backdrop. Keep its bands, sheen and shadows. Do not add blur, whole-element opacity or hover to passive cards; fall back to solid level 1 outside that contract or when transparency is unavailable.
 - Reserve `--shadow-pulso-glow` for one signature per view (including a featured ProjectCard). It is a decorative `drop-shadow()` tuple or `box-shadow` layer, not elevation, focus, or text shadow; omit it in forced colors.
 - Use red-250 raised ink or neutral ink for small text on tint (see the [contrast evidence](components/badge/v0.2/brand-ink-amendment.md)); keep link underlines and status cues. Neon is not a substitute for raised ink. The runtime `--shadow-focus` has a black gap and neon ring in Pulso; retain inverse focus on red. A precompiled shadow utility that embeds Grafito colors does not follow the scoped variable. Keep non-text boundaries at 3:1 and ordinary text at 4.5:1 against actual adjacent paint, not decorative hairlines or glow.
