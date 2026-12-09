@@ -233,8 +233,8 @@ for (const [label, css] of [
       [raised(level3), [14.06, 8.75, 5.52, 5.66, 5.0, 14.06, 3.33]],
       [raised(mixOver(card, black)), [17.22, 10.72, 6.76, 6.93, 6.12, 17.22, 4.08]],
       [raised(mixOver(card, white)), [13.54, 8.43, 5.32, 5.45, 4.81, 13.54, 3.21]],
-      [mixOver(overlay, black), [17.94, 11.17, 7.05, 7.22, 6.38, 17.94, 4.25]],
-      [mixOver(overlay, white), [13.27, 8.26, 5.21, 5.34, 4.72, 13.27, 3.15]]
+      [mixOver(overlay, black), [17.8, 11.09, 6.99, 7.17, 6.33, 17.8, 4.22]],
+      [mixOver(overlay, white), [14.57, 9.07, 5.72, 5.87, 5.18, 14.57, 3.45]]
     ]) {
       inks.forEach((ink, index) => {
         assertRatio(ink, background, ratios[index]);

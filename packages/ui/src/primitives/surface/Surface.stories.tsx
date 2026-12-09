@@ -14,9 +14,10 @@ import { pulsoGlassCardVariants } from './types';
  * Compose Surface for material instead of re-creating backgrounds, borders or shadows.
  * Bands are compositions: stack Surfaces such as `tone="surface-2" elevation={0} radius="none"`.
  * className supports layout only (margin, size, placement, overflow, position); tone, border,
- * shadow, background, padding and radius come from props. Brand text inside raised tones uses
- * `--color-fg-brand-raised`. `asChild` merges onto one HTMLElement child that spreads props and
- * forwards its ref; give a slotted section its own accessible name.
+ * shadow, background, padding and radius come from props. Overlay Surfaces use 93% level-2 fill;
+ * their brand text roles resolve to red-250, with red-200 for plain Link hover. Other tones keep
+ * their register's ink. `asChild` merges onto one HTMLElement child that spreads props and forwards
+ * its ref; give a slotted section its own accessible name.
  */
 const meta: Meta<typeof Surface> = {
   title: 'Primitives/Surface',

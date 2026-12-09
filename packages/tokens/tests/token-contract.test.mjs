@@ -140,10 +140,10 @@ test('theme.css declares the indeterminate spin animation token with its keyfram
 });
 
 // #291 --gradient-section-show references --color-alpha-red-12: 53 + 1 = 54 aliases.
-// #425 adds 14 aliases, for 68 references in total.
-test('theme.css preserves all 68 default aliases and has no default duplicates, missing targets, or cycles', () => {
+// #425 brings the total to 68; runtime focus colors and the #728 solid overlay add one alias each.
+test('theme.css preserves all 70 default aliases and has no default duplicates, missing targets, or cycles', () => {
   const declarations = tokenCss.extractGroupedDeclarations(themeSource);
-  assert.equal(declarations.filter(({ value }) => value.includes('var(')).length, 69, 'alias count'); // +1: --shadow-focus colors (pulso-parity T2b)
+  assert.equal(declarations.filter(({ value }) => value.includes('var(')).length, 70, 'alias count');
   assert.deepEqual(findDuplicates(declarations), [], 'duplicate declarations');
   assert.deepEqual(findUnresolvedAliases(declarations), [], 'unresolved aliases');
   assert.deepEqual(findAliasCycles(declarations), [], 'alias cycles');
@@ -192,8 +192,8 @@ test('compiled dist/tokens.css exposes the 330 manual variables and preserves th
   assert.deepEqual(parity.extra, [], 'compiled artifact invented tokens');
   assert.deepEqual(parity.changed, [], 'compiled artifact changed token values');
   // The immutable fixture proves the pre-#10 tokens keep their exact values and units,
-  // except the 24 tokens the owner re-valued with the #218 global scale and the brand-text token re-pointed to neon ×0.8 (spec S13,
-  // L8 OQ1 exact sub-pixel values); those are compared against their new scale.
+  // except for separately approved changes: the #218 scale, the brand-text and focus roles,
+  // and #728's solid fallback for overlays.
   const rescaledBy218 = new Map([
     ['--space-1', '3.2px'],
     ['--space-2', '6.4px'],
@@ -222,7 +222,8 @@ test('compiled dist/tokens.css exposes the 330 manual variables and preserves th
     // Owner visual review 2026-11-01 ("Todo neón"): brand text on raised surfaces uses neon.
     ['--color-fg-brand-raised', 'var(--color-primitive-red-neon)'],
     // Owner approval 2026-12-02 (pulso-parity T2b): same resolved Grafito value, colors read the focus roles.
-    ['--shadow-focus', '0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)']
+    ['--shadow-focus', '0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring)'],
+    ['--color-surface-overlay', 'var(--color-surface-2)']
   ]);
   const original = toDeclarationMap(baseline);
   assert.equal(original.size, 168, 'baseline fixture must keep its 168 original tokens');
@@ -372,6 +373,52 @@ test('Wave 2 and T7 tokens resolve to the approved values only in Pulso', () => 
   }
 });
 
+test('#728: both registers share the guarded 93% overlay with a solid level-2 fallback', () => {
+  const role = '--color-surface-overlay';
+  const fallback = 'var(--color-surface-2)';
+  const modern = tokenCss.COLOR_MIX_SUPPORT;
+  const mixed = 'color-mix(in srgb, var(--color-surface-2) 93%, transparent)';
+  for (const css of [themeSource, readFileSync(at('../dist/tokens.css'), 'utf8')]) {
+    const declarations = tokenCss.extractTokenDeclarations(css).filter(({ name }) => name === role);
+    assert.deepEqual(
+      declarations.map(({ selector, conditions, value }) => [selector, conditions, value]),
+      [
+        [null, [], fallback],
+        [null, [modern], mixed]
+      ],
+      'only the supported branch may be translucent'
+    );
+    for (const selector of [null, pulso]) {
+      assert.equal(toDeclarationMap(css, { selector }).get(role), fallback);
+      assert.equal(toDeclarationMap(css, { selector, conditions: [modern] }).get(role), mixed);
+    }
+  }
+});
+
+const overlayInkRule = /:where\(\.eg-surface\.bg-surface-overlay\)\s*\{([^}]+)\}/;
+const overlayLinkHoverRule =
+  /@media\s*\(hover:\s*hover\)\s*\{\s*:where\(\.eg-surface\.bg-surface-overlay\) \.eg-link\.text-link-default:hover\s*\{([^}]+)\}\s*\}/;
+
+test('#728: token CSS owns the overlay-only brand and plain Link hover aliases', () => {
+  for (const [label, css] of [
+    ['source', themeSource],
+    ['native', readFileSync(at('../dist/tokens.css'), 'utf8')]
+  ]) {
+    const overlay = overlayInkRule.exec(css)?.[1];
+    const hover = overlayLinkHoverRule.exec(css)?.[1];
+    assert.ok(overlay, `${label}: scope brand ink to the shared Surface overlay classes`);
+    assert.ok(hover, `${label}: scope Link ink to plain overlay links on hover-capable pointers`);
+    assert.deepEqual(extractDeclarations(overlay), [
+      { name: '--color-fg-brand-raised', value: 'var(--color-primitive-red-250)' },
+      { name: '--color-fg-brand-default', value: 'var(--color-fg-brand-raised)' },
+      { name: '--color-fg-brand-hover', value: 'var(--color-fg-brand-raised)' },
+      { name: '--color-link-default', value: 'var(--color-fg-brand-raised)' },
+      { name: '--color-link-hover', value: 'var(--color-primitive-red-200)' }
+    ]);
+    assert.deepEqual(extractDeclarations(hover), [{ name: '--color-link-default', value: 'var(--color-link-hover)' }]);
+  }
+});
+
 test('WR-01/06: the scoped paint, focus and solid fallback survive compilation without leaking into Grafito', () => {
   const native = readFileSync(at('../dist/tokens.css'), 'utf8');
   const authored = {
@@ -380,7 +427,6 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     '--color-surface-1': '#200C12',
     '--color-surface-2': '#2C1119',
     '--color-surface-3': '#381822',
-    '--color-surface-overlay': 'color-mix(in srgb, var(--color-surface-2) 90%, transparent)',
     '--color-fg-brand-raised': 'var(--color-primitive-red-250)',
     '--color-focus-ring': 'var(--color-primitive-white)',
     '--shadow-focus':
@@ -396,22 +442,10 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
       ({ name }) => !name.startsWith('--text-') && !layout.includes(name) && !Object.hasOwn(pulsoParityTokens, name)
     );
     const modern = tokenCss.COLOR_MIX_SUPPORT;
-    assert.equal(paint.length, 12, 'Pulso inherits the ambient base and retains the other scoped paints');
-    assert.deepEqual(
-      Object.fromEntries(
-        paint.filter(({ conditions }) => !conditions.includes(fallback)).map(({ name, value }) => [name, value])
-      ),
-      authored
-    );
-    for (const { name, value, conditions } of paint) {
-      assert.deepEqual(
-        conditions,
-        value.includes('color-mix(') ? [modern] : value === authored[name] ? [] : [fallback]
-      );
-      if (conditions.includes(fallback)) {
-        assert.equal(name, '--color-surface-overlay');
-        assert.equal(value, 'var(--color-surface-2)');
-      }
+    assert.equal(paint.length, 10, 'Pulso inherits the ambient base and overlay in both support branches');
+    assert.deepEqual(Object.fromEntries(paint.map(({ name, value }) => [name, value])), authored);
+    for (const { value, conditions } of paint) {
+      assert.deepEqual(conditions, value.includes('color-mix(') ? [modern] : []);
     }
     assert.deepEqual(findDuplicates(entries), []);
     for (const conditions of [[modern], [fallback]]) {
@@ -431,14 +465,14 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
     assert.equal(defaults.has('--color-surface-pulso-card'), false);
     assert.equal(defaults.has('--shadow-pulso-glow'), false);
     assert.deepEqual(toDeclarationMap(css, { selector: ':root[data-eg-register="unknown"]' }), defaults);
-    assert.equal(scoped.length, 95, '93 scoped roles, one desktop revaluation and one runtime fallback');
+    assert.equal(scoped.length, 93, '92 scoped roles and one desktop revaluation');
   }
 });
 
-test('unscoped source and native CSS retain the origin/main byte baseline', () => {
-  // Built from origin/main 1677c0c with the pinned toolchain, before adding the register;
-  // re-pinned for the owner-approved var-based --shadow-focus (pulso-parity T2b, same resolved Grafito value).
-  // Strip the register blocks and the separately tested #668, #708 and #726 additions, not reprinted CSS.
+test('unscoped source and native CSS retain the approved byte baseline', () => {
+  // Built from origin/main 1677c0c with the pinned toolchain, before adding the register.
+  // Re-pinned for the var-based focus shadow (Pulso T2b) and the shared guarded overlay fill (#728).
+  // Strip the register blocks and separately tested #668, #708, #726 and #728 scoped additions.
   const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
   const mixBranch = '@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\)';
   const desktop = '@media \\(min-width: 961px\\)';
@@ -447,17 +481,22 @@ test('unscoped source and native CSS retain the origin/main byte baseline', () =
   const layerAddition = /^(?: {2}\/\* --z-index-[a-z-]+ — [^\n]*\*\/\n)? {2}--z-index-[a-z-]+: \d+;\n/gm;
   const brandInkAddition =
     /^(?: {2}\/\* --color-primitive-red-250 — [^\n]*\*\/\n)? {2}--color-primitive-red-250: #FF7A93;\n/gm;
+  const overlayInkAddition = new RegExp(
+    String.raw`\n\n?(?:/\* #728: Scope ink to the existing Surface overlay recipe\. \*/\n)?${overlayInkRule.source}\n\n?${overlayLinkHoverRule.source}(?=\n)`
+  );
   const sha = (css) => {
-    let payload = withoutPulso(css).replace(layerAddition, '').replace(brandInkAddition, '');
+    let payload = withoutPulso(css.replace(overlayInkAddition, ''))
+      .replace(layerAddition, '')
+      .replace(brandInkAddition, '');
     for (const [name, value] of Object.entries(rowTypography)) {
       payload = payload.replace(`\n  ${name}: ${value};\n`, '\n');
     }
     return createHash('sha256').update(payload).digest('hex');
   };
-  assert.equal(sha(themeSource), '08aae564bd3881a011dac189f8e3507f09741ae894a6728ab45c3200f68c5d2a');
+  assert.equal(sha(themeSource), '1859e935c7fc65d26efd94920ca4f6365168a0c9faf609003a3b8d5e8a57ea71');
   assert.equal(
     sha(readFileSync(at('../dist/tokens.css'), 'utf8')),
-    '055455ba9a20a3d70ea343a660157d4d0c69de14c272e54964b57b8a6454f4ba'
+    '2473e11f35065adc4ecb047d57f109abdcb799662f7d9ac67ae43581bc9d78f3'
   );
 });
 

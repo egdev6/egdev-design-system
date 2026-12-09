@@ -25,6 +25,8 @@ a local tarball from `pnpm release:pack`.
 - Keep keyboard focus visible on every TabBar link in forced colors. CommandPalette
   now outlines both its focused search field and its active command in forced colors,
   and ships its normal-mode focus underline and inverse active-command outline. (#758)
+- Scope red-250 brand text and red-200 plain Link hover to the shared overlay recipe.
+  Text and links on other surfaces retain their existing ink and hover behavior. (#728)
 
 ## 0.30.0
 

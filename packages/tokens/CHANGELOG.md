@@ -16,6 +16,11 @@ a local tarball from `pnpm release:pack`.
   unused. Compiled output is unchanged: 20,154 bytes of CSS and 6,123 bytes of accent JavaScript.
   The original #756 measurement put the tarball at 28,575 bytes before and 28,703 after. (#756)
 
+### Fixed
+
+- Use 93% of level 2 for floating surfaces in Grafito and Pulso, with a solid level-2
+  fallback when color mixing is unavailable. This improves contrast over light content. (#728)
+
 ## 0.15.0
 
 ### Added

@@ -3735,17 +3735,24 @@ test('the generator publishes only authored scope rows and preserves byte-identi
   const layers = extractGroupedDeclarations(source)
     .filter(isLayerToken)
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const overlayFallback = { name: '--color-surface-overlay', value: 'var(--color-surface-2)', group: 'theme' };
   for (const artifact of [candidate, JSON.parse(base.stdout), read('packages/system/design-system.json')]) {
     assert.deepEqual(artifact.tokens.filter(isRowToken), rowTypography);
     assert.deepEqual(artifact.tokens.filter(isLayerToken), layers);
     assert.deepEqual(artifact.tokens.filter(isBrandInk), [brandInk]);
+    assert.deepEqual(
+      artifact.tokens.filter(({ name }) => name === overlayFallback.name),
+      [overlayFallback],
+      '#728: the default fact is the solid fallback, not the conditional 93% fill'
+    );
     assert.equal(artifact.tokens.length, 321 + layers.length);
-    // Exact 314 sorted default rows of origin/main (1677c0c), independent of checkout history;
-    // re-pinned for the owner-approved var-based --shadow-focus (pulso-parity T2b).
+    // Exact 314 sorted default rows, independent of checkout history. After the var-based
+    // --shadow-focus pin (Pulso T2b), #728 changes only --color-surface-overlay (theme):
+    // rgba(35, 36, 40, 0.84) → var(--color-surface-2). Scoped overlay inks are not default facts.
     const original = artifact.tokens.filter((row) => !isRowToken(row) && !isLayerToken(row) && !isBrandInk(row));
     assert.equal(
       createHash('sha256').update(JSON.stringify(original)).digest('hex'),
-      '17bc94a99fe1fc067e3262a6c6aa7cdbde7f5254da078fdde3d9205a6dd67ffd'
+      'a7e9dc4411d134d41e9a52d6b69aac3ecd784ffe03f9846a4d8ebdc6811add49'
     );
   }
 });
@@ -3755,7 +3762,13 @@ test('the website scale, width and motto measure are scope facts, never new or r
   const source = extractTokenDeclarations(readFileSync('packages/tokens/src/theme.css', 'utf8'));
   const scope = artifact.tokenScopes.find(({ selector }) => selector === PULSO_SELECTOR);
   assert.ok(scope);
-  assert.equal(scope.overrides.length, 93);
+  // #728 replaces Pulso's 90% --color-surface-overlay row with a shared guarded 93%
+  // mix at :root. It resolves Pulso's --color-surface-2 without a register-specific row.
+  assert.equal(scope.overrides.length, 92);
+  assert.ok(
+    !scope.overrides.some(({ name }) => name === '--color-surface-overlay'),
+    '#728: the overlay is shared, not an authored Pulso override'
+  );
   // #698: four owner-approved Pulso-scoped tokens (L3, L4); scope facts that never reach the app token list.
   for (const [name, value] of Object.entries({
     '--color-bg-pulso-icon-button': 'rgba(255, 255, 255, .03)',
@@ -3782,6 +3795,7 @@ test('the website scale, width and motto measure are scope facts, never new or r
   }
   for (const [name, app, pulso] of [
     ['--color-fg-brand-raised', 'var(--color-primitive-red-neon)', 'var(--color-primitive-red-250)'],
+    ['--color-surface-2', 'var(--color-primitive-graphite-850)', '#2C1119'],
     ['--content-max', '1024px', '1200px'],
     ['--text-body-default', '12.8px', '16px'],
     ['--text-title-section', 'clamp(32px, 4.48vw, 51.2px)', 'clamp(40px, 5.6vw, 64px)']
