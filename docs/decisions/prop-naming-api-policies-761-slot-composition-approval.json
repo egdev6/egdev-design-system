@@ -1,0 +1,43 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Unión discriminada, por nivel (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/improvements-761.md#log",
+    "ownerChoice": "Unión discriminada, por nivel (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/decisions/prop-naming-atom-specs-approval.json",
+      "wholeFileSHA256": "sha256:a615c560018e7d142a9e627d85ba101c57c35a5289abf2fa48bf1cec0b69903b"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "slot-composition",
+      "previousReference": "docs/decisions/prop-naming-atom-specs-approval.json",
+      "previousContentHash": "sha256:af0de27f67b68a784baa486c45a8f20fb6be09d5d7dd2d9ea63e3f3beb875dbb",
+      "changedFields": ["whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:slot-composition",
+      "contentHash": "sha256:001d3976cb3e2f518fe9d8ec8f2beadd1a2c88becb3c678c026db53570c8eb88",
+      "convention": {
+        "id": "slot-composition",
+        "name": "asChild",
+        "meaning": "Render the component's behavior and styling onto its single child element through Radix Slot instead of its default element.",
+        "whenToUse": "Primitives and interactive atoms must offer it. Wherever exposed, use a discriminated union with asChild?: false for the default element and asChild: true for the single child element.",
+        "avoid": "A plain boolean prop, public asChild on organisms or templates, multiple or non-element children, or changing the component's semantic role.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

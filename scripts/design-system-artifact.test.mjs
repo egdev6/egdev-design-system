@@ -1072,7 +1072,7 @@ test('artifact identifies the design system and its package version set', () => 
   assert.equal(artifact.schemaVersion, '1.0.0');
   assert.equal(artifact.components.length, 194);
   assert.equal(artifact.catalog.length, 119);
-  assert.equal(artifact.propNaming.length, 218);
+  assert.equal(artifact.propNaming.length, 219);
   assert.deepEqual(
     artifact.packages,
     ['tokens', 'ui'].map((name) => {

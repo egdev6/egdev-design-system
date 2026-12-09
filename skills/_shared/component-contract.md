@@ -45,10 +45,19 @@ Keep **one issue per component**, not per version: the initial body holds the fi
 - Los hooks devuelven objetos tipados. Nunca `any`.
 - `T[]`, no `Array<T>`. Sin `!`, `@ts-ignore` ni `@ts-expect-error` sin motivo escrito.
 - Hereda props nativas y resuelve conflictos con `Omit`; usa `ComponentPropsWithoutRef<'elemento'>` si la API no expone refs. Heredar `ComponentProps` no prueba que una ref llegue al DOM.
-- Declare explicit public props in the component generic (for example, `FC<GaugeProps>`). Do not promise universal refs or impose `forwardRef` without verifying each component's contract. Gauge exposes no ref or `asChild` API.
+- Declare explicit public props in the component generic (for example, `FC<GaugeProps>`). Apply the [ref policy](#cross-cutting-api-policies) to new components. Gauge's current contract exposes neither `ref` nor `asChild`.
 - El peer declara React `^18.3.1 || ^19.3.0`, la matriz probada (18.3.1 y 19.3.0), y el desarrollo usa React 19: una API de refs exclusiva de React 19 no acredita consumo con React 18. La evidencia de compatibilidad vive en el [plan ODD](../../docs/odd/stack-alignment.md), no se deduce de los tipos.
 - `cn()` desde `@/lib/cn`.
 - `...rest` al elemento nativo o raíz compatible para que pasen `data-*`, `aria-*` y atributos de formulario sin pisar la semántica. Documenta restricciones reales de composición, como `asChild`.
+
+## Cross-cutting API policies
+
+Follow the [owner decision for #761 (L2)](../../odd/tasks/improvements-761.md#log) for new APIs and flag new violations in review. Existing component APIs migrate only by a separate decision.
+
+- **Refs:** Every new component accepts React 19 `ref` as a prop, typed for and attached to its root element. Migrate an existing component's ref API only when touching that component under a separate migration decision.
+- **`asChild`:** Primitives and interactive atoms must offer it; organisms and templates must not. Wherever exposed, use a discriminated union: `asChild?: false` for the default element and `asChild: true` for the slotted child, never a plain `boolean`.
+- **Sizes:** The shared preset `SizeScale` is `'sm' | 'md' | 'lg' | 'xl'`. Each component that offers size presets must choose a contiguous subset in ascending order (`'md' | 'lg'`, not `'sm' | 'lg'`). Rendered dimensions remain component-specific.
+- **Prop roles and messages:** `tone` is a color role, `variant` is structure, and `status` is data state. At every level, a `messages` prop must be declared as `messages?: Partial<XMessages>`, with defaults for omitted entries. Use the [prop naming registry](#prop-naming-registry) for these conventions.
 
 ## Public prop controls
 
@@ -123,7 +132,7 @@ La norma para que el CSS de los componentes y Tailwind convivan sin pelearse:
 - Paquetes individuales con alias de namespace: `import * as TabsPrimitive from '@radix-ui/react-tabs'`. No se usa el paquete unificado `radix-ui`. Si falta un paquete, para y pide confirmación antes de añadirlo.
 - Usa la primitiva disponible; no reimplementes su teclado, foco, ARIA o interacción. M1 preserva API y legado; publicar normas en M2 no acredita adaptación completa de componentes.
 - `Portal` para todo lo flotante.
-- `asChild` en los `Trigger` cuando se compone con componentes del sistema.
+- Compose Radix triggers with `asChild` when composing system components. Any public `asChild` prop follows the [cross-cutting API policies](#cross-cutting-api-policies).
 - Animaciones con `[data-state]`.
 - La lógica de abrir/cerrar, filtrar o calcular, en el hook.
 - Patrones: [radix-patterns.md](../component-contributor/references/radix-patterns.md). Sus ejemplos heredados del paquete unificado no autorizan imports contrarios a este contrato.

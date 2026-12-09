@@ -1,0 +1,43 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "tone=color, variant=estructura, status=dato (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/improvements-761.md#log",
+    "ownerChoice": "tone=color, variant=estructura, status=dato (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/decisions/prop-naming-atom-specs-approval.json",
+      "wholeFileSHA256": "sha256:a615c560018e7d142a9e627d85ba101c57c35a5289abf2fa48bf1cec0b69903b"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "visual-treatment",
+      "previousReference": "docs/decisions/prop-naming-atom-specs-approval.json",
+      "previousContentHash": "sha256:bccb8984aaea33dc2e70aefee09daf2fb1c398da4c4f5536a6699afaf81e1565",
+      "changedFields": ["meaning", "whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:visual-treatment",
+      "contentHash": "sha256:acc56c12942afc047c101d10e875ba3c957677ad77374cdc9f1aa8e2c49bfd86",
+      "convention": {
+        "id": "visual-treatment",
+        "name": "variant",
+        "meaning": "A structural alternative within a component's responsibility.",
+        "whenToUse": "Choose a supported layout or composition, such as a centered dialog or a sheet.",
+        "avoid": "Color roles (use tone), data state (use status), or changing the component's responsibility.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}

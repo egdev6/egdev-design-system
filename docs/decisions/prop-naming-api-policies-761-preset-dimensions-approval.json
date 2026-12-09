@@ -1,0 +1,43 @@
+{
+  "kind": "human-approval-record",
+  "nativeReviewApproval": false,
+  "authority": "assistant-recorded-forwarded-owner-approval",
+  "decision": "Escala común sm|md|lg|xl (recomendado)",
+  "evidence": {
+    "channel": "odd/tasks/improvements-761.md#log",
+    "ownerChoice": "Escala común sm|md|lg|xl (recomendado)",
+    "date": "2026-12-09",
+    "interpretation": "Scoped convention approval only; not native review authority."
+  },
+  "priorReceipts": [
+    {
+      "path": "docs/decisions/prop-naming-gauge-approval.json",
+      "wholeFileSHA256": "sha256:97374db3519c5cd1b0c7c05e5c73974138c47ce38c4326e702f613f800b69911"
+    }
+  ],
+  "previouslyProposedNowApproved": [],
+  "semanticAmendments": [
+    {
+      "id": "preset-dimensions",
+      "previousReference": "docs/decisions/prop-naming-gauge-approval.json",
+      "previousContentHash": "sha256:5d812bfb6f9f6d3dc9fc3b5d26840e13d7ed0ccd509768b2e5b15b8ebc676246",
+      "changedFields": ["meaning", "whenToUse", "avoid"]
+    }
+  ],
+  "entries": [
+    {
+      "scope": "convention:preset-dimensions",
+      "contentHash": "sha256:4c56f73c9c34c5cffd093b57b20f42868b8e730344e42b45fe8c90dd14d5332b",
+      "convention": {
+        "id": "preset-dimensions",
+        "name": "size",
+        "meaning": "Component-specific dimensions from the shared SizeScale preset scale: 'sm' | 'md' | 'lg' | 'xl'.",
+        "whenToUse": "Each component that offers size presets must select a contiguous subset of SizeScale in ascending order.",
+        "avoid": "Skipping or reordering presets, assuming identical rendered dimensions, or treating the scale as approval for custom sizes. Separately approved numeric APIs such as Gauge's remain component-scoped.",
+        "status": "approved",
+        "aliases": [],
+        "exceptions": []
+      }
+    }
+  ]
+}
