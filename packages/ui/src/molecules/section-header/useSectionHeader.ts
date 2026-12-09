@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '../../lib/cn';
+import { textOrUndefined } from '../../lib/text';
 import type { HeadingProps } from '../../primitives/text';
 import {
   type SectionHeaderProps,
@@ -32,11 +33,8 @@ type UseSectionHeaderResult = {
 
 /** Skip malformed untyped entries and retain content only when it has readable text; DetailHeader reuses it. */
 export function normalizeText(value: unknown): SectionHeaderText | undefined {
-  if (typeof value === 'string') {
-    return value.trim() ? value : undefined;
-  }
   if (!Array.isArray(value)) {
-    return undefined;
+    return textOrUndefined(value);
   }
   const runs: SectionHeaderTextRun[] = value.filter(
     (entry): entry is SectionHeaderTextRun =>
@@ -83,9 +81,9 @@ export function useSectionHeader(props: SectionHeaderProps): UseSectionHeaderRes
       variant: 'section',
       level,
       tone,
-      accent: typeof accent === 'string' && accent.trim() ? accent : undefined,
+      accent: textOrUndefined(accent),
       accentBreak,
-      id: typeof titleId === 'string' && titleId.trim() ? titleId : undefined,
+      id: textOrUndefined(titleId),
       className: cn(sectionHeaderHeadingVariants({ variant: effectiveVariant }))
     },
     title: visibleTitle,

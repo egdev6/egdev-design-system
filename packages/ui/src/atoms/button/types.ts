@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'neutral' | 'dark';
 export type ButtonSize = 'lg' | 'md' | 'sm';
@@ -75,7 +76,7 @@ export const buttonVariants = cva(
     '[&:not([aria-disabled=true]):active]:translate-y-px [&:not([aria-disabled=true]):active]:scale-97 [&:not([aria-disabled=true]):active]:duration-(--duration-press) [&:not([aria-disabled=true]):active]:ease-(--ease-snappy)',
     'focus-visible:outline-none focus-visible:[box-shadow:var(--shadow-focus)] focus-visible:ring-0',
     // #553: forced colors drops the box-shadow focus indicator, so a system-color line takes over behind forced-colors.
-    'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
+    forcedColorsFocusRing,
     'data-disabled:opacity-45 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:shadow-none data-disabled:translate-none data-disabled:scale-100',
     'data-[state=loading]:pointer-events-auto data-[state=loading]:opacity-100 data-[state=loading]:cursor-progress data-[state=loading]:translate-none data-[state=loading]:scale-100',
     'data-disabled:data-[state=loading]:pointer-events-none data-disabled:data-[state=loading]:opacity-45 data-disabled:data-[state=loading]:cursor-not-allowed',

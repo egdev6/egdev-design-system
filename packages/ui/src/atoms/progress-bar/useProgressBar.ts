@@ -1,6 +1,7 @@
 import type * as ProgressPrimitive from '@radix-ui/react-progress';
 import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
+import { normalizeHex6 } from '@/lib/color';
 import { type ProgressBarProps, progressBarFillVariants, progressBarVariants } from './types';
 
 /** Semantics Radix and the contract own even when unsupported code paths inject them. */
@@ -19,11 +20,6 @@ const FORBIDDEN = new Set([
   'getValueLabel',
   'asChild'
 ]);
-
-/** Match ColorSwatchGroup validation; length excludes a trailing newline accepted by the $ anchor. */
-function isHexColor(value: unknown): value is string {
-  return typeof value === 'string' && value.length === 7 && /^#[0-9a-fA-F]{6}$/.test(value);
-}
 
 type ProgressBarFillStyle = CSSProperties & { '--eg-progress-value': number; '--eg-progress-fill'?: string };
 export type UseProgressBarResult = {
@@ -48,7 +44,7 @@ export function useProgressBar(props: ProgressBarProps): UseProgressBarResult {
   const name = label?.trim() ? label : undefined;
   const text = valueText?.trim() ? valueText : undefined;
   const preset = size ?? 'sm';
-  const fillColor = (variant ?? 'default') === 'default' && isHexColor(color) ? color.toLowerCase() : undefined;
+  const fillColor = (variant ?? 'default') === 'default' ? normalizeHex6(color) : undefined;
   const valueStyle = { '--eg-progress-value': normalized === null ? 0 : normalized / 100 };
   return {
     rootProps: {

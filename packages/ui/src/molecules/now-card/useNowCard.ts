@@ -2,7 +2,9 @@
 
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { createContext, useContext, useId } from 'react';
+import { cardShellRecipe } from '../../lib/card-surface';
 import { cn } from '../../lib/cn';
+import { isNonBlank } from '../../lib/text';
 import { pulsoGlassCardVariants, surfaceVariants } from '../../primitives/surface/types';
 import type {
   NowCardBodyProps,
@@ -59,7 +61,7 @@ export function useNowCard({
   ...native
 }: NowCardProps): UseNowCardResult {
   const headingId = useId();
-  const valid = typeof title === 'string' && title.trim().length > 0;
+  const valid = isNonBlank(title);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('NowCard requires a non-empty title. Nothing was rendered.');
   }
@@ -95,7 +97,7 @@ export function useNowCard({
       'data-size': size,
       'data-badge': showBadge,
       className: cn(
-        surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }),
+        surfaceVariants({ ...cardShellRecipe, padding: 'none' }),
         nowCardVariants({ size }),
         pulsoGlassCardVariants({ hoverPaint: true }),
         className

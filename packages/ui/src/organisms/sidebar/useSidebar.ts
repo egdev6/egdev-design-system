@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import type { IconName } from '../../atoms/icon';
 import { surfaceVariants } from '../../primitives/surface';
 import {
@@ -43,7 +44,7 @@ export function useSidebar({
     }
     onCollapsedChange?.(next);
   };
-  const validProduct = product && typeof product.name === 'string' && product.name.trim() ? product : undefined;
+  const validProduct = product && isNonBlank(product.name) ? product : undefined;
   if (product && !validProduct && (typeof process === 'undefined' || process.env.NODE_ENV !== 'production')) {
     console.warn('Sidebar: product name must not be blank.');
   }

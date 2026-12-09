@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, HTMLAttributes, ReactElement, ReactNode, RefAttributes } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /** Corner radius preset mapped to --radius-*; neither preset changes the action's dimensions. */
 export type PressableRadius = 'md' | 'full';
@@ -73,7 +74,7 @@ export const pressableVariants = cva(
     'border-0 p-0 bg-transparent bg-none shadow-none text-inherit [font:inherit]',
     'focus-visible:outline-none focus-visible:[box-shadow:var(--shadow-focus)]',
     // #553: forced colors drops shadows, so hand off to a system-color outline.
-    'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]',
+    forcedColorsFocusRing,
     'disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed',
     'data-disabled:opacity-45 data-disabled:pointer-events-none data-disabled:cursor-not-allowed',
     'motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-spring',

@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef } from 'react';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /** Visual treatment: `default` well, `code` mono well, `prose` raised long-form sheet. */
 export type TextareaVariant = 'default' | 'code' | 'prose';
@@ -27,7 +28,11 @@ const well =
 
 export const textareaVariants = cva(
   // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-  'eg-textarea box-border w-full resize-y rounded-md border text-fg-default placeholder:text-fg-muted focus-visible:outline-none forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] transition-[border-color,box-shadow] ease-out duration-[var(--duration-fast)] motion-reduce:transition-none aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg aria-invalid:hover:border-status-danger aria-invalid:focus-visible:border-status-danger disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed',
+  [
+    'eg-textarea box-border w-full resize-y rounded-md border text-fg-default placeholder:text-fg-muted focus-visible:outline-none',
+    forcedColorsFocusRing,
+    'transition-[border-color,box-shadow] ease-out duration-[var(--duration-fast)] motion-reduce:transition-none aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg aria-invalid:hover:border-status-danger aria-invalid:focus-visible:border-status-danger disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed'
+  ],
   {
     variants: {
       variant: {

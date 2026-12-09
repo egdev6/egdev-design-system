@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import type { SectionHeaderLevel, SectionHeaderText } from '../section-header';
 import { normalizeText } from '../section-header/useSectionHeader';
 import { destination } from '../social-links/useSocialLinks';
@@ -97,8 +98,6 @@ function warn(message: string): void {
     console.warn(message);
   }
 }
-
-const isNonBlank = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
 /** An absent value takes its default silently; a supplied one that is not a readable string warns and falls back. */
 function textOrDefault(value: unknown, fallback: string, prop: string): string {

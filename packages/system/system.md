@@ -618,6 +618,10 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · — (Move menu, no dr
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - calendarGridAddVariants base: rounded-md → --radius-md
     - calendarGridAddVariants base: focus-visible:shadow-focus → --shadow-focus
+    - calendarGridAddVariants base: forced-colors:focus-visible:outline-solid →
+    - calendarGridAddVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - calendarGridAddVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - calendarGridAddVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - calendarGridDayNumberVariants base: font-display → --font-display
     - calendarGridDayNumberVariants base: text-heading-small → --text-heading-small
     - calendarGridDayVariants base: gap-2 → --spacing-2
@@ -632,6 +636,10 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · — (Move menu, no dr
     - calendarGridHeaderVariants base: pb-2 → --spacing-2
     - calendarGridLinkVariants base: rounded-sm → --radius-sm
     - calendarGridLinkVariants base: focus-visible:shadow-focus → --shadow-focus
+    - calendarGridLinkVariants base: forced-colors:focus-visible:outline-solid →
+    - calendarGridLinkVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - calendarGridLinkVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - calendarGridLinkVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - calendarGridListVariants base: p-0 → --spacing-0
     - calendarGridListVariants base: gap-2 → --spacing-2
     - calendarGridMetaVariants base: text-label-default → --text-label-default
@@ -1023,6 +1031,10 @@ catalog[] · docs/catalog.json · @egdev/ui · organism · — (native navigatio
     - tabBarLinkVariants base: text-label-default → --text-label-default
     - tabBarLinkVariants base: aria-[current=page]:before:rounded-full → --radius-full
     - tabBarLinkVariants base: focus-visible:shadow-focus → --shadow-focus
+    - tabBarLinkVariants base: forced-colors:focus-visible:outline-solid →
+    - tabBarLinkVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - tabBarLinkVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - tabBarLinkVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - tabBarListVariants base: p-0 → --spacing-0
     - tabBarVariants base: pt-1.5 → --spacing
     - tabBarVariants base: px-2 → --spacing-2
@@ -1279,6 +1291,10 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Dialog (native D4 com
     - paletteField base: py-1.5 → --spacing
     - paletteInput base: font-sans → --font-sans
     - paletteInput base: text-body-default → --text-body-default
+    - paletteInput base: forced-colors:focus-visible:outline-solid →
+    - paletteInput base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - paletteInput base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - paletteInput base: forced-colors:focus-visible:outline-[color:Highlight] →
     - paletteList base: py-1.5 → --spacing
     - paletteMessage base: p-3 → --spacing-3
     - paletteMessage base: text-body-default → --text-body-default
@@ -1521,6 +1537,10 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · DropdownMenu
     - menuItemVariants base: py-2.25 → --spacing
     - menuItemVariants base: rounded-md → --radius-md
     - menuItemVariants base: text-label-default → --text-label-default
+    - menuItemVariants base: forced-colors:focus-visible:outline-solid →
+    - menuItemVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - menuItemVariants base: forced-colors:focus-visible:-outline-offset-(--focus-width) → --focus-width
+    - menuItemVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - menuLabelVariants base: px-3 → --spacing-3
     - menuLabelVariants base: pt-2 → --spacing-2
     - menuLabelVariants base: pb-1 → --spacing-1
@@ -1603,8 +1623,10 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · —
     - moduleCardVariants base: data-[variant=banded]:p-0 → --spacing-0
     - moduleCardVariants base: data-[state=stopped]:shadow-none → unresolved
     - surfaceVariants({             tone: effectiveTone === 'overlay' ? 'surface-1' : 'surface-0',             elevation: 0,             padding: 'none',             radius: 'none'           }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
-    - surfaceVariants({             tone: effectiveTone === 'overlay' ? 'surface-3' : 'surface-2',             elevation: 0,             padding: 'none',             radius: 'none'           }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
-    - surfaceVariants({           tone: effectiveTone,           ...(effectiveTone === 'surface-1' ? { elevation: 1 } : {}),           padding: 'none',           radius: 'xl'         }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'overlay', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-3', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
   - actions: ReactNode; One or two supplied Button/Link controls. Absent/null/boolean omits the wrapper. One or two meaningful recovery Button/Link elements; null/boolean/empty fragments are unsupported. One or two meaningful Start/enable/details controls; null/boolean/empty fragments are unsupported. (components[] · packages/ui/src/molecules/module-card/types.ts)
   - children: ReactNode; Meaningful free body; error content explains the problem. Consumers own figures and related controls. (components[] · packages/ui/src/molecules/module-card/types.ts)
   - footer: ReactNode; Supplementary metadata and at most one utility control; never the primary actions. Omitted when absent/null/boolean. (components[] · packages/ui/src/molecules/module-card/types.ts)
@@ -1878,6 +1900,10 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · RadioGroup.Item / Tog
     - control base: rounded-lg → --radius-lg
     - control base: p-0 → --spacing-0
     - control base: focus-visible:shadow-focus → --shadow-focus
+    - control base: forced-colors:focus-visible:outline-solid →
+    - control base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - control base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - control base: forced-colors:focus-visible:outline-[color:Highlight] →
     - fallback base: text-cta-label → --text-cta-label
     - fallback base: font-sans → --font-sans
     - label base: text-cta-label → --text-cta-label
@@ -2004,17 +2030,29 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · Tabs
     - tabsTriggerVariants base: text-label-default → --text-label-default
     - tabsTriggerVariants variant=underline: after:rounded-full → --radius-full
     - tabsTriggerVariants variant=underline: data-[state=active]:after:shadow-[var(--shadow-state-indicator)] → --shadow-state-indicator
+    - tabsTriggerVariants variant=underline: forced-colors:focus-visible:outline-solid →
+    - tabsTriggerVariants variant=underline: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - tabsTriggerVariants variant=underline: forced-colors:focus-visible:-outline-offset-(--focus-width) → --focus-width
+    - tabsTriggerVariants variant=underline: forced-colors:focus-visible:outline-[color:Highlight] →
     - tabsTriggerVariants variant=segmented: px-3 → --spacing-3
     - tabsTriggerVariants variant=segmented: rounded-[calc(var(--radius-md)---spacing(0.75))] → --radius-md, --spacing
     - tabsTriggerVariants variant=segmented: data-[state=active]:shadow-[var(--shadow-edge-strong),var(--shadow-elev-1)] → --shadow-edge-strong, --shadow-elev-1
     - tabsTriggerVariants variant=segmented: data-[state=active]:before:rounded-[inherit] → unresolved
     - tabsTriggerVariants variant=segmented: focus-visible:shadow-focus → --shadow-focus
     - tabsTriggerVariants variant=segmented: data-[state=active]:focus-visible:shadow-focus → --shadow-focus
+    - tabsTriggerVariants variant=segmented: forced-colors:focus-visible:outline-solid →
+    - tabsTriggerVariants variant=segmented: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - tabsTriggerVariants variant=segmented: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - tabsTriggerVariants variant=segmented: forced-colors:focus-visible:outline-[color:Highlight] →
     - tabsTriggerVariants variant=outline: px-3 → --spacing-3
     - tabsTriggerVariants variant=outline: rounded-[calc(var(--radius-md)---spacing(0.75))] → --radius-md, --spacing
     - tabsTriggerVariants variant=outline: data-[state=active]:shadow-[var(--shadow-edge-strong)] → --shadow-edge-strong
     - tabsTriggerVariants variant=outline: focus-visible:shadow-focus → --shadow-focus
     - tabsTriggerVariants variant=outline: data-[state=active]:focus-visible:shadow-focus → --shadow-focus
+    - tabsTriggerVariants variant=outline: forced-colors:focus-visible:outline-solid →
+    - tabsTriggerVariants variant=outline: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - tabsTriggerVariants variant=outline: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - tabsTriggerVariants variant=outline: forced-colors:focus-visible:outline-[color:Highlight] →
     - tabsTriggerVariants {"variant":"underline","size":"md"}: px-3 → --spacing-3
     - tabsTriggerVariants {"variant":"underline","size":"sm"}: px-2 → --spacing-2
     - tabsTriggerVariants {"variant":"['segmented', 'outline']","labelWrap":"true"}: text-start → unresolved
@@ -2155,6 +2193,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Slot
     - buttonVariants base: rounded-md → --radius-md
     - buttonVariants base: font-sans → --font-sans
     - buttonVariants base: focus-visible:[box-shadow:var(--shadow-focus)] → --shadow-focus
+    - buttonVariants base: forced-colors:focus-visible:outline-solid →
+    - buttonVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - buttonVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - buttonVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - buttonVariants base: data-disabled:shadow-none → unresolved
     - buttonVariants variant=primary: [box-shadow:var(--shadow-btn-primary)] → --shadow-btn-primary
     - buttonVariants variant=primary: [&:not([aria-disabled=true]):not(:active):not(:focus-visible):hover]:[box-shadow:var(--shadow-btn-primary-hover)] → --shadow-btn-primary-hover
@@ -2207,6 +2249,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Checkbox
     - checkboxVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - checkboxVariants base: data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - checkboxVariants base: data-[state=indeterminate]:focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - checkboxVariants base: forced-colors:focus-visible:outline-solid →
+    - checkboxVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - checkboxVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - checkboxVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
   - checked: CheckboxCheckedState; Controlled state. When omitted, Radix manages state internally. (components[] · packages/ui/src/atoms/checkbox/types.ts)
   - defaultChecked: CheckboxCheckedState; Initial state for an uncontrolled checkbox. (components[] · packages/ui/src/atoms/checkbox/types.ts)
   - disabled: boolean; Prevents focus and activation without replacing the checked state. (components[] · packages/ui/src/atoms/checkbox/types.ts)
@@ -2287,6 +2333,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
     - dropzoneVariants base: font-sans → --font-sans
     - dropzoneVariants base: text-center → unresolved
     - dropzoneVariants base: focus-visible:shadow-focus → --shadow-focus
+    - dropzoneVariants base: forced-colors:focus-visible:outline-solid →
+    - dropzoneVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - dropzoneVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - dropzoneVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - dropzoneVariants variant=default: gap-1.5 → --spacing
     - dropzoneVariants variant=inline: gap-2.5 → --spacing
   - accept: string; Native picker filter only; dropped and pasted files are never silently rejected. (components[] · packages/ui/src/atoms/dropzone/types.ts)
@@ -2369,6 +2419,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Slot + AccessibleIcon
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - iconButtonVariants base: p-0 → --spacing-0
     - iconButtonVariants base: focus-visible:shadow-focus → --shadow-focus
+    - iconButtonVariants base: forced-colors:focus-visible:outline-solid →
+    - iconButtonVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - iconButtonVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - iconButtonVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - iconButtonVariants variant=ghost: rounded-md → --radius-md
     - iconButtonVariants variant=ghost: shadow-none → unresolved
     - iconButtonVariants variant=ghost: [&:not([data-disabled]):active:not(:focus-visible)]:shadow-btn-pressed → --shadow-btn-pressed
@@ -2421,6 +2475,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
     - inputControlVariants base: shadow-[var(--shadow-well)] → --shadow-well
     - inputControlVariants base: font-sans → --font-sans
     - inputControlVariants base: focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)] → --shadow-well, --shadow-focus
+    - inputControlVariants base: forced-colors:focus-visible:outline-solid →
+    - inputControlVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - inputControlVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - inputControlVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - inputControlVariants size=md: px-3 → --spacing-3
     - inputControlVariants size=md: py-2 → --spacing-2
     - inputControlVariants size=md: text-body-default → --text-body-default
@@ -2457,6 +2515,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Slot + VisuallyHidden
     - linkVariants base: text-label-default → --text-label-default
     - linkVariants base: focus-visible:[box-shadow:var(--shadow-focus)] → --shadow-focus
     - linkVariants base: focus-visible:rounded-sm → --radius-sm
+    - linkVariants base: forced-colors:focus-visible:outline-solid →
+    - linkVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - linkVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - linkVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - linkVariants variant=plain: pb-0 → --spacing-0
     - linkVariants variant=underlined: pb-0 → --spacing-0
     - linkVariants variant=quiet: pb-0 → --spacing-0
@@ -2571,6 +2633,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · RadioGroup
     - radioGroupItemVariants base: data-[state=checked]:shadow-[var(--shadow-state-selected)] → --shadow-state-selected
     - radioGroupItemVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - radioGroupItemVariants base: data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-solid →
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - radioGroupRootVariants orientation=vertical: gap-1 → --spacing-1
     - radioGroupRootVariants orientation=horizontal: gap-x-6 → --spacing-6
     - radioGroupRootVariants orientation=horizontal: gap-y-1 → --spacing-1
@@ -2598,6 +2664,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
     - searchTriggerVariants base: text-label-default → --text-label-default
     - searchTriggerVariants base: font-[var(--text-body-default--font-weight)] → --text-body-default--font-weight
     - searchTriggerVariants base: focus-visible:shadow-focus → --shadow-focus
+    - searchTriggerVariants base: forced-colors:focus-visible:outline-solid →
+    - searchTriggerVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - searchTriggerVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - searchTriggerVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - searchTriggerVariants base: [:root[data-eg-register=pulso]_.eg-topbar_&]:shadow-none → unresolved
     - searchTriggerVariants base: [:root[data-eg-register=pulso]_.eg-topbar_&]:focus-visible:shadow-focus → --shadow-focus
     - searchTriggerVariants base: forced-colors:[:root[data-eg-register=pulso]_.eg-topbar_&]:text-[color:ButtonText] → unresolved
@@ -2622,12 +2692,20 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Select
     - selectItemVariants base: pr-8 → --spacing-8
     - selectItemVariants base: font-sans → --font-sans
     - selectItemVariants base: text-body-default → --text-body-default
+    - selectItemVariants base: forced-colors:focus-visible:outline-solid →
+    - selectItemVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - selectItemVariants base: forced-colors:focus-visible:-outline-offset-(--focus-width) → --focus-width
+    - selectItemVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - selectTriggerVariants base: shadow-[var(--shadow-well)] → --shadow-well
     - selectTriggerVariants base: rounded-md → --radius-md
     - selectTriggerVariants base: font-sans → --font-sans
     - selectTriggerVariants base: text-left → unresolved
     - selectTriggerVariants base: focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)] → --shadow-well, --shadow-focus
     - selectTriggerVariants base: data-[state=open]:shadow-[var(--shadow-well),var(--shadow-focus)] → --shadow-well, --shadow-focus
+    - selectTriggerVariants base: forced-colors:focus-visible:outline-solid →
+    - selectTriggerVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - selectTriggerVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - selectTriggerVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - selectTriggerVariants size=md: pl-3 → --spacing-3
     - selectTriggerVariants size=md: pr-10 → --spacing-10
     - selectTriggerVariants size=md: py-2 → --spacing-2
@@ -2653,6 +2731,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Slider
     - sliderThumbVariants base: rounded-full → --radius-full
     - sliderThumbVariants base: shadow-[var(--shadow-elev-1)] → --shadow-elev-1
     - sliderThumbVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - sliderThumbVariants base: forced-colors:focus-visible:outline-solid →
+    - sliderThumbVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - sliderThumbVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - sliderThumbVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - sliderTrackVariants base: rounded-full → --radius-full
     - sliderTrackVariants base: shadow-[var(--shadow-well)] → --shadow-well
   - defaultValue: number; Initial value when uncontrolled, clamped to [min, max]. Falls back to min when omitted. (components[] · packages/ui/src/atoms/slider/types.ts)
@@ -2727,6 +2809,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Switch
     - switchVariants base: data-[state=checked]:shadow-[var(--shadow-state-selected)] → --shadow-state-selected
     - switchVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - switchVariants base: data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - switchVariants base: forced-colors:focus-visible:outline-solid →
+    - switchVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - switchVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - switchVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
   - checked: boolean; Controlled on/off state. When omitted the switch is uncontrolled and starts from defaultChecked. (components[] · packages/ui/src/atoms/switch/types.ts)
   - defaultChecked: boolean; Initial on/off state when uncontrolled. (components[] · packages/ui/src/atoms/switch/types.ts)
   - disabled: boolean; Removes the switch from the Tab order and blocks toggling; dims it to 45% opacity. (components[] · packages/ui/src/atoms/switch/types.ts)
@@ -2740,6 +2826,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - Textarea (components[] · packages/ui/src/atoms/textarea/types.ts): Bare multi-line plain-text control; the ref targets the native textarea.
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - textareaVariants base: rounded-md → --radius-md
+    - textareaVariants base: forced-colors:focus-visible:outline-solid →
+    - textareaVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - textareaVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - textareaVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - textareaVariants variant=default: px-3 → --spacing-3
     - textareaVariants variant=default: py-2 → --spacing-2
     - textareaVariants variant=default: shadow-[var(--shadow-well)] → --shadow-well
@@ -2772,6 +2862,10 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · Toggle + AccessibleIcon
     - toggleVariants base: data-[state=on]:[box-shadow:var(--shadow-edge-strong),var(--shadow-elev-1)] → --shadow-edge-strong, --shadow-elev-1
     - toggleVariants base: focus-visible:[box-shadow:var(--shadow-focus)] → --shadow-focus
     - toggleVariants base: data-[state=on]:focus-visible:[box-shadow:var(--shadow-focus)] → --shadow-focus
+    - toggleVariants base: forced-colors:focus-visible:outline-solid →
+    - toggleVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - toggleVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - toggleVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - toggleVariants size=sm: px-2 → --spacing-2
     - toggleVariants size=md: px-3 → --spacing-3
     - toggleVariants size=lg: px-3 → --spacing-3
@@ -2865,6 +2959,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · native button / Slot
     - pressableVariants base: shadow-none → unresolved
     - pressableVariants base: text-inherit → unresolved
     - pressableVariants base: focus-visible:[box-shadow:var(--shadow-focus)] → --shadow-focus
+    - pressableVariants base: forced-colors:focus-visible:outline-solid →
+    - pressableVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - pressableVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - pressableVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - pressableVariants radius=md: rounded-md → --radius-md
     - pressableVariants radius=full: rounded-full → --radius-full
   - asChild: boolean; Merge onto one compatible host through Radix Slot instead of rendering a native button. (components[] · packages/ui/src/primitives/pressable/types.ts)
@@ -2946,8 +3044,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · Slot
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'full' }) · packages/ui/src/molecules/menu/types.ts; see Surface anatomy
     - surfaceVariants({ tone: 'overlay', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/menu/useMenu.ts; see Surface anatomy
     - surfaceVariants({             tone: effectiveTone === 'overlay' ? 'surface-1' : 'surface-0',             elevation: 0,             padding: 'none',             radius: 'none'           }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
-    - surfaceVariants({             tone: effectiveTone === 'overlay' ? 'surface-3' : 'surface-2',             elevation: 0,             padding: 'none',             radius: 'none'           }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
-    - surfaceVariants({           tone: effectiveTone,           ...(effectiveTone === 'surface-1' ? { elevation: 1 } : {}),           padding: 'none',           radius: 'xl'         }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'overlay', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-3', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/molecules/nav-list/useNavList.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }) · packages/ui/src/molecules/notice/types.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-0', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/now-card/useNowCard.ts; see Surface anatomy
@@ -3541,6 +3641,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - liveBandVodPlayVariants base: forced-colors:text-[color:CanvasText] → unresolved
     - liveBandVodVariants base: focus-visible:shadow-focus → --shadow-focus
     - liveBandVodVariants base: [:root[data-eg-register=pulso]_&:not(:focus-visible)]:[box-shadow:none] → unresolved
+    - liveBandVodVariants managed=true: forced-colors:focus-visible:outline-solid →
+    - liveBandVodVariants managed=true: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - liveBandVodVariants managed=true: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - liveBandVodVariants managed=true: forced-colors:focus-visible:outline-[color:Highlight] →
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ padding: 'none' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'full' }) · packages/ui/src/organisms/live-band/useLiveBand.ts; see Surface anatomy
@@ -3590,6 +3694,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - panelBodyVariants base: gap-4 → --spacing-4
     - panelBodyVariants base: p-4 → --spacing-4
     - panelBodyVariants base: rounded-none → --radius-none
+    - panelBodyVariants fill=true: forced-colors:focus-visible:outline-solid →
+    - panelBodyVariants fill=true: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - panelBodyVariants fill=true: forced-colors:focus-visible:-outline-offset-(--focus-width) → --focus-width
+    - panelBodyVariants fill=true: forced-colors:focus-visible:outline-[color:Highlight] →
     - surfaceVariants({ tone: bandTone, elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/panel/usePanel.ts; see Surface anatomy
 ### PanelFooter
 - PanelFooter (components[] · packages/ui/src/molecules/panel/types.ts · @egdev/ui): Supplied supplementary metadata/utility zone, not a footer landmark.
@@ -3611,6 +3719,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - popoverButtonVariants base: rounded-md → --radius-md
     - popoverButtonVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-solid →
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
 ### PopoverContent
 - PopoverContent (components[] · packages/ui/src/molecules/popover/types.ts · @egdev/ui): Internally portalled named dialog on the existing Surface overlay treatment.
   - Visual anatomy (source classes; unresolved is not a guessed value):
@@ -3621,6 +3733,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - popoverButtonVariants base: rounded-md → --radius-md
     - popoverButtonVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-solid →
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - popoverButtonVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
 ### ProjectCardBackdrop
 - ProjectCardBackdrop (components[] · packages/ui/src/molecules/project-card/types.ts · @egdev/ui): Decorative backdrop; supply a single image with empty alt.
   - Visual anatomy (source classes; unresolved is not a guessed value):
@@ -3673,8 +3789,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'full' }) · packages/ui/src/molecules/menu/types.ts; see Surface anatomy
     - surfaceVariants({ tone: 'overlay', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/menu/useMenu.ts; see Surface anatomy
     - surfaceVariants({             tone: effectiveTone === 'overlay' ? 'surface-1' : 'surface-0',             elevation: 0,             padding: 'none',             radius: 'none'           }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
-    - surfaceVariants({             tone: effectiveTone === 'overlay' ? 'surface-3' : 'surface-2',             elevation: 0,             padding: 'none',             radius: 'none'           }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
-    - surfaceVariants({           tone: effectiveTone,           ...(effectiveTone === 'surface-1' ? { elevation: 1 } : {}),           padding: 'none',           radius: 'xl'         }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'overlay', padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'xl' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
+    - surfaceVariants({ tone: 'surface-3', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/module-card/useModuleCard.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-2', elevation: 0, padding: 'none', radius: 'md' }) · packages/ui/src/molecules/nav-list/useNavList.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-1', elevation: 1, padding: 'none', radius: 'lg' }) · packages/ui/src/molecules/notice/types.ts; see Surface anatomy
     - surfaceVariants({ tone: 'surface-0', elevation: 0, padding: 'none', radius: 'none' }) · packages/ui/src/molecules/now-card/useNowCard.ts; see Surface anatomy
@@ -3737,6 +3855,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - toastViewportVariants base: gap-2 → --spacing-2
     - toastViewportVariants base: p-0 → --spacing-0
     - toastViewportVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - toastViewportVariants base: forced-colors:focus-visible:outline-solid →
+    - toastViewportVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - toastViewportVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - toastViewportVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - toastViewportVariants base: rounded-lg → --radius-lg
 ### TopBarBrand
 - TopBarBrand (components[] · packages/ui/src/organisms/top-bar/types.ts · @egdev/ui): Consumer-supplied leading identity; a home link is customary but not required.
@@ -3863,6 +3985,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - dropzoneVariants base: font-sans → --font-sans
     - dropzoneVariants base: text-center → unresolved
     - dropzoneVariants base: focus-visible:shadow-focus → --shadow-focus
+    - dropzoneVariants base: forced-colors:focus-visible:outline-solid →
+    - dropzoneVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - dropzoneVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - dropzoneVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - dropzoneVariants variant=default: gap-1.5 → --spacing
     - dropzoneVariants variant=inline: gap-2.5 → --spacing
 ### footerHeadingVariants
@@ -3919,6 +4045,10 @@ catalog[] · docs/catalog.json · @egdev/ui · primitive · VisuallyHidden
     - radioGroupItemVariants base: data-[state=checked]:shadow-[var(--shadow-state-selected)] → --shadow-state-selected
     - radioGroupItemVariants base: focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
     - radioGroupItemVariants base: data-[state=checked]:focus-visible:shadow-[var(--shadow-focus)] → --shadow-focus
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-solid →
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-(length:--focus-width) → --focus-width
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-offset-(--focus-offset) → --focus-offset
+    - radioGroupItemVariants base: forced-colors:focus-visible:outline-[color:Highlight] →
     - radioGroupRootVariants orientation=vertical: gap-1 → --spacing-1
     - radioGroupRootVariants orientation=horizontal: gap-x-6 → --spacing-6
     - radioGroupRootVariants orientation=horizontal: gap-y-1 → --spacing-1

@@ -11,6 +11,8 @@ import {
   useState
 } from 'react';
 import { cn } from '@/lib/cn';
+import { stripProps } from '@/lib/native-props';
+import { isNonBlank, textOrUndefined } from '@/lib/text';
 import {
   type CarouselItem,
   type CarouselMessages,
@@ -75,6 +77,7 @@ type CarouselResult = {
   slides: Slide[];
 };
 
+const rootLabelReset = stripProps({}, ['aria-label']);
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 /** Alignment drift below half a CSS pixel is rounding noise, not a misaligned slide. */
 const ALIGN_TOLERANCE = 0.5;
@@ -104,7 +107,7 @@ function updateCoverflow(viewport: HTMLDivElement) {
 function localize(messages: CarouselProps['messages']): CarouselMessages {
   const text = (key: Exclude<keyof CarouselMessages, 'position'>) => {
     const candidate = messages?.[key];
-    return typeof candidate === 'string' && candidate.trim() ? candidate : defaultCarouselMessages[key];
+    return textOrUndefined(candidate) ?? defaultCarouselMessages[key];
   };
   return {
     previousSlide: text('previousSlide'),
@@ -116,7 +119,7 @@ function localize(messages: CarouselProps['messages']): CarouselMessages {
     position: (current, total, label) => {
       try {
         const candidate = messages?.position?.(current, total, label);
-        if (typeof candidate === 'string' && candidate.trim()) {
+        if (isNonBlank(candidate)) {
           return candidate;
         }
       } catch {
@@ -516,7 +519,7 @@ export function useCarousel({
       ...rest,
       ref: root,
       role: 'group',
-      'aria-label': undefined,
+      ...rootLabelReset,
       'aria-labelledby': labelId,
       'aria-roledescription': messages.carousel,
       'aria-describedby': describedBy,

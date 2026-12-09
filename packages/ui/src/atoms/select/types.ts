@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef } from 'react';
+import { forcedColorsFocusRing, forcedColorsInsetFocusRing } from '../../lib/focus-ring';
 
 export type SelectSize = 'md' | 'sm';
 
@@ -72,7 +73,11 @@ export type SelectProps = SelectTriggerNativeProps & {
 
 export const selectTriggerVariants = cva(
   // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-  'eg-select relative inline-flex items-center w-full box-border m-0 border-solid border-(length:--border-width) bg-surface-0 bg-none shadow-[var(--shadow-well)] border-border-control rounded-md font-sans text-fg-default text-left data-placeholder:text-fg-muted hover:border-fg-muted focus-visible:outline-none focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)] data-[state=open]:outline-none data-[state=open]:shadow-[var(--shadow-well),var(--shadow-focus)] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] forced-colors:data-[state=open]:outline-solid forced-colors:data-[state=open]:outline-(length:--focus-width) forced-colors:data-[state=open]:outline-offset-(--focus-offset) forced-colors:data-[state=open]:outline-[color:Highlight] aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg aria-invalid:hover:border-status-danger aria-invalid:focus-visible:border-status-danger aria-invalid:data-[state=open]:border-status-danger disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed transition-colors ease-out duration-[var(--duration-fast)] motion-reduce:transition-none',
+  [
+    'eg-select relative inline-flex items-center w-full box-border m-0 border-solid border-(length:--border-width) bg-surface-0 bg-none shadow-[var(--shadow-well)] border-border-control rounded-md font-sans text-fg-default text-left data-placeholder:text-fg-muted hover:border-fg-muted focus-visible:outline-none focus-visible:shadow-[var(--shadow-well),var(--shadow-focus)] data-[state=open]:outline-none data-[state=open]:shadow-[var(--shadow-well),var(--shadow-focus)]',
+    forcedColorsFocusRing,
+    'forced-colors:data-[state=open]:outline-solid forced-colors:data-[state=open]:outline-(length:--focus-width) forced-colors:data-[state=open]:outline-offset-(--focus-offset) forced-colors:data-[state=open]:outline-[color:Highlight] aria-invalid:border-status-danger aria-invalid:border-(length:--border-width-invalid) aria-invalid:bg-status-danger-bg aria-invalid:hover:border-status-danger aria-invalid:focus-visible:border-status-danger aria-invalid:data-[state=open]:border-status-danger disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed transition-colors ease-out duration-[var(--duration-fast)] motion-reduce:transition-none'
+  ],
   {
     variants: {
       size: {
@@ -90,7 +95,11 @@ export const selectContentVariants = cva(
 
 export const selectItemVariants = cva(
   // #553: the indicator sits inside the box here, so the forced-colors line does too (an outer offset would be clipped).
-  'relative flex items-center gap-3 rounded-md px-3 py-2 pr-8 font-sans text-body-default text-fg-secondary cursor-pointer outline-none data-highlighted:bg-fg-default/6 data-highlighted:text-fg-default focus-visible:ring-[length:var(--focus-width)] focus-visible:ring-inset focus-visible:ring-focus-ring-inverse forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:-outline-offset-(--focus-width) forced-colors:focus-visible:outline-[color:Highlight] data-[state=checked]:text-fg-default data-disabled:opacity-45 data-disabled:pointer-events-none transition-colors ease-out duration-[var(--duration-fast)] motion-reduce:transition-none'
+  [
+    'relative flex items-center gap-3 rounded-md px-3 py-2 pr-8 font-sans text-body-default text-fg-secondary cursor-pointer outline-none data-highlighted:bg-fg-default/6 data-highlighted:text-fg-default focus-visible:ring-[length:var(--focus-width)] focus-visible:ring-inset focus-visible:ring-focus-ring-inverse',
+    forcedColorsInsetFocusRing,
+    'data-[state=checked]:text-fg-default data-disabled:opacity-45 data-disabled:pointer-events-none transition-colors ease-out duration-[var(--duration-fast)] motion-reduce:transition-none'
+  ]
 );
 
 export const selectChevronVariants = cva(

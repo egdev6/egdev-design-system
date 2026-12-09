@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { forcedColorsInsetFocusRing } from '../../lib/focus-ring';
 
 /** Static tonal hierarchy, independent of child interaction. */
 export type PanelVariant = 'default' | 'banded';
@@ -163,7 +164,7 @@ export const panelBodyVariants = cva(['eg-panel__body flex flex-col gap-4', zone
         'min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] has-[>[data-fill]]:[scrollbar-gutter:auto]',
         'focus-visible:outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-focus-ring',
         // #553: the indicator sits inside the box here, so the forced-colors line does too (an outer offset would be clipped).
-        'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:-outline-offset-(--focus-width) forced-colors:focus-visible:outline-[color:Highlight]'
+        forcedColorsInsetFocusRing
       ]
     }
   }

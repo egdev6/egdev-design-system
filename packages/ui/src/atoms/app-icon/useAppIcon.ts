@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/cn';
+import { ariaLabelledByReset } from '@/lib/native-props';
 import { surfaceVariants } from '../../primitives/surface';
 import { type AppIconProps, appIconFallbackVariants, appIconImageVariants, appIconVariants } from './types';
 
@@ -41,7 +42,7 @@ export function useAppIcon(props: AppIconProps): AppIconResult {
       ...rest,
       role: name ? 'img' : undefined,
       'aria-label': name,
-      'aria-labelledby': undefined,
+      ...ariaLabelledByReset,
       'aria-hidden': name ? undefined : true,
       className: cn(
         surfaceVariants({ tone: 'surface-1', elevation: 0, radius: 'md', padding: 'none' }),

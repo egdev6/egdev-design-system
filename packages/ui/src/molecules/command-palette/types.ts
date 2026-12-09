@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority';
 import type { ReactElement } from 'react';
 import type { IconName } from '../../atoms/icon';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 
 /** A single action in the palette. */
 export type CommandPaletteItem = {
@@ -72,7 +73,7 @@ export const paletteField = cva(
 export const paletteInput = cva([
   'h-11 min-w-0 flex-1 bg-transparent border-0 outline-none font-sans text-body-default text-fg-default placeholder:text-fg-muted',
   // #553: system-color focus when the field's colored underline may blend into the canvas.
-  'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
+  forcedColorsFocusRing
 ]);
 export const paletteFocusUnderline = cva(
   'absolute bottom-0 inset-x-3 h-0.5 bg-focus-ring opacity-0 group-focus-within:opacity-100'

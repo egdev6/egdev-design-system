@@ -2,6 +2,7 @@ import type * as ToastPrimitive from '@radix-ui/react-toast';
 import { cva } from 'class-variance-authority';
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { forcedColorsFocusRing } from '../../lib/focus-ring';
 import { type NoticeTone, noticeVariants } from '../notice';
 
 /** Semantic toast tone; loading pairs with promise lifecycles and stays mounted until settled. */
@@ -205,7 +206,11 @@ export function toastVariants(tone: ToastTone = 'neutral'): string {
 
 export const toastViewportVariants = cva(
   // #553: forced colors drops box-shadow, so a system-color line stands in for the focus indicator.
-  'eg-toast-viewport fixed z-toast m-0 flex list-none flex-col gap-2 p-0 w-[min(calc(100vw-2*var(--space-6)),calc(var(--space-24)*4))] outline-none focus-visible:shadow-[var(--shadow-focus)] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight] rounded-lg',
+  [
+    'eg-toast-viewport fixed z-toast m-0 flex list-none flex-col gap-2 p-0 w-[min(calc(100vw-2*var(--space-6)),calc(var(--space-24)*4))] outline-none focus-visible:shadow-[var(--shadow-focus)]',
+    forcedColorsFocusRing,
+    'rounded-lg'
+  ],
   {
     variants: {
       placement: {

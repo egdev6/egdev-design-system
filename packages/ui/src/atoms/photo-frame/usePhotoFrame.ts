@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/cn';
+import { textOrUndefined } from '@/lib/text';
 import { surfaceVariants } from '../../primitives/surface';
 import type {
   PhotoFrameCaptionPlacement,
@@ -93,7 +94,7 @@ export function usePhotoFrame({
       ? requestedFocalPoint
       : 'center';
   const fit: PhotoFrameFit = requestedFit === 'contain' ? 'contain' : 'cover';
-  const caption = typeof imageCaption === 'string' && imageCaption.trim() ? imageCaption : undefined;
+  const caption = textOrUndefined(imageCaption);
   // At up to 2:1, the width-relative overlap cannot cover more than a quarter of the image height.
   const placement: PhotoFrameCaptionPlacement =
     requestedPlacement === 'overlay' && caption !== undefined && ratio !== undefined && ratio <= 2

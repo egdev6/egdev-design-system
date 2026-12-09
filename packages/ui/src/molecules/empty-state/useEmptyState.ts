@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import type { IconName } from '../../atoms/icon';
 import { cn } from '../../lib/cn';
+import { isNonBlank, textOrUndefined } from '../../lib/text';
 import {
   type EmptyStateLevel,
   type EmptyStateProps,
@@ -35,13 +36,13 @@ export function useEmptyState({
   className,
   ...rest
 }: EmptyStateProps): UseEmptyStateResult {
-  const valid = typeof title === 'string' && title.trim().length > 0;
+  const valid = isNonBlank(title);
   if ((typeof process === 'undefined' || process.env.NODE_ENV !== 'production') && !valid) {
     console.warn('EmptyState requires a non-empty title. Nothing was rendered.');
   }
   // Any rank outside 2 to 6 (including 1, which belongs to the page header) falls back silently.
   const rank: EmptyStateLevel = [2, 3, 4, 5, 6].includes(level) ? level : 3;
-  const text = typeof description === 'string' && description.trim().length > 0 ? description : null;
+  const text = textOrUndefined(description) ?? null;
   const action = actions == null || typeof actions === 'boolean' ? null : actions;
   // Remove the protected native semantics even at untyped/JavaScript boundaries: the root is a passive, unnamed
   // generic container with no role, live region, focus stop or raw content, and it exposes no ref (React 19 hands

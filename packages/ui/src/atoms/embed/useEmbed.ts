@@ -9,6 +9,7 @@ import {
   useState
 } from 'react';
 import { cn } from '@/lib/cn';
+import { isNonBlank } from '@/lib/text';
 import { surfaceVariants } from '../../primitives/surface';
 import {
   type EmbedProps,
@@ -34,11 +35,14 @@ type SourceStatus = 'absent' | 'accepted' | 'rejected';
  * treated as unparsable.
  */
 function sourceStatus(src: unknown): SourceStatus {
-  if (src === undefined || src === null || (typeof src === 'string' && src.trim() === '')) {
+  if (src === undefined || src === null) {
     return 'absent';
   }
   if (typeof src !== 'string') {
     return 'rejected';
+  }
+  if (!isNonBlank(src)) {
+    return 'absent';
   }
   try {
     const { protocol } = new URL(src, 'http://embed.invalid');
@@ -110,7 +114,7 @@ export function useEmbed(props: EmbedProps): UseEmbedResult {
     className,
     ...rest
   } = props;
-  const named = typeof label === 'string' && label.trim().length > 0;
+  const named = isNonBlank(label);
   const passthrough: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(rest)) {
     if (!owned.has(key)) {

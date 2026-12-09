@@ -10,6 +10,8 @@ import {
   useState
 } from 'react';
 import { cn } from '@/lib/cn';
+import { stripProps } from '@/lib/native-props';
+import { isNonBlank, textOrUndefined } from '@/lib/text';
 import {
   type CountdownProps,
   type CountdownUnits,
@@ -46,6 +48,21 @@ const defaults = {
 };
 const defaultUnits: CountdownUnits = ['days', 'hours', 'minutes', 'seconds'];
 const unitKeys = ['days', 'hours', 'minutes', 'seconds'];
+const rootSemanticResets = stripProps({}, [
+  'role',
+  'aria-label',
+  'aria-labelledby',
+  'aria-live',
+  'aria-atomic',
+  'aria-hidden'
+]);
+const rootContentResets = stripProps({}, [
+  'tabIndex',
+  'accessKey',
+  'contentEditable',
+  'children',
+  'dangerouslySetInnerHTML'
+]);
 
 /** Safe-integer Unix milliseconds whose UTC year is 1–9999; nothing is coerced. */
 const isValidDeadline = (deadline: unknown): deadline is number => {
@@ -56,14 +73,8 @@ const isValidDeadline = (deadline: unknown): deadline is number => {
   return year >= 1 && year <= 9999;
 };
 
-const isBlank = (text: unknown): boolean => typeof text !== 'string' || text.trim() === '';
-
-/** Supplied non-blank text, otherwise the documented English fallback. */
-const textOr = (text: unknown, fallback: string): string =>
-  typeof text === 'string' && !isBlank(text) ? text : fallback;
-
 const isUnits = (units: unknown): units is CountdownUnits =>
-  Array.isArray(units) && units.length === 4 && units.every((name) => !isBlank(name));
+  Array.isArray(units) && units.length === 4 && units.every(isNonBlank);
 
 /** Fixed 86400-second days (unbounded); hours, minutes and seconds padded to two digits. */
 const fields = (seconds: number): string[] => [
@@ -100,12 +111,12 @@ export const useCountdown = ({
   const key = valid ? deadline + 0 : null;
 
   const blank = [
-    label !== undefined && isBlank(label) ? 'label' : '',
+    label !== undefined && !isNonBlank(label) ? 'label' : '',
     units !== undefined && !isUnits(units) ? 'units' : '',
-    initializingText !== undefined && isBlank(initializingText) ? 'initializingText' : '',
-    expiredText !== undefined && isBlank(expiredText) ? 'expiredText' : '',
-    unavailableText !== undefined && isBlank(unavailableText) ? 'unavailableText' : '',
-    key !== null && isBlank(deadlineText) ? 'deadlineText' : ''
+    initializingText !== undefined && !isNonBlank(initializingText) ? 'initializingText' : '',
+    expiredText !== undefined && !isNonBlank(expiredText) ? 'expiredText' : '',
+    unavailableText !== undefined && !isNonBlank(unavailableText) ? 'unavailableText' : '',
+    key !== null && !isNonBlank(deadlineText) ? 'deadlineText' : ''
   ]
     .filter(Boolean)
     .join(', ');
@@ -180,10 +191,10 @@ export const useCountdown = ({
   const state: CountdownState =
     key === null ? 'unavailable' : current === undefined ? 'initializing' : current.expired ? 'expired' : 'running';
   const statusText = {
-    initializing: textOr(initializingText, defaults.initializingText),
+    initializing: textOrUndefined(initializingText) ?? defaults.initializingText,
     running: undefined,
-    expired: textOr(expiredText, defaults.expiredText),
-    unavailable: textOr(unavailableText, defaults.unavailableText)
+    expired: textOrUndefined(expiredText) ?? defaults.expiredText,
+    unavailable: textOrUndefined(unavailableText) ?? defaults.unavailableText
   }[state];
   // Pure UTC ISO conversion of the supplied instant: deterministic on server and client.
   const dateTime = key === null ? undefined : new Date(key).toISOString();
@@ -195,7 +206,7 @@ export const useCountdown = ({
           id: timeId,
           dateTime,
           className: cn(countdownDateVariants({ tone }), hasAction && countdownFooterDateVariants()),
-          children: textOr(deadlineText, dateTime)
+          children: textOrUndefined(deadlineText) ?? dateTime
         };
   const names = isUnits(units) ? units : defaultUnits;
   const values = current ? fields(current.seconds) : [];
@@ -218,25 +229,16 @@ export const useCountdown = ({
   return {
     rootProps: {
       ...rest,
-      role: undefined,
-      'aria-label': undefined,
-      'aria-labelledby': undefined,
-      'aria-live': undefined,
-      'aria-atomic': undefined,
-      'aria-hidden': undefined,
+      ...rootSemanticResets,
       ...(hasAction ? undefined : timerProps),
-      tabIndex: undefined,
-      accessKey: undefined,
-      contentEditable: undefined,
-      children: undefined,
-      dangerouslySetInnerHTML: undefined,
+      ...rootContentResets,
       'data-state': state,
       className: cn(countdownRootVariants({ tone }), className)
     },
     labelProps: {
       id: labelId,
       className: cn(countdownLabelVariants({ tone })),
-      children: textOr(label, defaults.label)
+      children: textOrUndefined(label) ?? defaults.label
     },
     row: current
       ? {
