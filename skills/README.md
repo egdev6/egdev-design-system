@@ -15,7 +15,7 @@ No se han traído las que dependen del flujo de GitHub Projects de Stack & Flow 
 
 ## Prop naming
 
-The [canonical registry](_shared/prop-naming.json) and [generated view](../docs/prop-naming.md) support every spec, implementation and audit. Follow the [shared workflow](_shared/component-contract.md#prop-naming-registry): mandatory meaning/name/alias lookup for new or changed own props, exact convention IDs/proposals/exceptions in specs and issue handoffs, and separate convention approval. Run `pnpm props:check` and `pnpm test:props`; regenerate JSON changes with `pnpm props:docs`, never edit the view manually.
+The [canonical registry](_shared/prop-naming.json) and [generated view](../docs/prop-naming.md) support every spec, implementation and audit. Follow the [shared workflow](_shared/component-contract.md#prop-naming-registry): mandatory meaning/name/alias lookup for new or changed own props, exact convention IDs/proposals/exceptions in specs and issue handoffs, and separate convention approval. After registry changes, run `pnpm generate`, `pnpm generate:check` and `pnpm test:props`; never edit the view manually.
 
 ## Flujo de componentes
 

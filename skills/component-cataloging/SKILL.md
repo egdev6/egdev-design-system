@@ -57,4 +57,6 @@ Devuelve la plantilla de catalogación bajo `## Borrador de decisión de catalog
 - Siguiente paso:
 ```
 
-Si mantener/reutilizar basta sin cambiar promesas, entrega la recomendación sin iniciar implementación. Para variantes, composición genérica, extracción, componentes nuevos o cambios de promesas, tras aprobar la decisión sigue [component-spec-proposer](../component-spec-proposer/SKILL.md) y su [plantilla](../_shared/component-spec-template.md). Aprobar la ficha no aprueba el plan de [component-contributor](../component-contributor/SKILL.md) ni autoriza código. Catálogo solo autorizado: `scripts/catalog_data.py` y `python3 scripts/build_catalog.py`, nunca editar el generado. Informa archivos/comprobaciones/pendientes; sin aprobación nativa ni gates GitHub.
+Si mantener/reutilizar basta sin cambiar promesas, entrega la recomendación sin iniciar implementación. Para variantes, composición genérica, extracción, componentes nuevos o cambios de promesas, tras aprobar la decisión sigue [component-spec-proposer](../component-spec-proposer/SKILL.md) y su [plantilla](../_shared/component-spec-template.md). Aprobar la ficha no aprueba el plan de [component-contributor](../component-contributor/SKILL.md) ni autoriza código. Informa archivos/comprobaciones/pendientes; sin aprobación nativa ni gates GitHub.
+
+For authorized catalog changes, edit `scripts/catalog_data.py`, then run `pnpm generate` and `pnpm generate:check`. Never edit the generated catalog by hand.

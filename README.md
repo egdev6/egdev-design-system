@@ -93,7 +93,7 @@ The approved CLI design is [docs/distribution/egdev-ds-cli.md](docs/distribution
 
 ### Work on the design system
 
-Requires Node.js 24 and pnpm 10.34.6 (`packageManager`).
+Requires Node.js 24 and pnpm 10.34.6 (`packageManager`). Artifact generation also needs Python 3.
 
 ```bash
 pnpm install
@@ -113,18 +113,21 @@ pnpm build
 | `pnpm typecheck` | Type-checks the root and every package. |
 | `pnpm lint` | Runs Biome checks (`pnpm format` applies fixes). |
 | `pnpm build` | Builds every package. |
+| `pnpm generate` | Regenerates tokens, the catalog, prop naming docs, the artifact, `system.md` and MCP README examples in order. |
+| `pnpm generate:check` | Checks the generated artifacts without changing the worktree and names the first stale output. |
 | `pnpm tokens` | Compiles `tokens.css` from `theme.css`. |
 | `pnpm test:tokens` | Compiles and checks the source, aliases and parity. |
 | `pnpm release:pack` | Builds the workspace and writes the release tarballs and `release.json` to `release/`. |
 | `pnpm test:cli` | Runs the `egdev-ds` tests. |
 | `pnpm test:cli:consumer` | Runs `egdev-ds` end to end (npm + Vite, pnpm + Next.js). |
-| `pnpm artifact` | Builds the `@egdev/system` design-system artifact. |
+| `pnpm catalog` | Regenerates `docs/catalog.json` and `docs/CATALOGO.md` from the catalog source. |
+| `pnpm artifact --write` | Builds the `@egdev/system` design-system artifact. |
 | `pnpm system:docs` | Regenerates `system.md`. |
 | `pnpm props:check` | Validates the prop naming registry. |
 
-`pnpm test` uses a two-worker default budget. The pre-push hook runs `pnpm test:prepush`, which delegates to it with a 30 s default test and hook timeout so a loaded machine does not block a correct push; heavy TypeScript, docgen and CSS-build tests get a shared larger budget in every run. CI and `pnpm test` keep Vitest's default timeout for everything else. Watch and coverage commands retain their existing behavior.
+`pnpm test` uses a two-worker default budget. The pre-push hook runs `pnpm generate:check` and `pnpm test:prepush`. The latter delegates to `pnpm test` with a 30 s default test and hook timeout so a loaded machine does not block a correct push; heavy TypeScript, docgen and CSS-build tests get a shared larger budget in every run. CI and `pnpm test` keep Vitest's default timeout for everything else. Watch and coverage commands retain their existing behavior.
 
-CI (`.github/workflows/build-and-test.yml`) runs two jobs: **Verify** (lint, prop naming, typecheck, build, unit, CLI, token and package tests) and **egdev-ds end to end**.
+CI (`.github/workflows/build-and-test.yml`) runs two jobs: **Verify** (lint, artifact drift, prop naming, typecheck, build, unit, CLI, token and package tests) and **egdev-ds end to end**.
 
 ## Architecture
 

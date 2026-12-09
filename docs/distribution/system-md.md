@@ -50,6 +50,6 @@ For templates and section organisms, anatomy also includes source JSX child/slot
 
 The optional **Pulso token scope** section copies the opted-in website declarations from `tokenScopes[]` and shows the selector, source and Grafito counterpart (or **No default**). These rows are separate from the default token tables used to trace an artboard. They describe an authored CSS scope, not resolved colors or feature-dependent fallbacks. The installed CLI and `get_design_system_md` use the same renderer; older artifacts without scopes omit the section.
 
-The package does not generate `design/system.html`; gentle-design may report no system board. To regenerate this repository's committed reference after updating the artifact, run `pnpm system:docs`; verify it with `pnpm system:check`.
+The package does not generate `design/system.html`; gentle-design may report no system board. To update this repository's committed reference together with its source artifact, run `pnpm generate`, then `pnpm generate:check` to verify it. Use `pnpm system:docs` and `pnpm system:check` to regenerate or check only `system.md`.
 
 For a manual gentle-design observation after packing the release, run `EGDEV_SYSTEM_MD_KEEP_CONSUMER=1 pnpm test:system:consumer`. The test prints the temporary consumer and renderer output paths and retains the consumer only on success. Run gentle-design `list` in that consumer, record the result, then remove the printed temporary directory. Without this opt-in the test cleans up automatically, including on failure.
