@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.9
+
+### Changed
+
+- Pin the updated `@egdev/system` artifact; tools and schemas are unchanged. Refs #766.
+
 ## 0.6.8
 
 ### Changed

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.2
+
+### Changed
+
+- Record `@egdev/ui` with the whitespace-compacted stylesheet in the artifact identity. No
+  contract changes. Refs #766.
+
 ## 0.33.1
 
 ### Changed

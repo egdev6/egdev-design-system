@@ -19,7 +19,7 @@ Schema: 1.0.0 (schemaVersion)
 | Package | Version | Source |
 | --- | --- | --- |
 | @egdev/tokens | 0.16.1 | packages[] · packages/tokens/package.json |
-| @egdev/ui | 0.31.1 | packages[] · packages/ui/package.json |
+| @egdev/ui | 0.31.2 | packages[] · packages/ui/package.json |
 Re-run: `pnpm exec egdev-system-md --write`
 
 ## Typography roles
