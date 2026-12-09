@@ -96,7 +96,7 @@ describe('Timeline Grafito raised brand ink (#771)', () => {
     expect(declared(local?.declarations ?? '', 'color')).toMatch(
       /^var\(--color-primitive-red-250,\s*var\(--color-fg-brand-raised\)\)$/
     );
-    const selector = local?.selector.replace('&', '.eg-timeline__type') ?? '';
+    const selector = local?.selector.replaceAll('&', '.eg-timeline__type') ?? '';
     expect(marked.matches(selector)).toBe(true);
     expect(screen.getByText('Regular update').matches(selector)).toBe(false);
     expect(screen.getByText('Session marker').matches(selector)).toBe(false);
