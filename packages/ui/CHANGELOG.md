@@ -4,7 +4,21 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
-## Unreleased
+## 0.31.0
+
+### Upgrade notes
+
+Upgrade with `egdev-ds upgrade` (or `egdev-ds upgrade --from gh:<tag>` once the GitHub Release is
+published). Imports do not change: keep importing from the `@egdev/ui` root.
+
+- **Check overlays visually.** Popover, Menu and other floating surfaces now use a 93% level-2
+  fill in Grafito and Pulso (was 84% and 90%). Brand text inside overlays uses red-250 and Link
+  hover uses red-200. Over light content, overlays are more opaque and pass AA.
+- **Next.js App Router.** A Server Component page can now import `@egdev/ui` directly; existing
+  client entries keep working unchanged.
+- **Tarball contents.** The package no longer ships `src/**/*.css` sources or JavaScript
+  sourcemaps; only apps reading those internal paths are affected.
+- **`@egdev/system`** binaries declare Node 24.
 
 ### Added
 
