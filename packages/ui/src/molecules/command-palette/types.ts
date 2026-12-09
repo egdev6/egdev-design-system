@@ -69,12 +69,19 @@ export const palettePanel = cva(
 export const paletteField = cva(
   'group relative flex items-center gap-2.5 px-3 py-1.5 border-b border-border-subtle text-fg-secondary'
 );
-export const paletteInput = cva(
-  'h-11 min-w-0 flex-1 bg-transparent border-0 outline-none font-sans text-body-default text-fg-default placeholder:text-fg-muted'
+export const paletteInput = cva([
+  'h-11 min-w-0 flex-1 bg-transparent border-0 outline-none font-sans text-body-default text-fg-default placeholder:text-fg-muted',
+  // #553: system-color focus when the field's colored underline may blend into the canvas.
+  'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
+]);
+export const paletteFocusUnderline = cva(
+  'absolute bottom-0 inset-x-3 h-0.5 bg-focus-ring opacity-0 group-focus-within:opacity-100'
 );
 export const paletteList = cva('max-h-[50vh] overflow-y-auto py-1.5');
-export const paletteRow = cva(
-  'flex items-center gap-3 p-3 rounded-md font-sans text-body-default data-[selected=true]:bg-action-primary-bg-default data-[selected=true]:outline-2 data-[selected=true]:-outline-offset-2 data-[selected=true]:outline-focus-inverse data-[disabled=true]:opacity-45'
-);
+export const paletteRow = cva([
+  'flex items-center gap-3 p-3 rounded-md font-sans text-body-default data-[selected=true]:bg-action-primary-bg-default data-[selected=true]:outline-2 data-[selected=true]:-outline-offset-2 data-[selected=true]:outline-focus-ring-inverse data-[disabled=true]:opacity-45',
+  // The active descendant does not receive DOM focus. Keep its outline inside the scrollable row.
+  'forced-colors:data-[selected=true]:outline-solid forced-colors:data-[selected=true]:outline-(length:--focus-width) forced-colors:data-[selected=true]:-outline-offset-(--focus-width) forced-colors:data-[selected=true]:outline-[color:Highlight]'
+]);
 export const paletteCategory = cva('font-display text-label-eyebrow uppercase text-fg-secondary');
 export const paletteMessage = cva('p-3 text-body-default text-fg-muted');

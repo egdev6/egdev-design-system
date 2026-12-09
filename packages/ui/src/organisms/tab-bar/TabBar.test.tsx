@@ -95,6 +95,30 @@ describe('TabBar', () => {
     await user.tab({ shift: true });
     expect(first).toHaveFocus();
   });
+  it('keeps a visible focus recipe on both current and other native links in forced colors', async () => {
+    const user = userEvent.setup();
+    render(
+      <TabBar
+        label='Main'
+        items={[
+          { ...home, 'aria-current': 'page' },
+          { ...home, id: 'inbox', label: 'Inbox', href: '#inbox' }
+        ]}
+      />
+    );
+
+    for (const link of within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')) {
+      await user.tab();
+      expect(link).toHaveFocus();
+      expect(link).toHaveClass(
+        'focus-visible:shadow-focus',
+        'forced-colors:focus-visible:outline-solid',
+        'forced-colors:focus-visible:outline-(length:--focus-width)',
+        'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+        'forced-colors:focus-visible:outline-[color:Highlight]'
+      );
+    }
+  });
   it('moves current state on rerender without navigation or focus changes', () => {
     const onNavigate = vi.fn();
     const second = { ...home, id: 'second', label: 'Second' };

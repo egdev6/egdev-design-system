@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beats, buildProductionCss, declared, findEmitted } from '../../test/css-output';
 import { CommandPalette } from '.';
 import type { CommandPaletteItem, CommandPaletteProps } from './types';
 
@@ -22,6 +23,23 @@ const items: [CommandPaletteItem, CommandPaletteItem, CommandPaletteItem] = [
   { id: 'two', label: 'Disabled', disabled: true, onSelect: vi.fn() },
   { id: 'three', label: 'Settings', onSelect: vi.fn() }
 ];
+
+const inputOutline = [
+  ['forced-colors:focus-visible:outline-solid', 'outline-style', /^solid$/],
+  ['forced-colors:focus-visible:outline-(length:--focus-width)', 'outline-width', /^var\(--focus-width\)$/],
+  ['forced-colors:focus-visible:outline-offset-(--focus-offset)', 'outline-offset', /^var\(--focus-offset\)$/],
+  ['forced-colors:focus-visible:outline-[color:Highlight]', 'outline-color', /^highlight$/i]
+] as const;
+const selectedOutline = [
+  ['forced-colors:data-[selected=true]:outline-solid', 'outline-style', /^solid$/],
+  ['forced-colors:data-[selected=true]:outline-(length:--focus-width)', 'outline-width', /^var\(--focus-width\)$/],
+  [
+    'forced-colors:data-[selected=true]:-outline-offset-(--focus-width)',
+    'outline-offset',
+    /^calc\(var\(--focus-width\)\s*\*\s*-1\)$/
+  ],
+  ['forced-colors:data-[selected=true]:outline-[color:Highlight]', 'outline-color', /^highlight$/i]
+] as const;
 
 describe('CommandPalette', () => {
   it('adds the modal layer while preserving the shared scrim overlay class baseline', () => {
@@ -84,6 +102,83 @@ describe('CommandPalette', () => {
     await waitFor(() =>
       expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Café Actions' }).id)
     );
+  });
+
+  it('gives the focused combobox a system-color outline in forced colors', () => {
+    render(<CommandPalette defaultOpen={true} items={items} />);
+    const input = screen.getByRole('combobox', { name: 'Search' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveClass(...inputOutline.map(([candidate]) => candidate));
+  });
+
+  it('follows the active option with a forced-colors outline without moving DOM focus', async () => {
+    const user = userEvent.setup();
+    render(<CommandPalette defaultOpen={true} items={items} />);
+    const input = screen.getByRole('combobox', { name: 'Search' });
+    const first = screen.getByRole('option', { name: 'Café Actions', selected: true });
+    expect(input).toHaveAttribute('aria-activedescendant', first.id);
+    expect(first).toHaveAttribute('data-selected', 'true');
+
+    await user.keyboard('{ArrowDown}');
+    const next = screen.getByRole('option', { name: 'Settings', selected: true });
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-activedescendant', next.id);
+    expect(next).toHaveAttribute('data-selected', 'true');
+    expect(first).toHaveAttribute('data-selected', 'false');
+    expect(screen.getByRole('option', { name: 'Disabled', selected: false })).toHaveAttribute('data-selected', 'false');
+    for (const option of [first, next]) {
+      expect(option).toHaveClass(
+        'data-[selected=true]:bg-action-primary-bg-default',
+        'data-[selected=true]:outline-2',
+        'data-[selected=true]:-outline-offset-2',
+        'data-[selected=true]:outline-focus-ring-inverse',
+        ...selectedOutline.map(([candidate]) => candidate)
+      );
+    }
+  });
+
+  describe('production focus styles', () => {
+    let css: string;
+    beforeAll(async () => {
+      css = await buildProductionCss();
+    });
+
+    it.each([
+      ['combobox', /^&:focus-visible$/, inputOutline, 'outline-none'],
+      [
+        'active option',
+        /^&\[data-selected="?true"?\]$/,
+        selectedOutline,
+        'data-[selected=true]:outline-focus-ring-inverse'
+      ]
+    ] as const)('emits the %s outline only in forced colors', (_name, selector, rules, normalOutline) => {
+      for (const [candidate, property, value] of rules) {
+        const rule = findEmitted(css, candidate);
+        expect(rule, `Missing compiled production rule ${candidate}`).toBeDefined();
+        expect(rule?.selector, candidate).toMatch(selector);
+        expect(rule?.conditions, candidate).toEqual(['@media(forced-colors:active)']);
+        expect(declared(rule?.declarations ?? '', property), candidate).toMatch(value);
+      }
+      expect(beats(css, rules[0][0], rules[1][0])).toBe(true);
+      expect(beats(css, rules[3][0], normalOutline)).toBe(true);
+    });
+
+    it('keeps the normal-mode focus underline in the shipped stylesheet', () => {
+      render(<CommandPalette defaultOpen={true} items={items} />);
+      const input = screen.getByRole('combobox', { name: 'Search' });
+      const underline = input.parentElement?.getElementsByClassName('group-focus-within:opacity-100')[0];
+      expect(underline).toHaveAttribute('aria-hidden', 'true');
+      expect(underline).toHaveClass('h-0.5', 'bg-focus-ring', 'opacity-0');
+      const reveal = findEmitted(css, 'group-focus-within:opacity-100');
+      expect(reveal, 'Missing the focus-within underline rule').toBeDefined();
+      expect(reveal?.selector).toContain(':focus-within');
+      expect(reveal?.conditions).toEqual([]);
+      expect(declared(reveal?.declarations ?? '', 'opacity')).toMatch(/^(100%|1)$/);
+      expect(declared(findEmitted(css, 'bg-focus-ring')?.declarations ?? '', 'background-color')).toBe(
+        'var(--color-focus-ring, var(--color-primitive-red-neon))'
+      );
+      expect(beats(css, 'group-focus-within:opacity-100', 'opacity-0')).toBe(true);
+    });
   });
 
   it('filters accent-insensitively by keywords and category, reports edits and resets on reopening', async () => {

@@ -10,6 +10,7 @@ import {
   type CommandPaletteProps,
   paletteCategory,
   paletteField,
+  paletteFocusUnderline,
   paletteInput,
   paletteList,
   paletteMessage,
@@ -85,10 +86,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                       size='lg'
                     />
                   </Dialog.Close>
-                  <span
-                    aria-hidden='true'
-                    className='absolute bottom-0 inset-x-3 h-0.5 bg-focus-ring opacity-0 group-focus-within:opacity-100'
-                  />
+                  <span aria-hidden='true' className={cn(paletteFocusUnderline())} />
                 </div>
                 <div
                   id={palette.listId}

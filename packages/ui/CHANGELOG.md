@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Fixed
+
+- Keep keyboard focus visible on every TabBar link in forced colors. CommandPalette
+  now outlines both its focused search field and its active command in forced colors,
+  and ships its normal-mode focus underline and inverse active-command outline. (#758)
+
 ## 0.30.0
 
 ### Added

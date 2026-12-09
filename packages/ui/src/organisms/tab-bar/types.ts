@@ -57,7 +57,9 @@ export const tabBarLinkVariants = cva([
   'group relative flex flex-col items-center justify-center gap-1 min-h-12 py-2 px-1 rounded-md no-underline text-label-default text-fg-secondary',
   'hover:text-fg-default aria-[current=page]:text-fg-default',
   "aria-[current=page]:before:content-[''] aria-[current=page]:before:absolute aria-[current=page]:before:top-0 aria-[current=page]:before:left-1/2 aria-[current=page]:before:-translate-x-1/2 aria-[current=page]:before:h-0.5 aria-[current=page]:before:w-6 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-fg-brand-default",
-  'transition-[color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-97 focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:active:scale-100'
+  'transition-[color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-97 focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:active:scale-100',
+  // #553: forced colors drops the box-shadow focus ring.
+  'forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-(length:--focus-width) forced-colors:focus-visible:outline-offset-(--focus-offset) forced-colors:focus-visible:outline-[color:Highlight]'
 ]);
 export const tabBarIconVariants = cva('group-aria-[current=page]:text-fg-brand-default');
 export const tabBarLabelVariants = cva('block max-w-full truncate');
