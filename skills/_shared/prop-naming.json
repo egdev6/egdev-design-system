@@ -10166,8 +10166,12 @@
     "meaning": "Vertical position of content within native table body cells.",
     "whenToUse": "A table sets the alignment of body cell content and can let each column override that default.",
     "avoid": "Horizontal text alignment, flex or grid item alignment (use alignItems), floating content alignment (use align), or changing cell density.",
-    "status": "proposed",
-    "approval": null,
+    "status": "approved",
+    "approval": {
+      "reference": "docs/decisions/prop-naming-vertical-align-776-approval.json",
+      "scope": "convention:table-cell-vertical-alignment",
+      "contentHash": "sha256:d86078916b31eda78946cde1f643730b9ab063588d4af5187118386f6d76f3ea"
+    },
     "aliases": [],
     "exceptions": [],
     "usages": [
