@@ -1,8 +1,10 @@
 // `run()` is the whole CLI behind injectable streams and cwd; the bin only wires the process.
-import { readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { parseArgs, RefusedError, USAGE, USAGE_LINE, UsageError } from './args.mjs';
 import { runDoctor } from './doctor.mjs';
+import { downloadRelease, isGitReleaseTag, readGitHubRelease } from './github-release.mjs';
 import { runInit, spawnRunner } from './init.mjs';
 import { formatDoctorJson, formatDoctorText, formatStatusJson, formatStatusText, hasErrors } from './plan.mjs';
 import { readRelease } from './release.mjs';
@@ -18,7 +20,8 @@ import { runUpgrade } from './upgrade.mjs';
  *   cwd: string,
  *   stdout: (text: string) => void,
  *   stderr: (text: string) => void,
- *   runner?: import('./init.mjs').Runner
+ *   runner?: import('./init.mjs').Runner,
+ *   downloader?: import('./github-release.mjs').Downloader
  * }} RunContext
  */
 
@@ -47,7 +50,9 @@ const isDirectory = (path) => {
  * @param {RunContext} context
  * @returns {Promise<number>} the process exit code
  */
-export async function run(args, { cwd, stdout, stderr, runner = spawnRunner }) {
+export async function run(args, { cwd, stdout, stderr, runner = spawnRunner, downloader = downloadRelease }) {
+  /** @type {string | undefined} */
+  let scratch;
   try {
     const parsed = parseArgs(args);
     if (parsed.kind === 'help') {
@@ -59,17 +64,30 @@ export async function run(args, { cwd, stdout, stderr, runner = spawnRunner }) {
       return 0;
     }
     const { command, project, options } = parsed;
-    if (command === 'init' || command === 'upgrade') {
-      const from = options.from ?? DEFAULT_RELEASE;
-      const releaseDir = resolve(cwd, from);
-      if (!isDirectory(releaseDir)) {
+    /** @param {string} from */
+    const loadRelease = async (from) => {
+      if ((command === 'upgrade' || command === 'status') && from.startsWith('gh:')) {
+        const tag = from.slice('gh:'.length);
+        if (!isGitReleaseTag(tag)) {
+          throw new UsageError('Invalid --from: expected a GitHub Release tag after gh:.');
+        }
+        const directory = mkdtempSync(join(tmpdir(), 'egdev-ds-gh-'));
+        scratch = directory;
+        return { directory, release: await readGitHubRelease({ tag, directory, from, downloader }) };
+      }
+      const directory = resolve(cwd, from);
+      if (!isDirectory(directory)) {
         throw new RefusedError(
           options.from === undefined
             ? `No release folder: pass --from <dir> (default ${DEFAULT_RELEASE} not found).`
-            : `No release folder: ${options.from} not found.`
+            : `No release folder: ${from} not found.`
         );
       }
-      const release = readRelease(releaseDir);
+      return { directory, release: readRelease(directory) };
+    };
+    if (command === 'init' || command === 'upgrade') {
+      const from = options.from ?? DEFAULT_RELEASE;
+      const { directory: releaseDir, release } = await loadRelease(from);
       return await (command === 'init' ? runInit : runUpgrade)({
         argument: project,
         project: resolve(cwd, project),
@@ -82,14 +100,7 @@ export async function run(args, { cwd, stdout, stderr, runner = spawnRunner }) {
         stderr
       });
     }
-    let release = null;
-    if (options.from !== undefined) {
-      const directory = resolve(cwd, options.from);
-      if (!isDirectory(directory)) {
-        throw new RefusedError(`No release folder: ${options.from} not found.`);
-      }
-      release = readRelease(directory);
-    }
+    const release = options.from === undefined ? null : (await loadRelease(options.from)).release;
     const summary = release && options.from !== undefined ? { dir: options.from, commit: release.commit } : null;
     if (command === 'status') {
       const report = readStatus({ argument: project, project: resolve(cwd, project), release });
@@ -109,5 +120,9 @@ export async function run(args, { cwd, stdout, stderr, runner = spawnRunner }) {
     }
     stderr(`${message}\n`);
     return error instanceof RefusedError ? 2 : 1;
+  } finally {
+    if (scratch !== undefined) {
+      rmSync(scratch, { recursive: true, force: true });
+    }
   }
 }

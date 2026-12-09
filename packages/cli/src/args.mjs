@@ -40,12 +40,13 @@ export const USAGE = `Usage:
   egdev-ds init    <project> [--from <dir>] [--packages <list>] [--css tailwind|native] [--css-entry <path>]
                              [--local-repo <name>] [--accent] [--no-install] [--offline] [--allow-dirty] [--force]
                              [--dry-run] [--json]
-  egdev-ds upgrade <project> [--from <dir>] [--add <list>] [--local-repo <name>] [--no-install] [--offline]
+  egdev-ds upgrade <project> [--from <dir>|gh:<tag>] [--add <list>] [--local-repo <name>] [--no-install] [--offline]
                              [--allow-dirty] [--dry-run] [--json]
   egdev-ds doctor  <project> [--from <dir>] [--fail-on-pending] [--json]
-  egdev-ds status  <project> [--from <dir>] [--json]
+  egdev-ds status  <project> [--from <dir>|gh:<tag>] [--json]
   egdev-ds --help | --version
 
+  gh:<tag> downloads and verifies a GitHub Release via gh. Use a valid Git tag (upgrade and status only).
   --packages accepts ${PACKAGE_NAMES.join(', ')}; --add also accepts cli.
   upgrade leaves a legacy @egdev/effects dependency unchanged.
 `;

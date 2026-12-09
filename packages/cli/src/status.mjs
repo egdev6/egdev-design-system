@@ -1,6 +1,6 @@
 // `egdev-ds status <project>` (#486, odd/tasks/egdev-ds-485-486.md S3): a read-only report of the
 // vendored commit and each vendored package's version, file and specifier style, derived from the
-// vendored file names. It writes nothing, spawns nothing and runs no git; no new state file.
+// vendored file names. The report writes nothing; cli.mjs loads any release source first.
 import { RefusedError } from './args.mjs';
 import {
   appSpecifiers,

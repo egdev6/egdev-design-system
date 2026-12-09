@@ -1,9 +1,8 @@
 # Installing the design system in an app
 
-The design system ships to products as **versioned local tarballs**, without a registry. npm or
-GitHub Packages publication is a separate decision. Until it is taken, the five release-set
-packages reach a product as `.tgz` files produced by one command: `@egdev/tokens`, `@egdev/ui`,
-`@egdev/system`, `@egdev/mcp` and `@egdev/cli`.
+The design system ships to products as **versioned tarballs**, without a registry. The five
+release-set packages are available together from a local folder or an owner-published GitHub
+Release: `@egdev/tokens`, `@egdev/ui`, `@egdev/system`, `@egdev/mcp` and `@egdev/cli`.
 
 There are two ways to install them:
 
@@ -31,7 +30,9 @@ sha256 of every tarball (see [versioning.md](./versioning.md#release-provenance-
   emptied on every run, so the command refuses (exit 1) a folder that holds anything other than
   tarballs, `release.json` and its own staging leftovers.
 
-Both installation paths consume exactly the tarballs of one `release:pack` run.
+Both installation paths consume exactly the tarballs of one `release:pack` run. The owner
+can [attach that set to a GitHub Release](./versioning.md#publish-a-github-release-owner-only)
+instead of handing consumers a local folder.
 
 ## Prerequisites
 
@@ -197,6 +198,26 @@ egdev-ds upgrade apps/hub --add cli       # also vendor @egdev/cli, which the ap
   failure restores every file (exit 1); old tarballs are removed only after success.
 - Conflicts from `--add` are listed and nothing is written (exit 2): `upgrade` has no `--force`.
 
+### Upgrade or check a GitHub Release
+
+Use a CLI version that supports `gh:<tag>` and install the GitHub CLI (`gh`) with read access to
+`egdev6/egdev-design-system`. Use the exact tag of the release:
+
+```text
+egdev-ds status apps/hub --from gh:<tag>
+egdev-ds upgrade apps/hub --from gh:<tag> --dry-run
+egdev-ds upgrade apps/hub --from gh:<tag>
+```
+
+Both commands download `release.json` and the tarballs to a temporary directory, verify the
+SHA-256 of every tarball, then use the same flow as for a local folder. A missing or mismatched
+asset fails before any app change or install. Temporary downloads are removed when the command
+finishes. `status` only compares and reports; a dry run still downloads but does not touch the app.
+
+`--offline` only applies to the package manager. With no network or for `init` and `doctor`, use
+`--from <dir>`: download `release.json` and all the tarballs of the same GitHub Release into one
+folder first if needed. Local-folder usage and defaults are unchanged.
+
 ### Apps in a pnpm or npm workspace
 
 `init` and `upgrade` also work for an app that is one package of a pnpm or npm workspace, such as `app/` in a pnpm
@@ -236,7 +257,7 @@ egdev-ds upgrade app
 | Flag | Effect |
 | --- | --- |
 | `--from <dir>` | The release folder. |
-| `--dry-run` | Print the plan and write nothing, `node_modules` included. |
+| `--dry-run` | Print the plan and leave the app untouched, `node_modules` included. |
 | `--json` | Print one JSON document on stdout. |
 | `--no-install` | Skip the install and print the command to run. Integrities stay unverified. |
 | `--offline` | Add `--offline` to the install. |

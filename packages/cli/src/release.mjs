@@ -126,17 +126,18 @@ const isReleasePackage = (entry) =>
   /^[0-9a-f]{64}$/.test(entry.sha256);
 
 /**
- * Reads `<dir>/release.json` and verifies every listed tarball's sha256. `dir` is used as given in
- * messages, so they name the path the user passed.
+ * Reads `<dir>/release.json` and verifies every listed tarball's sha256. Errors name the source
+ * instead of leaking the scratch folder when a set was downloaded.
  * @param {string} dir
+ * @param {string} [from]
  * @returns {Release}
  */
-export function readRelease(dir) {
-  const path = join(dir, 'release.json');
+export function readRelease(dir, from = dir) {
+  const path = join(from, 'release.json');
   /** @type {string} */
   let text;
   try {
-    text = readFileSync(path, 'utf8');
+    text = readFileSync(join(dir, 'release.json'), 'utf8');
   } catch {
     throw new ReleaseError(`Cannot read ${path}: not found.`);
   }
@@ -185,11 +186,11 @@ export function readRelease(dir) {
     if (!isReleasePackage(entry)) {
       throw invalid(`packages[${index}] needs name, version, file and a 64-hex sha256.`);
     }
-    const file = join(dir, entry.file);
+    const file = join(from, entry.file);
     /** @type {Buffer} */
     let bytes;
     try {
-      bytes = readFileSync(file);
+      bytes = readFileSync(join(dir, entry.file));
     } catch {
       throw new ReleaseError(`Release file missing: ${file} (listed in ${path}).`);
     }

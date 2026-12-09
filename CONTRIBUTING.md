@@ -25,4 +25,5 @@ When a consumer app (Nexo, egdev-website or any other) needs a DS change, follow
 - Run `pnpm generate` after changing inputs to the generated artifacts, then run `pnpm generate:check` to check for drift without rewriting files. Python 3 is required for the catalog. CI Verify and the pre-push hook also run the drift check.
 - CI (`.github/workflows/build-and-test.yml`) runs two jobs: `Verify` (lint, artifact drift, prop naming, typecheck, build, `pnpm test`, `pnpm test:cli`, `pnpm test:mcp` (the MCP server and its README examples), token contract, package exports and packed consumption) and `egdev-ds end to end` (`pnpm test:cli:consumer`, real npm + Vite and pnpm + Next.js installs).
 - Locally, `pnpm test:cli` runs the `egdev-ds` unit tests; `pnpm test:cli:consumer` needs the network and skips when the registry does not resolve or `EGDEV_SKIP_CLI_CONSUMER=1` is set.
-- Version bumps, changelogs and `pnpm release:pack` (tarballs plus `release/release.json`) follow [versioning.md](docs/distribution/versioning.md).
+- `pnpm test:release` tests preparation and the GitHub publishing dry run with isolated fixtures and no packing or upload.
+- Use `pnpm release:prepare` for version bumps and changelog promotion. Pack for local use or follow the owner-only GitHub Release procedure in [versioning.md](docs/distribution/versioning.md).

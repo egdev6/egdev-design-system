@@ -35,7 +35,8 @@ Every factual claim is labeled:
 
 These come from S2 unless marked otherwise:
 
-- No npm registry and no publishing. Distribution stays local tarballs [E `docs/distribution/install.md:3-6`, `docs/distribution/versioning.md:7-8`].
+- No registry publication or publishing from `egdev-ds`. The CLI consumes tarballs from a local
+  folder or an [owner-published GitHub Release](versioning.md#publish-a-github-release-owner-only).
 - No commits in the consumer. Beyond that, the CLI never runs `git` at all (§9).
 - No migration of app code to DS components. That judgment stays in the skill's **usar** mode [E skill `SKILL.md:26`].
 - No edits to consumer themes beyond the opt-in accent host scaffold (§6.6, Q9).
@@ -105,6 +106,22 @@ packages/cli/
   - For Nexo, run from the `nexo` root with `<project>` = `apps/hub`. The default then resolves to the sibling `egdev-design-system/release`.
   - If neither `--from` nor the default exists, the CLI prints this on stderr and exits with code 2: `No release folder: pass --from <dir> (default ../egdev-design-system/release not found).`
 
+### GitHub Release source (#755)
+
+`upgrade` and `status` also accept `--from gh:<tag>` for a release of
+`egdev6/egdev-design-system`. A missing or invalid Git tag is rejected before downloading with
+exit 2, `Invalid --from: expected a GitHub Release tag after gh:.`, and the usage line. With a
+valid tag, the CLI runs `gh release download` into a fresh system temporary folder. The same
+reader as for a local folder validates `release.json` and verifies the SHA-256 of every tarball,
+not just the app's selected packages, before an upgrade can write or install. A failed download,
+missing asset, unlisted tarball or checksum mismatch is a release error (exit 1). The temporary
+folder is removed on success or failure.
+
+Output keeps the original `gh:<tag>` in the release source, including the JSON `release.dir`
+field. The dry run still downloads and checks the release; it writes nothing in the project or
+workspace. `--offline` affects only the install, so use a local folder for fully offline use.
+`init` and `doctor` still use local folders only.
+
 ### Release provenance: `release.json`
 
 Two inputs the CLI needs are missing from the evidence today:
@@ -142,10 +159,10 @@ Two inputs the CLI needs are missing from the evidence today:
 egdev-ds init    <project> [--from <dir>] [--packages <list>] [--css tailwind|native] [--css-entry <path>]
                            [--local-repo <name>] [--accent] [--no-install] [--offline] [--allow-dirty] [--force]
                            [--dry-run] [--json]
-egdev-ds upgrade <project> [--from <dir>] [--add <list>] [--local-repo <name>] [--no-install] [--offline]
+egdev-ds upgrade <project> [--from <dir>|gh:<tag>] [--add <list>] [--local-repo <name>] [--no-install] [--offline]
                            [--allow-dirty] [--dry-run] [--json]
 egdev-ds doctor  <project> [--from <dir>] [--fail-on-pending] [--json]
-egdev-ds status  <project> [--from <dir>] [--json]
+egdev-ds status  <project> [--from <dir>|gh:<tag>] [--json]
 egdev-ds --help | --version
 ```
 
@@ -153,12 +170,16 @@ egdev-ds --help | --version
 
 ### `status` (S3)
 
-`egdev-ds status <project>` reports the vendored state without changing anything: it writes nothing, spawns nothing, runs no git and adds no state file. Everything is derived from the vendored file names that §5.5 already parses.
+`egdev-ds status <project>` reports the vendored state without changing the app. It spawns nothing
+for local use, never runs git, and adds no state file. The vendored state is derived from the
+file names that §5.5 already parses.
 
 - Text: the header `egdev-ds status <project> (<packageManager>, <framework>, <cssMode>)` (`unknown` when undetectable; in a workspace, amendment S4 #705, the package manager is the root's when the app has none of its own and the header reads `(pnpm workspace: .., vite, native)`), `Vendored at <commit7>:`, one line per vendored package in release-set order (`  <name>  <version>  <specifier>`, columns aligned), then `Release at <commit7> (<dir>): upgrade available.`, `… up to date.`, or without `--from` `Release check skipped: pass --from <dir>.`
 - Per package: name, the version from the file name, the project-relative file and the specifier style (`file:` or `file:./`). The dependency-field specifier wins over an override.
 - `--json`: `{ "schemaVersion": 1, "command": "status", "project", "packageManager", "framework", "cssMode", "release": { "dir", "commit" } | null, "commit": "<commit7>", "packages": [{ "name", "version", "file", "style" }], "upgradeAvailable": boolean | null }`, with `"workspaceRoot"` after `"packageManager"` in a workspace (amendment S4, #705). App scripts, such as a `design/system.md` sync or an MCP check, read this instead of parsing file names.
-- `--from <dir>` is optional and only adds the release commit and `upgradeAvailable` (the release commit does not start with the vendored commit). The release is read and its hashes verified as for `doctor` (§3).
+- `--from <dir>` or `--from gh:<tag>` is optional and only adds the release commit and
+  `upgradeAvailable` (the release commit does not start with the vendored commit). In both
+  cases the release hashes are verified (§3).
 - Exit 0 for a `vendored@<commit>` state. `none`, an unsafe `file:vendor/` path, `foreign` and `mixed` are refused with exit 2 and one stderr line, with the same messages `init` and `upgrade` use (`… run egdev-ds init.`, `Unsafe vendored path: …`, `… status reads only vendored tarballs.`, `… run egdev-ds upgrade.`).
 
 ### Flags
@@ -168,6 +189,7 @@ All entries are [I] except where cited. Flag names follow existing habits: `--dr
 | Flag | Commands | Meaning |
 | --- | --- | --- |
 | `--from <dir>` | all | Release folder (§3). `doctor` uses it only for release-dependent checks (DS014, DS017, DS052). Without a release, those checks are skipped and reported as `skipped`. `status` uses it only to report the release commit and whether an upgrade is available (S3). |
+| `--from gh:<tag>` | upgrade, status | Fetch and verify the named GitHub Release (§3), then treat it like a local release folder. |
 | `--packages <list>` | init | Comma-separated names from `tokens,ui,system,mcp` (also the default); `cli` is always added. An unknown or repeated name exits 2 with `Invalid packages: choose from tokens,ui,system,mcp.` |
 | `--add <list>` | upgrade | Amendment, owner decision L11 (`odd/tasks/egdev-ds-cli.md`, verbatim label "upgrade --add <pkg> (Recommended)"). Comma-separated names from `tokens,ui,system,mcp,cli`; an unknown or repeated name exits 2 with `Invalid --add: choose from tokens,ui,system,mcp,cli.` Each named package the app does not declare yet is added with the file effects `init` gives it (§7.2). A named package the app already declares is just upgraded. A name the release does not list exits 1 (`Release lacks @egdev/<pkg>: …`). |
 | `--css tailwind\|native` | init | Overrides CSS mode detection (§5.3). |
@@ -178,7 +200,7 @@ All entries are [I] except where cited. Flag names follow existing habits: `--dr
 | `--offline` | init, upgrade | Adds `--offline` to the package manager install. `ds-vendor.mjs` always installs offline [E `assets/ds-vendor.mjs:246,357`]. Here it is opt-in, because `init` adds new external dependencies. |
 | `--allow-dirty` | init, upgrade | Accepts a release packed from a dirty tree (Q2). |
 | `--force` | init | Replaces conflicting values only in the keys the CLI owns (§9, Q8). It never deletes user content. |
-| `--dry-run` | init, upgrade | Prints the plan and writes nothing, including `node_modules` [E S2]. |
+| `--dry-run` | init, upgrade | Prints the plan without changing the app or workspace, including `node_modules`. A GitHub Release source still downloads to temporary storage (§3). |
 | `--fail-on-pending` | doctor | Amendment `odd/tasks/consumer-requests-flow.md` S13: pending DS043 placeholders become errors (exit 1), with the same message. Other findings and the default behavior are unchanged; `--json` reports the effective severity and result. Consumer CI runs this flag; the local `ds:doctor` script stays warning-only for placeholders. |
 | `--json` | all | Prints one JSON document on stdout instead of text (justified below). |
 
@@ -495,7 +517,7 @@ Amendment `odd/tasks/tooling-702-705.md` S4 ([#705](https://github.com/egdev6/eg
 - Conflicts follow §9.7 with the root file named relative to `<project>`: `Conflict: ../pnpm-workspace.yaml overrides.@egdev/ui is "file:./other/vendor/…"; egdev-ds sets "file:./app/vendor/…".` `init --force` replaces only that value and never deletes, and so re-points the pins of any other app of the workspace. `upgrade` rewrites only the root values that point at this app's tarballs: a root override that points at another folder or a registry range is `foreign` (§7 step 1).
 - **One vendored set per workspace.** Overrides apply to the whole workspace, so a second app that vendors its own tarballs would re-point the first. v1 supports one design system app per workspace and relies on the conflict and `foreign` rules above to refuse a second one.
 - Other refusals, all with exit 2 and nothing written, root included: a root target that is a symlink, a hard link or not a regular file (`Unsafe target: ../pnpm-workspace.yaml is a symlink, a hard link or not a regular file.`, checked before the plan is shown); and a root `pnpm-workspace.yaml` the text editor cannot place safely (flow mappings, anchors), with the snippet to add by hand naming `../pnpm-workspace.yaml` and the root-relative values.
-- An install or integrity failure, or an unwritable root file, rolls back as in §9.5: every root file is restored byte for byte, the copied tarballs and created folders are removed, exit 1. `--dry-run` writes nothing anywhere, the root included (§9.10), and prints the root writes.
+- An install or integrity failure, or an unwritable root file, rolls back as in §9.5: every root file is restored byte for byte, the copied tarballs and created folders are removed, exit 1. `--dry-run` leaves the app and root untouched (§9.10), and prints the root writes.
 
 ## 7. `upgrade` algorithm
 
@@ -619,15 +641,20 @@ Amendment `odd/tasks/tooling-702-705.md` S4 ([#705](https://github.com/egdev6/eg
 [I unless cited]
 
 1. **Never run `git`.** The CLI never spawns `git`, reads no `.git` data, and stages or commits nothing. Checking whether a `.git` entry exists, to name the repository folder (`localRepo`, §6.7) and bound the DS051 lookup, reads no data (S2). This also drops the merged-on-`origin/main` check that `ds-vendor.mjs` performs [E `assets/ds-vendor.mjs:175-181`] (Q2).
-2. **Only spawn the detected package manager**, with the documented arguments. No other process.
+2. **Only spawn the detected package manager**, with the documented arguments, except
+   `gh release download` when `upgrade` or `status` explicitly uses a GitHub Release source (§3).
 3. **Stay inside `<project>`, except for the workspace root's override and lockfile files.** Every write target resolves inside `<project>`, with symlinks and multi-link files refused as targets; linked or irregular project guides instead use the non-failing manual guidance in §6.7. Precedent: `packages/system/src/cli.mjs:26-47`. **Exception** (amendment `odd/tasks/tooling-702-705.md` S4, [#705](https://github.com/egdev6/egdev-design-system/issues/705), approved by the owner in L3): when `<project>` is one package of a pnpm or npm workspace and `init` or `upgrade` run in workspace mode (§5.1 rule 6), they also write these files of the workspace root, and nothing else outside `<project>`: `pnpm-workspace.yaml`, only the `@egdev/*` entries of its `overrides:` block; `package.json`, only the `@egdev/*` entries of its `overrides`, or of its `pnpm.overrides` when the manager is pnpm and that object already exists; and the lockfile of the detected package manager, `package-lock.json` or `pnpm-lock.yaml`, which the package manager's install writes and which the CLI also rewrites before the install for npm. Each of these files obeys every rule that holds for a project file: a symlink, a multi-link file or a file that is not a regular file is refused with exit 2 before anything is written; the write is atomic; it belongs to the transaction and is restored byte for byte on failure; and it appears in the plan, in `--dry-run` and in `--json` with its path relative to `<project>`, such as `../pnpm-workspace.yaml`. The CLI creates no file in the workspace root itself, edits no other key of these files, writes neither `packageManager` nor `strictPeerDependencies` there, deletes nothing outside `<project>`, and writes nothing in a sibling package or above the root. Vendored tarballs, the dependency fields and scripts of `package.json`, `egdev-ds.json`, `.mcp.json`, the CSS entry and the guides stay in `<project>`. The package manager runs with the workspace root as its working directory (§9.2). Reads outside `<project>` are limited to `--from`, ancestor `.mcp.json` files (read only), the existence of ancestor `.git` entries and ancestor `design/system.md` files up to the repository root (DS051, read only), ancestor `CONTRIBUTING.md` and `AGENTS.md` files up to that root (S12 and S8, read only), the project's Node-resolved `typescript`, `postcss` and `@egdev/system/design-system.json` (S9, read only), for `doctor`, `init`, `upgrade` and `status` in a workspace the root's `package.json`, `pnpm-workspace.yaml`, lockfile and `node_modules`, plus the `pnpm-workspace.yaml` and `package.json` of each folder up to the repository root while the root is looked for (S2, #604, and S4, #705, read only), the `.github/workflows` folders of the workspace root and the repository root for the `upgrade` CI line (S4b, read only), the hook configuration files of §7 step 11, from `<project>` up to its repository root (S3, #704, read only), and the CLI's own files.
+   A GitHub Release source (§3) uses a fresh system temporary folder for the downloaded assets,
+   removed at the end of the command. That folder does not change the app or workspace write rules.
+
 4. **Atomic writes.** Each file is written to a temporary file in the same folder and renamed into place, so a reader never sees a partial file. Precedent: `scripts/lib/pack-packages.mjs:53-60,83-84`.
 5. **Transaction and rollback.** Originals are snapshotted before the first write, and every failure restores them and removes the files the run copied (§7 step 9). Old tarballs are removed only after success.
 6. **Owned keys only.** The CLI owns exactly the keys listed in §6. It never deletes or rewrites anything else. JSON files are re-serialized with 2-space indent and a trailing newline [E parity `assets/ds-vendor.mjs:14`], with key order kept and new keys appended. YAML and CSS are edited as text.
 7. **Conflicts.** A key the CLI owns that already holds a different, user-set value is a conflict. Examples: `@egdev/ui: "^0.3.0"`, a different `.mcp.json` server entry, a `scripts.ds:doctor` with another command. Conflicts are listed, and the command exits 2 without writing. `--force` replaces **only those values**; it never deletes a file or another key (Q8). `upgrade` has no `--force`, because the keys it rewrites are already vendored specifiers.
 8. **Idempotency.** Running any command twice with the same release produces no further change and exits 0. Tests prove this byte for byte (§13).
 9. **No working-tree checks.** The CLI cannot see uncommitted changes without git. It relies on `--dry-run` and rollback, and prints "Review the diff before committing." (Q14).
-10. **Dry run writes nothing anywhere,** `node_modules` included [E parity test `assets/ds-vendor.test.mjs:121`].
+10. **Dry run writes nothing in the app or workspace,** `node_modules` included. With a
+    GitHub Release source, only the temporary download (§3) writes anything.
 
 ## 10. Release-set integration
 
@@ -665,7 +692,7 @@ S3: "the CLI owns mechanics (vendor, upgrade, checks); the global skill `egdev-d
    | --- | --- |
    | Deterministic help and misuse, no state change (`ds-vendor.test.mjs:97`) | Same (AC2) |
    | Same commit → verify integrities only, also in dry run (`:108`, `pnpm.test.mjs:157`) | Same (AC9) |
-   | Dry run detects packages, no fetch, writes or install (`:121`, `pnpm.test.mjs:123`) | Same (AC3) |
+   | Dry run detects packages, no fetch, writes or install (`:121`, `pnpm.test.mjs:123`) | Same for local sources (AC3); an explicitly selected GitHub Release is still fetched and verified in temporary storage (§3). |
    | Rewrites specifiers, overrides, nested lock entries with fresh sha512 (`:141`, `:216`) | Same (AC10) |
    | Package declared only in a nested override is detected (`:177`) | Same (AC8) |
    | Renames legacy names to `<version>-<commit>`, keeps `vendor/egdev/` (`pnpm.test.mjs:134`) | Same (AC11) |
@@ -710,7 +737,7 @@ S3: "the CLI owns mechanics (vendor, upgrade, checks); the global skill `egdev-d
 | AC13 | Old-tarball removal failure → exit 1 with `new installation is intact`, new install untouched | Unit |
 | AC14 | `upgrade` refuses a release with a `workspace:` specifier, a mismatched internal peer, or an unsatisfied external peer, without writes | Unit |
 | AC15 | Conflicts → exit 2 listing every conflict, no writes; `--force` replaces only those keys | Unit |
-| AC16 | No `git` process is ever spawned; only the detected package manager | Unit: the fake runner records every spawn and asserts the set |
+| AC16 | No `git` process is ever spawned; only the detected package manager for local sources, with `gh release download` limited to an explicit GitHub Release source | Unit: the fake runner and downloader record their calls |
 | AC17 | Every doctor code fires on its fixture and stays silent on a clean one; exit 1 only on errors; `--json` emits one parseable document | Unit `doctor.test.mjs`, one case per code |
 | AC18 | The guard's existing test suite passes unchanged against `src/guard.mjs` | Unit `guard.test.mjs`, moved from the skill |
 | AC19 | Real consumers: npm+Vite (native) and pnpm+Next.js (tailwind) run `init` → install → build → `ds:doctor` exit 0 → `upgrade` against a second pack → `ds:doctor` exit 0 | E2E |
