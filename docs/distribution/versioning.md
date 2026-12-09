@@ -1,11 +1,11 @@
 # Versioning and changelogs
 
-The design system ships to products as versioned local tarballs. This document owns the version
-policy, the bump procedure and the changelog format; the install steps live in
-[install.md](./install.md) and the packed set is produced by `pnpm release:pack`.
+The design system ships to products as versioned tarballs, from a local folder or a GitHub
+Release. This document owns the version policy, the bump procedure and the changelog format;
+the install steps live in [install.md](./install.md).
 
-Registry publication (npm or GitHub Packages) is **not** decided yet. Nothing here publishes
-anything, tags a release, or configures a registry.
+Registry publication (npm or GitHub Packages) is **not** decided. Preparing a release does not
+commit, tag, push or publish anything.
 
 ## Release set
 
@@ -73,29 +73,41 @@ the tarballs. A failed verification writes no `release.json`.
 ## Independent versions, manual bumps
 
 Each package carries its **own** version in `packages/<name>/package.json`. There is no lockstep
-version and no release tooling dependency: bumps are manual, reviewable edits, and
-`release:pack` never writes a version.
+version or release tooling dependency: the owner chooses the versions, reviews the edits and
+commits them manually. `release:pack` never writes a version.
 
-Bump procedure for one package:
+1. Decide which packages changed, including [dependents](#coupling-between-packages).
+2. Choose a bump for each of those packages with the [semver rules below](#semver-under-0x).
+   A `major` bump from 0.x means opting in to 1.0.0; it is not the default for breaking changes.
+3. Collect the release notes under a top `## Unreleased` section in each package's
+   `CHANGELOG.md`. `release:pack` skips that section and checks the first versioned one.
+4. Run `pnpm release:prepare` from the repository root, for example:
 
-1. Choose the next version with the rules below.
-2. Edit `version` in `packages/<name>/package.json`.
-3. Add a changelog section for that exact version at the **top** of
-   `packages/<name>/CHANGELOG.md`, moving the entries collected under `## Unreleased` into it.
-   Between releases, changes accumulate under an `## Unreleased` section above the last
-   version; `release:pack` ignores that section and checks the first versioned one.
-4. Run `pnpm generate` (requires Python 3 for the catalog). It refreshes tokens, both catalog
-   files, prop naming docs, the design-system artifact, `system.md` and the MCP README examples
-   in that order. The examples use the real MCP server to record installed versions, the
-   `designSystem` identity and a SHA-256 digest of each complete response; requests and prose
-   are left as authored. Run `pnpm generate:check` to catch stale outputs without changing the
-   worktree. It builds tokens and MCP in temporary storage, and compares `tokens.css` if a
-   local copy exists (it is not tracked). CI Verify and the pre-push hook run this same check.
-   Run `pnpm test:mcp` for the MCP server tests.
-5. Run `pnpm release:pack`. The command fails until the manifest and changelog agree, then prints
-   one line per tarball and one `release.json` line with the recorded commit.
-6. Commit the manifest, the changelog and any refreshed tracked artifacts together, so the packed
-   version, its section and the examples that document it land in the same review.
+   ```text
+   pnpm release:prepare --ui minor --system minor --mcp patch --tokens none --cli none
+   ```
+
+   The package flags accept `major`, `minor`, `patch`, `none`, or a higher explicit version
+   such as `0.32.1` (plain `X.Y.Z`). Omitted packages default to `none`. The command updates
+   the chosen versions, promotes their `## Unreleased` headings, and updates versioned
+   `workspace:` pins between release-set packages and their specifiers in `pnpm-lock.yaml`.
+   Shorthand such as `workspace:*` still follows the workspace version. A missing top
+   `## Unreleased` section or inconsistent lockfile pin stops preparation before any edits.
+   An all-`none` selection does nothing.
+
+   The command runs `pnpm generate` (Python 3 is required for the catalog), then checks
+   `pnpm release:pack` in a temporary directory. It does not replace `release/`.
+   Generation refreshes tokens, the catalog, prop naming docs, `design-system.json`,
+   `system.md` and the MCP README examples in that order. The examples record installed
+   versions, design system identity and response digests, leaving the requests and prose as
+   authored. If generation or packing fails, fix the failure and rerun that check rather than
+   bumping the versions again.
+5. Review the summary and diff. Run `pnpm generate:check` to catch stale outputs without
+   changing the worktree. It builds tokens and MCP in temporary storage and compares
+   `tokens.css` if a local copy exists (it is not tracked). CI Verify and the pre-push hook
+   run this same check. Run `pnpm test:mcp` for the MCP server tests.
+6. Commit the manifests, changelogs, lockfile and refreshed tracked artifacts together. For local
+   distribution, run `pnpm release:pack` from that clean commit to write `release/`.
 
 On PRs that change `design-system.json` or `system.md`, Verify includes the advisory
 [`pnpm artifact:growth` report](design-system-artifact.md#size-and-growth). It is not a release gate.
@@ -147,9 +159,9 @@ One `CHANGELOG.md` per package, in English, newest section first:
 - <Change, in the imperative or past tense, one line per user-visible change.> (#123)
 ```
 
-- The top `##` heading must carry the version currently in that package's manifest:
-  `release:pack` reads the heading and compares it with the packed manifest, and fails with one
-  stderr line when they differ.
+- The first versioned `##` heading (after any `## Unreleased`) must match the package
+  manifest. `release:pack` compares the heading with the packed version and fails with one
+  stderr line per package where they differ.
 - Group entries as `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security` subsections
   once a section has more than a couple of entries.
 - Describe the effect on a consumer, not the internal refactor.
@@ -163,6 +175,25 @@ One `CHANGELOG.md` per package, in English, newest section first:
 - `@egdev/mcp` depends on the packed `@egdev/system` version.
 - **Consume tarballs as one set from one `release:pack` run.** When a dependency changes, bump and
   re-pack its dependents according to the policy above to keep the packed set coherent.
+
+## Publish a GitHub Release (owner only)
+
+After the release changes have landed, the owner creates and pushes the release tag manually.
+From a clean checkout of that exact tag, with authenticated GitHub CLI (`gh`) and release
+permissions in `egdev6/egdev-design-system`, run:
+
+```text
+pnpm release:publish-gh --tag <tag> --dry-run
+pnpm release:publish-gh --tag <tag>
+```
+
+The dry run prints the pack and upload plan without running either command. The real run packs a
+fresh set in a temporary directory and creates a GitHub Release with `release.json` and exactly
+the tarballs recorded in it. It refuses to publish a dirty set and tells `gh release create` to
+require an existing remote tag (`--verify-tag`), not create one. It leaves local `release/`
+untouched. This step is never triggered by a merge; no workflow publishes automatically.
+
+Consumers can use [`egdev-ds status` or `upgrade` with `--from gh:<tag>`](./install.md#upgrade-or-check-a-github-release).
 
 ## What this policy does not do
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `egdev-ds status` and `upgrade` accept `--from gh:<tag>` to use a GitHub Release. The CLI
+  downloads the set with `gh` and verifies every tarball against `release.json` before
+  reporting or installing. Local release folders remain supported. (#755)
+
 ## 0.12.0
 
 ### Added

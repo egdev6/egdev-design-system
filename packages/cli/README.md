@@ -12,9 +12,9 @@ From a design system checkout:
 
 ```text
 node <ds-repo>/packages/cli/bin/egdev-ds.mjs init <project> [--from <dir>] [--dry-run]
-node <ds-repo>/packages/cli/bin/egdev-ds.mjs upgrade <project> [--from <dir>] [--add <list>] [--dry-run]
+node <ds-repo>/packages/cli/bin/egdev-ds.mjs upgrade <project> [--from <dir>|gh:<tag>] [--add <list>] [--dry-run]
 node <ds-repo>/packages/cli/bin/egdev-ds.mjs doctor <project> [--from <dir>] [--fail-on-pending] [--json]
-node <ds-repo>/packages/cli/bin/egdev-ds.mjs status <project> [--from <dir>] [--json]
+node <ds-repo>/packages/cli/bin/egdev-ds.mjs status <project> [--from <dir>|gh:<tag>] [--json]
 ```
 
 Or from the CLI tarball of a release, without a checkout:
@@ -29,10 +29,10 @@ After `init`, the CLI is vendored as a devDependency, so `npm run ds:doctor` or 
 egdev-ds init    <project> [--from <dir>] [--packages <list>] [--css tailwind|native] [--css-entry <path>]
                            [--local-repo <name>] [--accent] [--no-install] [--offline] [--allow-dirty] [--force]
                            [--dry-run] [--json]
-egdev-ds upgrade <project> [--from <dir>] [--add <list>] [--local-repo <name>] [--no-install] [--offline]
+egdev-ds upgrade <project> [--from <dir>|gh:<tag>] [--add <list>] [--local-repo <name>] [--no-install] [--offline]
                            [--allow-dirty] [--dry-run] [--json]
 egdev-ds doctor  <project> [--from <dir>] [--fail-on-pending] [--json]
-egdev-ds status  <project> [--from <dir>] [--json]
+egdev-ds status  <project> [--from <dir>|gh:<tag>] [--json]
 egdev-ds --help | --version
 ```
 
@@ -42,6 +42,11 @@ egdev-ds --help | --version
   checks (DS014 commit comparison, DS017 hashes and DS052 resolved mitigations). Without `--from`, those checks are
   reported as `skipped`.
   `status` uses it only to report the release commit and whether an upgrade is available.
+- `--from gh:<tag>` selects a GitHub Release of `egdev6/egdev-design-system` for `upgrade`
+  or `status`. An invalid or missing Git tag exits 2 before downloading. With a valid tag
+  and `gh` read access, the CLI downloads the assets to a temporary folder, verifies every
+  tarball's SHA-256 against `release.json`, and removes the download when the command ends.
+  For `init` or `doctor`, download the assets separately and pass a local folder.
 - `--json` prints exactly one JSON document on stdout.
 
 ## `init`
@@ -197,9 +202,9 @@ source guard rules to local code.
 | `--add <list>` | Comma-separated from `tokens,ui,system,mcp,cli`. Adds each named package the app does not declare yet, with the same file changes as `init` (see below). A package the app already declares is just upgraded. |
 | `--local-repo <name>` | `localRepo` for the `egdev-ds.json` that `--add cli` creates. Otherwise it changes nothing and prints a note on stderr. |
 | `--no-install` | Skips the install and prints the exact command instead. Integrities stay unverified. |
-| `--offline` | Adds `--offline` to the install. |
+| `--offline` | Adds `--offline` to the install. Use a local release folder if the command cannot access the network. |
 | `--allow-dirty` | Accepts a release packed from a dirty tree. |
-| `--dry-run` | Prints the plan and the changelog diff and writes nothing, `node_modules` included. |
+| `--dry-run` | Prints the plan and changelog diff without changing the app. A GitHub Release source still downloads and verifies the assets. |
 
 There is no `--packages` and no `--force`: the set moves as one unit, and every key `upgrade` rewrites is already a
 vendored specifier. A conflict in a key `--add` owns is listed and nothing is written (exit 2).
@@ -303,16 +308,17 @@ Dry run: nothing written.
   `pnpm-workspace.yaml` are restored byte for byte (the workspace root's too) and the copied tarballs are removed
   (exit 1). `node_modules/@egdev` is not restored; run the install again.
 - `upgrade` reads, and never writes, the hook configuration files named above from the project to its repository root
-  to decide the pre-push step; it installs no hook and starts no process but the package manager.
+  to decide the pre-push step; it installs no hook. Apart from downloading an explicitly selected
+  GitHub Release, it starts only the package manager.
 - Old tarballs are removed only after success. If a removal fails, the run exits 1 with
   `Cannot remove <file> (<code>); new installation is intact.` and nothing is rolled back.
 
 ## `status`
 
 `status` prints what an app has vendored, for people and for app scripts (the `design/system.md` sync, an MCP check)
-that need the design system commit without parsing file names themselves. It is read-only: it writes nothing, starts
-no process and never runs `git`. There is no state file; everything comes from the vendored file names in
-`package.json` and `pnpm-workspace.yaml`.
+that need the design system commit without parsing file names themselves. It is read-only with respect to the app
+and never runs `git`. There is no state file; the vendored state comes from the file names in `package.json`
+and `pnpm-workspace.yaml`. A local status check starts no process.
 
 ```text
 egdev-ds status apps/hub (npm, vite, native)
@@ -327,7 +333,8 @@ Release check skipped: pass --from <dir>.
 
 - Packages are listed in release-set order with their version and full specifier. The version comes from the file
   name; the dependency-field specifier wins over an override.
-- With `--from <dir>`, the last line is `Release at <commit7> (<dir>): upgrade available.` or `… up to date.`
+- With `--from <dir>` or `--from gh:<tag>`, the last line names the release source and reports
+  `upgrade available.` or `up to date.`
 - With `--json`:
 
   ```json
@@ -369,7 +376,7 @@ Release check skipped: pass --from <dir>.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, or already current. `doctor` found no error; warnings and skipped checks do not fail. `status` read a consistent vendored set. |
-| 1 | `doctor` found at least one error (including pending DS043 with `--fail-on-pending`); the release folder is unreadable, inconsistent or lacks a selected package; `init` or `upgrade` failed and was rolled back; or an old tarball could not be removed after a successful upgrade. |
+| 1 | `doctor` found at least one error (including pending DS043 with `--fail-on-pending`); a release download failed or a release is unreadable, inconsistent or lacks a selected package; `init` or `upgrade` failed and was rolled back; or an old tarball could not be removed after a successful upgrade. |
 | 2 | Misuse (unknown, duplicate or missing-value flag, missing `<project>`), a missing release folder, an ambiguous detection, conflicts without `--force`, or a refused precondition. Nothing is written. |
 
 Results go to stdout. Errors go to stderr, one line each; misuse adds the usage line.

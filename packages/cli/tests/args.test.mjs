@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -130,7 +130,10 @@ test('AC2 bin: --help and --version print on stdout and exit 0', () => {
   assert.deepEqual(help, { status: 0, stdout: USAGE, stderr: '' });
   assert.match(USAGE, /^Usage:\n {2}egdev-ds init {4}<project> \[--from <dir>\]/);
   assert.match(USAGE, /\n {2}egdev-ds doctor {2}<project> \[--from <dir>\] \[--fail-on-pending\] \[--json\]\n/);
-  assert.deepEqual(runBin(['--version'], cwd), { status: 0, stdout: '0.12.0\n', stderr: '' });
+  assert.match(USAGE, /\n {2}egdev-ds upgrade <project> \[--from <dir>\|gh:<tag>\]/);
+  assert.match(USAGE, /\n {2}egdev-ds status {2}<project> \[--from <dir>\|gh:<tag>\]/);
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(runBin(['--version'], cwd), { status: 0, stdout: `${version}\n`, stderr: '' });
 });
 
 test('AC2 bin: misuse exits 2 with one error line plus usage on stderr, empty stdout, no files changed', () => {
