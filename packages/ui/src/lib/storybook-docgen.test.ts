@@ -2459,6 +2459,7 @@ describe('Storybook TypeScript docgen contract', () => {
     expect(doc).toBeDefined();
     const props = doc?.props ?? {};
     const own = {
+      size: ['enum', 'select', ''],
       value: ['ShortcutRecorderValue | null', 'false', 'WithField'],
       defaultValue: ['ShortcutRecorderValue | null', 'false', 'WithShortcut'],
       onValueChange: ['((value: ShortcutRecorderValue | null) => void)', 'false', 'WithShortcut and WithField'],
@@ -2474,10 +2475,11 @@ describe('Storybook TypeScript docgen contract', () => {
       expect(ts.getJSDocTags(declaration).filter(({ tagName }) => tagName.text === 'control')).toHaveLength(1);
     }
     for (const [name, [type, control, example]] of Object.entries(own)) {
+      const expectedDefault = name === 'size' ? 'md' : name === 'defaultValue' ? 'null' : undefined;
       expect(props[name], name).toMatchObject({
         type: { name: type },
         required: false,
-        defaultValue: name === 'defaultValue' ? { value: 'null' } : null,
+        defaultValue: expectedDefault ? { value: expectedDefault } : null,
         tags: { control }
       });
       if (example) {
@@ -2492,8 +2494,17 @@ describe('Storybook TypeScript docgen contract', () => {
       });
       expect(props[name]?.tags).not.toHaveProperty('control');
     }
+    expect(props.size?.type.value.map(({ value }: { value: string }) => normalize(value))).toEqual(['sm', 'md']);
     const stories = ast(source('molecules/shortcut-recorder/ShortcutRecorder.stories.tsx'));
-    expect(exportedStoryNames(stories)).toEqual(['Default', 'WithShortcut', 'Unavailable', 'WithField', 'CustomCopy']);
+    // #776 adds the compact preset story.
+    expect(exportedStoryNames(stories)).toEqual([
+      'Default',
+      'WithShortcut',
+      'Small',
+      'Unavailable',
+      'WithField',
+      'CustomCopy'
+    ]);
     expect(stories.getText()).not.toMatch(/\b(?:argTypes|play)\s*:/);
   });
   it('extracts Field required controls, constant defaults, native rows and all own directives', () => {
@@ -5555,20 +5566,22 @@ describe('StatusDot decorative metadata contract', () => {
 });
 
 describe('Kbd passive metadata contract', () => {
-  it('annotates exactly required children and optional label as text controls without defaults', () => {
+  it('annotates the text props and the compact size select', () => {
     const file = ast(source('atoms/kbd/types.ts'));
     const properties = ownProps(file, ['KbdProps']);
-    expect(properties.map((property) => property.name.getText(file))).toEqual(['children', 'label']);
+    // #776 adds only size to the existing text props.
+    expect(properties.map((property) => property.name.getText(file))).toEqual(['children', 'label', 'size']);
     for (const property of properties) {
       const name = property.name.getText(file);
-      expect(Boolean(property.questionToken), `Kbd.${name} optionality`).toBe(name === 'label');
-      expect(property.type?.getText(file), `Kbd.${name} type`).toBe('string');
+      expect(Boolean(property.questionToken), `Kbd.${name} optionality`).toBe(name !== 'children');
+      expect(property.type?.getText(file), `Kbd.${name} type`).toBe(name === 'size' ? "'sm' | 'md'" : 'string');
       const tags = ts.getJSDocTags(property);
       const controls = tags.filter((tag) => tag.tagName.text === 'control');
       expect(controls, `Kbd.${name} control`).toHaveLength(1);
-      expect(ts.getTextOfJSDocComment(controls[0]?.comment)).toBe('text');
+      expect(ts.getTextOfJSDocComment(controls[0]?.comment)).toBe(name === 'size' ? 'select' : 'text');
       // Absent label is a derived plain-text rule, not a fixed default value.
-      expect(tags.find((tag) => tag.tagName.text === 'default')).toBeUndefined();
+      const fixed = tags.find((tag) => tag.tagName.text === 'default');
+      expect(fixed?.comment).toBe(name === 'size' ? 'md' : undefined);
     }
   });
 
@@ -5594,7 +5607,7 @@ describe('Kbd passive metadata contract', () => {
     expect(alias.type.getText(file)).not.toMatch(/\bref\b|ComponentPropsWithRef|asChild/);
   });
 
-  it('extracts required children, optional label and only the documented native rows', () => {
+  it('extracts required children, optional label and size, and the documented native rows', () => {
     const doc = parser.parse(source('atoms/kbd/Kbd.tsx')).find((item) => item.displayName === 'Kbd');
     if (!doc) {
       throw new Error('Missing docgen for Kbd');
@@ -5606,10 +5619,17 @@ describe('Kbd passive metadata contract', () => {
     expect(props.label?.type.name).toBe('string');
     expect(props.label?.defaultValue ?? null).toBeNull();
     expect(props.label?.description).toMatch(/When omitted or empty.*read as-is/s);
+    expect(props.size).toMatchObject({
+      required: false,
+      defaultValue: { value: 'md' },
+      type: { name: 'enum' },
+      tags: { control: 'select' }
+    });
+    expect(props.size?.type.value.map(({ value }: { value: string }) => normalize(value))).toEqual(['sm', 'md']);
     for (const prop of ['id', 'title', 'className']) {
       expect(props[prop], `Kbd native ${prop} must remain available in autodocs`).toBeDefined();
     }
-    for (const prop of ['ref', 'asChild', 'dangerouslySetInnerHTML', 'style', 'onClick', 'variant', 'size']) {
+    for (const prop of ['ref', 'asChild', 'dangerouslySetInnerHTML', 'style', 'onClick', 'variant']) {
       expect(props[prop], prop).toBeUndefined();
     }
   });

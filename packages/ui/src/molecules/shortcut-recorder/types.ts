@@ -47,6 +47,12 @@ type RecordButtonAttributes = Pick<
 export type ShortcutRecorderProps = RecordButtonAttributes &
   Pick<ComponentPropsWithoutRef<'div'>, 'className'> & {
     /**
+     * Use sm for compact record and clear controls and tighter keycaps. md keeps the original appearance.
+     * @default md
+     * @control select
+     */
+    size?: 'sm' | 'md';
+    /**
      * Controlled normalized shortcut; null means none. Omit for an uncontrolled recorder.
      * @control false
      * @controlReason The structured chord-or-null union is not a scalar control; see WithField.
@@ -82,4 +88,6 @@ export type ShortcutRecorderProps = RecordButtonAttributes &
 export const shortcutRecorderVariants = cva('eg-shortcut-recorder flex min-w-0 flex-wrap items-start gap-4');
 export const shortcutRecorderStatusVariants = cva('flex min-w-0 flex-col gap-2');
 export const shortcutRecorderKeysVariants = cva('flex flex-wrap items-center gap-1');
-export const shortcutRecorderActionsVariants = cva('flex min-w-0 flex-wrap items-center gap-3');
+export const shortcutRecorderActionsVariants = cva('flex min-w-0 flex-wrap items-center', {
+  variants: { size: { sm: 'gap-4', md: 'gap-3' } }
+});

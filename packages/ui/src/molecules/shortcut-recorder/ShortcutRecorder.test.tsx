@@ -28,6 +28,41 @@ describe('ShortcutRecorder public contract', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it('composes the small record button, clear button and keycaps without changing the saved chord', () => {
+    const onValueChange = vi.fn();
+    render(<ShortcutRecorder defaultValue={existing} onValueChange={onValueChange} size='sm' />);
+    const record = recordButton();
+    const clear = screen.getByRole('button', { name: 'Clear shortcut' });
+    expect(record).toHaveClass('size-8', 'rounded-full');
+    expect(record).not.toHaveClass('size-12');
+    expect(clear).toHaveClass('min-h-10');
+    expect(clear).not.toHaveClass('min-h-14');
+    expect(record.parentElement).toHaveClass('gap-4');
+    expect(clear.parentElement).toBe(record.parentElement);
+    expect(keycaps()).toEqual(['Ctrl', 'Shift', 'K']);
+    for (const text of ['Ctrl', 'Shift', 'K']) {
+      const keycap = within(status()).getByText(text, { selector: 'kbd' });
+      expect(keycap).toHaveClass('eg-kbd', 'px-1', 'py-0');
+      expect(keycap).not.toHaveClass('px-1.5');
+      expect(keycap).not.toHaveClass('py-0.5');
+    }
+    expect(record).toHaveAccessibleDescription('Ctrl Shift K');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the existing record and clear sizes and keycap padding for the default and explicit md', () => {
+    const { rerender } = render(<ShortcutRecorder defaultValue={existing} />);
+    const expectOriginalSizes = () => {
+      expect(recordButton()).toHaveClass('size-12');
+      expect(recordButton().parentElement).toHaveClass('gap-3');
+      expect(screen.getByRole('button', { name: 'Clear shortcut' })).toHaveClass('min-h-14');
+      expect(within(status()).getByText('Ctrl', { selector: 'kbd' })).toHaveClass('px-1.5', 'py-0.5');
+    };
+    expectOriginalSizes();
+    rerender(<ShortcutRecorder defaultValue={existing} size='md' />);
+    expectOriginalSizes();
+  });
+
   it('announces empty and starts only on a native keyboard activation', async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

@@ -327,11 +327,13 @@ const postReceiptUsages = [
     'initial-uncontrolled-value',
     'interactive-value-change',
     'field-error',
-    'localized-messages'
+    'localized-messages',
+    'preset-dimensions' // #776 adds the recorder size under the existing convention.
   ].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/shortcut-recorder/types.ts#ShortcutRecorderProps'
   })),
+  { conventionId: 'preset-dimensions', source: 'packages/ui/src/atoms/kbd/types.ts#KbdProps' },
   ...['accessible-name', 'collection-items', 'navigation-intent'].map((conventionId) => ({
     conventionId,
     source: 'packages/ui/src/molecules/nav-list/types.ts#NavListProps'
@@ -1023,7 +1025,9 @@ const postReceiptProposals = [
   // #740 authorizes Flag's code, not a global naming convention.
   'flag-country-code',
   // #761 introduces the React 19 ref convention after the frozen receipts.
-  'root-element-ref'
+  'root-element-ref',
+  // #776 introduces a proposed convention, not a global naming approval.
+  'table-cell-vertical-alignment'
 ];
 // These three immutable receipts predate whole-file predecessor pins. Their original
 // content-hash and owner-decision tests below still apply; new receipts must pin exact bytes.
@@ -1627,7 +1631,7 @@ test('Field trailing choice updates only the approved layout usage and all revie
   validate(registry);
 });
 
-test('ShortcutRecorder records only the five reviewed usages under existing conventions', () => {
+test('ShortcutRecorder records only its reviewed usages under existing conventions', () => {
   const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
   const path = 'packages/ui/src/molecules/shortcut-recorder/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, path)));
@@ -1649,9 +1653,39 @@ test('ShortcutRecorder records only the five reviewed usages under existing conv
     ['initial-uncontrolled-value', 'defaultValue', usage('ShortcutRecorderValue | null')],
     ['interactive-value-change', 'onValueChange', usage('(value: ShortcutRecorderValue | null) => void')],
     ['localized-messages', 'messages', usage('Partial<ShortcutRecorderMessages>')],
+    ['preset-dimensions', 'size', usage("'sm' | 'md' (default md)")],
     ['primary-value', 'value', usage('ShortcutRecorderValue | null')]
   ]);
   validate(registry);
+});
+
+test('Table alignment stays proposed and Kbd size reuses the approved dimension convention (#776)', () => {
+  const registry = JSON.parse(fs.readFileSync(resolve(root, 'skills/_shared/prop-naming.json'), 'utf8'));
+  const alignment = registry.find(({ id }) => id === 'table-cell-vertical-alignment');
+  const table = 'packages/ui/src/molecules/table/types.ts';
+  assert.equal(alignment.name, 'verticalAlign');
+  assert.equal(alignment.status, 'proposed');
+  assert.equal(alignment.approval, null);
+  assert.deepEqual(alignment.usages, [
+    {
+      component: 'Table',
+      type: "'top' | 'center' (TableProps defaults to top; TableColumn inherits the table value)",
+      status: 'existing',
+      source: { path: table, symbol: 'TableProps', revision: digest(fs.readFileSync(resolve(root, table))) }
+    }
+  ]);
+  const size = registry.find(({ id }) => id === 'preset-dimensions');
+  const kbd = 'packages/ui/src/atoms/kbd/types.ts';
+  assert.equal(size.status, 'approved');
+  assert.deepEqual(
+    size.usages.find(({ component }) => component === 'Kbd'),
+    {
+      component: 'Kbd',
+      type: "'sm' | 'md' (default md)",
+      status: 'existing',
+      source: { path: kbd, symbol: 'KbdProps', revision: digest(fs.readFileSync(resolve(root, kbd))) }
+    }
+  );
 });
 
 test('PageHeader binds its scoped leading-action exception, lede usage and reviewed source', () => {
@@ -4272,8 +4306,9 @@ test('Indicator conventions bind exact owner-approved proposal bytes and actual 
   // #731 proposes scroll-track-edge-fade, native-scrollbar-visibility and scroll-track-coverflow.
   // #740 proposes flag-country-code.
   // #761 adds the approved root-element-ref convention.
-  assert.equal(actual.length, 219);
-  assert.equal(beforeIndicatorConventions(actual).length, 216);
+  // #776 adds one proposed Table alignment convention; both size usages reuse preset-dimensions.
+  assert.equal(actual.length, 220);
+  assert.equal(beforeIndicatorConventions(actual).length, 217);
   const source = 'packages/ui/src/atoms/indicator/types.ts';
   const revision = digest(fs.readFileSync(resolve(root, source)));
   for (const [id, proposed, approved] of indicatorConventions) {

@@ -21,7 +21,7 @@ export const ShortcutRecorder: FC<ShortcutRecorderProps> = (props) => {
             {recorder.keycaps.map(({ key, text }, index) => (
               <Fragment key={key}>
                 {index > 0 && ' '}
-                <Kbd>{text}</Kbd>
+                <Kbd size={recorder.keycapSize}>{text}</Kbd>
               </Fragment>
             ))}
           </div>
@@ -38,11 +38,17 @@ export const ShortcutRecorder: FC<ShortcutRecorderProps> = (props) => {
           {...recorder.recordProps}
           type='button'
           variant='outline'
-          size='lg'
+          size={recorder.buttonSize}
           icon={<Icon name='keyboard' />}
         />
         {recorder.clear ? (
-          <Button type='button' variant='neutral' size='lg' labelWrap={true} onClick={recorder.clear.onClick}>
+          <Button
+            type='button'
+            variant='neutral'
+            size={recorder.buttonSize}
+            labelWrap={true}
+            onClick={recorder.clear.onClick}
+          >
             {recorder.clear.text}
           </Button>
         ) : null}

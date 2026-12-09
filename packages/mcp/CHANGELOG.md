@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Look up Table's no-gap caption behavior and body-cell alignment, plus the compact Kbd and
+  ShortcutRecorder presets, in the system artifact. Tools and schemas are unchanged. (#776)
+
 ## 0.6.6
 
 ### Changed

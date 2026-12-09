@@ -1930,7 +1930,8 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · RadioGroup.Item / Tog
 catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native buttons)
 - ShortcutRecorder (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts): A settings control for recording or clearing one application-managed keyboard shortcut.
   - Visual anatomy (source classes; unresolved is not a guessed value):
-    - shortcutRecorderActionsVariants base: gap-3 → --spacing-3
+    - shortcutRecorderActionsVariants size=sm: gap-4 → --spacing-4
+    - shortcutRecorderActionsVariants size=md: gap-3 → --spacing-3
     - shortcutRecorderKeysVariants base: gap-1 → --spacing-1
     - shortcutRecorderStatusVariants base: gap-2 → --spacing-2
     - shortcutRecorderVariants base: gap-4 → --spacing-4
@@ -1938,6 +1939,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native buttons)
   - error: string; Consumer validation text for the record button; empty or omitted means no local error. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
   - messages: Partial<ShortcutRecorderMessages>; Optional text and keycap formatter overrides; omitted entries use the English defaults. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
   - onValueChange: ((value: ShortcutRecorderValue \| null) => void); Receives each successful capture or null on clear, never a prop update or canceled attempt. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
+  - size: enum (md, sm); Use sm for compact record and clear controls and tighter keycaps. md keeps the original appearance. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
   - value: ShortcutRecorderValue \| null; Controlled normalized shortcut; null means none. Omit for an uncontrolled recorder. (components[] · packages/ui/src/molecules/shortcut-recorder/types.ts)
 ### SocialLinks
 catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native anchors; atom-owned Slot + AccessibleIcon)
@@ -1958,10 +1960,10 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · — (native anchors; 
 catalog[] · docs/catalog.json · @egdev/ui · molecule · ScrollArea
 - Table (components[] · packages/ui/src/molecules/table/types.ts): Generic native table with optional local sorting and multiple selection.
   - Visual anatomy (source classes; unresolved is not a guessed value):
-    - captionVariants base: text-label-default → --text-label-default
-    - captionVariants base: text-start → unresolved
-    - captionVariants base: px-4 → --spacing-4
-    - captionVariants base: py-3 → --spacing-3
+    - captionVariants hideLabel=false: text-label-default → --text-label-default
+    - captionVariants hideLabel=false: text-start → unresolved
+    - captionVariants hideLabel=false: px-4 → --spacing-4
+    - captionVariants hideLabel=false: py-3 → --spacing-3
     - cellVariants base: text-label-default → --text-label-default
     - cellVariants base: [font-weight:var(--text-body-default--font-weight)] → --text-body-default--font-weight
     - cellVariants size=md: py-3 → --spacing-3
@@ -1995,7 +1997,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · ScrollArea
   - columns: TableColumn<TableRow>[]; Ordered column definitions. (components[] · packages/ui/src/molecules/table/types.ts)
   - defaultSort: TableSort \| null; Initial sort. (components[] · packages/ui/src/molecules/table/types.ts)
   - defaultValue: string[]; Initial selected IDs. (components[] · packages/ui/src/molecules/table/types.ts)
-  - hideLabel: boolean; Hide the caption visually. (components[] · packages/ui/src/molecules/table/types.ts)
+  - hideLabel: boolean; Remove the caption from visual layout while keeping it available to assistive technology. (components[] · packages/ui/src/molecules/table/types.ts)
   - label: string; Caption and accessible name. (components[] · packages/ui/src/molecules/table/types.ts)
   - maxHeight: enum (lg, md, sm); Optional scroll viewport cap. (components[] · packages/ui/src/molecules/table/types.ts)
   - messages: Partial<TableMessages>; Localized labels. (components[] · packages/ui/src/molecules/table/types.ts)
@@ -2007,6 +2009,7 @@ catalog[] · docs/catalog.json · @egdev/ui · molecule · ScrollArea
   - sort: TableSort \| null; Controlled sort. (components[] · packages/ui/src/molecules/table/types.ts)
   - value: string[]; Controlled selected IDs. (components[] · packages/ui/src/molecules/table/types.ts)
   - variant: enum (data, details); Presentation. (components[] · packages/ui/src/molecules/table/types.ts)
+  - verticalAlign: enum (center, top); Vertical alignment of populated body cells. A column can override it for its own cells. (components[] · packages/ui/src/molecules/table/types.ts)
 ### Tabs
 catalog[] · docs/catalog.json · @egdev/ui · molecule · Tabs
 - Tabs (components[] · packages/ui/src/molecules/tabs/types.ts): Data-driven horizontal sibling views with Radix-owned selection, focus and panel relationships.
@@ -2499,12 +2502,17 @@ catalog[] · docs/catalog.json · @egdev/ui · atom · —
 - Kbd (components[] · packages/ui/src/atoms/kbd/types.ts): One keyboard key or shortcut glyph; symbol keys may carry a spoken label.
   - Visual anatomy (source classes; unresolved is not a guessed value):
     - kbdVariants base: rounded-sm → --radius-sm
-    - kbdVariants base: px-1.5 → --spacing
-    - kbdVariants base: py-0.5 → --spacing
-    - kbdVariants base: font-sans → --font-sans
-    - kbdVariants base: text-label-default → --text-label-default
+    - kbdVariants size=sm: px-1 → --spacing-1
+    - kbdVariants size=sm: py-0 → --spacing-0
+    - kbdVariants size=sm: font-sans → --font-sans
+    - kbdVariants size=sm: text-label-default → --text-label-default
+    - kbdVariants size=md: px-1.5 → --spacing
+    - kbdVariants size=md: py-0.5 → --spacing
+    - kbdVariants size=md: font-sans → --font-sans
+    - kbdVariants size=md: text-label-default → --text-label-default
   - children: string; Short key text, for example `⌘K`, `Ctrl` or `Esc`. Plain text only; it never wraps. (components[] · packages/ui/src/atoms/kbd/types.ts)
   - label: string; Spoken key name for symbol keys, for example `Command K`. When set, the visible glyph is hidden from assistive technology and this name is read instead. When omitted or empty, the children are read as-is. (components[] · packages/ui/src/atoms/kbd/types.ts)
+  - size: enum (md, sm); Keycap density. Use sm for tighter padding without shrinking the key text. (components[] · packages/ui/src/atoms/kbd/types.ts)
 ### Link
 catalog[] · docs/catalog.json · @egdev/ui · atom · Slot + VisuallyHidden
 - Link (components[] · packages/ui/src/atoms/link/types.ts): Standalone navigation link with an optional decorative arrow and new-tab notice.
@@ -4299,7 +4307,7 @@ Not exported:
 - pending-activity: loading; approved; Button, Input; The control has started an operation that is still pending; it stays focusable but cannot be activated again. (propNaming[] · skills/_shared/prop-naming.json)
 - pointer-tilt: pointerTilt; approved; ; Whether a decorative effect may apply a bounded pointer-relative tilt when its motion and input policy permits it. (propNaming[] · skills/_shared/prop-naming.json)
 - portal-container: container; approved; AlertDialogContent, DialogContent, Portal; The DOM node that a component's portalled content is rendered into instead of the document body. (propNaming[] · skills/_shared/prop-naming.json)
-- preset-dimensions: size; approved; AppIcon, Avatar, Button, ColorSwatchGroup, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle; Component-specific dimensions from the shared SizeScale preset scale: 'sm' \| 'md' \| 'lg' \| 'xl'. (propNaming[] · skills/_shared/prop-naming.json)
+- preset-dimensions: size; approved; AppIcon, Avatar, Button, ColorSwatchGroup, Countdown, DialogContent, Gauge, GaugeGroup, Icon, IconButton, Indicator, Input, Kbd, ListItem, Logo, Notice, NowCard, ProgressBar, ProjectCard, Prose, Select, ShortcutRecorder, Skeleton, SocialLinks, Spinner, Stat, Switch, Table, Tabs, Timeline, Toggle; Component-specific dimensions from the shared SizeScale preset scale: 'sm' \| 'md' \| 'lg' \| 'xl'. (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-change: onPressedChange; approved; Chip, Toggle; Notification of a user-driven change of a toggle control's pressed state, with the next boolean. (propNaming[] · skills/_shared/prop-naming.json)
 - pressed-state: pressed; approved; Chip, Toggle; Controlled on/off pressed state of a toggle control, exposed as aria-pressed. (propNaming[] · skills/_shared/prop-naming.json)
 - preview-thumbnail: thumb; approved; SelectTileOption; Decorative preview image data for a selectable option whose identity is already supplied by its visible label. (propNaming[] · skills/_shared/prop-naming.json)
@@ -4339,6 +4347,7 @@ Not exported:
 - surface-elevation: elevation; approved; Surface; The elevation treatment of a material surface. (propNaming[] · skills/_shared/prop-naming.json)
 - surface-material-tone: tone; approved; AlertDialogContent, Badge, Countdown, FieldMessage, Heading, Indicator, MenuEntry, ModuleCard, NavList, Notice, Panel, PreviewFrame, Prose, PullQuote, SectionHeader, Surface, Tabs, TerminalCardRow, Text, Timeline, Toast; A component's color role; supported colors are component-specific. (propNaming[] · skills/_shared/prop-naming.json)
 - tab-list-full-width: fullWidth; approved; Tabs; Whether a segmented tab list fills available width and distributes triggers equally. (propNaming[] · skills/_shared/prop-naming.json)
+- table-cell-vertical-alignment: verticalAlign; proposed; Table; Vertical position of content within native table body cells. (propNaming[] · skills/_shared/prop-naming.json)
 - table-columns: columns; approved; Table; Ordered column definitions of a data table, each with a stable id, header text and an accessor that renders the cell for a consumer-defined row; the column shape is component-specific. (propNaming[] · skills/_shared/prop-naming.json)
 - table-rows: rows; approved; Table; Consumer-defined row records of a data table, each identified by a stable unique id; the component reads only the id and the column accessors, never the product schema. (propNaming[] · skills/_shared/prop-naming.json)
 - table-sort: sort; approved; Table; Controlled sort state of a collection: the sorted column id and direction, or null for the supplied order. (propNaming[] · skills/_shared/prop-naming.json)

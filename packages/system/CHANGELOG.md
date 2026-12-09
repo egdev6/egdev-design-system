@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Discover Table body-cell alignment, the proposed `table-cell-vertical-alignment` convention,
+  and the Kbd and ShortcutRecorder size presets in `design-system.json` and `system.md`. The
+  Table caption guidance now describes the no-gap `hideLabel` behavior. (#776)
+
 ### Changed
 
 - Look up the TabBar and CommandPalette focus utilities in `design-system.json`, including

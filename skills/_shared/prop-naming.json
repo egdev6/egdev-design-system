@@ -487,7 +487,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -527,7 +527,7 @@
         "source": {
           "path": "packages/ui/src/molecules/shortcut-recorder/types.ts",
           "symbol": "ShortcutRecorderProps",
-          "revision": "sha256:2261879735e356b6bfa217fc711bdc23fbb38f0fd820979af233e7ecc787f151"
+          "revision": "sha256:3740baaf9c047ee0656fd5500661430697215ee539638425b61c844affe3f914"
         }
       }
     ]
@@ -624,7 +624,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -644,7 +644,7 @@
         "source": {
           "path": "packages/ui/src/molecules/shortcut-recorder/types.ts",
           "symbol": "ShortcutRecorderProps",
-          "revision": "sha256:2261879735e356b6bfa217fc711bdc23fbb38f0fd820979af233e7ecc787f151"
+          "revision": "sha256:3740baaf9c047ee0656fd5500661430697215ee539638425b61c844affe3f914"
         }
       }
     ]
@@ -751,7 +751,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -771,7 +771,7 @@
         "source": {
           "path": "packages/ui/src/molecules/shortcut-recorder/types.ts",
           "symbol": "ShortcutRecorderProps",
-          "revision": "sha256:2261879735e356b6bfa217fc711bdc23fbb38f0fd820979af233e7ecc787f151"
+          "revision": "sha256:3740baaf9c047ee0656fd5500661430697215ee539638425b61c844affe3f914"
         }
       }
     ]
@@ -1018,7 +1018,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -1079,6 +1079,26 @@
           "path": "packages/ui/src/molecules/color-swatch-group/types.ts",
           "symbol": "ColorSwatchGroupProps.size",
           "revision": "sha256:7deb68df21c3e14ec3f0c62050aaa5a8bd3087edc4b066a11e529313fc8799cd"
+        }
+      },
+      {
+        "component": "Kbd",
+        "type": "'sm' | 'md' (default md)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/atoms/kbd/types.ts",
+          "symbol": "KbdProps",
+          "revision": "sha256:18a2685b7ce3ea8968bd821a60f8b2ee878e9f17d6b7e89ddd522953a719ca36"
+        }
+      },
+      {
+        "component": "ShortcutRecorder",
+        "type": "'sm' | 'md' (default md)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/shortcut-recorder/types.ts",
+          "symbol": "ShortcutRecorderProps",
+          "revision": "sha256:3740baaf9c047ee0656fd5500661430697215ee539638425b61c844affe3f914"
         }
       }
     ]
@@ -1355,7 +1375,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -2028,7 +2048,7 @@
         "source": {
           "path": "packages/ui/src/atoms/kbd/types.ts",
           "symbol": "KbdProps",
-          "revision": "sha256:1c6757b44bd0bff150128b8ccd9d4ee6b930b3d432b42a4dafe8c992d63a3de9"
+          "revision": "sha256:18a2685b7ce3ea8968bd821a60f8b2ee878e9f17d6b7e89ddd522953a719ca36"
         }
       },
       {
@@ -2198,7 +2218,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -4423,7 +4443,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -4493,7 +4513,7 @@
         "source": {
           "path": "packages/ui/src/molecules/shortcut-recorder/types.ts",
           "symbol": "ShortcutRecorderProps",
-          "revision": "sha256:2261879735e356b6bfa217fc711bdc23fbb38f0fd820979af233e7ecc787f151"
+          "revision": "sha256:3740baaf9c047ee0656fd5500661430697215ee539638425b61c844affe3f914"
         }
       }
     ]
@@ -4793,7 +4813,7 @@
         "source": {
           "path": "packages/ui/src/molecules/shortcut-recorder/types.ts",
           "symbol": "ShortcutRecorderProps",
-          "revision": "sha256:2261879735e356b6bfa217fc711bdc23fbb38f0fd820979af233e7ecc787f151"
+          "revision": "sha256:3740baaf9c047ee0656fd5500661430697215ee539638425b61c844affe3f914"
         }
       }
     ]
@@ -4884,7 +4904,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       },
       {
@@ -7731,7 +7751,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -7758,7 +7778,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -7785,7 +7805,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -7812,7 +7832,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -7839,7 +7859,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -7866,7 +7886,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -7893,7 +7913,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -7920,7 +7940,7 @@
         "source": {
           "path": "packages/ui/src/molecules/table/types.ts",
           "symbol": "TableProps",
-          "revision": "sha256:81b2056ef78a05c243edce729600004bbfddd5d223e805d1a4cbcf8490d5ff3b"
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]
@@ -10136,6 +10156,29 @@
           "path": "packages/ui/src/atoms/flag/types.ts",
           "symbol": "FlagProps",
           "revision": "sha256:90777be5121fa791d4820555455e5816f094b7c7d7eb7685140c1e10df2f65c5"
+        }
+      }
+    ]
+  },
+  {
+    "id": "table-cell-vertical-alignment",
+    "name": "verticalAlign",
+    "meaning": "Vertical position of content within native table body cells.",
+    "whenToUse": "A table sets the alignment of body cell content and can let each column override that default.",
+    "avoid": "Horizontal text alignment, flex or grid item alignment (use alignItems), floating content alignment (use align), or changing cell density.",
+    "status": "proposed",
+    "approval": null,
+    "aliases": [],
+    "exceptions": [],
+    "usages": [
+      {
+        "component": "Table",
+        "type": "'top' | 'center' (TableProps defaults to top; TableColumn inherits the table value)",
+        "status": "existing",
+        "source": {
+          "path": "packages/ui/src/molecules/table/types.ts",
+          "symbol": "TableProps",
+          "revision": "sha256:2122e6c55043d5504cee1262b3f95f073fd50ac13613c3182da1d7dd2ea6e70a"
         }
       }
     ]

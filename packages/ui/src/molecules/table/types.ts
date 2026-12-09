@@ -8,6 +8,7 @@ export type TableMaxHeight = 'sm' | 'md' | 'lg';
 export type TableColumnFormat = 'text' | 'number' | 'code' | 'actions';
 export type TableSortDirection = 'ascending' | 'descending';
 export type TableSort = { columnId: string; direction: TableSortDirection };
+type TableVerticalAlign = 'top' | 'center';
 export type TableColumn<TRow extends TableRow> = {
   id: string;
   header: string;
@@ -16,6 +17,11 @@ export type TableColumn<TRow extends TableRow> = {
   rowHeader?: boolean;
   hideHeader?: boolean;
   sortValue?: (row: TRow) => string | number;
+  /**
+   * Vertical alignment of this column's body cells. Omit to use the table's alignment.
+   * @control select
+   */
+  verticalAlign?: TableVerticalAlign;
 };
 export type TableMessages = { selectAll: string; selectRow: string; empty: string };
 type TableNativeProps = Omit<
@@ -36,7 +42,7 @@ type TableBaseProps<TRow extends TableRow> = TableNativeProps & {
    */
   label: string;
   /**
-   * Hide the caption visually.
+   * Remove the caption from visual layout while keeping it available to assistive technology.
    * @default false
    * @control boolean
    */
@@ -59,6 +65,12 @@ type TableBaseProps<TRow extends TableRow> = TableNativeProps & {
    * @control select
    */
   size?: TableSize;
+  /**
+   * Vertical alignment of populated body cells. A column can override it for its own cells.
+   * @default top
+   * @control select
+   */
+  verticalAlign?: TableVerticalAlign;
   /**
    * Optional scroll viewport cap.
    * @control select
@@ -159,15 +171,18 @@ export const tableViewportVariants = cva(
   }
 );
 export const tableVariants = cva('eg-table w-full border-collapse');
-export const captionVariants = cva('text-label-default text-fg-muted text-start px-4 py-3');
+export const captionVariants = cva('', {
+  variants: { hideLabel: { true: 'sr-only', false: 'text-label-default text-fg-muted text-start px-4 py-3' } }
+});
 export const headerVariants = cva(
   'bg-surface-2 border-b border-border-default font-display text-label-eyebrow uppercase text-fg-muted whitespace-nowrap text-start',
   { variants: { size: { md: 'py-2.5 px-4', sm: 'py-2 px-3' }, sticky: { true: 'sticky top-0 z-sticky' } } }
 );
 export const cellVariants = cva(
-  'text-label-default [font-weight:var(--text-body-default--font-weight)] [line-height:var(--text-meta--line-height)] text-fg-secondary align-top border-b border-border-subtle group-last:border-b-0',
+  'text-label-default [font-weight:var(--text-body-default--font-weight)] [line-height:var(--text-meta--line-height)] text-fg-secondary border-b border-border-subtle group-last:border-b-0',
   {
     variants: {
+      verticalAlign: { top: 'align-top', center: 'align-middle' },
       size: { md: 'py-3 px-4', sm: 'py-2 px-3' },
       format: {
         text: '',

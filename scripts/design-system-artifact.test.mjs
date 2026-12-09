@@ -1072,7 +1072,8 @@ test('artifact identifies the design system and its package version set', () => 
   assert.equal(artifact.schemaVersion, '1.0.0');
   assert.equal(artifact.components.length, 194);
   assert.equal(artifact.catalog.length, 119);
-  assert.equal(artifact.propNaming.length, 219);
+  // #776 adds the proposed table-cell alignment convention only.
+  assert.equal(artifact.propNaming.length, 220);
   assert.deepEqual(
     artifact.packages,
     ['tokens', 'ui'].map((name) => {
@@ -1430,7 +1431,7 @@ test('artifact publishes the Quorb prop contracts and records ModuleRail retirem
   }
 });
 
-test('ShortcutRecorder publishes its own prop contract, composition and five naming usages (#686)', () => {
+test('ShortcutRecorder publishes its own prop contract, composition and naming usages (#686, #776)', () => {
   const { components, catalog, propNaming } = read('packages/system/design-system.json');
   const recorder = components.find(({ name }) => name === 'ShortcutRecorder');
   assert.ok(recorder, 'ShortcutRecorder must be in the public artifact');
@@ -1443,6 +1444,7 @@ test('ShortcutRecorder publishes its own prop contract, composition and five nam
       ['error', 'string', false, null],
       ['messages', 'Partial<ShortcutRecorderMessages>', false, null],
       ['onValueChange', '((value: ShortcutRecorderValue | null) => void)', false, null],
+      ['size', 'enum', false, 'md'],
       ['value', 'ShortcutRecorderValue | null', false, null]
     ]
   );
@@ -1477,11 +1479,36 @@ test('ShortcutRecorder publishes its own prop contract, composition and five nam
       ['initial-uncontrolled-value', 'defaultValue', 'approved'],
       ['interactive-value-change', 'onValueChange', 'approved'],
       ['localized-messages', 'messages', 'approved'],
+      ['preset-dimensions', 'size', 'approved'],
       ['primary-value', 'value', 'approved']
     ]
   );
   const row = read('docs/catalog.json').find(({ nombre }) => nombre === 'ShortcutRecorder');
   assert.match(row.notas, /\]\(components\/shortcut-recorder\/v0\.1\/spec\.md\)/);
+  assert.match(row.notas, /\]\(components\/shortcut-recorder\/v0\.2\/spec\.md\)/);
+});
+
+test('publishes the Table caption and alignment contract and compact Kbd and recorder sizes (#776)', () => {
+  const { components, propNaming } = read('packages/system/design-system.json');
+  const prop = (component, key) =>
+    components.find(({ name }) => name === component).props.find(({ name }) => name === key);
+  const tableAlign = prop('Table', 'verticalAlign');
+  assert.deepEqual(
+    [tableAlign.type, tableAlign.required, tableAlign.default, tableAlign.values],
+    ['enum', false, 'top', ['center', 'top']]
+  );
+  assert.match(prop('Table', 'hideLabel').description, /from visual layout.*assistive technology/);
+  for (const component of ['Kbd', 'ShortcutRecorder']) {
+    const size = prop(component, 'size');
+    assert.deepEqual([size.type, size.required, size.default, size.values], ['enum', false, 'md', ['md', 'sm']]);
+    assert.ok(propNaming.find(({ id }) => id === 'preset-dimensions').components.includes(component));
+  }
+  assert.deepEqual(namingCore(propNaming.find(({ id }) => id === 'table-cell-vertical-alignment')), {
+    id: 'table-cell-vertical-alignment',
+    name: 'verticalAlign',
+    status: 'proposed',
+    components: ['Table']
+  });
 });
 
 test('WebTemplate composition is derived from used public source imports', () => {
@@ -4080,9 +4107,9 @@ test('enum values are complete, typed and sorted independently of recipe axes', 
       }
     }
   }
-  // Pressable adds one enum that is also a recipe axis (#741).
-  assert.equal(enumCount, 175);
-  assert.equal(axisCount, 96);
+  // #776 adds three enums that are also recipe axes: Table alignment, Kbd size, and ShortcutRecorder size.
+  assert.equal(enumCount, 178);
+  assert.equal(axisCount, 99);
   assert.deepEqual(propValues(artifact, 'ColorSwatchGroup', 'size'), ['md', 'sm']);
   assert.deepEqual(propValues(artifact, 'GaugeGroup', 'density'), ['compact', 'default']);
   assert.deepEqual(propValues(artifact, 'Heading', 'level'), [1, 2, 3, 4, 5, 6]);
