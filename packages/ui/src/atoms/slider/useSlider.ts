@@ -1,3 +1,5 @@
+'use client';
+
 import type * as SliderPrimitive from '@radix-ui/react-slider';
 import type { ComponentPropsWithoutRef } from 'react';
 import { useState } from 'react';

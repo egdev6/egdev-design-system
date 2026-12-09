@@ -1,3 +1,5 @@
+'use client';
+
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import type { FC } from 'react';
 import type { SliderProps } from './types';

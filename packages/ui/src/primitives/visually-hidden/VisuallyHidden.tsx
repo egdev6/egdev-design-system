@@ -1,3 +1,5 @@
+'use client';
+
 import * as VisuallyHiddenPrimitive from '@radix-ui/react-visually-hidden';
 import { forwardRef } from 'react';
 import type { VisuallyHiddenProps } from './types';

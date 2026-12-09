@@ -1,3 +1,5 @@
+'use client';
+
 import type * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 import type { IconProps } from '../../atoms/icon';

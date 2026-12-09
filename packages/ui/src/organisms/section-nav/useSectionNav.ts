@@ -1,3 +1,5 @@
+'use client';
+
 import type { MouseEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PixelState } from '../../atoms/pixel';

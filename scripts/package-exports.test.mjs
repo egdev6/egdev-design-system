@@ -37,6 +37,164 @@ function focusShadowFromTheme() {
   return emittedFocusShadow(ring);
 }
 
+test('UI delivery preserves server-safe exports and client module prologues (#756)', async () => {
+  const entry = artifact('ui', ui.exports['.'].import);
+  const sources = (file) => readFileSync(artifact('ui', `./dist/${file}.js`), 'utf8');
+  const clientDirective = /^['"]use client['"];\s*/;
+  const barrel = readFileSync(entry, 'utf8');
+  assert.doesNotMatch(barrel, clientDirective);
+  assert.ok(/from\s*["']\.\/atoms\/badge\/Badge\.js["']/.test(barrel), 'Badge has its own ESM module');
+  assert.ok(/from\s*["']\.\/molecules\/tabs\/Tabs\.js["']/.test(barrel), 'Tabs has its own ESM module');
+  assert.doesNotMatch(sources('atoms/badge/Badge'), clientDirective);
+  assert.doesNotMatch(sources('molecules/tabs/types'), clientDirective);
+  for (const file of [
+    'molecules/tabs/Tabs',
+    'molecules/dialog/Dialog',
+    'molecules/dialog/useDialog',
+    'molecules/toast/useToast'
+  ]) {
+    assert.ok(clientDirective.test(sources(file)), `${file} must start with the client directive`);
+  }
+  const { Badge, Dialog, Tabs, tabsVariants } = await import(entry);
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  assert.match(renderToString(createElement(Badge, null, 'Available')), /<span[^>]*>Available<\/span>/);
+  assert.equal(typeof Dialog, 'function');
+  assert.equal(typeof Tabs, 'function');
+  assert.match(tabsVariants({}), /\beg-tabs\b/);
+});
+
+test('UI delivery declaration and runtime exports match the source barrel (#756)', async (t) => {
+  const authored = resolve(root, 'packages/ui/src/index.ts');
+  const declaration = artifact('ui', ui.exports['.'].types);
+  const tsconfig = resolve(root, 'packages/ui/tsconfig.json');
+  const { config, error } = ts.readConfigFile(tsconfig, ts.sys.readFile);
+  assert.equal(error, undefined, 'UI tsconfig must be readable');
+  const { options, errors } = ts.parseJsonConfigFileContent(config, ts.sys, dirname(tsconfig));
+  assert.deepEqual(errors, [], 'UI tsconfig must be valid');
+
+  const program = ts.createProgram([authored, declaration], options);
+  const checker = program.getTypeChecker();
+  function moduleAt(path) {
+    const source = program.getSourceFile(path);
+    const module = source && checker.getSymbolAtLocation(source);
+    assert.ok(module, `Missing TypeScript module: ${path}`);
+    return module;
+  }
+
+  // The checker includes type-only star exports in getExportsOfModule. Follow the
+  // re-export route as well as resolving aliases to distinguish real runtime values.
+  function hasValuePath(module, name, seen = new Set()) {
+    const source = module?.declarations?.[0];
+    if (!source) {
+      return false;
+    }
+    const step = `${source.getSourceFile().fileName}:${source.pos}:${name}`;
+    if (seen.has(step)) {
+      return false;
+    }
+    seen.add(step);
+    const direct = module.exports?.get(ts.escapeLeadingUnderscores(name));
+    if (direct) {
+      if (checker.getTypeOnlyAliasDeclaration(direct, ts.SymbolFlags.Value)) {
+        return false;
+      }
+      const alias = direct.declarations?.find(ts.isExportSpecifier);
+      const specifier = alias?.parent.parent.moduleSpecifier;
+      return (
+        !specifier ||
+        hasValuePath(checker.getSymbolAtLocation(specifier), (alias.propertyName ?? alias.name).text, seen)
+      );
+    }
+    return (
+      name !== 'default' &&
+      ts.isSourceFile(source) &&
+      source.statements.some(
+        (statement) =>
+          ts.isExportDeclaration(statement) &&
+          !statement.isTypeOnly &&
+          !statement.exportClause &&
+          statement.moduleSpecifier &&
+          hasValuePath(checker.getSymbolAtLocation(statement.moduleSpecifier), name, seen)
+      )
+    );
+  }
+
+  const names = (symbols) => symbols.map(({ name }) => name).sort();
+  const values = (module, symbols) =>
+    names(
+      symbols.filter((symbol) => {
+        const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+        return Boolean(target.flags & ts.SymbolFlags.Value) && hasValuePath(module, symbol.name);
+      })
+    );
+  const sourceModule = moduleAt(authored);
+  const declarationModule = moduleAt(declaration);
+  const sourceExports = checker.getExportsOfModule(sourceModule);
+  const declarationExports = checker.getExportsOfModule(declarationModule);
+  const expectedValues = values(sourceModule, sourceExports);
+  assert.ok(expectedValues.length > 0, 'The source barrel must have runtime exports');
+  assert.deepEqual(names(declarationExports), names(sourceExports), 'Declaration names must match the source barrel');
+  assert.deepEqual(
+    values(declarationModule, declarationExports),
+    expectedValues,
+    'Declarations must retain value exports'
+  );
+  assert.deepEqual(
+    Object.keys(await import(artifact('ui', ui.exports['.'].import))).sort(),
+    expectedValues,
+    'The runtime namespace must contain all and only the source value exports'
+  );
+  t.diagnostic(`Checked ${sourceExports.length} declaration names and ${expectedValues.length} runtime exports`);
+});
+
+test('UI delivery lets a Vite consumer bundle only Badge from the root (#756)', async (t) => {
+  // Vite sets NODE_ENV during builds; keep the SSR development-warning tests isolated.
+  const previousNodeEnv = process.env.NODE_ENV;
+  t.after(() => {
+    if (previousNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = previousNodeEnv;
+    }
+  });
+  process.env.NODE_ENV = 'production';
+  const { build } = await import('vite');
+  const input = 'virtual:egdev-badge';
+  const resolvedId = `\0${input}`;
+  const result = await build({
+    configFile: false,
+    envDir: false,
+    logLevel: 'silent',
+    resolve: { alias: { '@egdev/ui': artifact('ui', ui.exports['.'].import) } },
+    plugins: [
+      {
+        name: 'badge-consumer',
+        resolveId: (id) => (id === input ? resolvedId : undefined),
+        load: (id) => (id === resolvedId ? `export { Badge } from '@egdev/ui';` : undefined)
+      }
+    ],
+    build: {
+      write: false,
+      modulePreload: false,
+      rolldownOptions: {
+        input,
+        external: [/^react($|\/)/, /^react-dom($|\/)/],
+        preserveEntrySignatures: 'strict'
+      }
+    }
+  });
+  const chunks = result.output.filter((entry) => entry.type === 'chunk');
+  const bytes = chunks.reduce((sum, chunk) => sum + Buffer.byteLength(chunk.code), 0);
+  t.diagnostic(`Badge-only client JavaScript (React external): ${bytes} bytes`);
+  assert.ok(
+    chunks.some((chunk) => chunk.exports.includes('Badge')),
+    'The consumer keeps its requested export'
+  );
+  assert.ok(bytes < 50_000, `A Badge-only bundle must stay below 50,000 bytes, got ${bytes}`);
+  assert.ok(chunks.every((chunk) => !/\bcreateContext\b|\baria-selected\b/.test(chunk.code)));
+});
+
 test('SectionPanel ships a named native section and its band utilities without private exports (#624)', async () => {
   const uiModule = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');

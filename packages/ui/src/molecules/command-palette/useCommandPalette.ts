@@ -1,3 +1,5 @@
+'use client';
+
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CommandPaletteItem, CommandPaletteProps } from './types';
 

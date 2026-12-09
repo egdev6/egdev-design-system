@@ -1,3 +1,5 @@
+'use client';
+
 import { type FC, Fragment } from 'react';
 import { Button } from '../../atoms/button';
 import { FieldMessage } from '../../atoms/field-message';

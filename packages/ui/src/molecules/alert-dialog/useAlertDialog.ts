@@ -1,3 +1,5 @@
+'use client';
+
 import { Children, cloneElement, createContext, Fragment, isValidElement, type MouseEvent } from 'react';
 import { cn } from '../../lib/cn';
 import {

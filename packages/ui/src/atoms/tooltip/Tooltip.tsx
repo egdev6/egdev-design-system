@@ -1,3 +1,5 @@
+'use client';
+
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import type { FC } from 'react';
 import type { TooltipProps } from './types';

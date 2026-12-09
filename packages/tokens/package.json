@@ -11,12 +11,16 @@
     },
     "./tokens.css": "./dist/tokens.css",
     "./theme.css": "./src/theme.css",
-    "./native.css": "./src/native.css"
+    "./native.css": "./src/native.css",
+    "./package.json": "./package.json"
   },
   "files": [
     "src",
     "dist",
     "CHANGELOG.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
   ],
   "scripts": {
     "build": "vite build",

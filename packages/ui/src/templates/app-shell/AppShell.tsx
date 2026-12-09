@@ -1,3 +1,5 @@
+'use client';
+
 import type { FC } from 'react';
 import { Button } from '../../atoms/button';
 import type { AppShellProps } from './types';

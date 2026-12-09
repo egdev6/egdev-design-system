@@ -1,3 +1,5 @@
+'use client';
+
 import type { FC } from 'react';
 import type { NowCardBodyProps, NowCardDetailProps, NowCardFooterProps, NowCardProps } from './types';
 import { NowCardContext, useNowCard, useNowCardBody, useNowCardDetail, useNowCardFooter } from './useNowCard';

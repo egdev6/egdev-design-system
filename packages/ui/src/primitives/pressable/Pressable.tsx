@@ -1,3 +1,5 @@
+'use client';
+
 import { forwardRef, type Ref } from 'react';
 import { Slot } from '../slot';
 import type { PressableComponent, PressableProps } from './types';

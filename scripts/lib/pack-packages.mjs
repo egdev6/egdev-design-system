@@ -200,8 +200,22 @@ export function readReleaseProvenance(root = defaultRoot) {
   return { commit, dirty };
 }
 
-function sha256File(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex');
+function releasePackageRecord(entry) {
+  const bytes = readFileSync(entry.path);
+  const dist = join(entry.directory, 'dist');
+  const distFiles = existsSync(dist) ? readdirSync(dist, { recursive: true, withFileTypes: true }) : [];
+  const distBytes = distFiles.reduce(
+    (sum, file) => (file.isFile() ? sum + statSync(join(file.parentPath, file.name)).size : sum),
+    0
+  );
+  return {
+    name: entry.name,
+    version: entry.version,
+    file: entry.file,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    tarballBytes: bytes.length,
+    ...(distBytes > 0 ? { distBytes } : {})
+  };
 }
 
 // Changelogs are newest-first. Traverse their versioned sections in reverse so the first recorded
@@ -247,9 +261,9 @@ function resolvedIssues(packed) {
   return resolved.sort((a, b) => a.issue - b.issue || (a.package < b.package ? -1 : a.package > b.package ? 1 : 0));
 }
 
-// Writes `release.json` from the tarballs actually packed, with a fixed key order and no timestamp,
-// so the same tarballs and tree give byte-identical output. The file is written under a temporary
-// name in the same folder and renamed, so a reader never sees a partial record.
+// Writes `release.json` from the packed tarballs, build sizes and tree provenance. A fixed key order
+// and no timestamp keep the output deterministic. The temporary file is renamed in place, so a
+// reader never sees a partial record.
 export function writeReleaseManifest({ destination, packed, provenance }) {
   if (!/^[0-9a-f]{40}$/.test(provenance?.commit ?? '')) {
     throw new Error(`${RELEASE_MANIFEST_FILE}: commit must be a 40-character hex SHA, got ${provenance?.commit}`);
@@ -258,12 +272,7 @@ export function writeReleaseManifest({ destination, packed, provenance }) {
     schemaVersion: 1,
     commit: provenance.commit,
     dirty: provenance.dirty === true,
-    packages: packed.map((entry) => ({
-      name: entry.name,
-      version: entry.version,
-      file: entry.file,
-      sha256: sha256File(entry.path)
-    })),
+    packages: packed.map(releasePackageRecord),
     resolves: resolvedIssues(packed)
   };
   const staging = mkdtempSync(join(destination, '.staging-'));

@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useContext } from 'react';
 import { cn } from '../../lib/cn';
 import type { NotesBoardProps } from './types';

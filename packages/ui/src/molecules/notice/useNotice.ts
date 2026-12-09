@@ -1,3 +1,5 @@
+'use client';
+
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { useEffect } from 'react';
 import type { IconName, IconSize } from '../../atoms/icon';

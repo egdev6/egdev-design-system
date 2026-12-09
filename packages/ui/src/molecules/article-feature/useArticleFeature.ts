@@ -1,3 +1,5 @@
+'use client';
+
 import * as SlotPrimitive from '@radix-ui/react-slot';
 import { type ComponentPropsWithoutRef, isValidElement, type ReactElement, type ReactNode, useId } from 'react';
 import { PhotoFrame } from '../../atoms/photo-frame';

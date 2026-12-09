@@ -1,3 +1,5 @@
+'use client';
+
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { forwardRef, useContext } from 'react';
 import { Icon } from '../../atoms/icon';

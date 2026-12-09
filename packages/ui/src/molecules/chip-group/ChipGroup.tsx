@@ -1,3 +1,5 @@
+'use client';
+
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group';
 import type { FC } from 'react';
 import { Icon } from '@/atoms/icon';

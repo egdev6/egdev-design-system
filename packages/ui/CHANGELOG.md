@@ -6,6 +6,20 @@ a local tarball from `pnpm release:pack`.
 
 ## Unreleased
 
+### Changed
+
+- Import components from the same `@egdev/ui` root. Separate ESM modules preserve client
+  directives and let a Vite app bundle only the components it uses. The entry drops from
+  538,805 to 13,762 bytes, and a Badge-only build drops from 201,022 to 33,305 bytes
+  (React external). The #756 candidate before #758 grew combined JavaScript from 538,805 to
+  642,140 bytes and shrank the tarball from 823,292 to 428,753 bytes. (#756)
+- Ship the compiled stylesheet without unused CSS sources or JavaScript sourcemaps. The same
+  candidate reduced total `dist/` size from 4,180,414 to 2,702,464 bytes. `pnpm release:pack`
+  records tarball and build sizes in `release.json`. (#756)
+- Keep `styles.css` unminified on purpose: Lightning CSS changed 39 of 7,126 sampled computed
+  values. Follow-up: [#766](https://github.com/egdev6/egdev-design-system/issues/766). (#756)
+- The packed token peer accepts compatible patch releases; use the tested tarball set together. (#756)
+
 ### Fixed
 
 - Keep keyboard focus visible on every TabBar link in forced colors. CommandPalette

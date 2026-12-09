@@ -1,3 +1,5 @@
+'use client';
+
 import * as ScrollArea from '@radix-ui/react-scroll-area';
 import type { FC } from 'react';
 import { Icon } from '../../atoms/icon';

@@ -1,3 +1,5 @@
+'use client';
+
 import type { NotesBoardListProps, NotesBoardProps, NotesBoardSideProps } from './types';
 import { NotesBoardStickyContext, useNotesBoard, useNotesBoardList, useNotesBoardSide } from './useNotesBoard';
 

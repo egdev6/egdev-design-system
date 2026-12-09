@@ -1,3 +1,5 @@
+'use client';
+
 import type * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import type * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group';
 import { type ComponentPropsWithoutRef, useEffect, useId, useRef, useState } from 'react';

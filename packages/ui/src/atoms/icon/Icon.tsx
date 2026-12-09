@@ -1,3 +1,5 @@
+'use client';
+
 import * as AccessibleIconPrimitive from '@radix-ui/react-accessible-icon';
 import type { FC } from 'react';
 import type { IconProps } from './types';

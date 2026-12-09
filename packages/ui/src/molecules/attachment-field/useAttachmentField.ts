@@ -1,3 +1,5 @@
+'use client';
+
 import type { ClipboardEvent, ComponentPropsWithoutRef, ReactNode, RefObject } from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';

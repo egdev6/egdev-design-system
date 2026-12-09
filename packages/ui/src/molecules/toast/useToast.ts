@@ -1,3 +1,5 @@
+'use client';
+
 import type { IconName } from '../../atoms/icon';
 import { toastStore } from './toastStore';
 import type { ToastApi, ToastCallOptions, ToastPromiseMessages, ToastProps, ToastTone } from './types';

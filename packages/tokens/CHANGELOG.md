@@ -4,6 +4,18 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Added
+
+- Read package metadata through `@egdev/tokens/package.json`. (#756)
+
+### Changed
+
+- Mark CSS imports as side effects so bundlers retain them even when JavaScript imports are
+  unused. Compiled output is unchanged: 20,154 bytes of CSS and 6,123 bytes of accent JavaScript.
+  The original #756 measurement put the tarball at 28,575 bytes before and 28,703 after. (#756)
+
 ## 0.15.0
 
 ### Added
