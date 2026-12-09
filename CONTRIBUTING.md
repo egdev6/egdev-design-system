@@ -20,10 +20,28 @@ When a consumer app (Nexo, egdev-website or any other) needs a DS change, follow
 - Use `pnpm docs:hash [paths…]` or `pnpm docs:hash --check [paths…]` to compute or verify declared spec/plan hashes. Use `pnpm docs:hash --write <path…>` only for explicitly named files you may edit.
 - After reviewing an own-prop inventory change, update its snapshot with `pnpm exec vitest run packages/ui/src/lib/storybook-controls.test.ts -u` and inspect the snapshot diff.
 
+## CI and local hooks
+
+[Build and test](.github/workflows/build-and-test.yml) runs the following jobs:
+
+| Job | Checks |
+|---|---|
+| `Verify static` | `pnpm lint`, `pnpm generate:check`, `pnpm props:check`, `pnpm test:props`, `pnpm typecheck` |
+| `Verify artifacts` | `pnpm test:artifact` and an advisory growth summary on PRs that change the artifact |
+| `Verify unit` | `pnpm tokens` and the full `pnpm test` jsdom suite |
+| `Build packages` | `pnpm build` once; uploads the package build output for this workflow run |
+| `Verify packaging` | Downloads the build output; runs CLI, MCP and its README examples, compiled token contract, release dry-run, package exports and packed React 18/19 consumption tests |
+| `Verify` | Required by branch protection; fails unless all five jobs above succeed |
+| `egdev-ds end to end` | Downloads the same build output; runs `pnpm test:cli:consumer` with npm + Vite and pnpm + Next.js |
+| `Storybook accessibility (Chromium)` | Builds preview tokens and runs `pnpm test:storybook` |
+
+Jobs that install dependencies cache the pnpm store by `pnpm-lock.yaml` and still install with `--frozen-lockfile --ignore-scripts`. The Storybook browser job caches Chromium by Playwright version, OS and architecture; system dependencies are installed even on cache hits. The unit suite uses all available workers in CI and two locally. The separate Chromium suite keeps two workers; neither suite changes its timeouts.
+
+Install the local hooks with `pnpm hooks:install` once per clone. Pre-commit runs Biome on staged files it supports and runs `pnpm typecheck` only when a `.ts`, `.tsx` or `.mts` file is staged. Pre-push runs `pnpm generate:check` and `pnpm test:prepush`, which selects Vitest tests affected by changes against `origin/main`, accepts an empty selection and keeps the 30 s default test and hook budgets. Keep the local `origin/main` ref up to date. No repository check needs to run exclusively in a local hook; CI still runs the full suites and packaging gates.
+
 ## Tests and releases
 
-- Run `pnpm generate` after changing inputs to the generated artifacts, then run `pnpm generate:check` to check for drift without rewriting files. Python 3 is required for the catalog. CI Verify and the pre-push hook also run the drift check.
-- CI (`.github/workflows/build-and-test.yml`) runs three jobs: `Verify` (lint, artifact drift, prop naming, typecheck, build, `pnpm test`, `pnpm test:cli`, `pnpm test:mcp` (the MCP server and its README examples), token contract, package exports and packed consumption), `egdev-ds end to end` (`pnpm test:cli:consumer`, real npm + Vite and pnpm + Next.js installs), and `Storybook accessibility (Chromium)` (`pnpm test:storybook`).
+- Run `pnpm generate` after changing inputs to the generated artifacts, then run `pnpm generate:check` to check for drift without rewriting files. Python 3 is required for the catalog.
 - To run the Storybook gate locally, build the preview tokens with `pnpm tokens` and, if not already installed, fetch the matching browser with `pnpm exec playwright install chromium`. Run `pnpm test:storybook` to render and axe-check all stories headlessly. This uses a separate Vitest config; `pnpm test` remains the jsdom suite and does not require Chromium. Violations fail the browser gate unless that specific story has a documented, temporary `a11y.test: 'todo'`; leave the global rules enabled.
 - With tokens and Chromium available, `node scripts/overlay-contrast.mjs` reproduces the [#728](https://github.com/egdev6/egdev-design-system/issues/728) contrast measurements over white. It reports ratios and candidate thresholds without changing tokens or gating CI.
 - Locally, `pnpm test:cli` runs the `egdev-ds` unit tests; `pnpm test:cli:consumer` needs the network and skips when the registry does not resolve or `EGDEV_SKIP_CLI_CONSUMER=1` is set.

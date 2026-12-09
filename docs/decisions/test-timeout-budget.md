@@ -1,6 +1,6 @@
 # Test timeout budget and the pre-push hook
 
-[#513](https://github.com/egdev6/egdev-design-system/issues/513): the pre-push hook runs the full Vitest suite, and on a loaded machine tests that build a TypeScript program, run react-docgen-typescript or compile the production CSS exceed their timeouts and block a correct push. They pass alone and in CI, so pushes had to bypass the hook with `--no-verify`. The owner left the choice of direction to triage (`odd/tasks/backlog-553-604-513.md`, S3). Earlier pushes hit the same timeouts and used `--no-verify` (`odd/tasks/organisms-build.md` L33, `odd/tasks/molecules-build.md` L26, `odd/tasks/agent-fidelity.md` L9); at the first of them the owner chose to leave the hook as it was, and #513 is the open follow-up.
+[#513](https://github.com/egdev6/egdev-design-system/issues/513): the pre-push hook originally ran the full Vitest suite. On a loaded machine, tests that built a TypeScript program, ran react-docgen-typescript or compiled production CSS exceeded their timeouts and blocked a correct push. They passed alone and in CI, so pushes had to bypass the hook with `--no-verify`. The owner left the choice of direction to triage (`odd/tasks/backlog-553-604-513.md`, S3). Earlier pushes hit the same timeouts and used `--no-verify` (`odd/tasks/organisms-build.md` L33, `odd/tasks/molecules-build.md` L26, `odd/tasks/agent-fidelity.md` L9).
 
 ## Decision
 
@@ -9,9 +9,9 @@ Direction 1 of the issue, a shared and larger timeout for the heavy tests, appli
 - `packages/ui/src/test/timeouts.ts` exports `heavyTestTimeoutMs` (120 s) and `isHeavyTestSource`. A test file is heavy when its source builds a TypeScript program (`createProgram`), runs react-docgen-typescript, uses the Tailwind compiler, the Tailwind Vite plugin, a Vite build or the `css-output` helper, or spawns a process.
 - `vitest.setup.ts` gives every heavy test file `heavyTestTimeoutMs` as its default test and hook timeout through `vi.setConfig`, which Vitest resets after each file. A new heavy test is covered without declaring anything, wherever it lives.
 - A literal timeout in a heavy file overrides that default, so the literal timeouts of 15 s or more in `packages/ui/src/lib`, `packages/ui/src/test` and `Heading.test.tsx` were deleted. A few multi-line `timeout:` options reference `heavyTestTimeoutMs` instead, because deleting them would re-indent whole test bodies. `heavy-test-budget.test.ts` fails if a literal of 10 s or more comes back in `lib` or `test`.
-- The pre-push hook runs `pnpm test:prepush`, which is `pnpm test --testTimeout=30000 --hookTimeout=30000`. It only raises the default for the other tests and inherits the worker cap from `pnpm test`.
+- The pre-push hook runs `pnpm test:prepush`. It raises the default test and hook timeouts to 30 s for tests that do not use the heavy-file budget.
 
-Unchanged: `pnpm test` stays `vitest run --maxWorkers=2` (`test-worker-budget.test.ts` still pins it and stays meaningful), CI runs the same plain command with Vitest's 5 s default, and no assertion changed. `prepush-test-budget.test.ts` pins the hook command and that CI does not use `test:prepush`.
+Update, #757: `pnpm test:prepush` runs `pnpm test --changed=origin/main --passWithNoTests --testTimeout=30000 --hookTimeout=30000`. The hook now selects affected tests and succeeds if there are none. Neither the 30 s default nor the 120 s heavy-file budget changes. CI still runs the complete `pnpm test` command with Vitest's strict defaults and the existing heavy-file override, not `test:prepush`. `prepush-test-budget.test.ts` pins these distinctions. See [test-worker-budget.md](./test-worker-budget.md) for worker counts.
 
 ## Why
 

@@ -8,6 +8,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./packages/ui/src', import.meta.url)) }
   },
   test: {
+    maxWorkers: process.env.CI ? '100%' : 2,
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
