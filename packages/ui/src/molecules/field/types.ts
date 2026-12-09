@@ -103,7 +103,7 @@ export const fieldVariants = cva('eg-field group min-w-0 font-sans', {
   defaultVariants: { layout: 'stacked' }
 });
 
-/** Dim Field's primary annotations once, without reacting to disabled controls in the aside. */
+/** Dim the label row and error wrapper once, without reacting to disabled controls in the aside. */
 const disabledPart = 'group-has-[:is(:disabled,[data-disabled]):not([data-field-aside]_*)]:opacity-45';
 
 /** Label owns typography; this wrapper owns alignment, choice cursor and disabled opacity. */
@@ -130,23 +130,22 @@ export const fieldLabelVariants = cva('', {
   defaultVariants: { layout: 'stacked' }
 });
 
-/** Field places both annotations, but only the hint/error wrapper follows the control's dimming. */
+/** Hint and aside keep their normal contrast; only the error wrapper follows control dimming. */
 export const fieldMessageVariants = cva('min-w-0', {
   variants: {
     dim: { true: disabledPart },
     layout: { stacked: '', choice: 'col-start-2', 'choice-trailing': 'col-start-1' }
   },
-  defaultVariants: { layout: 'stacked', dim: true }
+  defaultVariants: { layout: 'stacked', dim: false }
 });
 
 /** Stacked bottom row: the message takes the start and the counter the end, like the label/readout row. */
 export const fieldFooterRowVariants = cva('flex justify-between gap-2');
 
-/** Over-limit tone does not create error semantics. */
-export const fieldCounterVariants = cva([
-  'ml-auto shrink-0 text-label-default tabular-nums text-fg-muted data-[state=over]:text-status-danger',
-  disabledPart
-]);
+/** The counter keeps its normal contrast; over-limit tone does not create error semantics. */
+export const fieldCounterVariants = cva(
+  'ml-auto shrink-0 text-label-default tabular-nums text-fg-muted data-[state=over]:text-status-danger'
+);
 
 /** Visible readout inherits disabled opacity from the label-row wrapper only. */
 export const fieldReadoutVariants = cva('eg-field-readout text-label-default tabular-nums text-fg-default');

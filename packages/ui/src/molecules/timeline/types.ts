@@ -197,9 +197,11 @@ export const timelineItemVariants = cva(
   }
 );
 export const timelineTimeVariants = cva('eg-timeline__time font-mono text-code text-fg-muted tabular-nums');
-export const timelineCategoryVariants = cva(
-  'eg-timeline__type inline-flex min-w-0 flex-wrap items-center gap-1.5 font-display text-label-eyebrow uppercase whitespace-normal text-fg-default data-[tone=brand]:text-fg-brand-raised [&_.eg-icon]:size-4 [&_.eg-icon]:text-inherit'
-);
+export const timelineCategoryVariants = cva([
+  'eg-timeline__type inline-flex min-w-0 flex-wrap items-center gap-1.5 font-display text-label-eyebrow uppercase whitespace-normal text-fg-default data-[tone=brand]:text-fg-brand-raised [&_.eg-icon]:size-4 [&_.eg-icon]:text-inherit',
+  // Only highlighted brand categories need the Grafito raised-ink override.
+  '[:root:not([data-eg-register=pulso])_li[data-state=highlighted]>&]:data-[tone=brand]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))]'
+]);
 export const timelineIconWrapperVariants = cva('inline-flex shrink-0');
 export const timelineBodyVariants = cva(
   'eg-timeline__body min-w-0 [&_b]:text-fg-default [&_b]:font-(weight:--text-cta-label--font-weight) [&_strong]:text-fg-default [&_strong]:font-(weight:--text-cta-label--font-weight)'
@@ -212,7 +214,12 @@ export const timelineAuthorVariants = cva(
   'eg-timeline__who min-w-0 m-0 font-(weight:--text-cta-label--font-weight) text-fg-default data-[role=moderator]:text-status-success'
 );
 export const timelineMessageVariants = cva('', {
-  variants: { command: { true: 'eg-timeline__cmd font-mono text-code text-fg-brand-raised', false: '' } }
+  variants: {
+    command: {
+      true: 'eg-timeline__cmd font-mono text-code text-fg-brand-raised [:root:not([data-eg-register=pulso])_&]:text-[color:var(--color-primitive-red-250,var(--color-fg-brand-raised))]',
+      false: ''
+    }
+  }
 });
 export const timelineEmptyVariants = cva('m-0 p-2 font-sans text-body-default text-fg-muted [overflow-wrap:anywhere]');
 export const timelineScrollbarVariants = cva('eg-timeline__scrollbar flex w-3 touch-none select-none p-0.5');

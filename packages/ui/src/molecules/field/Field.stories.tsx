@@ -147,10 +147,8 @@ export const TrailingCheckbox: Story = {
   }
 };
 
-/** Field text and the disabled Switch each retain their own single dimming treatment. */
+/** The disabled Switch and its label row remain dimmed; the availability hint stays at full contrast. */
 export const TrailingDisabled: Story = {
-  // TODO(#759): The approved disabled Field dimming leaves non-interactive guidance below AA.
-  parameters: { a11y: { test: 'todo' } },
   args: {
     label: 'Notifications',
     layout: 'choice-trailing',
@@ -293,10 +291,8 @@ export const SliderRowScale: Story = {
   ]
 };
 
-/** Field dims its own parts once; the disabled control owns its separate opacity. The hint and counter share the bottom row. */
+/** The disabled Input and label row still dim. The hint and counter stay at full contrast in the shared bottom row. */
 export const Disabled: Story = {
-  // TODO(#759): The approved disabled Field dimming leaves non-interactive guidance below AA.
-  parameters: { a11y: { test: 'todo' } },
   args: {
     hint: 'Editing is unavailable.',
     readout: '0 characters',

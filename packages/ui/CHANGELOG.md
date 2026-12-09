@@ -4,6 +4,14 @@ All notable changes to this package are documented here, newest first. Versions 
 [0.x policy](../../docs/distribution/versioning.md) of this repository, and every version ships as
 a local tarball from `pnpm release:pack`.
 
+## Unreleased
+
+### Fixed
+
+- Improve the contrast of CalendarGrid's current weekday and Today label in Grafito without changing the lane tint. (#771)
+- Improve the contrast of Timeline's command messages and highlighted brand categories in Grafito. (#771)
+- Keep Field hints and character counts at full contrast for disabled controls. (#771)
+
 ## 0.31.0
 
 ### Upgrade notes

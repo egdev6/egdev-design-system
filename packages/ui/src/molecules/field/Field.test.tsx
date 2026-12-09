@@ -360,27 +360,31 @@ describe('Field public contract', () => {
     expect(root).not.toHaveAttribute('tabindex');
   });
 
-  it('dims only the Field-owned row, message and counter, not the root or Label/readout descendants', async () => {
+  it('keeps stacked hint and counter at full ink while the control and label row still dim', async () => {
     const user = userEvent.setup();
     render(
       <Field label='Title' hint='Unavailable' readout='Read only' counter={{ value: 0, max: 10 }}>
         <Input disabled={true} />
       </Field>
     );
-    const input = screen.getByRole('textbox', { name: 'Title' });
+    const input = screen.getByRole('textbox', { name: 'Title', description: 'Unavailable 0 / 10' });
     const label = screen.getByText('Title');
-    for (const part of [
-      label.parentElement,
-      screen.getByText('Unavailable').closest('.eg-field-message')?.parentElement,
-      screen.getByText('0 / 10')
-    ]) {
-      expect(part).toHaveClass(primaryDisabledOpacity);
-    }
+    const hint = screen.getByText('Unavailable').closest('.eg-field-message');
+    const counter = screen.getByText('0 / 10');
+
+    expect(input).toBeDisabled();
+    expect(input.closest('.eg-input')).toHaveClass('has-[:disabled]:opacity-45');
+    expect(label.parentElement).toHaveClass(primaryDisabledOpacity);
+    expect(hint).toHaveClass('text-fg-muted');
+    expect(counter).toHaveClass('text-fg-muted');
     for (const part of [
       rootFor(input),
       label,
       screen.getByText('Read only'),
-      screen.getByText('Unavailable').closest('.eg-field-message')
+      hint,
+      hint?.parentElement,
+      hint?.parentElement?.parentElement,
+      counter
     ]) {
       expect(part?.className).not.toContain('opacity-45');
     }
@@ -627,6 +631,9 @@ describe('Field choice-trailing amendment', () => {
     expect(control).toBeDisabled();
     expect(control).toBeChecked();
     expect(ref.current).toBe(control);
+    expect(screen.getByText('Unavailable').closest('.eg-field-message')?.parentElement).toHaveClass(
+      primaryDisabledOpacity
+    );
     expect(screen.queryByText('Receive news')).not.toBeInTheDocument();
     expect(screen.getByText('Updates').parentElement?.style.position).toBe('absolute');
     rerender(view('external-trailing', '', false));
@@ -701,7 +708,7 @@ describe('Field choice-trailing amendment', () => {
     }
   });
 
-  it.each(choices)('AC-06: $name control classes and disabled dimming', ({ component: Control, role }) => {
+  it.each(choices)('AC-06: $name dims the control, not the hint', ({ component: Control, role }) => {
     const baseline = render(<Control disabled={true} className='consumer-control' />);
     const originalClasses = screen.getByRole(role).className;
     baseline.unmount();
@@ -710,15 +717,16 @@ describe('Field choice-trailing amendment', () => {
         <Control disabled={true} className='consumer-control' />
       </Field>
     );
-    const control = screen.getByRole(role, { name: 'Updates' });
+    const control = screen.getByRole(role, { name: 'Updates', description: 'Unavailable' });
     const label = screen.getByText('Updates');
     const message = screen.getByText('Unavailable').closest('.eg-field-message');
+    expect(control).toBeDisabled();
+    expect(control).toHaveClass('disabled:opacity-45');
     expect(control.className).toBe(originalClasses);
-    for (const part of [label.parentElement, message?.parentElement]) {
-      expect(part).toHaveClass(primaryDisabledOpacity);
-      expect(Array.from(part?.classList ?? []).filter((name) => name.includes('opacity-45'))).toHaveLength(1);
-    }
-    for (const part of [rootFor(control), label, message]) {
+    const labelDimming = Array.from(label.parentElement?.classList ?? []).filter((name) => name.includes('opacity-45'));
+    expect(labelDimming).toEqual([primaryDisabledOpacity]);
+    expect(message).toHaveClass('text-fg-muted');
+    for (const part of [rootFor(control), label, message, message?.parentElement]) {
       expect(part?.className).not.toContain('opacity-45');
     }
   });
