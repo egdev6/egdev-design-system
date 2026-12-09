@@ -29,6 +29,12 @@ const globalReset = /--\*\s*:\s*initial\s*;/;
 const themeBlock = themeSource.match(/@theme\s+static\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
 const inlineBlock = themeSource.match(/@theme\s+inline\s+static\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
 const rootBlock = themeSource.match(/\n:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+const microTypography = {
+  '--text-micro': '10px',
+  '--text-micro--line-height': '1.2',
+  '--text-micro--font-weight': '600',
+  '--text-micro--letter-spacing': '-0.08em'
+};
 const rowTypography = {
   '--text-row-label': '15px',
   '--text-row-label--line-height': '1.35',
@@ -68,11 +74,34 @@ test('theme.css keeps the Tailwind color reset instead of a global reset', () =>
 // Field v0.5 adds six approved row typography declarations (#668): 237 utility, 320 total.
 // #708 adds nine owner-approved stacking layers: 237 + 9 = 246 utility, 320 + 9 = 329 total.
 // #726 adds red-250: 247 utility, 330 total.
-test('theme.css declares exactly 247 utility variables, 16 inline aliases, and 67 root variables', () => {
-  assert.equal(extractDeclarations(themeBlock).length, 247, 'utility namespace declaration count');
+// #752 adds the micro size and its three companions: 251 utility, 334 total.
+test('theme.css declares exactly 251 utility variables, 16 inline aliases, and 67 root variables', () => {
+  assert.equal(extractDeclarations(themeBlock).length, 251, 'utility namespace declaration count');
   assert.equal(extractDeclarations(inlineBlock).length, 16, 'inline spacing alias count');
   assert.equal(extractDeclarations(rootBlock).length, 67, 'root declaration count');
-  assert.equal(tokenCss.extractGroupedDeclarations(themeSource).length, 330, 'default declaration count');
+  assert.equal(tokenCss.extractGroupedDeclarations(themeSource).length, 334, 'default declaration count');
+});
+
+test('#752: both CSS exports publish one 10px micro recipe with no register overrides', () => {
+  for (const css of [themeSource, readFileSync(at('../dist/tokens.css'), 'utf8')]) {
+    const declarations = tokenCss
+      .extractTokenDeclarations(css)
+      .filter(({ name }) => /^--text-micro(?:--|$)/.test(name));
+    const actual = declarations.map(({ name, value, selector, conditions }) => [name, value, selector, conditions]);
+    const expected = Object.entries(microTypography).map(([name, value]) => [name, value, null, []]);
+    assert.deepEqual(actual.sort(), expected.sort());
+  }
+});
+
+test('#752: Tailwind text-micro uses the font size and all three recipe companions', async () => {
+  const compiler = await compile(`${themeSource}\n@tailwind utilities;`);
+  const compiled = compiler.build(['text-micro']);
+  const rule = compiled.match(/\.text-micro\s*\{([^}]+)\}/)?.[1];
+  assert.ok(rule, 'text-micro must compile as a Tailwind utility');
+  assert.match(rule, /font-size: var\(--text-micro\);/);
+  for (const field of ['line-height', 'font-weight', 'letter-spacing']) {
+    assert.match(rule, new RegExp(`${field}: var\\([^;]*--text-micro--${field}\\)`));
+  }
 });
 
 test('AC-01: both CSS exports declare the six approved row typography defaults once', () => {
@@ -175,13 +204,14 @@ test('package publishes compiled tokens and keeps backward CSS exports', () => {
   assert.ok(manifest.files.includes('dist'), 'compiled artifact must ship');
 });
 
-test('compiled dist/tokens.css exposes the 330 manual variables and preserves the original 168 values', () => {
+// #752 adds four published declarations for the micro recipe.
+test('compiled dist/tokens.css exposes the 334 manual variables and preserves the original 168 values', () => {
   const artifactPath = at('../dist/tokens.css');
   assert.ok(existsSync(artifactPath), 'dist/tokens.css missing — run pnpm tokens before this test');
   const artifact = readFileSync(artifactPath, 'utf8');
   assert.doesNotMatch(artifact, /@theme/, 'compiled artifact must not keep the @theme at-rule');
   const compiled = toDeclarationMap(artifact);
-  assert.equal(compiled.size, 330, 'compiled artifact must expose 330 variables');
+  assert.equal(compiled.size, 334, 'compiled artifact must expose 334 variables');
   assert.match(artifact, /@keyframes\s+pulse\s*\{/, 'compiled artifact must ship the pulse keyframes');
   assert.match(artifact, /@keyframes\s+spin\s*\{/, 'compiled artifact must ship the spin keyframes');
   // Tailwind emits a resolved fallback followed by the authored status color in this branch.
@@ -472,7 +502,7 @@ test('WR-01/06: the scoped paint, focus and solid fallback survive compilation w
 test('unscoped source and native CSS retain the approved byte baseline', () => {
   // Built from origin/main 1677c0c with the pinned toolchain, before adding the register.
   // Re-pinned for the var-based focus shadow (Pulso T2b) and the shared guarded overlay fill (#728).
-  // Strip the register blocks and separately tested #668, #708, #726 and #728 scoped additions.
+  // Strip the register blocks and separately tested #668, #708, #726, #728 and #752 additions.
   const scopeBlock = ':root\\[data-eg-register="pulso"\\] \\{[^}]+\\}';
   const mixBranch = '@supports (?:not )?\\(color: color-mix\\(in srgb, black, transparent\\)\\)';
   const desktop = '@media \\(min-width: 961px\\)';
@@ -484,10 +514,13 @@ test('unscoped source and native CSS retain the approved byte baseline', () => {
   const overlayInkAddition = new RegExp(
     String.raw`\n\n?(?:/\* #728: Scope ink to the existing Surface overlay recipe\. \*/\n)?${overlayInkRule.source}\n\n?${overlayLinkHoverRule.source}(?=\n)`
   );
+  const microAddition =
+    /^(?: {2}\/\* --text-micro — [^\n]*\*\/\n)? {2}--text-micro(?:--(?:line-height|font-weight|letter-spacing))?: [^;\n]+;\n/gm;
   const sha = (css) => {
     let payload = withoutPulso(css.replace(overlayInkAddition, ''))
       .replace(layerAddition, '')
-      .replace(brandInkAddition, '');
+      .replace(brandInkAddition, '')
+      .replace(microAddition, '');
     for (const [name, value] of Object.entries(rowTypography)) {
       payload = payload.replace(`\n  ${name}: ${value};\n`, '\n');
     }

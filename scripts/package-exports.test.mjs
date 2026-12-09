@@ -8337,6 +8337,45 @@ test('AppIcon ships its scanned Surface and contained-image recipe with passive 
   assert.doesNotMatch(html, /<img|tabindex=|style=/);
 });
 
+test('AppIcon xs resolves a 20px square and 10px monograms in both registers without Tailwind', {
+  skip: chromeMissing
+}, async (t) => {
+  const { AppIcon } = await import(artifact('ui', ui.exports['.'].import));
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const markup = ['AB', 'TVE']
+    .map((monogram) => renderToStaticMarkup(createElement(AppIcon, { size: 'xs', monogram, label: monogram })))
+    .join('');
+  const tokensCss = readFileSync(artifact('tokens', tokens.exports['./tokens.css']), 'utf8');
+  const styles = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
+  const scratch = mkdtempSync(join(tmpdir(), 'egdev-app-icon-xs-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  await withPilotBrowser(scratch, async ({ page, evaluate, product }) => {
+    t.diagnostic(product);
+    const { frameTree } = await page('Page.getFrameTree');
+    await page('Page.setDocumentContent', {
+      frameId: frameTree.frame.id,
+      html: `<!doctype html><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+        <style>${tokensCss}</style><style>${styles}</style>${markup}`
+    });
+    const dimensions = await evaluate(`['grafito', 'pulso'].map((register) => {
+      document.documentElement.dataset.egRegister = register;
+      return Array.from(document.querySelectorAll('[role=img]'), (root) => {
+        const { width, height } = root.getBoundingClientRect();
+        const { fontSize, fontWeight, lineHeight, letterSpacing } = getComputedStyle(root.firstElementChild);
+        return { width, height, fontSize, fontWeight, lineHeight, tracking: parseFloat(letterSpacing) || 0 };
+      });
+    })`);
+    const twoLetters = { width: 20, height: 20, fontSize: '10px', fontWeight: '600', lineHeight: '12px', tracking: 0 };
+    const threeLetters = { ...twoLetters, tracking: -0.8 };
+    assert.deepEqual(dimensions, [
+      [twoLetters, threeLetters],
+      [twoLetters, threeLetters]
+    ]);
+  });
+});
+
 test('UI ships exactly the approved Avatar utility recipe without new marker rules', async () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);

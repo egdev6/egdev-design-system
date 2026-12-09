@@ -295,6 +295,7 @@ test('typography recipes introduce no family or casing tokens', () => {
     '--font-display',
     '--font-mono',
     '--font-sans',
+    '--text-micro--font-weight', // #752 adds a weight companion, not a font family.
     '--text-row-description--font-weight',
     '--text-row-label--font-weight',
     ...[...TYPOGRAPHY, ...TITLE_TYPOGRAPHY, ...STAT_TYPOGRAPHY, ...COUNTDOWN_TYPOGRAPHY, ...QUOTE_TYPOGRAPHY].map(

@@ -8,6 +8,8 @@ a local tarball from `pnpm release:pack`.
 
 ### Added
 
+- Use `--text-micro` (10px) and its line-height, weight and tracking companions for decorative
+  monograms only. Tailwind exposes the same recipe as `text-micro`. (#752)
 - Read package metadata through `@egdev/tokens/package.json`. (#756)
 
 ### Changed

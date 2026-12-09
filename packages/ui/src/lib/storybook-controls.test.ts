@@ -1274,7 +1274,7 @@ describe('registered JSDoc Controls through installed Storybook extraction and i
       expect(argTypes[prop]?.table?.defaultValue).toBeUndefined();
     }
     expect(argTypes.size?.control).toEqual({ type: 'select' });
-    expect([...(argTypes.size?.options ?? [])].sort()).toEqual(['lg', 'md', 'sm']);
+    expect([...(argTypes.size?.options ?? [])].sort()).toEqual(['lg', 'md', 'sm', 'xs']);
     expect(argTypes.size?.table?.defaultValue?.summary).toBe('"md"');
     for (const prop of ['id', 'title', 'dir', 'lang', 'aria-describedby', 'className']) {
       expect(argTypes[prop], prop).toBeDefined();

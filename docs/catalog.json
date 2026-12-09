@@ -349,7 +349,7 @@
     "radix": "Avatar",
     "compone": "Surface recipe",
     "accion": "nuevo",
-    "notas": "Working-tree React atom under the [approved v0.1 contract](components/app-icon/v0.1/spec.md): passive square application identity, consumer-supplied monogram and optional image with Radix loading and fallback. Named or decorative root, sm/md/lg token sizes, contained artwork and Surface frame. No stylesheet, ref, asChild, new token or dependency; browser and packed-consumer verification pending."
+    "notas": "Passive square application identity with a consumer-supplied monogram and optional contained image; Radix owns loading and fallback. The [v0.2 delta](components/app-icon/v0.2/spec.md) adds a 20px xs frame and decorative text-micro monograms, including tighter tracking for three graphemes. Presets xs/sm/md/lg, default md. Named or decorative root; no stylesheet, ref, asChild or new dependency."
   },
   {
     "actual": "Avatar",

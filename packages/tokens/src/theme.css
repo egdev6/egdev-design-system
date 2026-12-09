@@ -263,6 +263,11 @@
   --text-label-eyebrow--line-height: 1.2;
   --text-label-eyebrow--font-weight: 700;
   --text-label-eyebrow--letter-spacing: 0.12em;
+  /* --text-micro — Decorative monograms only (#752): 10px shipped (12.5px ×0.8, #218), also in Pulso. */
+  --text-micro: 10px;
+  --text-micro--line-height: 1.2;
+  --text-micro--font-weight: 600;
+  --text-micro--letter-spacing: -0.08em;
   /* Navigation row size; reuse the existing label leading/tracking and muted body weight. */
   --text-nav-row: 13.5px;
   /* Navigation group size, leading and tracking; reuse the existing eyebrow weight. */

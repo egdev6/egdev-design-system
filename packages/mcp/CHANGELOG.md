@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Look up the micro typography tokens, AppIcon's `xs` preset and the widened size convention
+  through the updated system artifact. Tools and schemas are unchanged. (#752)
+
 ## 0.6.6
 
 ### Changed
