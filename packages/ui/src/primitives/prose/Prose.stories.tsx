@@ -123,7 +123,7 @@ const overflow: ReactNode = (
       A long unbroken address wraps inside the column instead of widening it:{' '}
       <a href='#overflow'>https://example.com/a/very/long/address/that/has/no/natural/break/points/at/all</a>
     </p>
-    <pre>
+    <pre tabIndex={0} role='region' aria-label='Scrollable code example'>
       <code>{'const greeting = "A single code line that is much longer than the reading column can hold";'}</code>
     </pre>
     <table>

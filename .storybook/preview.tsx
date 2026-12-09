@@ -7,6 +7,7 @@ import './documentation.css';
 const preview: Preview = {
   argTypesEnhancers: [jsdocControlsEnhancer],
   parameters: {
+    a11y: { test: 'error' },
     backgrounds: { disable: true },
     layout: 'padded',
     // Portable stories also import this file in Node, where computed CSS is unavailable.

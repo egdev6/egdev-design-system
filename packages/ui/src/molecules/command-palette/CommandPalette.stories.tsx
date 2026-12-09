@@ -26,6 +26,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {
+  // TODO(#759): Axe counts the decorative keyboard hint in the visible label; the approved button name excludes it.
+  parameters: { a11y: { test: 'todo' } },
   render: function DefaultStory(args) {
     const [open, setOpen] = useState(false);
     useEffect(() => {

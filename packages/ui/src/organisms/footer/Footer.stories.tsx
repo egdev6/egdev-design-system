@@ -54,7 +54,7 @@ const content = (
     </FooterSocial>
     <FooterLegal>
       <span>Community project</span>
-      <Link href='#privacy' arrow={false}>
+      <Link href='#privacy' variant='quiet' arrow={false}>
         Privacy
       </Link>
     </FooterLegal>

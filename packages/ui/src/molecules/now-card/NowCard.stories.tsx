@@ -371,21 +371,13 @@ export const Sizes: Story = {
 export const HeadingRanks: Story = {
   render: () => (
     <div className='grid gap-4'>
-      <NowCard title='Ranked second' level={2}>
-        <NowCardBody>
-          <p>Heading rank two.</p>
-        </NowCardBody>
-      </NowCard>
-      <NowCard title='Ranked fourth' level={4}>
-        <NowCardBody>
-          <p>Heading rank four.</p>
-        </NowCardBody>
-      </NowCard>
-      <NowCard title='Ranked sixth' level={6}>
-        <NowCardBody>
-          <p>Heading rank six.</p>
-        </NowCardBody>
-      </NowCard>
+      {([2, 3, 4, 5, 6] as const).map((level) => (
+        <NowCard key={level} title={`Heading rank ${level}`} level={level}>
+          <NowCardBody>
+            <p>The host sets the rank to match its document outline.</p>
+          </NowCardBody>
+        </NowCard>
+      ))}
     </div>
   )
 };

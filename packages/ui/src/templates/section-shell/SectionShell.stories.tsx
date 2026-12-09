@@ -31,7 +31,9 @@ export const ViewportThenContent: Story = {
     <div className='bg-bg-canvas'>
       <SectionShell id='broadcast-band' aria-label='Live broadcast' register='flood'>
         <h2>Live broadcast</h2>
-        <a href='#recordings-archive'>Go to recordings</a>
+        <a href='#recordings-archive' className='text-fg-on-flood underline'>
+          Go to recordings
+        </a>
       </SectionShell>
       <SectionShell
         id='recordings-archive'
