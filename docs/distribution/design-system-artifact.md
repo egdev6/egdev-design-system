@@ -1,6 +1,6 @@
 # Design-system data artifact
 
-`@egdev/system/design-system.json` is generated from repository sources and committed for offline consumers. Run `pnpm artifact --write` to regenerate it and `pnpm artifact --check` to detect drift. The `@egdev/system` build also generates it before packing. It has no timestamps or machine-specific paths.
+`@egdev/system/design-system.json` is generated from repository sources and committed for offline consumers. Use `pnpm generate` to refresh it together with its catalog input and downstream references, and `pnpm generate:check` to detect drift. For artifact-only work, `pnpm artifact --write` and `pnpm artifact --check` remain available. The `@egdev/system` build also generates it before packing. It has no timestamps or machine-specific paths.
 
 ## Size and growth
 

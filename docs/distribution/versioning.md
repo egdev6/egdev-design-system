@@ -75,19 +75,18 @@ Bump procedure for one package:
    `packages/<name>/CHANGELOG.md`, moving the entries collected under `## Unreleased` into it.
    Between releases, changes accumulate under an `## Unreleased` section above the last
    version; `release:pack` ignores that section and checks the first versioned one.
-4. Refresh the `packages/mcp/README.md` usage examples, then run `pnpm test:mcp`. The README
-   documents the installed `@egdev/mcp` and `@egdev/system` versions, the `designSystem` identity in
-   every example response (the `@egdev/ui` and `@egdev/tokens` versions) and a
-   sha256 digest of each complete response, so a bump, or any change to the artifact or `system.md`,
-   fails the test until the examples are refreshed. Regenerate the artifact first (`pnpm artifact`,
-   `pnpm system:docs`), then run `pnpm mcp:readme`: it builds `@egdev/mcp` and rewrites the versions,
-   responses and digests from the real server, leaving requests and prose as authored.
-   `node scripts/mcp-readme-examples.mjs --check` verifies without writing. CI runs `pnpm test:mcp`
-   too, so a stale README fails the pull request.
-5. Run `pnpm release:pack`. The command fails until the two agree, then prints one line per
-   tarball and one `release.json` line with the recorded commit.
-6. Commit the manifest, the changelog and the refreshed README together, so the packed version, its
-   section and the examples that document it land in the same review.
+4. Run `pnpm generate` (requires Python 3 for the catalog). It refreshes tokens, both catalog
+   files, prop naming docs, the design-system artifact, `system.md` and the MCP README examples
+   in that order. The examples use the real MCP server to record installed versions, the
+   `designSystem` identity and a SHA-256 digest of each complete response; requests and prose
+   are left as authored. Run `pnpm generate:check` to catch stale outputs without changing the
+   worktree. It builds tokens and MCP in temporary storage, and compares `tokens.css` if a
+   local copy exists (it is not tracked). CI Verify and the pre-push hook run this same check.
+   Run `pnpm test:mcp` for the MCP server tests.
+5. Run `pnpm release:pack`. The command fails until the manifest and changelog agree, then prints
+   one line per tarball and one `release.json` line with the recorded commit.
+6. Commit the manifest, the changelog and any refreshed tracked artifacts together, so the packed
+   version, its section and the examples that document it land in the same review.
 
 On PRs that change `design-system.json` or `system.md`, Verify includes the advisory
 [`pnpm artifact:growth` report](design-system-artifact.md#size-and-growth). It is not a release gate.
