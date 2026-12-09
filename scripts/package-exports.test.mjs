@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { readPackedFile } from '../packages/cli/src/release.mjs';
 import { composite, contrast } from '../packages/tokens/tests/fixtures/contrast.mjs';
+import { createUiLibLiteralResolver } from './lib/artifact-static-literals.mjs';
 import { emittedFocusShadow, focusShadowDeclaration } from './lib/focus-shadow.mjs';
 import { packReleaseSet, releaseMembers } from './lib/pack-packages.mjs';
 import { chromePath, withBuiltDocs, withPilotBrowser } from './lib/pilot-browser.mjs';
@@ -21,6 +22,99 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = (name) => JSON.parse(readFileSync(resolve(root, `packages/${name}/package.json`), 'utf8'));
 const ui = manifest('ui');
 const tokens = manifest('tokens');
+
+let cvaSources;
+
+function uiCvaProgram() {
+  if (!cvaSources) {
+    const tsconfig = resolve(root, 'packages/ui/tsconfig.json');
+    const { config, error } = ts.readConfigFile(tsconfig, ts.sys.readFile);
+    assert.equal(error, undefined, 'UI tsconfig must be readable');
+    const { options, errors } = ts.parseJsonConfigFileContent(config, ts.sys, dirname(tsconfig));
+    assert.deepEqual(errors, [], 'UI tsconfig must be valid');
+    const program = ts.createProgram([resolve(root, 'packages/ui/src/index.ts')], options);
+    const pathOf = (path) => relative(root, path).replaceAll('\\', '/');
+    const { classListFromLib } = createUiLibLiteralResolver(program.getTypeChecker(), pathOf);
+    cvaSources = { program, classListFromLib };
+  }
+  return cvaSources;
+}
+
+function uiCvaSource(path) {
+  const source = uiCvaProgram().program.getSourceFile(resolve(root, path));
+  assert.ok(source, `Missing UI source: ${path}`);
+  return source;
+}
+
+function isCvaCall(node) {
+  return ts.isCallExpression(node) && node.expression.getText() === 'cva';
+}
+
+function cvaClassText(node) {
+  if (ts.isStringLiteralLike(node)) {
+    return node.text;
+  }
+  if (!ts.isIdentifier(node)) {
+    return undefined;
+  }
+  let value = node;
+  while (value.parent && ts.isArrayLiteralExpression(value.parent)) {
+    value = value.parent;
+  }
+  const owner = value.parent;
+  // Include direct class values, not identifiers nested in expressions such as String(value).
+  if (
+    owner &&
+    ((isCvaCall(owner) && owner.arguments[0] === value) ||
+      (ts.isPropertyAssignment(owner) && owner.initializer === value))
+  ) {
+    return uiCvaProgram().classListFromLib(node);
+  }
+  return undefined;
+}
+
+function staticCvaTokens(node, required) {
+  if (node && ts.isArrayLiteralExpression(node)) {
+    return node.elements.flatMap((item) => staticCvaTokens(item, required));
+  }
+  const text = node ? cvaClassText(node) : undefined;
+  if (required) {
+    assert.notEqual(
+      text,
+      undefined,
+      `${required} must resolve to static classes: ${node?.getText() ?? 'missing value'}`
+    );
+  }
+  return text?.split(/\s+/).filter(Boolean) ?? [];
+}
+
+function recipeProperties(object) {
+  return object && ts.isObjectLiteralExpression(object) ? object.properties.filter(ts.isPropertyAssignment) : [];
+}
+
+function recipeProperty(object, name) {
+  return recipeProperties(object).find((property) => property.name.getText() === name)?.initializer;
+}
+
+function cvaClassValues(call) {
+  const [base, config] = call.arguments;
+  const values = [base];
+  for (const axis of recipeProperties(recipeProperty(config, 'variants'))) {
+    values.push(...recipeProperties(axis.initializer).map((variant) => variant.initializer));
+  }
+  const compounds = recipeProperty(config, 'compoundVariants');
+  if (compounds && ts.isArrayLiteralExpression(compounds)) {
+    for (const compound of compounds.elements) {
+      values.push(
+        ...recipeProperties(compound)
+          .filter((entry) => ['class', 'className'].includes(entry.name.getText()))
+          .map((entry) => entry.initializer)
+      );
+    }
+  }
+  return values;
+}
+
 function artifact(name, target) {
   assert.equal(typeof target, 'string', `${name} export must have a file target`);
   assert.ok(target.startsWith('./'), `${name} export must be package-relative`);
@@ -35,6 +129,17 @@ function focusShadowFromTheme() {
   const ring = /--shadow-focus:\s*([^;]+);/.exec(theme)?.[1]?.trim();
   assert.ok(ring, '--shadow-focus must exist in theme.css');
   return emittedFocusShadow(ring);
+}
+
+function assertIncludesForcedColorsFocusRing(classes) {
+  for (const utility of [
+    'forced-colors:focus-visible:outline-solid',
+    'forced-colors:focus-visible:outline-(length:--focus-width)',
+    'forced-colors:focus-visible:outline-offset-(--focus-offset)',
+    'forced-colors:focus-visible:outline-[color:Highlight]'
+  ]) {
+    assert.ok(classes.has(utility), `The static CVA scan must include ${utility}`);
+  }
 }
 
 test('UI delivery preserves server-safe exports and client module prologues (#756)', async () => {
@@ -297,18 +402,14 @@ test('ColorSwatchGroup exports named controls and ships its scanned utilities', 
 
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/color-swatch-group/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/color-swatch-group/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node)) {
       collect(node.initializer);
-    } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      node.text
+    } else if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -317,7 +418,7 @@ test('ColorSwatchGroup exports named controls and ships its scanned utilities', 
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       if (node.arguments[0]) {
         collect(node.arguments[0]);
       }
@@ -393,24 +494,20 @@ test('SectionShell ships scanned utilities and named section SSR (SS-07)', async
   }
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/templates/section-shell/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/templates/section-shell/types.ts');
   const classes = new Set();
   function visit(node) {
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       function collect(child) {
+        const text = cvaClassText(child);
         if (ts.isPropertyAssignment(child) && child.name.getText(source) === 'defaultVariants') {
           return;
         }
-        if (ts.isStringLiteral(child)) {
-          for (const name of child.text.split(/\s+/).filter(Boolean)) {
+        if (text !== undefined) {
+          for (const name of text.split(/\s+/).filter(Boolean)) {
             classes.add(name);
           }
         } else {
@@ -937,19 +1034,15 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
   }
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/top-bar/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/top-bar/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+    if (text !== undefined) {
+      for (const name of text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     } else {
@@ -957,7 +1050,7 @@ test('TopBar ships ordered native navigation and every scanned utility', async (
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     } else {
       ts.forEachChild(node, visit);
@@ -1556,20 +1649,16 @@ const footerMottoSelector = `:root[data-eg-register=pulso] .${footerMottoUtility
 test('Footer ships every scanned recipe utility and retains legacy component CSS', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/footer/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/footer/types.ts');
   const classes = new Set();
   // The options object (the register axis) carries utilities too; defaultVariants only names variants.
   function collectOptions(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+    if (text !== undefined) {
+      for (const name of text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     } else {
@@ -1577,10 +1666,11 @@ test('Footer ships every scanned recipe utility and retains legacy component CSS
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       for (const argument of node.arguments) {
-        if (ts.isStringLiteral(argument)) {
-          for (const name of argument.text.split(/\s+/).filter(Boolean)) {
+        const text = cvaClassText(argument);
+        if (text !== undefined) {
+          for (const name of text.split(/\s+/).filter(Boolean)) {
             classes.add(name);
           }
         } else {
@@ -1777,19 +1867,15 @@ test('Footer package SSR keeps navigation and social list separately named', asy
 test('Pixel ships all scanned utilities and preserves legacy components CSS', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/atoms/pixel/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/atoms/pixel/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      node.text
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -1798,7 +1884,7 @@ test('Pixel ships all scanned utilities and preserves legacy components CSS', ()
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     } else {
       ts.forEachChild(node, visit);
@@ -1841,16 +1927,12 @@ test('Pixel package SSR renders empty hidden spans in each state', async () => {
 test('StepMeter ships all scanned utilities, the clip-path literal and both forced-colors rules without a stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/atoms/step-meter/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/atoms/step-meter/types.ts');
   const classes = new Set();
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      node.text
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -1859,7 +1941,7 @@ test('StepMeter ships all scanned utilities, the clip-path literal and both forc
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     } else {
       ts.forEachChild(node, visit);
@@ -1905,20 +1987,16 @@ test('StepMeter ships all scanned utilities, the clip-path literal and both forc
 test('Prose ships the measure and one rule per descendant selector without a stylesheet (#569)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/primitives/prose/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/primitives/prose/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       // Default variant values are axis names, not utilities.
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      node.text
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -1927,7 +2005,7 @@ test('Prose ships the measure and one rule per descendant selector without a sty
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     } else {
       ts.forEachChild(node, visit);
@@ -2078,17 +2156,13 @@ test('Prose package SSR renders one unmarked root around the unchanged children 
 test('EmptyState ships every static recipe utility with its token declaration and no rule of its own (#573)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/empty-state/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/empty-state/types.ts');
   const classes = new Set();
   let recipes = 0;
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      node.text
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -2097,7 +2171,7 @@ test('EmptyState ships every static recipe utility with its token declaration an
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       recipes += 1;
       node.arguments.forEach(collect);
     } else {
@@ -2245,17 +2319,13 @@ test('EmptyState package SSR renders one unmarked root, a hidden icon and nothin
 test('Breadcrumb ships every static recipe utility with its token declaration and no rule of its own (#570)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/breadcrumb/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/breadcrumb/types.ts');
   const classes = new Set();
   let recipes = 0;
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      node.text
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -2264,7 +2334,7 @@ test('Breadcrumb ships every static recipe utility with its token declaration an
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       recipes += 1;
       node.arguments.forEach(collect);
     } else {
@@ -2432,17 +2502,13 @@ test('Breadcrumb package SSR renders one named landmark, a marked current page a
 test('DetailHeader ships every static recipe utility with its token declaration and no rule of its own (#572)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/detail-header/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/detail-header/types.ts');
   const classes = new Set();
   let recipes = 0;
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      node.text
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -2451,7 +2517,7 @@ test('DetailHeader ships every static recipe utility with its token declaration 
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       recipes += 1;
       node.arguments.forEach(collect);
     } else {
@@ -2693,17 +2759,13 @@ test('DetailHeader package SSR renders one header, a description list, two named
 test('Grid ships every static recipe utility with its declaration, the collapse rules inside inclusive blocks after the base rules, and no rule of its own (#395)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/primitives/grid/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/primitives/grid/types.ts');
   const classes = new Set();
   let recipes = 0;
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      node.text
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -2714,7 +2776,7 @@ test('Grid ships every static recipe utility with its declaration, the collapse 
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       recipes += 1;
       node.arguments.forEach(collect);
     } else {
@@ -2819,17 +2881,13 @@ test('Grid ships every static recipe utility with its declaration, the collapse 
 test('Pagination ships every static recipe utility with its token declaration, in the right variant and media block, and no rule of its own (#571)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/pagination/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/pagination/types.ts');
   const classes = new Set();
   let recipes = 0;
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      node.text
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -2840,7 +2898,7 @@ test('Pagination ships every static recipe utility with its token declaration, i
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       recipes += 1;
       node.arguments.forEach(collect);
     } else {
@@ -3315,17 +3373,13 @@ test('StepMeter package SSR renders a named image of presentational steps and no
 test('Embed ships every static recipe utility with its token declaration and no rule of its own (#574)', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/atoms/embed/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/atoms/embed/types.ts');
   const classes = new Set();
   let recipes = 0;
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      node.text
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -3334,7 +3388,7 @@ test('Embed ships every static recipe utility with its token declaration and no 
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       recipes += 1;
       node.arguments.forEach(collect);
     } else {
@@ -3565,19 +3619,15 @@ test('Embed package SSR reserves the box without a frame or a src and renders no
 test('NotesBoard ships every scanned utility and bounded responsive resets', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/notes-board/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/notes-board/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      node.text
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -3586,7 +3636,7 @@ test('NotesBoard ships every scanned utility and bounded responsive resets', () 
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     } else {
       ts.forEachChild(node, visit);
@@ -3677,20 +3727,13 @@ test('NotesBoard package SSR keeps static topics and ordered dated links', async
 test('BlogGrid ships every recipe utility with bounded responsive resets and legacy CSS', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/blog-grid/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/blog-grid/types.ts');
   const classes = new Set();
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
-      for (const argument of node.arguments) {
-        if (ts.isStringLiteral(argument)) {
-          for (const name of argument.text.split(/\s+/).filter(Boolean)) {
-            classes.add(name);
-          }
+    if (isCvaCall(node)) {
+      for (const value of cvaClassValues(node)) {
+        for (const name of staticCvaTokens(value)) {
+          classes.add(name);
         }
       }
     }
@@ -3719,19 +3762,15 @@ test('BlogGrid ships every recipe utility with bounded responsive resets and leg
 test('LabStage ships recipe utilities and bounded responsive declarations', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/lab-stage/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/lab-stage/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      node.text
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -3740,7 +3779,7 @@ test('LabStage ships recipe utilities and bounded responsive declarations', () =
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     } else {
       ts.forEachChild(node, visit);
@@ -3834,19 +3873,15 @@ test('LabStage package SSR retains its own responsive classes, experiment conten
 test('ChapterBreak ships recipe utilities and bounded responsive declarations', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/chapter-break/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/chapter-break/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      node.text
+    if (text !== undefined) {
+      text
         .split(/\s+/)
         .filter(Boolean)
         .forEach((name) => classes.add(name));
@@ -3855,7 +3890,7 @@ test('ChapterBreak ships recipe utilities and bounded responsive declarations', 
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     } else {
       ts.forEachChild(node, visit);
@@ -3936,20 +3971,13 @@ test('ChapterBreak package SSR retains its own responsive classes and omits empt
 test('Closing ships every recipe utility and bounded responsive declarations', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/closing/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/closing/types.ts');
   const classes = new Set();
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
-      for (const argument of node.arguments) {
-        if (ts.isStringLiteral(argument)) {
-          for (const name of argument.text.split(/\s+/).filter(Boolean)) {
-            classes.add(name);
-          }
+    if (isCvaCall(node)) {
+      for (const value of cvaClassValues(node)) {
+        for (const name of staticCvaTokens(value)) {
+          classes.add(name);
         }
       }
     }
@@ -4023,23 +4051,19 @@ test('Closing package SSR retains its own responsive classes, heading, media and
 test('Hero ships every recipe utility in its bounded responsive blocks', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/hero/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/hero/types.ts');
   const classes = new Set();
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      for (const name of text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     }
     ts.forEachChild(node, collect);
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       for (const argument of node.arguments) {
         collect(argument);
       }
@@ -4208,16 +4232,12 @@ test('Scene titleVariant renders in the package SSR of all four scenes (#560, #7
 test('SectionNav ships every recipe utility in the bounded compact block', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/section-nav/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/section-nav/types.ts');
   const classes = new Set();
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      for (const name of text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     } else {
@@ -4225,7 +4245,7 @@ test('SectionNav ships every recipe utility in the bounded compact block', () =>
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       node.arguments.forEach(collect);
     }
     if (ts.isVariableDeclaration(node) && ['pulsoDockTarget', 'pulsoDockText'].includes(node.name.getText(source))) {
@@ -4356,20 +4376,13 @@ test('SectionNav package SSR keeps one named landmark and compact classes on its
 test('LiveBand ships every recipe utility in its bounded responsive blocks', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/live-band/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/live-band/types.ts');
   const classes = new Set();
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
-      for (const argument of node.arguments) {
-        if (ts.isStringLiteral(argument)) {
-          for (const name of argument.text.split(/\s+/).filter(Boolean)) {
-            classes.add(name);
-          }
+    if (isCvaCall(node)) {
+      for (const value of cvaClassValues(node)) {
+        for (const name of staticCvaTokens(value)) {
+          classes.add(name);
         }
       }
     }
@@ -4377,6 +4390,7 @@ test('LiveBand ships every recipe utility in its bounded responsive blocks', () 
   }
   visit(source);
   assert.ok(classes.size > 10);
+  assertIncludesForcedColorsFocusRing(classes);
   for (const name of classes) {
     if (!name.startsWith('eg-')) {
       assert.ok(utilities.includes('.' + name.replace(/[^\w-]/g, '\\$&')), `Missing LiveBand utility ${name}`);
@@ -4492,20 +4506,13 @@ test('LiveBand package SSR preserves archive order with children-only and manage
 test('NowStrip ships every scanned utility within its approved layers', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/organisms/now-strip/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/organisms/now-strip/types.ts');
   const classes = new Set();
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
-      for (const argument of node.arguments) {
-        if (ts.isStringLiteral(argument)) {
-          for (const name of argument.text.split(/\s+/).filter(Boolean)) {
-            classes.add(name);
-          }
+    if (isCvaCall(node)) {
+      for (const value of cvaClassValues(node)) {
+        for (const name of staticCvaTokens(value)) {
+          classes.add(name);
         }
       }
     }
@@ -4820,19 +4827,15 @@ test('app-shell exports its slots recipe and ships the literal 56rem viewport ut
   assert.equal(Object.hasOwn(exported, 'appShellSkipRowVariants'), false);
 
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/templates/app-shell/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/templates/app-shell/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+    if (text !== undefined) {
+      for (const name of text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     } else {
@@ -4840,7 +4843,7 @@ test('app-shell exports its slots recipe and ships the literal 56rem viewport ut
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       for (const argument of node.arguments) {
         collect(argument);
       }
@@ -5539,16 +5542,12 @@ test('Timeline ships bounded geometry, attribute states, legacy resets and passi
 
 test('NavList ships every static CVA utility and native disclosure/current-page SSR', async () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/nav-list/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/nav-list/types.ts');
   const classes = new Set();
   function collect(node) {
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/)) {
+    const text = cvaClassText(node);
+    if (text !== undefined) {
+      for (const name of text.split(/\s+/)) {
         classes.add(name);
       }
     } else if (ts.isPropertyAssignment(node)) {
@@ -5562,7 +5561,7 @@ test('NavList ships every static CVA utility and native disclosure/current-page 
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       for (const argument of node.arguments) {
         collect(argument);
       }
@@ -7709,22 +7708,15 @@ test('UI ships every static Badge CVA utility and all twelve token treatments wi
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return cssBlock(utilities, new RegExp(`${escaped}\\s*\\{`));
   };
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/atoms/badge/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/atoms/badge/types.ts');
   const classes = new Set();
   const collect = (node) => {
-    if (node && ts.isStringLiteral(node)) {
-      for (const value of node.text.split(/\s+/).filter(Boolean)) {
-        classes.add(value);
-      }
+    for (const value of staticCvaTokens(node)) {
+      classes.add(value);
     }
   };
   const visit = (node) => {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       collect(node.arguments[0]);
     }
     if (ts.isPropertyAssignment(node) && ['className', 'soft', 'solid'].includes(node.name.getText(source))) {
@@ -8576,9 +8568,31 @@ test('UI ships the approved Text and Heading title recipes without an applicatio
     assert.ok(utilities.includes(selector), `Packed styles must retain eyebrow diamond utility ${selector}`);
   }
   // The actual Text recipes select these utilities; their presence elsewhere is not sufficient.
-  const textSource = readFileSync(resolve(root, 'packages/ui/src/primitives/text/types.ts'), 'utf8');
-  assert.match(textSource, /true:\s*'block min-w-0 truncate'/);
-  assert.match(textSource, /before:inline-block before:me-2\.5/);
+  const textSource = uiCvaSource('packages/ui/src/primitives/text/types.ts');
+  const textRecipe = textSource.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .find((declaration) => declaration.name.getText() === 'textVariants')?.initializer;
+  assert.ok(textRecipe && isCvaCall(textRecipe));
+  const config = textRecipe.arguments[1];
+  const truncate = recipeProperty(recipeProperty(config, 'variants'), 'truncate');
+  const truncateClasses = staticCvaTokens(recipeProperty(truncate, 'true'), 'Text truncate classes');
+  assert.deepEqual(truncateClasses, ['block', 'min-w-0', 'truncate']);
+  const compounds = recipeProperty(config, 'compoundVariants');
+  assert.ok(compounds && ts.isArrayLiteralExpression(compounds));
+  const truncatedEyebrow = compounds.elements.find((compound) => {
+    const variant = recipeProperty(compound, 'variant');
+    return (
+      variant &&
+      ts.isStringLiteralLike(variant) &&
+      variant.text === 'eyebrow' &&
+      recipeProperty(compound, 'truncate')?.kind === ts.SyntaxKind.TrueKeyword
+    );
+  });
+  assert.match(
+    staticCvaTokens(recipeProperty(truncatedEyebrow, 'class'), 'Truncated eyebrow classes').join(' '),
+    /(?:^| )before:inline-block before:me-2\.5(?: |$)/
+  );
   const { Text } = await import(artifact('ui', ui.exports['.'].import));
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
@@ -8669,30 +8683,28 @@ test('IconButton compact suppression ships as a direct-parent attribute rule', (
 test('UI ships every static IconButton CVA utility, native resets and scoped state recipes', async () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = readFileSync(resolve(root, 'packages/ui/src/atoms/icon-button/types.ts'), 'utf8');
-  const file = ts.createSourceFile('types.ts', source, ts.ScriptTarget.Latest, true);
+  const file = uiCvaSource('packages/ui/src/atoms/icon-button/types.ts');
   const classes = new Set();
-  const add = (text) =>
-    text
-      .split(/\s+/)
-      .filter(Boolean)
-      .forEach((token) => classes.add(token));
+  const add = (node) => {
+    for (const token of staticCvaTokens(node, 'IconButton CVA class list')) {
+      classes.add(token);
+    }
+  };
   const visit = (node) => {
-    if (ts.isCallExpression(node) && node.expression.getText(file) === 'cva') {
+    if (isCvaCall(node)) {
       const [base, config] = node.arguments;
-      assert.ok(ts.isStringLiteral(base));
-      add(base.text);
+      add(base);
       const variants = config.properties.find((property) => property.name?.getText(file) === 'variants');
       for (const axis of variants.initializer.properties) {
         for (const value of axis.initializer.properties) {
-          assert.ok(ts.isStringLiteral(value.initializer));
-          add(value.initializer.text);
+          add(value.initializer);
         }
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(file);
+  assertIncludesForcedColorsFocusRing(classes);
   assert.ok(classes.size > 50, 'Scan both root and icon recipes, not a hand-maintained subset');
   for (const token of classes) {
     if (token === 'eg-icon-btn' || token === 'group/icon-button') {
@@ -8762,14 +8774,10 @@ test('UI JavaScript remains importable without a CSS loader', async () => {
 
 test('Button emits every static CVA utility and its approved native resets and motion tokens', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/atoms/button/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/atoms/button/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node)) {
       const property = node.name.getText(source);
       if (property === 'compoundVariants') {
@@ -8786,8 +8794,8 @@ test('Button emits every static CVA utility and its approved native resets and m
       } else if (property !== 'defaultVariants') {
         collect(node.initializer);
       }
-    } else if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+    } else if (text !== undefined) {
+      for (const name of text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     } else {
@@ -8795,7 +8803,7 @@ test('Button emits every static CVA utility and its approved native resets and m
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       for (const argument of node.arguments) {
         collect(argument);
       }
@@ -8804,6 +8812,7 @@ test('Button emits every static CVA utility and its approved native resets and m
     }
   }
   visit(source);
+  assertIncludesForcedColorsFocusRing(classes);
   for (const utility of ['bg-action-primary-solid-bg', 'border-transparent', 'bg-none', '[box-shadow:none]']) {
     assert.ok(classes.has(`[:root[data-eg-register=pulso]_&]:${utility}`), utility);
   }
@@ -11017,19 +11026,15 @@ test('TipCard shows the actual variant select in built Storybook Docs (#618)', {
 
 test('SectionHeader emits every local CVA utility and its exact static breakpoint without a stylesheet', () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/section-header/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/section-header/types.ts');
   const classes = new Set();
   function collect(node) {
+    const text = cvaClassText(node);
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'defaultVariants') {
       return;
     }
-    if (ts.isStringLiteral(node)) {
-      for (const name of node.text.split(/\s+/).filter(Boolean)) {
+    if (text !== undefined) {
+      for (const name of text.split(/\s+/).filter(Boolean)) {
         classes.add(name);
       }
     } else {
@@ -11037,7 +11042,7 @@ test('SectionHeader emits every local CVA utility and its exact static breakpoin
     }
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       for (const argument of node.arguments) {
         collect(argument);
       }
@@ -13290,19 +13295,18 @@ test('UI ships the Slider well, range and raised thumb utilities without a Slide
   );
   assert.match(css, /@property --tw-shadow\s*\{[^}]*initial-value:\s*0 0 #0000/);
   // Scan the real static CVA calls as well: every production part class must ship, not just a sample.
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/atoms/slider/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/atoms/slider/types.ts');
+  const classes = new Set();
   let parts = 0;
   const visit = (node) => {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       const base = node.arguments[0];
-      assert.ok(base && ts.isStringLiteral(base), 'Slider CVA bases must be static strings');
       parts++;
-      for (const name of base.text.split(/\s+/).filter((name) => name !== 'eg-slider')) {
+      for (const name of staticCvaTokens(base, 'Slider CVA base')) {
+        classes.add(name);
+        if (name === 'eg-slider') {
+          continue;
+        }
         const selector = `.${name.replace(/([^a-zA-Z0-9_-])/g, '\\$1')}`;
         assert.ok(utilities.includes(selector), `Missing Slider CVA utility ${name}`);
       }
@@ -13310,6 +13314,7 @@ test('UI ships the Slider well, range and raised thumb utilities without a Slide
     ts.forEachChild(node, visit);
   };
   visit(source);
+  assertIncludesForcedColorsFocusRing(classes);
   assert.equal(parts, 4, 'Root, track, range and thumb must all be scanned');
   // D11 no stylesheet: the marker carries no rule of its own.
   assert.doesNotMatch(css, /\.eg-slider[^{]*\{/, 'Slider has no stylesheet: its marker carries no rule');
@@ -13318,29 +13323,27 @@ test('UI ships the Slider well, range and raised thumb utilities without a Slide
 test('Popover ships every static CVA utility, Radix bounds and Surface composition without a stylesheet', async () => {
   const css = readFileSync(artifact('ui', ui.exports['./styles.css']), 'utf8');
   const utilities = cssBlock(css, /@layer utilities\s*\{/);
-  const source = ts.createSourceFile(
-    'types.ts',
-    readFileSync(resolve(root, 'packages/ui/src/molecules/popover/types.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const source = uiCvaSource('packages/ui/src/molecules/popover/types.ts');
+  const classes = new Set();
   let parts = 0;
   const visit = (node) => {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'cva') {
+    if (isCvaCall(node)) {
       const base = node.arguments[0];
-      assert.ok(ts.isArrayLiteralExpression(base), 'Popover CVA bases are static string arrays');
+      assert.ok(base && ts.isArrayLiteralExpression(base), 'Popover CVA bases are static class-list arrays');
       parts++;
-      for (const item of base.elements) {
-        assert.ok(ts.isStringLiteral(item));
-        for (const name of item.text.split(/\s+/).filter((name) => name !== 'eg-popover')) {
-          const selector = `.${name.replace(/([^a-zA-Z0-9_-])/g, '\\$1')}`;
-          assert.ok(utilities.includes(selector), `Missing Popover CVA utility ${name}`);
+      for (const name of staticCvaTokens(base, 'Popover CVA base')) {
+        classes.add(name);
+        if (name === 'eg-popover') {
+          continue;
         }
+        const selector = `.${name.replace(/([^a-zA-Z0-9_-])/g, '\\$1')}`;
+        assert.ok(utilities.includes(selector), `Missing Popover CVA utility ${name}`);
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
+  assertIncludesForcedColorsFocusRing(classes);
   assert.equal(parts, 2);
   assert.match(utilities, /width:\s*calc\(var\(--space-24\)\s*\*\s*4\)/);
   assert.match(utilities, /max-width:\s*var\(--radix-popover-content-available-width\)/);
