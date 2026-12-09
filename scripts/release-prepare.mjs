@@ -10,6 +10,7 @@ import { rewriteLockfile } from './lib/release-lockfile.mjs';
 const defaultRoot = fileURLToPath(new URL('../', import.meta.url));
 const flags = new Map(RELEASE_SET.map((name) => [`--${name.split('/')[1]}`, name]));
 const increments = ['major', 'minor', 'patch'];
+const tokensContract = 'tests/token-contract.test.mjs';
 const stableVersion = (value) =>
   typeof value === 'string' &&
   /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(value) &&
@@ -75,6 +76,16 @@ function promoteChangelog(path, name, version) {
   return source.slice(0, start) + version + source.slice(start + 'Unreleased'.length);
 }
 
+function rewriteTokensVersionPin(path, version, next) {
+  const source = readFileSync(path, 'utf8');
+  const assertion = /^([ \t]*assert\.equal\(manifest\.version, ')([^'\r\n]+)('\);[ \t]*)$/gm;
+  const [pin, duplicate] = source.matchAll(assertion);
+  if (!pin || duplicate || pin[2] !== version) {
+    throw new Error(`@egdev/tokens: ${tokensContract} must pin ${version} exactly once.`);
+  }
+  return source.replace(assertion, (_match, prefix, _version, suffix) => `${prefix}${next}${suffix}`);
+}
+
 function planRelease(root, choices) {
   const members = releaseMembers(root);
   for (const [name, bump] of choices) {
@@ -97,6 +108,12 @@ function planRelease(root, choices) {
     if (changed) {
       const changelog = join(directory, 'CHANGELOG.md');
       writes.set(changelog, promoteChangelog(changelog, name, next));
+      if (name === '@egdev/tokens') {
+        const path = join(directory, tokensContract);
+        if (existsSync(path)) {
+          writes.set(path, rewriteTokensVersionPin(path, version, next));
+        }
+      }
       manifest.version = next;
       summary.push(`  ${name} ${version} -> ${next}\n`);
     }
@@ -157,7 +174,7 @@ export function runCli(
       stdout('No package versions changed.\n');
       return 0;
     }
-    // Complete preflight (including every changelog and lockfile pin) before the first write.
+    // Complete preflight (including changelogs and pins) before the first write.
     for (const [path, content] of writes) {
       writeFileSync(path, content);
     }
