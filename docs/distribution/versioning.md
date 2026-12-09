@@ -91,8 +91,10 @@ commits them manually. `release:pack` never writes a version.
    such as `0.32.1` (plain `X.Y.Z`). Omitted packages default to `none`. The command updates
    the chosen versions, promotes their `## Unreleased` headings, and updates versioned
    `workspace:` pins between release-set packages and their specifiers in `pnpm-lock.yaml`.
+   A tokens bump also updates the independent version pin in the tokens contract test.
    Shorthand such as `workspace:*` still follows the workspace version. A missing top
-   `## Unreleased` section or inconsistent lockfile pin stops preparation before any edits.
+   `## Unreleased` section, inconsistent lockfile pin, or tokens contract test that does not
+   pin the current version exactly once stops preparation before any edits.
    An all-`none` selection does nothing.
 
    The command runs `pnpm generate` (Python 3 is required for the catalog), then checks
@@ -106,8 +108,9 @@ commits them manually. `release:pack` never writes a version.
    changing the worktree. It builds tokens and MCP in temporary storage and compares
    `tokens.css` if a local copy exists (it is not tracked). CI Verify and the pre-push hook
    run this same check. Run `pnpm test:mcp` for the MCP server tests.
-6. Commit the manifests, changelogs, lockfile and refreshed tracked artifacts together. For local
-   distribution, run `pnpm release:pack` from that clean commit to write `release/`.
+6. Commit the manifests, changelogs, lockfile, updated tokens test pin and refreshed tracked
+   artifacts together. For local distribution, run `pnpm release:pack` from that clean commit to
+   write `release/`.
 
 On PRs that change `design-system.json` or `system.md`, Verify includes the advisory
 [`pnpm artifact:growth` report](design-system-artifact.md#size-and-growth). It is not a release gate.
