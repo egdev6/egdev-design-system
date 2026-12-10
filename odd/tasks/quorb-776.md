@@ -11,7 +11,7 @@ Quorb consumer request (egdev6/quorb#390). Read `gh issue view 776 --comments` b
 
 ## Tasks
 
-- T1 — S1–S4 Table and ShortcutRecorder, including the Kbd prerequisite authorized in Option A — implemented and locally verified; pending review.
+- T1 — S1–S4 Table and ShortcutRecorder, including the Kbd prerequisite authorized in Option A — done. Merged in #778; the `verticalAlign` convention was approved in #781.
 
 ### T1 evidence
 
