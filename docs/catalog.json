@@ -8,7 +8,8 @@
     "radix": "Slot",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented pure re-exports: `Slot`, `Slottable` and type `SlotProps` from `@radix-ui/react-slot`. No host, root marker or stylesheet; composing components expose `asChild`. Contract: [#103](https://github.com/egdev6/egdev-design-system/issues/103)."
+    "notas": "Implemented pure re-exports: `Slot`, `Slottable` and type `SlotProps` from `@radix-ui/react-slot`. No host, root marker or stylesheet; composing components expose `asChild`. Contract: [#103](https://github.com/egdev6/egdev-design-system/issues/103).",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -19,7 +20,8 @@
     "radix": "VisuallyHidden",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React primitive under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/112#issuecomment-6251584644): screen-reader-only content with Radix-owned hiding geometry, required children, asChild and an HTMLElement ref to the actual HTML host. No stylesheet or appearance variants. Legacy hidden-content rules are unchanged."
+    "notas": "Implemented React primitive under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/112#issuecomment-6251584644): screen-reader-only content with Radix-owned hiding geometry, required children, asChild and an HTMLElement ref to the actual HTML host. No stylesheet or appearance variants. Legacy hidden-content rules are unchanged.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -30,7 +32,8 @@
     "radix": "Slot",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui: static Material v2 box with tones `surface-0…3`, `well` and `overlay` (solid reduced-transparency fallback), elevation 0–3 on raised tones, padding and radius presets, and `asChild`. Token-backed CVA, no stylesheet. Gauge keeps its own transparent native frame. Contract: [#106](https://github.com/egdev6/egdev-design-system/issues/106). [v0.2](components/surface/v0.2/spec.md) — Adds a package-internal Pulso Glass recipe for approved adopters only; public tones are unchanged."
+    "notas": "Implemented in @egdev/ui: static Material v2 box with tones `surface-0…3`, `well` and `overlay` (solid reduced-transparency fallback), elevation 0–3 on raised tones, padding and radius presets, and `asChild`. Token-backed CVA, no stylesheet. Gauge keeps its own transparent native frame. Contract: [#106](https://github.com/egdev6/egdev-design-system/issues/106). [v0.2](components/surface/v0.2/spec.md) — Adds a package-internal Pulso Glass recipe for approved adopters only; public tones are unchanged.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -41,7 +44,8 @@
     "radix": "Slot",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui: Stack (vertical flow, no wrap) and Cluster (wrapping row) with exact spacing-token gaps and flex alignment. Contract: [#105](https://github.com/egdev6/egdev-design-system/issues/105)."
+    "notas": "Implemented in @egdev/ui: Stack (vertical flow, no wrap) and Cluster (wrapping row) with exact spacing-token gaps and flex alignment. Contract: [#105](https://github.com/egdev6/egdev-design-system/issues/105).",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -52,7 +56,8 @@
     "radix": "Slot",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui: Grid (equal-width token-gap columns with an inclusive one-column collapse at 860 or 1080 CSS px) and GridItem (column and row span), passive layout with no stylesheet. Contract: [spec](components/grid/v0.1/spec.md); request [#395](https://github.com/egdev6/egdev-design-system/issues/395)."
+    "notas": "Implemented in @egdev/ui: Grid (equal-width token-gap columns with an inclusive one-column collapse at 860 or 1080 CSS px) and GridItem (column and row span), passive layout with no stylesheet. Contract: [spec](components/grid/v0.1/spec.md); request [#395](https://github.com/egdev6/egdev-design-system/issues/395).",
+    "surface": "common"
   },
   {
     "actual": "Title + Eyebrow",
@@ -63,7 +68,8 @@
     "radix": "Slot",
     "compone": "—",
     "accion": "fusionar",
-    "notas": "Implemented in @egdev/ui: Text (paragraph eyebrow by default, with eyebrow-only `tone=\"flood\"` for on-flood label and diamond ink on an opaque flood band; title recipes or body/body-large/lede with semantic foreground and native strong emphasis; Slot `asChild`) and Heading (native h1–h6 from `level`, independent of its `section`/`hero`/`show`/`display`/`inverse`/`compact` recipe). Compact pairs heading-small metrics with display font and inherits its host or selects semantic foreground; display accents retain canvas/raised tone. No stylesheet; legacy `.eg-title`/`.eg-eyebrow` rules are unchanged. Contract: [#108](https://github.com/egdev6/egdev-design-system/issues/108); amendments: [#396](https://github.com/egdev6/egdev-design-system/issues/396), [#424](https://github.com/egdev6/egdev-design-system/issues/424)."
+    "notas": "Implemented in @egdev/ui: Text (paragraph eyebrow by default, with eyebrow-only `tone=\"flood\"` for on-flood label and diamond ink on an opaque flood band; title recipes or body/body-large/lede with semantic foreground and native strong emphasis; Slot `asChild`) and Heading (native h1–h6 from `level`, independent of its `section`/`hero`/`show`/`display`/`inverse`/`compact` recipe). Compact pairs heading-small metrics with display font and inherits its host or selects semantic foreground; display accents retain canvas/raised tone. No stylesheet; legacy `.eg-title`/`.eg-eyebrow` rules are unchanged. Contract: [#108](https://github.com/egdev6/egdev-design-system/issues/108); amendments: [#396](https://github.com/egdev6/egdev-design-system/issues/396), [#424](https://github.com/egdev6/egdev-design-system/issues/424).",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -74,7 +80,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React primitive under the [approved v0.1 contract](components/prose/v0.1/spec.md): passive reading column (`div.eg-prose`) that gives bare semantic children (h2 to h4, paragraphs, lists, links, strong, blockquote, code, pre, images, figures, simple tables and rules) a token-backed long-form presentation, with a built-in reading measure (`--container-prose`, 65ch), `size` md or sm and a `tone` for inline code. Descendant utilities only: no stylesheet, ref, asChild, HTML-string input or part markers. The consumer converts and sanitizes content; nested recipe-owning components are unsupported. v0.2 ([#580](https://github.com/egdev6/egdev-design-system/issues/580)) documents that links are written as bare `a` elements, and `egdev-ds` DS040 accepts them in a file that renders `Prose`. Browser, contrast and packed-consumer verification remain pending until observed."
+    "notas": "Implemented React primitive under the [approved v0.1 contract](components/prose/v0.1/spec.md): passive reading column (`div.eg-prose`) that gives bare semantic children (h2 to h4, paragraphs, lists, links, strong, blockquote, code, pre, images, figures, simple tables and rules) a token-backed long-form presentation, with a built-in reading measure (`--container-prose`, 65ch), `size` md or sm and a `tone` for inline code. Descendant utilities only: no stylesheet, ref, asChild, HTML-string input or part markers. The consumer converts and sanitizes content; nested recipe-owning components are unsupported. v0.2 ([#580](https://github.com/egdev6/egdev-design-system/issues/580)) documents that links are written as bare `a` elements, and `egdev-ds` DS040 accepts them in a file that renders `Prose`. Browser, contrast and packed-consumer verification remain pending until observed.",
+    "surface": "web"
   },
   {
     "actual": "Divider",
@@ -85,7 +92,8 @@
     "radix": "Separator",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented passive span via Radix Separator with decorative default and horizontal/vertical orientation. Token-backed brand rule; no public children, ref or asChild. Legacy `.eg-rule` and `--vertical` remain unchanged. Contract: [#83](https://github.com/egdev6/egdev-design-system/issues/83)."
+    "notas": "Implemented passive span via Radix Separator with decorative default and horizontal/vertical orientation. Token-backed brand rule; no public children, ref or asChild. Legacy `.eg-rule` and `--vertical` remain unchanged. Contract: [#83](https://github.com/egdev6/egdev-design-system/issues/83).",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -96,7 +104,8 @@
     "radix": "AspectRatio",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui: unpainted responsive media geometry using Radix AspectRatio. See issue #78; consumer compositions own media semantics and Material."
+    "notas": "Implemented in @egdev/ui: unpainted responsive media geometry using Radix AspectRatio. See issue #78; consumer compositions own media semantics and Material.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -107,7 +116,8 @@
     "radix": "Portal",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented unstyled out-of-tree div with eg-portal, ready custom container and forwarded div ref. No focus, positioning, presence or z-index policy; Radix-specific components keep their own portals. Contract: issue #97 v0.1."
+    "notas": "Implemented unstyled out-of-tree div with eg-portal, ready custom container and forwarded div ref. No focus, positioning, presence or z-index policy; Radix-specific components keep their own portals. Contract: issue #97 v0.1.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -118,7 +128,8 @@
     "radix": "Label",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented native form label via `@radix-ui/react-label`: `field`/`choice` typography, `eg-label`, native association and forwarded label ref. No stylesheet or `asChild`; future Field composes it. Contract: [#87](https://github.com/egdev6/egdev-design-system/issues/87)."
+    "notas": "Implemented native form label via `@radix-ui/react-label`: `field`/`choice` typography, `eg-label`, native association and forwarded label ref. No stylesheet or `asChild`; future Field composes it. Contract: [#87](https://github.com/egdev6/egdev-design-system/issues/87).",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -129,7 +140,8 @@
     "radix": "native button / Slot",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React primitive under the [v0.2 contract](components/pressable/v0.2/spec.md) ([#741](https://github.com/egdev6/egdev-design-system/issues/741), [#746](https://github.com/egdev6/egdev-design-system/issues/746)): content-sized, unpainted native button or Radix Slot host with a required accessible name, md/full radius presets, token-backed focus and motion, forwarded refs and disabled behavior. No stylesheet. A decorative GaugeGroup and Surface are example content, not runtime dependencies."
+    "notas": "Implemented React primitive under the [v0.2 contract](components/pressable/v0.2/spec.md) ([#741](https://github.com/egdev6/egdev-design-system/issues/741), [#746](https://github.com/egdev6/egdev-design-system/issues/746)): content-sized, unpainted native button or Radix Slot host with a required accessible name, md/full radius presets, token-backed focus and motion, forwarded refs and disabled behavior. No stylesheet. A decorative GaugeGroup and Surface are example content, not runtime dependencies.",
+    "surface": "common"
   },
   {
     "actual": "Button",
@@ -140,7 +152,8 @@
     "radix": "Slot",
     "compone": "Icon, Spinner",
     "accion": "mantener",
-    "notas": "Implemented React atom: labelled native action or Radix Slot child, four Material treatments, lg/md/sm sizes, decorative start/end icon (Button-only naming exception) and focus-retaining loading Spinner. v0.4 ([#422](https://github.com/egdev6/egdev-design-system/issues/422)) adds opt-in `labelWrap` for plain labels and compatible slotted links; avoid attached groups. Native disabled or guarded disabled child; React 18-compatible forwardRef. No stylesheet or dependencies added; legacy classes unchanged. Icon-only actions and split/join API remain out of scope. Contract: [#53](https://github.com/egdev6/egdev-design-system/issues/53). [v0.5](components/button/v0.5/spec.md) — In Pulso, primary and secondary actions use the scoped flat and red-tint treatments with enabled-only hover paint."
+    "notas": "Implemented React atom: labelled native action or Radix Slot child, four Material treatments, lg/md/sm sizes, decorative start/end icon (Button-only naming exception) and focus-retaining loading Spinner. v0.4 ([#422](https://github.com/egdev6/egdev-design-system/issues/422)) adds opt-in `labelWrap` for plain labels and compatible slotted links; avoid attached groups. Native disabled or guarded disabled child; React 18-compatible forwardRef. No stylesheet or dependencies added; legacy classes unchanged. Icon-only actions and split/join API remain out of scope. Contract: [#53](https://github.com/egdev6/egdev-design-system/issues/53). [v0.5](components/button/v0.5/spec.md) — In Pulso, primary and secondary actions use the scoped flat and red-tint treatments with enabled-only hover paint.",
+    "surface": "common"
   },
   {
     "actual": "IconButton",
@@ -151,7 +164,8 @@
     "radix": "Slot + AccessibleIcon",
     "compone": "Icon",
     "accion": "mantener",
-    "notas": "Implemented React icon-only action under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/57): required hidden label and decorative ReactElement icon, ghost/outline/primary/secondary treatments, 32/40/48px control presets, native button or Slot-composed link, forwarded root ref and disabled activation guard. No stylesheet; legacy eg-icon-btn and eg-btn--icon consumers are unchanged. Tooltip composition and browser visual checks remain deferred. v0.3 ([#57](https://github.com/egdev6/egdev-design-system/issues/57)): web-catalog confirmation that `outline` is the round social-row treatment (rows themselves are SocialLinks); the outline hover border uses `--color-border-brand`."
+    "notas": "Implemented React icon-only action under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/57): required hidden label and decorative ReactElement icon, ghost/outline/primary/secondary treatments, 32/40/48px control presets, native button or Slot-composed link, forwarded root ref and disabled activation guard. No stylesheet; legacy eg-icon-btn and eg-btn--icon consumers are unchanged. Tooltip composition and browser visual checks remain deferred. v0.3 ([#57](https://github.com/egdev6/egdev-design-system/issues/57)): web-catalog confirmation that `outline` is the round social-row treatment (rows themselves are SocialLinks); the outline hover border uses `--color-border-brand`.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -162,7 +176,8 @@
     "radix": "Toggle + AccessibleIcon",
     "compone": "Icon",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui: persistent pressed button with visible text and optional leading icon, or required icon and accessible label; sm/md/lg, controlled/uncontrolled Radix state and forwarded button ref. Selected Material treatment via token-backed CVA; no stylesheet or asChild. IconButton remains a distinct one-shot action. Contract: [#74](https://github.com/egdev6/egdev-design-system/issues/74)."
+    "notas": "Implemented in @egdev/ui: persistent pressed button with visible text and optional leading icon, or required icon and accessible label; sm/md/lg, controlled/uncontrolled Radix state and forwarded button ref. Selected Material treatment via token-backed CVA; no stylesheet or asChild. IconButton remains a distinct one-shot action. Contract: [#74](https://github.com/egdev6/egdev-design-system/issues/74).",
+    "surface": "common"
   },
   {
     "actual": "Link",
@@ -173,7 +188,8 @@
     "radix": "Slot + VisuallyHidden",
     "compone": "Icon",
     "accion": "mantener",
-    "notas": "Implemented in @egdev/ui: standalone borderless brand-colored native anchor with a centered 16px right arrow and reduced-motion-safe rightward hover movement, safe external new-tab semantics and a localizable hidden notice. Slot/Slottable support router anchors and forwarded refs. No stylesheet. Contract: [#61](https://github.com/egdev6/egdev-design-system/issues/61). v0.3 ([#61](https://github.com/egdev6/egdev-design-system/issues/61)): opt-in `variant='underlined'` (1px `--color-border-brand` underline that turns neon on hover); the arrow keeps pointing right (the external up-right arrow was rejected). v0.4 ([underline on hover](components/link/v0.4/underline-hover-amendment.md)): every Link is underlined at rest in the link color; hover removes the underline without changing color while the arrow keeps moving; `underlined` is a deprecated alias of the default. v0.5 ([#562](https://github.com/egdev6/egdev-design-system/issues/562)): `variant='quiet'`, neutral ink with a brand underline for links inside cards and footer navigation; same label step, hover rule, arrow and motion as the default; `underlined` stays a deprecated alias; the footer adopts it through the Footer contract. v0.6 ([#607](components/link/v0.6/spec.md)): the legacy hover and `.is-hover` motion selectors exclude glyphs inside the direct Button icon slot on a shared Link/Button root. Standalone Link motion and any separate Link-owned arrow are unchanged."
+    "notas": "Implemented in @egdev/ui: standalone borderless brand-colored native anchor with a centered 16px right arrow and reduced-motion-safe rightward hover movement, safe external new-tab semantics and a localizable hidden notice. Slot/Slottable support router anchors and forwarded refs. No stylesheet. Contract: [#61](https://github.com/egdev6/egdev-design-system/issues/61). v0.3 ([#61](https://github.com/egdev6/egdev-design-system/issues/61)): opt-in `variant='underlined'` (1px `--color-border-brand` underline that turns neon on hover); the arrow keeps pointing right (the external up-right arrow was rejected). v0.4 ([underline on hover](components/link/v0.4/underline-hover-amendment.md)): every Link is underlined at rest in the link color; hover removes the underline without changing color while the arrow keeps moving; `underlined` is a deprecated alias of the default. v0.5 ([#562](https://github.com/egdev6/egdev-design-system/issues/562)): `variant='quiet'`, neutral ink with a brand underline for links inside cards and footer navigation; same label step, hover rule, arrow and motion as the default; `underlined` stays a deprecated alias; the footer adopts it through the Footer contract. v0.6 ([#607](components/link/v0.6/spec.md)): the legacy hover and `.is-hover` motion selectors exclude glyphs inside the direct Button icon slot on a shared Link/Button root. Standalone Link motion and any separate Link-owned arrow are unchanged.",
+    "surface": "common"
   },
   {
     "actual": "Icon",
@@ -184,7 +200,8 @@
     "radix": "AccessibleIcon",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented in @egdev/ui: one inline glyph from the closed 56-name set (25 Foundation, 26 Lucide additions, three derived glyphs including the reflected `arrow-left`, and two project-owned panel glyphs) with sm/md/lg presets, optional currentColor fill and an optional label through Radix AccessibleIcon; decorative by default. No stylesheet; legacy `.eg-icon*` rules are unchanged. Contract: [#58](https://github.com/egdev6/egdev-design-system/issues/58); glyph amendments: [#423](https://github.com/egdev6/egdev-design-system/issues/423), [#537](https://github.com/egdev6/egdev-design-system/issues/537). [v0.6 (#676)](components/icon/v0.6/spec.md) adds `panel-left-close` and `panel-left-open`, the physical Quorb Sidebar toggle glyphs that never mirror in RTL. [v0.7 (#725)](components/icon/v0.7/spec.md) adds the derived `tiktok` and `discord` glyphs in the existing 24 × 24 stroke style."
+    "notas": "Implemented in @egdev/ui: one inline glyph from the closed 56-name set (25 Foundation, 26 Lucide additions, three derived glyphs including the reflected `arrow-left`, and two project-owned panel glyphs) with sm/md/lg presets, optional currentColor fill and an optional label through Radix AccessibleIcon; decorative by default. No stylesheet; legacy `.eg-icon*` rules are unchanged. Contract: [#58](https://github.com/egdev6/egdev-design-system/issues/58); glyph amendments: [#423](https://github.com/egdev6/egdev-design-system/issues/423), [#537](https://github.com/egdev6/egdev-design-system/issues/537). [v0.6 (#676)](components/icon/v0.6/spec.md) adds `panel-left-close` and `panel-left-open`, the physical Quorb Sidebar toggle glyphs that never mirror in RTL. [v0.7 (#725)](components/icon/v0.7/spec.md) adds the derived `tiktok` and `discord` glyphs in the existing 24 × 24 stroke style.",
+    "surface": "common"
   },
   {
     "actual": "Field (input)",
@@ -195,7 +212,8 @@
     "radix": "—",
     "compone": "Spinner",
     "accion": "extraer",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/59): bare native single-line text control in the Material well (md 44px, sm 36px), extracted from Field. `variant='code'` (not `mono`, D8) uses the mono font on the darker well; optional decorative leading icon and trailing loading Spinner. Loading sets aria-busy without preventing editing; consumers own announcements. Native aria-invalid, onChange and forwarded ref; label, hint, error and counter stay in the future Field molecule. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/59): bare native single-line text control in the Material well (md 44px, sm 36px), extracted from Field. `variant='code'` (not `mono`, D8) uses the mono font on the darker well; optional decorative leading icon and trailing loading Spinner. Loading sets aria-busy without preventing editing; consumers own announcements. Native aria-invalid, onChange and forwarded ref; label, hint, error and counter stay in the future Field molecule. No stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "Field (textarea)",
@@ -206,7 +224,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "extraer",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/73): bare native multi-line textarea with `variant` default (well), code (mono well on neutral-950) and prose (raised sheet), vertical-only resize above the variant minimum, native aria-invalid and a forwarded textarea ref. Label, hint, error and counter belong to Field. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/73): bare native multi-line textarea with `variant` default (well), code (mono well on neutral-950) and prose (raised sheet), vertical-only resize above the variant minimum, native aria-invalid and a forwarded textarea ref. Label, hint, error and counter belong to Field. No stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "Field (select)",
@@ -217,7 +236,8 @@
     "radix": "Select",
     "compone": "Icon",
     "accion": "extraer",
-    "notas": "Implemented single-choice React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/67): data-driven text options, controlled/uncontrolled values, native form participation, forwarded trigger button ref and Radix-owned portal/keyboard/focus/ARIA. Token-backed field well and overlay; md/sm sizes. Composes Icon chevron/check. No stylesheet, open-state API, asChild or public subcomponents. Legacy native select styles unchanged."
+    "notas": "Implemented single-choice React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/67): data-driven text options, controlled/uncontrolled values, native form participation, forwarded trigger button ref and Radix-owned portal/keyboard/focus/ARIA. Token-backed field well and overlay; md/sm sizes. Composes Icon chevron/check. No stylesheet, open-state API, asChild or public subcomponents. Legacy native select styles unchanged.",
+    "surface": "common"
   },
   {
     "actual": "`.eg-check`",
@@ -228,7 +248,8 @@
     "radix": "Checkbox",
     "compone": "Icon",
     "accion": "extraer",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/54): bare 18px Radix checkbox with binary/mixed state, decorative Icon check/minus glyphs, native form integration and a forwarded button ref. Consumers own naming, labels and the 44px touch target. Token-backed well/filled CVA recipes; no stylesheet or asChild. Legacy `.eg-check` unchanged."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/54): bare 18px Radix checkbox with binary/mixed state, decorative Icon check/minus glyphs, native form integration and a forwarded button ref. Consumers own naming, labels and the 44px touch target. Token-backed well/filled CVA recipes; no stylesheet or asChild. Legacy `.eg-check` unchanged.",
+    "surface": "common"
   },
   {
     "actual": "`.eg-check--switch`",
@@ -239,7 +260,8 @@
     "radix": "Switch",
     "compone": "—",
     "accion": "extraer",
-    "notas": "Implemented React atom under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/72) and [v0.2 size amendment](components/switch/v0.2/size-amendment.md) ([#669](https://github.com/egdev6/egdev-design-system/issues/669)). Bare on/off control over Radix Switch (`role=\"switch\"`, Space/Enter, hidden form input) with optional `sm`, `md` and `lg` presets; the unchanged `md` track is 28.8 × 16px. Off is a recessed well; on uses the selected gradient, halo and contrast thumb. `onCheckedChange` (`checked-change`), forwarded button ref, no own label. The host owns the 44px touch target at every size. No stylesheet. Legacy `.eg-check--switch` untouched."
+    "notas": "Implemented React atom under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/72) and [v0.2 size amendment](components/switch/v0.2/size-amendment.md) ([#669](https://github.com/egdev6/egdev-design-system/issues/669)). Bare on/off control over Radix Switch (`role=\"switch\"`, Space/Enter, hidden form input) with optional `sm`, `md` and `lg` presets; the unchanged `md` track is 28.8 × 16px. Off is a recessed well; on uses the selected gradient, halo and contrast thumb. `onCheckedChange` (`checked-change`), forwarded button ref, no own label. The host owns the 44px touch target at every size. No stylesheet. Legacy `.eg-check--switch` untouched.",
+    "surface": "common"
   },
   {
     "actual": "Field --range",
@@ -250,7 +272,8 @@
     "radix": "Slider",
     "compone": "—",
     "accion": "extraer",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/68): single-value horizontal range control over Radix Slider (ring size, thresholds, volume). Required label names the thumb; optional valueText sets aria-valuetext and aria-describedby reaches the thumb. Material well track, brand range and raised thumb with the focus ring; 44px hit area on coarse pointers. Visible label and readout belong to Field. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/68): single-value horizontal range control over Radix Slider (ring size, thresholds, volume). Required label names the thumb; optional valueText sets aria-valuetext and aria-describedby reaches the thumb. Material well track, brand range and raised thumb with the focus ring; 44px hit area on coarse pointers. Visible label and readout belong to Field. No stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -261,7 +284,8 @@
     "radix": "RadioGroup",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/66): exclusive choice among short text options from a data-driven `options` array over Radix RadioGroup, named by `label`, vertical or horizontal arrow axis, form `name`/`required`. Unchecked circles are Material wells; the checked one takes the primary gradient, bevel and halo with a black dot. `radioGroupVariants` exposes per-part recipes for SelectTile parity. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/66): exclusive choice among short text options from a data-driven `options` array over Radix RadioGroup, named by `label`, vertical or horizontal arrow axis, form `name`/`required`. Unchecked circles are Material wells; the checked one takes the primary gradient, bevel and halo with a black dot. `radioGroupVariants` exposes per-part recipes for SelectTile parity. No stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "Chip",
@@ -272,7 +296,8 @@
     "radix": "Toggle",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented in @egdev/ui under the approved v0.1 contract and its v0.2 and v0.3 amendments: one raised pill in three modes. `mode` toggle (default) is the pressable pill on Radix Toggle with controlled/uncontrolled pressed state and the sheen/edge raised recipe with red-tinted glow when on; static is a non-interactive span; link is a native anchor (with external new-tab semantics) painted as the current item when its native `aria-current` is `page` or `true` (v0.3, [#576](https://github.com/egdev6/egdev-design-system/issues/576)). An optional decorative leading icon in every mode. Public chipVariants (the toggle recipe by default) for ChipGroup (ToggleGroup.Item). No ref, asChild, size axis or stylesheet; the Avatar variant (D5) is deferred and legacy `.eg-chip` is unchanged. Contract: [#55](https://github.com/egdev6/egdev-design-system/issues/55). [v0.4](components/chip/v0.4/spec.md) — Scopes the passive Pulso chip and topic tints to the approved static compositions."
+    "notas": "Implemented in @egdev/ui under the approved v0.1 contract and its v0.2 and v0.3 amendments: one raised pill in three modes. `mode` toggle (default) is the pressable pill on Radix Toggle with controlled/uncontrolled pressed state and the sheen/edge raised recipe with red-tinted glow when on; static is a non-interactive span; link is a native anchor (with external new-tab semantics) painted as the current item when its native `aria-current` is `page` or `true` (v0.3, [#576](https://github.com/egdev6/egdev-design-system/issues/576)). An optional decorative leading icon in every mode. Public chipVariants (the toggle recipe by default) for ChipGroup (ToggleGroup.Item). No ref, asChild, size axis or stylesheet; the Avatar variant (D5) is deferred and legacy `.eg-chip` is unchanged. Contract: [#55](https://github.com/egdev6/egdev-design-system/issues/55). [v0.4](components/chip/v0.4/spec.md) — Scopes the passive Pulso chip and topic tints to the approved static compositions.",
+    "surface": "common"
   },
   {
     "actual": "Tag + StatusBadge",
@@ -283,7 +308,8 @@
     "radix": "—",
     "compone": "— (consumer-supplied decorative icon)",
     "accion": "fusionar",
-    "notas": "Implemented in @egdev/ui: passive span label with six tone families, soft/solid treatments, a decorative ReactNode icon slot and the label-default pill recipe. No automatic Icon dependency, ref, asChild or stylesheet. Legacy `.eg-tag` and `.eg-status` remain unchanged. Contract: [#52](https://github.com/egdev6/egdev-design-system/issues/52), v0.1 D7. UI package integration only: see the [Next.js App Router client entry](distribution/install.md#nextjs-app-router); Badge's contract and level are unchanged. [v0.2](components/badge/v0.2/spec.md) — Scopes Pulso status tint and its safe fallback to the brand-soft Badge in the NowCard status slot."
+    "notas": "Implemented in @egdev/ui: passive span label with six tone families, soft/solid treatments, a decorative ReactNode icon slot and the label-default pill recipe. No automatic Icon dependency, ref, asChild or stylesheet. Legacy `.eg-tag` and `.eg-status` remain unchanged. Contract: [#52](https://github.com/egdev6/egdev-design-system/issues/52), v0.1 D7. UI package integration only: see the [Next.js App Router client entry](distribution/install.md#nextjs-app-router); Badge's contract and level are unchanged. [v0.2](components/badge/v0.2/spec.md) — Scopes Pulso status tint and its safe fallback to the brand-soft Badge in the NowCard status slot.",
+    "surface": "common"
   },
   {
     "actual": "Avatar corner badge",
@@ -294,7 +320,8 @@
     "radix": "—",
     "compone": "Icon",
     "accion": "extraer",
-    "notas": "Implemented public working-tree React atom under the [approved v0.2 contract](components/indicator/v0.2/spec.md): passive dot/count/icon marker on a direct-children anchor, physical corners, safe-integer counts and overflow text. Marker semantics stay decorative and consumer content owns meaning. Compact token Material; no stylesheet, ref or asChild. Parent unit, metadata, build and packed React 18.3.1/19.3.0 checks passed; runtime browser/AT conformity remains pending. Badge is unchanged."
+    "notas": "Implemented public working-tree React atom under the [approved v0.2 contract](components/indicator/v0.2/spec.md): passive dot/count/icon marker on a direct-children anchor, physical corners, safe-integer counts and overflow text. Marker semantics stay decorative and consumer content owns meaning. Compact token Material; no stylesheet, ref or asChild. Parent unit, metadata, build and packed React 18.3.1/19.3.0 checks passed; runtime browser/AT conformity remains pending. Badge is unchanged.",
+    "surface": "common"
   },
   {
     "actual": "Field message",
@@ -305,7 +332,8 @@
     "radix": "—",
     "compone": "Icon",
     "accion": "extraer",
-    "notas": "React atom extracted from Field: rich ReactNode description or plain text in any of the five tones (description/info/warning/success/error), derived decorative status glyphs and native announcement opt-in only. No validation, ref/asChild, surface or stylesheet. Field retains hint/error and adds hintTone. Contract: [#179](https://github.com/egdev6/egdev-design-system/issues/179), [v0.3](components/field-message/v0.3/spec.md)."
+    "notas": "React atom extracted from Field: rich ReactNode description or plain text in any of the five tones (description/info/warning/success/error), derived decorative status glyphs and native announcement opt-in only. No validation, ref/asChild, surface or stylesheet. Field retains hint/error and adds hintTone. Contract: [#179](https://github.com/egdev6/egdev-design-system/issues/179), [v0.3](components/field-message/v0.3/spec.md).",
+    "surface": "common"
   },
   {
     "actual": "PermissionLevel",
@@ -327,7 +355,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "fusionar",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/71): decorative aria-hidden dot fusing StatusDot and LiveDot. Status states running/idle/warning/error/stopped (default) are 8px with a surface ring; live/standby are 10px with the hot glow and a motion-safe pulse (pulse={false} for static). Migration: LiveDot → state='live', LiveDot--static → pulse={false}, waiting → state='standby'. status-dot.css holds only the pulse keyframes."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/71): decorative aria-hidden dot fusing StatusDot and LiveDot. Status states running/idle/warning/error/stopped (default) are 8px with a surface ring; live/standby are 10px with the hot glow and a motion-safe pulse (pulse={false} for static). Migration: LiveDot → state='live', LiveDot--static → pulse={false}, waiting → state='standby'. status-dot.css holds only the pulse keyframes.",
+    "surface": "common"
   },
   {
     "actual": "Kbd",
@@ -338,7 +367,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/60): one key or shortcut glyph as native inline kbd text with a flat hairline treatment (label-default recipe, secondary text). Optional label gives symbol keys a spoken name through Radix VisuallyHidden and hides the glyph. Combos are consumer composition. No stylesheet. [v0.2 (#776)](components/kbd/v0.2/spec.md) adds a compact sm keycap with tighter padding; md preserves the original recipe."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/60): one key or shortcut glyph as native inline kbd text with a flat hairline treatment (label-default recipe, secondary text). Optional label gives symbol keys a spoken name through Radix VisuallyHidden and hides the glyph. Combos are consumer composition. No stylesheet. [v0.2 (#776)](components/kbd/v0.2/spec.md) adds a compact sm keycap with tighter padding; md preserves the original recipe.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -349,7 +379,8 @@
     "radix": "Avatar",
     "compone": "Surface recipe",
     "accion": "nuevo",
-    "notas": "Passive square application identity with a consumer-supplied monogram and optional contained image; Radix owns loading and fallback. The [v0.2 delta](components/app-icon/v0.2/spec.md) adds a 20px xs frame and decorative text-micro monograms, including tighter tracking for three graphemes. Presets xs/sm/md/lg, default md. Named or decorative root; no stylesheet, ref, asChild or new dependency."
+    "notas": "Passive square application identity with a consumer-supplied monogram and optional contained image; Radix owns loading and fallback. The [v0.2 delta](components/app-icon/v0.2/spec.md) adds a 20px xs frame and decorative text-micro monograms, including tighter tracking for three graphemes. Presets xs/sm/md/lg, default md. Named or decorative root; no stylesheet, ref, asChild or new dependency.",
+    "surface": "app"
   },
   {
     "actual": "Avatar",
@@ -360,7 +391,8 @@
     "radix": "Avatar",
     "compone": "Icon; Indicator (consumer composition)",
     "accion": "mantener",
-    "notas": "Implemented in @egdev/ui under the approved v0.1 contract: passive identity disc with Radix-managed photo loading and immediate user-icon fallback, sm/md/lg/xl sizes and paused presentation. The v0.3 amendment removes the optional decorative network badge (owner: “Quitar badgeIcon (ya tenemos el indicator)”); origin/network glyphs now compose the public Indicator wrapper around the Avatar. Root label owns the accessible name; decorative without it. No initials, interaction, ref, asChild or stylesheet. Contract: [#51](https://github.com/egdev6/egdev-design-system/issues/51). Public types, markup, ring and paused policy otherwise remain unchanged."
+    "notas": "Implemented in @egdev/ui under the approved v0.1 contract: passive identity disc with Radix-managed photo loading and immediate user-icon fallback, sm/md/lg/xl sizes and paused presentation. The v0.3 amendment removes the optional decorative network badge (owner: “Quitar badgeIcon (ya tenemos el indicator)”); origin/network glyphs now compose the public Indicator wrapper around the Avatar. Root label owns the accessible name; decorative without it. No initials, interaction, ref, asChild or stylesheet. Contract: [#51](https://github.com/egdev6/egdev-design-system/issues/51). Public types, markup, ring and paused policy otherwise remain unchanged.",
+    "surface": "common"
   },
   {
     "actual": "Logo",
@@ -371,7 +403,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/62): V4 isotype (mark) or isotype with white name (wordmark) as inline SVG data with the --logo-red/--logo-red-shade token inks, 28/32/36px heights, named span image or native link with the focus ring. No asChild, ref or stylesheet; legacy eg-logo CSS untouched."
+    "notas": "Implemented React atom under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/62): V4 isotype (mark) or isotype with white name (wordmark) as inline SVG data with the --logo-red/--logo-red-shade token inks, 28/32/36px heights, named span image or native link with the focus ring. No asChild, ref or stylesheet; legacy eg-logo CSS untouched.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -382,7 +415,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Decorative national flag artwork under the [v0.1 contract](components/flag/v0.1/spec.md) ([#740](https://github.com/egdev6/egdev-design-system/issues/740)). The closed es/gb set renders inline SVG in a token-sized 3:2 frame for LanguageSwitcher or another named host. Fixed SVG fills are scoped to the artwork; forced colors keep the pattern with a system-color edge. No Radix base, stylesheet or native prop forwarding."
+    "notas": "Decorative national flag artwork under the [v0.1 contract](components/flag/v0.1/spec.md) ([#740](https://github.com/egdev6/egdev-design-system/issues/740)). The closed es/gb set renders inline SVG in a token-sized 3:2 frame for LanguageSwitcher or another named host. Fixed SVG fills are scoped to the artwork; forced colors keep the pattern with a system-color edge. No Radix base, stylesheet or native prop forwarding.",
+    "surface": "common"
   },
   {
     "actual": "Pixel",
@@ -393,7 +427,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "mover",
-    "notas": "Implemented React atom under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/300): passive hidden position marker with idle, past and active states, token-scaled dimensions and approved static clip-path. The host owns meaning and composition; no glow, stylesheet, ref or asChild. Browser and packed-consumer verification remain pending."
+    "notas": "Implemented React atom under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/300): passive hidden position marker with idle, past and active states, token-scaled dimensions and approved static clip-path. The host owns meaning and composition; no glow, stylesheet, ref or asChild. Browser and packed-consumer verification remain pending.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -404,7 +439,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React atom under the [approved v0.1 contract](components/step-meter/v0.1/spec.md): passive named image (`role=\"img\"`, required `label`) showing a coarse stepped level, default four steps filled from the inline start, token-backed flat steps with an approved clip-path literal and a forced-colors paint. The consumer owns the level and its wording; no stylesheet, ref or asChild. Packed React 18.3.1 and 19.3.0 consumers and Chromium geometry, contrast and forced-colors observations are recorded in the [implementation evidence](components/step-meter/v0.1/implementation-evidence.md); visual conformity is not evaluated."
+    "notas": "Implemented React atom under the [approved v0.1 contract](components/step-meter/v0.1/spec.md): passive named image (`role=\"img\"`, required `label`) showing a coarse stepped level, default four steps filled from the inline start, token-backed flat steps with an approved clip-path literal and a forced-colors paint. The consumer owns the level and its wording; no stylesheet, ref or asChild. Packed React 18.3.1 and 19.3.0 consumers and Chromium geometry, contrast and forced-colors observations are recorded in the [implementation evidence](components/step-meter/v0.1/implementation-evidence.md); visual conformity is not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -415,7 +451,8 @@
     "radix": "AspectRatio",
     "compone": "Spinner, Surface recipe",
     "accion": "nuevo",
-    "notas": "Implemented React atom under the [approved v0.1 contract](components/embed/v0.1/spec.md): a named, reserved frame for external content. A required `label` names a native `iframe` (http(s) `src`, mounted after hydration so no request starts on the server) or a `group` of consumer `children`; a decorative Spinner shows while the frame loads and a consumer `fallback` replaces unusable content. Material is the Surface well recipe. The component loads no script and decides nothing about consent, cookies or URL trust; fixed `ratio` (default 16/9), no stylesheet, ref or asChild. Browser and packed-consumer results are recorded in the [implementation evidence](components/embed/v0.1/implementation-evidence.md); visual conformity is not evaluated."
+    "notas": "Implemented React atom under the [approved v0.1 contract](components/embed/v0.1/spec.md): a named, reserved frame for external content. A required `label` names a native `iframe` (http(s) `src`, mounted after hydration so no request starts on the server) or a `group` of consumer `children`; a decorative Spinner shows while the frame loads and a consumer `fallback` replaces unusable content. Material is the Surface well recipe. The component loads no script and decides nothing about consent, cookies or URL trust; fixed `ratio` (default 16/9), no stylesheet, ref or asChild. Browser and packed-consumer results are recorded in the [implementation evidence](components/embed/v0.1/implementation-evidence.md); visual conformity is not evaluated.",
+    "surface": "web"
   },
   {
     "actual": "ProgressBar",
@@ -426,7 +463,8 @@
     "radix": "Progress",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/65): passive Radix Progress bar in percent (clamped 0–100; non-finite values are indeterminate with an empty fill). `label` announces the progressbar, otherwise it is decorative. `size` sm hairline or lg goal well with a default gradient fill and token bevel, `variant` muted for comparison series and sm-only `edge` strip. Fill scaled through `--eg-progress-value`. [v0.4 (#724)](components/progress-bar/v0.4/spec.md) lets an optional opaque six-digit sRGB hex `color` replace only the default fill background. Omitted or invalid values keep the preset paint, and `muted` always keeps its token fill. The track and semantics stay unchanged. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/65): passive Radix Progress bar in percent (clamped 0–100; non-finite values are indeterminate with an empty fill). `label` announces the progressbar, otherwise it is decorative. `size` sm hairline or lg goal well with a default gradient fill and token bevel, `variant` muted for comparison series and sm-only `edge` strip. Fill scaled through `--eg-progress-value`. [v0.4 (#724)](components/progress-bar/v0.4/spec.md) lets an optional opaque six-digit sRGB hex `color` replace only the default fill background. Omitted or invalid values keep the preset paint, and `muted` always keeps its token fill. The track and semantics stay unchanged. No stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "Gauge",
@@ -437,7 +475,8 @@
     "radix": "— (native role=meter)",
     "compone": "Native transparent geometry frame",
     "accion": "mantener",
-    "notas": "Currently implemented React component: one passive circular 0–100 measurement with optional decorative center and consumer-selected normal, warning, critical or muted state. Own transparent native frame uses existing tokens, not Surface. Effective contract: [v0.10 amendment](components/gauge/v0.10/transparent-interior-amendment.md), [v0.9 amendment](components/gauge/v0.9/composition-amendment.md) and [base](specs/gauge.md). Not task progress, multiple rings or a dock API; no Radix dependency."
+    "notas": "Currently implemented React component: one passive circular 0–100 measurement with optional decorative center and consumer-selected normal, warning, critical or muted state. Own transparent native frame uses existing tokens, not Surface. Effective contract: [v0.10 amendment](components/gauge/v0.10/transparent-interior-amendment.md), [v0.9 amendment](components/gauge/v0.9/composition-amendment.md) and [base](specs/gauge.md). Not task progress, multiple rings or a dock API; no Radix dependency.",
+    "surface": "common"
   },
   {
     "actual": "Stat",
@@ -448,7 +487,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/70): one live figure in a native div role=group named by its visible label (label → value → optional delta). Numbers and strings render unformatted; value={null} shows a hidden em dash with readable unavailableText. Consumer-timed highlighted emphasis (brand border and glow, light edge kept), md/sm figures on the --text-display-stat(-sm) tokens. Own Material elevated-card recipe with token utilities; Text is not composed (no matching recipe). Drops legacy --glass (D2). No Radix base, ref, asChild or stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/70): one live figure in a native div role=group named by its visible label (label → value → optional delta). Numbers and strings render unformatted; value={null} shows a hidden em dash with readable unavailableText. Consumer-timed highlighted emphasis (brand border and glow, light edge kept), md/sm figures on the --text-display-stat(-sm) tokens. Own Material elevated-card recipe with token utilities; Text is not composed (no matching recipe). Drops legacy --glass (D2). No Radix base, ref, asChild or stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "Mark",
@@ -470,7 +510,8 @@
     "radix": "—",
     "compone": "Icon",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/56): native button with a hidden sibling file input and decorative upload Icon. Drag depth, focused paste and picker reset deliver files through onFiles; accept constrains the picker only, validation and announcements belong to the consumer. Square or inline dashed transparent target, no form file participation, ref, asChild or stylesheet. VisuallyHidden is not needed (D2)."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/56): native button with a hidden sibling file input and decorative upload Icon. Drag depth, focused paste and picker reset deliver files through onFiles; accept constrains the picker only, validation and announcements belong to the consumer. Square or inline dashed transparent target, no form file participation, ref, asChild or stylesheet. VisuallyHidden is not needed (D2).",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -481,7 +522,8 @@
     "radix": "Tooltip",
     "compone": "Portal",
     "accion": "nuevo",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/75): supplementary plain text for one asChild trigger on Radix Tooltip, with its own provider, Radix default delays and its own portal (no separate Portal primitive). Material overlay bubble with solid surface-2 under reduced transparency, opacity fade without transform. Needed by IconButton, compact NavList and Gauge. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/75): supplementary plain text for one asChild trigger on Radix Tooltip, with its own provider, Radix default delays and its own portal (no separate Portal primitive). Material overlay bubble with solid surface-2 under reduced transparency, opacity fade without transform. Needed by IconButton, compact NavList and Gauge. No stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -492,7 +534,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/69): indeterminate open-arc indicator at the Icon scale (sm/md/lg), inherited currentColor, one turn per second through the --animate-spin token and static under reduced motion. Optional label makes a polite status region with Radix VisuallyHidden text; without it the spinner is decorative. No stylesheet."
+    "notas": "Implemented React atom under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/69): indeterminate open-arc indicator at the Icon scale (sm/md/lg), inherited currentColor, one turn per second through the --animate-spin token and static under reduced motion. Optional label makes a polite status region with Radix VisuallyHidden text; without it the spinner is decorative. No stylesheet.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -503,7 +546,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "nuevo",
-    "notas": "Implemented React primitive under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/102#issuecomment-6251558042) plus the approved v0.2 delta: decorative placeholder in line/block/circle silhouettes with token preset sizes, hidden semantics and host-owned loading/busy state. On-by-default decorative opacity pulse with reduced-motion always static; consumers may pass pulse={false}. No stylesheet or Radix base."
+    "notas": "Implemented React primitive under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/102#issuecomment-6251558042) plus the approved v0.2 delta: decorative placeholder in line/block/circle silhouettes with token preset sizes, hidden semantics and host-owned loading/busy state. On-by-default decorative opacity pulse with reduced-motion always static; consumers may pass pulse={false}. No stylesheet or Radix base.",
+    "surface": "common"
   },
   {
     "actual": "Field",
@@ -514,7 +558,8 @@
     "radix": "Label + Slot",
     "compone": "Label, VisuallyHidden, FieldMessage, Input|Textarea|Select|Slider|Checkbox|Switch|ShortcutRecorder",
     "accion": "separar",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/84): coordinates one control with a required visible/hidden label, FieldMessage hint or replacing error, non-error hintTone, optional counter and Slider readout. Stacked/choice layouts and the opt-in v0.4 `choice-trailing` text-first Switch/Checkbox layout, child-first Slot descriptions, compatible-child invalid semantics and single disabled opacity per owned part. Controls own value, interaction and Material; FieldMessage annotations, no implicit live region, stylesheet, ref or asChild. The [v0.2 amendment](components/field/v0.2/message-amendment.md) preserves existing hint/error inputs. [v0.7 (#682)](components/field/v0.7/spec.md) adds an optional rich `aside` associated with the control independently of string hint/error; supplemental actions remain separately focusable and visible with a validation error. [v0.8 (#686)](components/field/v0.8/spec.md) adds ShortcutRecorder to the stacked child contract without changing Field runtime or props."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/84): coordinates one control with a required visible/hidden label, FieldMessage hint or replacing error, non-error hintTone, optional counter and Slider readout. Stacked/choice layouts and the opt-in v0.4 `choice-trailing` text-first Switch/Checkbox layout, child-first Slot descriptions, compatible-child invalid semantics and single disabled opacity per owned part. Controls own value, interaction and Material; FieldMessage annotations, no implicit live region, stylesheet, ref or asChild. The [v0.2 amendment](components/field/v0.2/message-amendment.md) preserves existing hint/error inputs. [v0.7 (#682)](components/field/v0.7/spec.md) adds an optional rich `aside` associated with the control independently of string hint/error; supplemental actions remain separately focusable and visible with a validation error. [v0.8 (#686)](components/field/v0.8/spec.md) adds ShortcutRecorder to the stacked child contract without changing Field runtime or props.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -525,7 +570,8 @@
     "radix": "— (native buttons)",
     "compone": "Button, FieldMessage, Icon, IconButton, Kbd, VisuallyHidden",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [v0.1 contract](components/shortcut-recorder/v0.1/spec.md) for recording or clearing one application-managed shortcut. Controlled or uncontrolled normalized chords, per-key readout, inline feedback and localized copy. Integrates with stacked Field for the record button's label and descriptions. The application owns registration and accelerator conversion. No stylesheet, public ref or asChild. [v0.2 (#776)](components/shortcut-recorder/v0.2/spec.md) adds sm for the existing small Button, IconButton and Kbd presets; md preserves the original appearance."
+    "notas": "Implemented React molecule under the [v0.1 contract](components/shortcut-recorder/v0.1/spec.md) for recording or clearing one application-managed shortcut. Controlled or uncontrolled normalized chords, per-key readout, inline feedback and localized copy. Integrates with stacked Field for the record button's label and descriptions. The application owns registration and accelerator conversion. No stylesheet, public ref or asChild. [v0.2 (#776)](components/shortcut-recorder/v0.2/spec.md) adds sm for the existing small Button, IconButton and Kbd presets; md preserves the original appearance.",
+    "surface": "app"
   },
   {
     "actual": "MenuList (popup)",
@@ -536,7 +582,8 @@
     "radix": "DropdownMenu",
     "compone": "Icon, Kbd, Surface recipe",
     "accion": "separar",
-    "notas": "Implemented data-driven action menu under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/89) plus A1/A2: action/link/separator/label entries, one submenu level, optional non-interactive header and controlled/uncontrolled visibility. Radix owns trigger keys, focus, ARIA, portals and collision handling; Escape closes the entire menu. Shared Surface overlay recipe, decorative Icon and display-only Kbd. No stylesheet, native forwarding, ref or public subcomponents; legacy menu styles unchanged."
+    "notas": "Implemented data-driven action menu under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/89) plus A1/A2: action/link/separator/label entries, one submenu level, optional non-interactive header and controlled/uncontrolled visibility. Radix owns trigger keys, focus, ARIA, portals and collision handling; Escape closes the entire menu. Shared Surface overlay recipe, decorative Icon and display-only Kbd. No stylesheet, native forwarding, ref or public subcomponents; legacy menu styles unchanged.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -547,7 +594,8 @@
     "radix": "ToggleGroup",
     "compone": "Chip (chipVariants recipe)",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under [approved v0.1 + A1](https://github.com/egdev6/egdev-design-system/issues/81): named single/multiple filter pills, Radix-owned selection and horizontal looping roving focus. Reuses chipVariants without nesting Chip; selected labels add a token underline. Unpainted wrapping root; no form API, ref, asChild, stylesheet or extra internal modules. A1 changes Storybook value/defaultValue metadata only."
+    "notas": "Implemented React molecule under [approved v0.1 + A1](https://github.com/egdev6/egdev-design-system/issues/81): named single/multiple filter pills, Radix-owned selection and horizontal looping roving focus. Reuses chipVariants without nesting Chip; selected labels add a token underline. Unpainted wrapping root; no form API, ref, asChild, stylesheet or extra internal modules. A1 changes Storybook value/defaultValue metadata only.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -558,7 +606,8 @@
     "radix": "RadioGroup",
     "compone": "Icon; native color input; --gradient-spectrum token",
     "accion": "nuevo",
-    "notas": "Working-tree controlled color choice under the [approved v0.1 contract](components/color-swatch-group/v0.1/spec.md): named preset radios and an optional sibling native picker share one consumer-owned hex value. Only validated six-digit colors paint decorative patches through the bounded static utility; no stylesheet, native form API, ref, asChild or dependency change. v0.2 ([picker look](components/color-swatch-group/v0.2/picker-look-amendment.md)) adopts the Quorb/Nexo accent-picker look: 38.4px circles in 44.8px targets, visually hidden labels, a neutral double selection ring (no check), a distinct offset focus outline and a spectrum custom control. [v0.3 (#710)](components/color-swatch-group/v0.3/spec.md) adds an optional 32px patch step with tighter spacing and a visually hidden, still live current-value output."
+    "notas": "Working-tree controlled color choice under the [approved v0.1 contract](components/color-swatch-group/v0.1/spec.md): named preset radios and an optional sibling native picker share one consumer-owned hex value. Only validated six-digit colors paint decorative patches through the bounded static utility; no stylesheet, native form API, ref, asChild or dependency change. v0.2 ([picker look](components/color-swatch-group/v0.2/picker-look-amendment.md)) adopts the Quorb/Nexo accent-picker look: 38.4px circles in 44.8px targets, visually hidden labels, a neutral double selection ring (no check), a distinct offset focus outline and a spectrum custom control. [v0.3 (#710)](components/color-swatch-group/v0.3/spec.md) adds an optional 32px patch step with tighter spacing and a visually hidden, still live current-value output.",
+    "surface": "app"
   },
   {
     "actual": "—",
@@ -569,7 +618,8 @@
     "radix": "None (composes Dropzone, PhotoFrame, IconButton, FieldMessage, Cluster, VisuallyHidden)",
     "compone": "Dropzone, PhotoFrame, IconButton, FieldMessage, Cluster, Stack, VisuallyHidden",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [approved v0.1 contract](components/attachment-field/v0.1/spec.md): image attachments for a text field. Paste anywhere inside the root, drop or pick files; validates MIME type, per-file size and total count with visible per-rule errors, shows removable thumbnails with focus management and polite announcements, and is controlled or uncontrolled over a File[] value. Reuses Dropzone (inline) unchanged; no Radix primitive, ref, asChild or stylesheet. Browser and visual verification remain pending."
+    "notas": "Implemented React molecule under the [approved v0.1 contract](components/attachment-field/v0.1/spec.md): image attachments for a text field. Paste anywhere inside the root, drop or pick files; validates MIME type, per-file size and total count with visible per-rule errors, shows removable thumbnails with focus management and polite announcements, and is controlled or uncontrolled over a File[] value. Reuses Dropzone (inline) unchanged; no Radix primitive, ref, asChild or stylesheet. Browser and visual verification remain pending.",
+    "surface": "common"
   },
   {
     "actual": "`.eg-btn-split`",
@@ -580,7 +630,8 @@
     "radix": "—",
     "compone": "Button, IconButton (consumer children)",
     "accion": "extraer",
-    "notas": "Implemented under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/79): passive div role=group with optional label, spaced wrapping or attached logical inner corners and focus stacking. Children own Material, sizing, refs and interaction; no built-in Menu or arrow navigation. No stylesheet; legacy split/join rules remain. Browser visual conformity not evaluated."
+    "notas": "Implemented under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/79): passive div role=group with optional label, spaced wrapping or attached logical inner corners and focus stacking. Children own Material, sizing, refs and interaction; no built-in Menu or arrow navigation. No stylesheet; legacy split/join rules remain. Browser visual conformity not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "Tabs",
@@ -591,7 +642,8 @@
     "radix": "Tabs",
     "compone": "Surface well recipe; own counter part",
     "accion": "mantener",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/107): data-driven horizontal sibling views with Radix-owned automatic activation, keyboard/focus/ARIA and controlled/uncontrolled selection. Underline md/sm or single-height segmented list composing the existing Surface well recipe; v0.2 adds opt-in segmented fullWidth and labelWrap layouts, with visible overflow scrolling. v0.3 adds an opt-in outline variant (accent-following bordered selected tab over the same well; fullWidth and labelWrap apply). Raw neutral/danger counters are owned parts, not Badge overrides. Inactive contents unmount while hidden panel wrappers preserve relationships. v0.4 fades the edges of scrollable lists with scroll-driven masks (`tabs.css` limited to that role); v0.4-A adds fine-pointer scroll buttons and an internal scroll area around scrollable lists. [v0.7](components/tabs/v0.7/spec.md) adds optional trailing actions after the strip and its scroll controls (#732). Actions sit outside the tablist and scroller; the panels keep their full width and omission preserves markup. Right to left needs a Radix DirectionProvider. No public parts, ref or asChild; legacy `.eg-tabs*` remains unchanged."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/107): data-driven horizontal sibling views with Radix-owned automatic activation, keyboard/focus/ARIA and controlled/uncontrolled selection. Underline md/sm or single-height segmented list composing the existing Surface well recipe; v0.2 adds opt-in segmented fullWidth and labelWrap layouts, with visible overflow scrolling. v0.3 adds an opt-in outline variant (accent-following bordered selected tab over the same well; fullWidth and labelWrap apply). Raw neutral/danger counters are owned parts, not Badge overrides. Inactive contents unmount while hidden panel wrappers preserve relationships. v0.4 fades the edges of scrollable lists with scroll-driven masks (`tabs.css` limited to that role); v0.4-A adds fine-pointer scroll buttons and an internal scroll area around scrollable lists. [v0.7](components/tabs/v0.7/spec.md) adds optional trailing actions after the strip and its scroll controls (#732). Actions sit outside the tablist and scroller; the panels keep their full width and omission preserves markup. Right to left needs a Radix DirectionProvider. No public parts, ref or asChild; legacy `.eg-tabs*` remains unchanged.",
+    "surface": "common"
   },
   {
     "actual": "MenuList --nav",
@@ -602,7 +654,8 @@
     "radix": "Collapsible",
     "compone": "Icon, Badge, StatusDot, Tooltip, VisuallyHidden, Surface recipe",
     "accion": "separar",
-    "notas": "Implemented named in-flow navigation under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/92): native links, consumer-supplied aria-current, static groups and independent Radix disclosures, raw counters, readable tags/signals/warnings. Current rows compose surfaceVariants; the host owns the panel and routing. Entry discriminant kind; no stylesheet, ref, asChild, tree/menu semantics or route inference. Legacy MenuList navigation remains unchanged. [#391](components/nav-list/v0.3/language-metadata.md) adds independent optional `lang` and `hrefLang` on standalone and grouped anchors, with no inferred values. [v0.4 (#605)](components/nav-list/v0.4/action-entries-amendment.md) adds native action buttons alongside links at the top level and in both group kinds; the host marks actions current with `aria-current=\"true\"` and anchors with `aria-current=\"page\"`. [v0.5 (#676)](components/nav-list/v0.5/spec.md) adds context-driven compact rows in a collapsed Sidebar: named icons and tooltips, count dots with readable values, and group names retained for assistive technology behind decorative dividers. [v0.6 (#676)](components/nav-list/v0.6/spec.md) keeps every rail entry on its expanded inline-start column, separates entries by one spacing step in both presentations, and sizes each rail divider to the block of the caption or trigger it replaces."
+    "notas": "Implemented named in-flow navigation under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/92): native links, consumer-supplied aria-current, static groups and independent Radix disclosures, raw counters, readable tags/signals/warnings. Current rows compose surfaceVariants; the host owns the panel and routing. Entry discriminant kind; no stylesheet, ref, asChild, tree/menu semantics or route inference. Legacy MenuList navigation remains unchanged. [#391](components/nav-list/v0.3/language-metadata.md) adds independent optional `lang` and `hrefLang` on standalone and grouped anchors, with no inferred values. [v0.4 (#605)](components/nav-list/v0.4/action-entries-amendment.md) adds native action buttons alongside links at the top level and in both group kinds; the host marks actions current with `aria-current=\"true\"` and anchors with `aria-current=\"page\"`. [v0.5 (#676)](components/nav-list/v0.5/spec.md) adds context-driven compact rows in a collapsed Sidebar: named icons and tooltips, count dots with readable values, and group names retained for assistive technology behind decorative dividers. [v0.6 (#676)](components/nav-list/v0.6/spec.md) keeps every rail entry on its expanded inline-start column, separates entries by one spacing step in both presentations, and sizes each rail divider to the block of the caption or trigger it replaces.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -613,7 +666,8 @@
     "radix": "None (native anchors; Cluster uses Slot)",
     "compone": "Surface, Cluster, Chip, decorative Icon check",
     "accion": "componer",
-    "notas": "Named pair of native locale links with `lang`, explicit or derived `hreflang`, optional decorative artwork and host-owned current state. [v0.3](components/language-switcher/v0.3/spec.md) adds opt-in `hideLabel` (#729): keep accessible names and current paint, but show only the artwork without a check. Visible labels and the current check remain the default. Use TopBarEnd inline or in the opt-in #390 compact sheet. No routing, stylesheet, ref or asChild. Retains the [v0.2 Pulso paint and fallbacks](components/language-switcher/v0.2/spec.md)."
+    "notas": "Named pair of native locale links with `lang`, explicit or derived `hreflang`, optional decorative artwork and host-owned current state. [v0.3](components/language-switcher/v0.3/spec.md) adds opt-in `hideLabel` (#729): keep accessible names and current paint, but show only the artwork without a check. Visible labels and the current check remain the default. Use TopBarEnd inline or in the opt-in #390 compact sheet. No routing, stylesheet, ref or asChild. Retains the [v0.2 Pulso paint and fallbacks](components/language-switcher/v0.2/spec.md).",
+    "surface": "web"
   },
   {
     "actual": "UserMenu",
@@ -624,7 +678,8 @@
     "radix": "DropdownMenu",
     "compone": "Avatar, Menu",
     "accion": "componer",
-    "notas": "Approved six-row catalogue correction: Menu composition recipe with an Avatar trigger; no standalone UserMenu export. See [classification rules](CATALOGACION.md). Catalogue decision only; no implementation implied."
+    "notas": "Approved six-row catalogue correction: Menu composition recipe with an Avatar trigger; no standalone UserMenu export. See [classification rules](CATALOGACION.md). Catalogue decision only; no implementation implied.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -635,7 +690,8 @@
     "radix": "HoverCard",
     "compone": "Surface overlay; internal Radix Portal",
     "accion": "nuevo",
-    "notas": "Retired from @egdev/ui by owner decision ([#220](https://github.com/egdev6/egdev-design-system/issues/220), 2026-11-01): exports, stories, tests and implementation removed; see the [retirement record](components/hover-card/RETIRED.md) and use Popover for interactive rich previews. Historical v0.1 + A1 record: supplementary read-only rich link preview with controlled/uncontrolled Radix state, native hover/focus timers and collision bounds; Surface owned overlay Material; A1 retained Radix touch cancellation requiring a separate persistent details link for touch users. No stylesheet, public content ref, presence or delay API."
+    "notas": "Retired from @egdev/ui by owner decision ([#220](https://github.com/egdev6/egdev-design-system/issues/220), 2026-11-01): exports, stories, tests and implementation removed; see the [retirement record](components/hover-card/RETIRED.md) and use Popover for interactive rich previews. Historical v0.1 + A1 record: supplementary read-only rich link preview with controlled/uncontrolled Radix state, native hover/focus timers and collision bounds; Surface owned overlay Material; A1 retained Radix touch cancellation requiring a separate persistent details link for touch users. No stylesheet, public content ref, presence or delay API.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -646,7 +702,8 @@
     "radix": "Popover",
     "compone": "Surface; Radix-owned Portal",
     "accion": "nuevo",
-    "notas": "Implemented under [approved v0.1 plus A1/A2](https://github.com/egdev6/egdev-design-system/issues/96): named click-open dialog with Root, Trigger, internally portalled Content and Close. Radix owns state, ids, focus, dismissal and placement; modality-only context derives aria-modal. Content composes Surface overlay without copying its recipe. Native/slotted button refs; Button Trigger retains idle/loading state and exposes visibility through aria-expanded (A2). No custom Content id, stylesheet or extra public helpers. Visual conformity remains Not evaluated."
+    "notas": "Implemented under [approved v0.1 plus A1/A2](https://github.com/egdev6/egdev-design-system/issues/96): named click-open dialog with Root, Trigger, internally portalled Content and Close. Radix owns state, ids, focus, dismissal and placement; modality-only context derives aria-modal. Content composes Surface overlay without copying its recipe. Native/slotted button refs; Button Trigger retains idle/loading state and exposes visibility through aria-expanded (A2). No custom Content id, stylesheet or extra public helpers. Visual conformity remains Not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "Notice",
@@ -657,7 +714,8 @@
     "radix": "—",
     "compone": "Surface recipe, Icon; consumer Button/Link actions",
     "accion": "mantener",
-    "notas": "Implemented React molecule under [approved v0.1 + A1 contract](https://github.com/egdev6/egdev-design-system/issues/93#issuecomment-6503388441): persistent single-owner status/alert, required summary, five tones, md/sm sizes and optional actions. Shared noticeVariants inherits eg-surface only; Notice adds eg-notice separately. No stylesheet, dismissal, ref or asChild. FieldMessage #179 independently reuses semantic tokens; Notice/Toast runtime recipes remain unchanged."
+    "notas": "Implemented React molecule under [approved v0.1 + A1 contract](https://github.com/egdev6/egdev-design-system/issues/93#issuecomment-6503388441): persistent single-owner status/alert, required summary, five tones, md/sm sizes and optional actions. Shared noticeVariants inherits eg-surface only; Notice adds eg-notice separately. No stylesheet, dismissal, ref or asChild. FieldMessage #179 independently reuses semantic tokens; Notice/Toast runtime recipes remain unchanged.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -668,7 +726,8 @@
     "radix": "Toast",
     "compone": "Notice recipe, Portal, Icon, IconButton, Spinner; Button md action",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under [approved v0.1 + A1 contract](https://github.com/egdev6/egdev-design-system/issues/110) extended by the owner-approved [Toast v0.2 proposal](docs/components/toast/v0.2/api-visual-proposal.md): imperative useToast() (show, tone helpers, loading, promise, update, close, clear) rendered by a single ToastProvider; store owns identity and ordering only while Radix keeps announcements, timers, pause/resume, F8, Escape, swipe, four placements with derived swipe direction, maxVisible queue and localized labels. Shared noticeVariants preserves inherited eg-surface without eg-notice; opaque floating elevation, 48px close and supported Button md action; danger keeps the v0.1 treatment until the T9 tokens land. No stylesheet, consumer-mounted toasts, ref or asChild. Browser visual conformity not evaluated."
+    "notas": "Implemented React molecule under [approved v0.1 + A1 contract](https://github.com/egdev6/egdev-design-system/issues/110) extended by the owner-approved [Toast v0.2 proposal](docs/components/toast/v0.2/api-visual-proposal.md): imperative useToast() (show, tone helpers, loading, promise, update, close, clear) rendered by a single ToastProvider; store owns identity and ordering only while Radix keeps announcements, timers, pause/resume, F8, Escape, swipe, four placements with derived swipe direction, maxVisible queue and localized labels. Shared noticeVariants preserves inherited eg-surface without eg-notice; opaque floating elevation, 48px close and supported Button md action; danger keeps the v0.1 treatment until the T9 tokens land. No stylesheet, consumer-mounted toasts, ref or asChild. Browser visual conformity not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "PostCard",
@@ -679,7 +738,8 @@
     "radix": "Slot",
     "compone": "Surface recipe; consumer Badge, Button, IconButton, Icon, Link",
     "accion": "renombrar",
-    "notas": "Implemented compound React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/88): generic card/compact/row with Body, Content, Media, Footer, Meta and Actions. Host-selected status snapshots include new, failed, done, empty, dragging and off; visible status words and domain transitions belong to the consumer. Surface recipes supply the elevated frame and passive thumbnail well. Empty is one slotted native action; no drag engine, ref API or stylesheet. Legacy PostCard CSS remains unchanged. v0.2 ([#88](https://github.com/egdev6/egdev-design-system/issues/88)): `editorial` and `editorial-divided` variants with `size` md/sm and the ListItemLeading, ListItemTitle and ListItemTrailing parts; it replaces the web's ArticleItem, NoteItem and StreamItem. [v0.5](components/list-item/v0.5/spec.md) — Editorial rows use bounded Pulso glass and a `.22` hover rim on native links, with opaque and system-color fallbacks."
+    "notas": "Implemented compound React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/88): generic card/compact/row with Body, Content, Media, Footer, Meta and Actions. Host-selected status snapshots include new, failed, done, empty, dragging and off; visible status words and domain transitions belong to the consumer. Surface recipes supply the elevated frame and passive thumbnail well. Empty is one slotted native action; no drag engine, ref API or stylesheet. Legacy PostCard CSS remains unchanged. v0.2 ([#88](https://github.com/egdev6/egdev-design-system/issues/88)): `editorial` and `editorial-divided` variants with `size` md/sm and the ListItemLeading, ListItemTitle and ListItemTrailing parts; it replaces the web's ArticleItem, NoteItem and StreamItem. [v0.5](components/list-item/v0.5/spec.md) — Editorial rows use bounded Pulso glass and a `.22` hover rim on native links, with opaque and system-color fallbacks.",
+    "surface": "common"
   },
   {
     "actual": "PostCard (Cadencia)",
@@ -701,7 +761,8 @@
     "radix": "RadioGroup.Item / ToggleGroup.Item",
     "compone": "Surface recipes, AspectRatio, Badge",
     "accion": "mantener",
-    "notas": "Implemented React molecule under [approved v0.1 contract and metadata amendment A1](https://github.com/egdev6/egdev-design-system/issues/101): data-driven single radio or multiple toggle selection, six media ratios, decorative thumbnail fallback, independent live badge and sibling stretched native controls. The v0.3 text-only variant is single-mode only and renders no media. Surface recipes own card/well Material; Badge remains unmodified. Single supports native form name/required; multiple consumers serialize values. Root layout-only className, no ref/asChild/renderer, no stylesheet. Legacy .eg-tile remains unchanged; visual conformity Not evaluated."
+    "notas": "Implemented React molecule under [approved v0.1 contract and metadata amendment A1](https://github.com/egdev6/egdev-design-system/issues/101): data-driven single radio or multiple toggle selection, six media ratios, decorative thumbnail fallback, independent live badge and sibling stretched native controls. The v0.3 text-only variant is single-mode only and renders no media. Surface recipes own card/well Material; Badge remains unmodified. Single supports native form name/required; multiple consumers serialize values. Root layout-only className, no ref/asChild/renderer, no stylesheet. Legacy .eg-tile remains unchanged; visual conformity Not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "Timeline",
@@ -712,7 +773,8 @@
     "radix": "ScrollArea",
     "compone": "Avatar, Badge, Icon, VisuallyHidden; Surface well recipe",
     "accion": "mantener",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/109): read-only named events region or chat log, native ordered list, stable consumer ids and supplied order. Radix ScrollArea owns bounded vertical scrolling (sm/md/lg); no auto-follow, sorting, command parsing or secondary announcer. Visible Moderator/Command Badges, readable platform text and optional decorative sm Avatar. Host-owned highlighting and live-off history updates; unpainted content, externally hosted Material, scrollbar well composed from surfaceVariants. No stylesheet, ref or asChild."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/109): read-only named events region or chat log, native ordered list, stable consumer ids and supplied order. Radix ScrollArea owns bounded vertical scrolling (sm/md/lg); no auto-follow, sorting, command parsing or secondary announcer. Visible Moderator/Command Badges, readable platform text and optional decorative sm Avatar. Host-owned highlighting and live-off history updates; unpainted content, externally hosted Material, scrollbar well composed from surfaceVariants. No stylesheet, ref or asChild.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -723,7 +785,8 @@
     "radix": "—",
     "compone": "Stack, IconButton, Button, ButtonGroup",
     "accion": "nuevo",
-    "notas": "Implemented compact product heading (#94 v0.1; #412 v0.2): native h1–h6, optional eyebrow, plain lede and unchanged supplied leading IconButton and trailing actions; intrinsic wrapping, no paint or stylesheet. Separate from editorial SectionHeader."
+    "notas": "Implemented compact product heading (#94 v0.1; #412 v0.2): native h1–h6, optional eyebrow, plain lede and unchanged supplied leading IconButton and trailing actions; intrinsic wrapping, no paint or stylesheet. Separate from editorial SectionHeader.",
+    "surface": "app"
   },
   {
     "actual": "—",
@@ -734,7 +797,8 @@
     "radix": "— (native nav, list and anchors)",
     "compone": "Icon",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [approved v0.1 contract](components/pagination/v0.1/spec.md): a named navigation landmark of crawlable links over a derived constant-width window (Previous, Next, the current page, ellipses) for long listings. The consumer owns the data slice, `pageCount`, `value` and `getHref`; no state, Radix primitive, stylesheet, ref or asChild. Browser and packed-consumer results are recorded in the [implementation evidence](components/pagination/v0.1/implementation-evidence.md); visual conformity is not evaluated."
+    "notas": "Implemented React molecule under the [approved v0.1 contract](components/pagination/v0.1/spec.md): a named navigation landmark of crawlable links over a derived constant-width window (Previous, Next, the current page, ellipses) for long listings. The consumer owns the data slice, `pageCount`, `value` and `getHref`; no state, Radix primitive, stylesheet, ref or asChild. Browser and packed-consumer results are recorded in the [implementation evidence](components/pagination/v0.1/implementation-evidence.md); visual conformity is not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -745,7 +809,8 @@
     "radix": "—",
     "compone": "Icon; consumer Button/Link action",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [approved v0.1 contract](components/empty-state/v0.1/spec.md): passive empty state for a listing or filter combination that returns nothing: native heading (`title`, `level` 2 to 6, default 3), optional plain-text `description`, optional decorative `icon` and one consumer-supplied Button or Link in `actions`, unpainted on the host backdrop. No live region, no focus management and no built-in copy; the host announces and places focus. No stylesheet, ref or asChild. Browser, grafito contrast and packed-consumer verification remain pending until observed."
+    "notas": "Implemented React molecule under the [approved v0.1 contract](components/empty-state/v0.1/spec.md): passive empty state for a listing or filter combination that returns nothing: native heading (`title`, `level` 2 to 6, default 3), optional plain-text `description`, optional decorative `icon` and one consumer-supplied Button or Link in `actions`, unpainted on the host backdrop. No live region, no focus management and no built-in copy; the host announces and places focus. No stylesheet, ref or asChild. Browser, grafito contrast and packed-consumer verification remain pending until observed.",
+    "surface": "common"
   },
   {
     "actual": "ModuleCard",
@@ -756,7 +821,8 @@
     "radix": "—",
     "compone": "Surface recipes, Badge, Icon; consumer Button/Link/IconButton",
     "accion": "mantener",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/91): passive article named by its generated h1–h6, readable status Badge, free body and independent actions/footer. Solid/overlay Material and tonal bands compose Surface recipes; error retains Material with a danger border, stopped is an unpainted dashed frame. Wide is parent grid placement. No Panel composition or migration, stylesheet, ref, asChild, process state or whole-card activation. Legacy styles unchanged; visual conformity not evaluated."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/91): passive article named by its generated h1–h6, readable status Badge, free body and independent actions/footer. Solid/overlay Material and tonal bands compose Surface recipes; error retains Material with a danger border, stopped is an unpainted dashed frame. Wide is parent grid placement. No Panel composition or migration, stylesheet, ref, asChild, process state or whole-card activation. Legacy styles unchanged; visual conformity not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -767,7 +833,8 @@
     "radix": "—",
     "compone": "Surface, Heading, Text",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [approved v0.1 contract](components/section-panel/v0.1/spec.md): a native section named by its compact heading, with an optional eyebrow and a consumer-owned body. Default inset or opt-in tonal head band, without status or a stylesheet. Request [#624](https://github.com/egdev6/egdev-design-system/issues/624)."
+    "notas": "Implemented React molecule under the [approved v0.1 contract](components/section-panel/v0.1/spec.md): a native section named by its compact heading, with an optional eyebrow and a consumer-owned body. Default inset or opt-in tonal head band, without status or a stylesheet. Request [#624](https://github.com/egdev6/egdev-design-system/issues/624).",
+    "surface": "app"
   },
   {
     "actual": "SectionHeader",
@@ -778,7 +845,8 @@
     "radix": "—",
     "compone": "Heading, Text, Divider",
     "accion": "mantener",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/100) and [v0.2 multilingual amendment](components/section-header/v0.2/multilingual-amendment.md): passive editorial header with stack/split/inline arrangements, section-scale Heading, optional eyebrow/accent/lede and a decorative inline Divider. Title, eyebrow and lede accept plain strings or ordered language-tagged text runs with decorative separators; the lede composes Text. Split starts at the approved 860px breakpoint; missing lede/eyebrow collapses split/inline to stack. Distinct from PageHeader: no actions or register axis. Keeps eg-section-head and eg-section-head__lede; no stylesheet."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/100) and [v0.2 multilingual amendment](components/section-header/v0.2/multilingual-amendment.md): passive editorial header with stack/split/inline arrangements, section-scale Heading, optional eyebrow/accent/lede and a decorative inline Divider. Title, eyebrow and lede accept plain strings or ordered language-tagged text runs with decorative separators; the lede composes Text. Split starts at the approved 860px breakpoint; missing lede/eyebrow collapses split/inline to stack. Distinct from PageHeader: no actions or register axis. Keeps eg-section-head and eg-section-head__lede; no stylesheet.",
+    "surface": "web"
   },
   {
     "actual": "—",
@@ -789,7 +857,8 @@
     "radix": "—",
     "compone": "SectionHeader, Chip, Link",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [approved v0.1 contract](components/detail-header/v0.1/spec.md): passive detail-page header composing SectionHeader (optional eyebrow, a heading at `level`, default 1, and an optional lede) with an optional label/value facts list (`metadata`, with a `time` element for dates), a named list of static tag Chips and a named list of external Links (absolute HTTPS, opened in a new tab, with localizable names and notice); native `div` root with no role or name and the DOM order heading, facts, tags, links; no paint, no stylesheet, no ref or asChild. The consumer owns text, dates and localization, and invalid entries are skipped with a development warning. Browser and packed-consumer results are recorded in the [implementation evidence](components/detail-header/v0.1/implementation-evidence.md); visual conformity is not evaluated."
+    "notas": "Implemented React molecule under the [approved v0.1 contract](components/detail-header/v0.1/spec.md): passive detail-page header composing SectionHeader (optional eyebrow, a heading at `level`, default 1, and an optional lede) with an optional label/value facts list (`metadata`, with a `time` element for dates), a named list of static tag Chips and a named list of external Links (absolute HTTPS, opened in a new tab, with localizable names and notice); native `div` root with no role or name and the DOM order heading, facts, tags, links; no paint, no stylesheet, no ref or asChild. The consumer owns text, dates and localization, and invalid entries are skipped with a development warning. Browser and packed-consumer results are recorded in the [implementation evidence](components/detail-header/v0.1/implementation-evidence.md); visual conformity is not evaluated.",
+    "surface": "web"
   },
   {
     "actual": "—",
@@ -800,7 +869,8 @@
     "radix": "Progress (via ProgressBar)",
     "compone": "ProgressBar; native label/readout/help and decorative key",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/90): labelled task/goal completion only, never capacity, usage or arbitrary measurements. Composes one lg ProgressBar with brand/muted family, normalized decimal percent or coherent valueText, indeterminate messages and optional persistent help. Structural unpainted div, hidden visible header, useId descriptions; no Gauge, Text, Field or Surface composition. No stylesheet, ref, actions, live region or new dependency."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/90): labelled task/goal completion only, never capacity, usage or arbitrary measurements. Composes one lg ProgressBar with brand/muted family, normalized decimal percent or coherent valueText, indeterminate messages and optional persistent help. Structural unpainted div, hidden visible header, useId descriptions; no Gauge, Text, Field or Surface composition. No stylesheet, ref, actions, live region or new dependency.",
+    "surface": "common"
   },
   {
     "actual": "ModuleCard frame",
@@ -811,7 +881,8 @@
     "radix": "—",
     "compone": "Surface",
     "accion": "extraer",
-    "notas": "Implemented public working-tree compound React molecule under the [approved v0.2 contract](components/panel/v0.2/spec.md): Panel/Header/Body/Footer, default/banded treatment and explicit surface-1/overlay/inherit ownership. The [v0.3 amendment](components/panel/v0.3/band-heading-amendment.md) composes a consumer-owned compact Heading and region association without adding a Panel title API. Real Surface supplies framed paint; inherit requires an already painted host. No stylesheet, ref, asChild or interaction engine; ModuleCard is not migrated. Parent visual and browser verification remains pending."
+    "notas": "Implemented public working-tree compound React molecule under the [approved v0.2 contract](components/panel/v0.2/spec.md): Panel/Header/Body/Footer, default/banded treatment and explicit surface-1/overlay/inherit ownership. The [v0.3 amendment](components/panel/v0.3/band-heading-amendment.md) composes a consumer-owned compact Heading and region association without adding a Panel title API. Real Surface supplies framed paint; inherit requires an already painted host. No stylesheet, ref, asChild or interaction engine; ModuleCard is not migrated. Parent visual and browser verification remains pending.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -822,7 +893,8 @@
     "radix": "Collapsible",
     "compone": "Surface, Button recipe, Icon",
     "accion": "nuevo",
-    "notas": "React disclosure over Radix Collapsible 1.2.1: the v0.2 base and v0.3 relationship amendment are extended by the approved v0.5 sibling-actions amendment (#408). Fixed Surface frame, neutral/md Button recipe and Trigger-only ref; optional wrapping Header actions, compact body padding, retained closed content and motion suppression. Default closed children still unmount; the shell/id remains. No stylesheet, custom key/focus engine or dependency change; NavList is unchanged. v0.5 browser, AT, visual and packed-consumer verification remain pending."
+    "notas": "React disclosure over Radix Collapsible 1.2.1: the v0.2 base and v0.3 relationship amendment are extended by the approved v0.5 sibling-actions amendment (#408). Fixed Surface frame, neutral/md Button recipe and Trigger-only ref; optional wrapping Header actions, compact body padding, retained closed content and motion suppression. Default closed children still unmount; the shell/id remains. No stylesheet, custom key/focus engine or dependency change; NavList is unchanged. v0.5 browser, AT, visual and packed-consumer verification remain pending.",
+    "surface": "common"
   },
   {
     "actual": "SearchTrigger",
@@ -833,7 +905,8 @@
     "radix": "—",
     "compone": "Icon, Kbd, Surface",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/99): native type=button launcher on the Surface well recipe with a decorative 16px search Icon, visible label that is also the accessible name and an optional aria-hidden Kbd hint; compact keeps the name. Native onClick and forwarded ref let a host Dialog Trigger wrap it; the host owns the palette, shortcut binding and focus. Button is not composed (D1). Keeps eg-search; no stylesheet. [v0.3](components/search-trigger/v0.3/spec.md) — Scopes the Pulso launcher paint to the TopBar composition, with a safe opaque fallback."
+    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/99): native type=button launcher on the Surface well recipe with a decorative 16px search Icon, visible label that is also the accessible name and an optional aria-hidden Kbd hint; compact keeps the name. Native onClick and forwarded ref let a host Dialog Trigger wrap it; the host owns the palette, shortcut binding and focus. Button is not composed (D1). Keeps eg-search; no stylesheet. [v0.3](components/search-trigger/v0.3/spec.md) — Scopes the Pulso launcher paint to the TopBar composition, with a safe opaque fallback.",
+    "surface": "common"
   },
   {
     "actual": "SocialLinks",
@@ -844,7 +917,8 @@
     "radix": "— (native anchors; atom-owned Slot + AccessibleIcon)",
     "compone": "IconButton, Icon, Stack, Cluster",
     "accion": "mantener",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/104): named native list of validated HTTPS profile links, optional independent caption, stacked or wrapping inline layout, outline/ghost atom treatments and md/lg presets (lg touch-sized default). Per-item opt-in new context merges secure rel tokens and a localized hidden notice once. Empty/all-invalid data renders nothing; no truncation, selection, ref or asChild. Six meaningful files, no stylesheet; legacy markers/styles preserved. Visual conformity: Not evaluated."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/104): named native list of validated HTTPS profile links, optional independent caption, stacked or wrapping inline layout, outline/ghost atom treatments and md/lg presets (lg touch-sized default). Per-item opt-in new context merges secure rel tokens and a localized hidden notice once. Empty/all-invalid data renders nothing; no truncation, selection, ref or asChild. Six meaningful files, no stylesheet; legacy markers/styles preserved. Visual conformity: Not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "PhotoFrame",
@@ -855,7 +929,8 @@
     "radix": "AspectRatio",
     "compone": "Surface",
     "accion": "mantener",
-    "notas": "Implemented passive framed image with native figure and caption; approved v0.2 contract and v0.3 plan. Visual review pending. v0.4 ([#95](https://github.com/egdev6/egdev-design-system/issues/95)): `ratio='auto'` fills the host height, numeric ratios delegate to AspectRatio, and `focalPoint` has nine static positions; exact-percentage crops stay deferred. [v0.6](components/photo-frame/v0.6/spec.md) adds an optional solid-backed caption overlay with below fallback and a level, Pulso-only accented rim and halo; the existing framed lean is unchanged. [v0.7](components/photo-frame/v0.7/spec.md) — Adds a local matte and decorative diamond to valid Pulso overlays and a compact pose and motion-safe hover settle to framed media only."
+    "notas": "Implemented passive framed image with native figure and caption; approved v0.2 contract and v0.3 plan. Visual review pending. v0.4 ([#95](https://github.com/egdev6/egdev-design-system/issues/95)): `ratio='auto'` fills the host height, numeric ratios delegate to AspectRatio, and `focalPoint` has nine static positions; exact-percentage crops stay deferred. [v0.6](components/photo-frame/v0.6/spec.md) adds an optional solid-backed caption overlay with below fallback and a level, Pulso-only accented rim and halo; the existing framed lean is unchanged. [v0.7](components/photo-frame/v0.7/spec.md) — Adds a local matte and decorative diamond to valid Pulso overlays and a compact pose and motion-safe hover settle to framed media only.",
+    "surface": "common"
   },
   {
     "actual": "PullQuote",
@@ -866,7 +941,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/98): native figure > blockquote > p with an optional figcaption source outside the passage. Pull (brand logical-start filet, 40ch measure) or display (uppercase display scale, block accent); both stay quotations, never headings. Plain-string text/accent/source, native cite on the blockquote only, raised tone changes the accent only. Quote typography and measure tokens; no Text composition (D2), Radix, ref or stylesheet."
+    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/98): native figure > blockquote > p with an optional figcaption source outside the passage. Pull (brand logical-start filet, 40ch measure) or display (uppercase display scale, block accent); both stay quotations, never headings. Plain-string text/accent/source, native cite on the blockquote only, raised tone changes the accent only. Quote typography and measure tokens; no Text composition (D2), Radix, ref or stylesheet.",
+    "surface": "web"
   },
   {
     "actual": "Countdown",
@@ -877,7 +953,8 @@
     "radix": "—",
     "compone": "—",
     "accion": "mantener",
-    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/82): passive role=timer readout (aria-live=off) of days/hours/minutes/seconds to a Unix-ms deadline, with readable deadlineText in a native time element. The [v0.4 contract](components/countdown/v0.4/spec.md) optionally places one caller-owned Button or Link beside that same time, outside the quiet timer. Deterministic SSR initializing text, client-only clock sampling, ceil rounding, latched expiry and onExpire once per deadline episode. Native elements with token recipes (`text-countdown-md/sm`, countdown spacing); Text is not composed (D11). No Radix, stylesheet, ref or asChild."
+    "notas": "Implemented React atom under [approved v0.2 contract](https://github.com/egdev6/egdev-design-system/issues/82): passive role=timer readout (aria-live=off) of days/hours/minutes/seconds to a Unix-ms deadline, with readable deadlineText in a native time element. The [v0.4 contract](components/countdown/v0.4/spec.md) optionally places one caller-owned Button or Link beside that same time, outside the quiet timer. Deterministic SSR initializing text, client-only clock sampling, ceil rounding, latched expiry and onExpire once per deadline episode. Native elements with token recipes (`text-countdown-md/sm`, countdown spacing); Text is not composed (D11). No Radix, stylesheet, ref or asChild.",
+    "surface": "common"
   },
   {
     "actual": "TerminalCard",
@@ -888,7 +965,8 @@
     "radix": "—",
     "compone": "Surface",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 passive named terminal group with Surface header band, supplied shell label and non-truncating key/value rows; optional reduced-motion-safe decorative caret. See [approved plan](components/terminal-card/v0.1/implementation-plan.md). [v0.3](components/terminal-card/v0.3/spec.md) — Preserves the Grafito header band; in Pulso uses a glass frame with a transparent bar and a 420px default measure that can shrink or be overridden by the host."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 passive named terminal group with Surface header band, supplied shell label and non-truncating key/value rows; optional reduced-motion-safe decorative caret. See [approved plan](components/terminal-card/v0.1/implementation-plan.md). [v0.3](components/terminal-card/v0.3/spec.md) — Preserves the Grafito header band; in Pulso uses a glass frame with a transparent bar and a 420px default measure that can shrink or be overridden by the host.",
+    "surface": "web"
   },
   {
     "actual": "ToolCallChip",
@@ -943,7 +1021,8 @@
     "radix": "—",
     "compone": "Surface, Text",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 current-status card with approved badge-first slot, smaller sm copy and a surface-0 footer band. See [approved amendment](components/now-card/v0.1/badge-order-amendment.md). v0.3 ([approval](components/now-card/v0.3/approval.md)) documents one optional consumer-supplied StepMeter in the footer; the card renders no meter. v0.4 ([#564](https://github.com/egdev6/egdev-design-system/issues/564)) adds the opt-in `statusPresentation='band'`: the card paints the status as a full-width, uppercase, brand-tinted band around the supplied label; the default presentation is unchanged. [v0.6](components/now-card/v0.6/spec.md) — Both densities retain the tonal footer band in Grafito and use a transparent, hairline-separated footer on the Pulso Glass frame."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 current-status card with approved badge-first slot, smaller sm copy and a surface-0 footer band. See [approved amendment](components/now-card/v0.1/badge-order-amendment.md). v0.3 ([approval](components/now-card/v0.3/approval.md)) documents one optional consumer-supplied StepMeter in the footer; the card renders no meter. v0.4 ([#564](https://github.com/egdev6/egdev-design-system/issues/564)) adds the opt-in `statusPresentation='band'`: the card paints the status as a full-width, uppercase, brand-tinted band around the supplied label; the default presentation is unchanged. [v0.6](components/now-card/v0.6/spec.md) — Both densities retain the tonal footer band in Grafito and use a transparent, hairline-separated footer on the Pulso Glass frame.",
+    "surface": "web"
   },
   {
     "actual": "ProjectCard",
@@ -954,7 +1033,8 @@
     "radix": "—",
     "compone": "Surface, Badge, Link",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 project card on the Surface recipe; static Chip tags, labelled code well and one to three supplied footer actions (v0.4, [#577](https://github.com/egdev6/egdev-design-system/issues/577)). See [approved plan](components/project-card/v0.1/implementation-plan.md). [v0.5](components/project-card/v0.5/spec.md) — Shares the same Pulso Glass frame across standard and featured variants, with no change to the inset wells or media scrim."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented v0.1 project card on the Surface recipe; static Chip tags, labelled code well and one to three supplied footer actions (v0.4, [#577](https://github.com/egdev6/egdev-design-system/issues/577)). See [approved plan](components/project-card/v0.1/implementation-plan.md). [v0.5](components/project-card/v0.5/spec.md) — Shares the same Pulso Glass frame across standard and featured variants, with no change to the inset wells or media scrim.",
+    "surface": "web"
   },
   {
     "actual": "NoteItem",
@@ -965,7 +1045,8 @@
     "radix": "Slot",
     "compone": "ListItem",
     "accion": "absorber",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): absorbed into a ListItem editorial row variant with a leading date or meta; no separate export."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): absorbed into a ListItem editorial row variant with a leading date or meta; no separate export.",
+    "surface": "common"
   },
   {
     "actual": "TipCard",
@@ -976,7 +1057,8 @@
     "radix": "—",
     "compone": "PhotoFrame, Badge; Surface recipe",
     "accion": "mover",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented passive 2:3 poster with an optional scoped badge and a wrapping caption below its cover by default. [v0.2](components/tip-card/v0.2/spec.md) adds an opt-in opaque over-poster caption that can extend below the cover without changing its ratio. [v0.3](components/tip-card/v0.3/spec.md) — Pulso overlays use a near-black frame and local caption scrim with an opaque fallback; Grafito retains the opaque Material caption."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): implemented passive 2:3 poster with an optional scoped badge and a wrapping caption below its cover by default. [v0.2](components/tip-card/v0.2/spec.md) adds an opt-in opaque over-poster caption that can extend below the cover without changing its ratio. [v0.3](components/tip-card/v0.3/spec.md) — Pulso overlays use a near-black frame and local caption scrim with an opaque fallback; Grafito retains the opaque Material caption.",
+    "surface": "web"
   },
   {
     "actual": "ArticleFeature",
@@ -987,7 +1069,8 @@
     "radix": "—",
     "compone": "PhotoFrame, Badge, Icon; Surface recipe",
     "accion": "mover",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/280): whole-card anchor (native `a` or `asChild` Slot) with a reserved 16:8 cover (generative well or `PhotoFrame ratio=\"auto\"`), optional brand badge, context row, generated heading and paint-only action label; `ListItem` anchor hover treatment. An optional `coverMark` sits beside a nonblank decorative word in the generative well, never in the media cover. No halo, default isotype, stylesheet, ref or nested action. [v0.4](components/article-feature/v0.4/spec.md) — Adds a bounded Pulso glass shell, a layered generative plate and a scoped featured tag, preserving the Grafito treatment and marked cover layout."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/280): whole-card anchor (native `a` or `asChild` Slot) with a reserved 16:8 cover (generative well or `PhotoFrame ratio=\"auto\"`), optional brand badge, context row, generated heading and paint-only action label; `ListItem` anchor hover treatment. An optional `coverMark` sits beside a nonblank decorative word in the generative well, never in the media cover. No halo, default isotype, stylesheet, ref or nested action. [v0.4](components/article-feature/v0.4/spec.md) — Adds a bounded Pulso glass shell, a layered generative plate and a scoped featured tag, preserving the Grafito treatment and marked cover layout.",
+    "surface": "web"
   },
   {
     "actual": "ArticleItem",
@@ -998,7 +1081,8 @@
     "radix": "Slot",
     "compone": "ListItem",
     "accion": "absorber",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): absorbed into a ListItem editorial row variant with a leading date or meta; no separate export."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): absorbed into a ListItem editorial row variant with a leading date or meta; no separate export.",
+    "surface": "common"
   },
   {
     "actual": "StreamItem",
@@ -1009,7 +1093,8 @@
     "radix": "Slot",
     "compone": "ListItem",
     "accion": "absorber",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): absorbed into a ListItem editorial row variant with a leading date or meta; no separate export."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): absorbed into a ListItem editorial row variant with a leading date or meta; no separate export.",
+    "surface": "common"
   },
   {
     "actual": "CommunityCard",
@@ -1020,7 +1105,8 @@
     "radix": "—",
     "compone": "Surface, Button or Link; consumer mark slot",
     "accion": "mover",
-    "notas": "Passive React molecule under the [v0.3 amendment](components/community-card/v0.3/spec.md): named article with a fixed `surface-2` band and a local two-line eyebrow. The trailing `CommunityCardMark` accepts a contained native `CommunityCardMarkImage` (consumer URL, alt and intrinsic dimensions), a raw image or a custom wordmark. The body retains its display heading, free copy and one supplied `Button` or `Link` pinned with `mt-auto`. No bundled artwork, stylesheet, ref or whole-card interaction. [v0.5](components/community-card/v0.5/spec.md) — Retains the fixed band in Grafito and uses one painted plane, a structural header and scoped prose measure in Pulso."
+    "notas": "Passive React molecule under the [v0.3 amendment](components/community-card/v0.3/spec.md): named article with a fixed `surface-2` band and a local two-line eyebrow. The trailing `CommunityCardMark` accepts a contained native `CommunityCardMarkImage` (consumer URL, alt and intrinsic dimensions), a raw image or a custom wordmark. The body retains its display heading, free copy and one supplied `Button` or `Link` pinned with `mt-auto`. No bundled artwork, stylesheet, ref or whole-card interaction. [v0.5](components/community-card/v0.5/spec.md) — Retains the fixed band in Grafito and uses one painted plane, a structural header and scoped prose measure in Pulso.",
+    "surface": "web"
   },
   {
     "actual": "—",
@@ -1031,7 +1117,8 @@
     "radix": "— (native scroll and bounded roving focus)",
     "compone": "IconButton, Icon, ProgressBar, VisuallyHidden",
     "accion": "extraer",
-    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/80): manually navigated read-only slides with stable string identities, bounded direction-aware keyboard navigation, native scrolling and background/media mouse dragging. v0.2 ([#420](https://github.com/egdev6/egdev-design-system/issues/420)) adds an opt-in full-width track with a visually hidden scrollbar and inset focus. Controlled requests wait for acceptance; settled user changes coordinate focus and polite status. v0.4 ([#557](https://github.com/egdev6/egdev-design-system/issues/557)) adds the opt-in `variant='current-emphasis'`: on the default track the current slide (`aria-current`) gets a brand border and glow on its transparent wrapper frame; `full-width` resolves to `default`; no coverflow depth. [v0.5](components/carousel/v0.5/spec.md) adds `trackLayout='rail'` for centered multi-poster tracks with optional current emphasis, and one optional trailing `actions` element in the header across layouts. Structural layout by default; consumer Surface content owns Material. No autoplay, stylesheet, new dependencies or legacy TipsSlider migration. [v0.6](components/carousel/v0.6/spec.md) — Gives the unwrapped Pulso rail a responsive poster basis and limits neighbor dimming to decorative backing on unfocused, noncurrent TipCards. [v0.7](components/carousel/v0.7/spec.md) adds opt-in `fadeEdges`, `hideScrollbar` and `coverflow` on the rail (#731). Scroll and navigation stay native; the 3D presentation flattens under reduced motion and forced colors. [v0.8](components/carousel/v0.8/spec.md) smooths accepted rail control and keyboard navigation only, with instant positioning under reduced motion (#736)."
+    "notas": "Implemented React molecule under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/80): manually navigated read-only slides with stable string identities, bounded direction-aware keyboard navigation, native scrolling and background/media mouse dragging. v0.2 ([#420](https://github.com/egdev6/egdev-design-system/issues/420)) adds an opt-in full-width track with a visually hidden scrollbar and inset focus. Controlled requests wait for acceptance; settled user changes coordinate focus and polite status. v0.4 ([#557](https://github.com/egdev6/egdev-design-system/issues/557)) adds the opt-in `variant='current-emphasis'`: on the default track the current slide (`aria-current`) gets a brand border and glow on its transparent wrapper frame; `full-width` resolves to `default`; no coverflow depth. [v0.5](components/carousel/v0.5/spec.md) adds `trackLayout='rail'` for centered multi-poster tracks with optional current emphasis, and one optional trailing `actions` element in the header across layouts. Structural layout by default; consumer Surface content owns Material. No autoplay, stylesheet, new dependencies or legacy TipsSlider migration. [v0.6](components/carousel/v0.6/spec.md) — Gives the unwrapped Pulso rail a responsive poster basis and limits neighbor dimming to decorative backing on unfocused, noncurrent TipCards. [v0.7](components/carousel/v0.7/spec.md) adds opt-in `fadeEdges`, `hideScrollbar` and `coverflow` on the rail (#731). Scroll and navigation stay native; the 3D presentation flattens under reduced motion and forced colors. [v0.8](components/carousel/v0.8/spec.md) smooths accepted rail control and keyboard navigation only, with instant positioning under reduced motion (#736).",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -1042,7 +1129,8 @@
     "radix": "— (native group and meters)",
     "compone": "Shared private Gauge geometry",
     "accion": "nuevo",
-    "notas": "Implemented in @egdev/ui under [v0.5 (#746)](components/gauge-group/v0.5/spec.md): one to three independent passive readings with a decorative transparent concentric diagram and ordered list. A finite positive numeric size sets the diameter in CSS pixels and scales ring inset and stroke; `hideList` visually hides the list without removing it from the accessibility tree. Compact density halves the inter-ring gap without changing the diameter or stroke. Optional `GaugeGroupRing.color` accepts an opaque six-digit sRGB hex for an available normal reading's arc only. Non-normal conditions keep their own paint and text cues. `decorative` renders only the hidden diagram as phrasing content, valid inside Pressable. No aggregate or GaugeDock extension."
+    "notas": "Implemented in @egdev/ui under [v0.5 (#746)](components/gauge-group/v0.5/spec.md): one to three independent passive readings with a decorative transparent concentric diagram and ordered list. A finite positive numeric size sets the diameter in CSS pixels and scales ring inset and stroke; `hideList` visually hides the list without removing it from the accessibility tree. Compact density halves the inter-ring gap without changing the diameter or stroke. Optional `GaugeGroupRing.color` accepts an opaque six-digit sRGB hex for an available normal reading's arc only. Non-normal conditions keep their own paint and text cues. `decorative` renders only the hidden diagram as phrasing content, valid inside Pressable. No aggregate or GaugeDock extension.",
+    "surface": "app"
   },
   {
     "actual": "—",
@@ -1053,7 +1141,8 @@
     "radix": "— (native nav, ordered list and links)",
     "compone": "Link, Icon",
     "accion": "nuevo",
-    "notas": "Implemented React molecule under the [approved v0.1 contract](components/breadcrumb/v0.1/spec.md): named navigation landmark (`label`) holding an ordered trail of `items` from the root to the current page: ancestors are Link `quiet` links, the last supplied entry is the current page as plain text marked `aria-current=\"page\"`, and decorative chevrons separate the steps. The consumer supplies localized entries, and invalid entries are omitted with a development warning. Wraps instead of truncating; no router integration, ref, asChild or stylesheet. Browser and packed-consumer results are recorded in the [implementation evidence](components/breadcrumb/v0.1/implementation-evidence.md); visual conformity is not evaluated."
+    "notas": "Implemented React molecule under the [approved v0.1 contract](components/breadcrumb/v0.1/spec.md): named navigation landmark (`label`) holding an ordered trail of `items` from the root to the current page: ancestors are Link `quiet` links, the last supplied entry is the current page as plain text marked `aria-current=\"page\"`, and decorative chevrons separate the steps. The consumer supplies localized entries, and invalid entries are omitted with a development warning. Wraps instead of truncating; no router integration, ref, asChild or stylesheet. Browser and packed-consumer results are recorded in the [implementation evidence](components/breadcrumb/v0.1/implementation-evidence.md); visual conformity is not evaluated.",
+    "surface": "common"
   },
   {
     "actual": "Dialog",
@@ -1064,7 +1153,8 @@
     "radix": "Dialog",
     "compone": "Surface, IconButton, Icon; consumer actions",
     "accion": "mantener",
-    "notas": "Working-tree implementation under the approved v0.1 contract (#119) and v0.2 container and compact-body amendment (#409, #421): positioned host or viewport overlay and body padding presets. Radix modality remains document-wide; Surface owns panel paint. [#390](components/top-bar/v0.4/implementation-plan.md) adds a Content-only close autofocus callback for a missing or hidden return target or already focused navigation destination; defaults are unchanged. Browser, visual and packed-consumer verification remain pending."
+    "notas": "Working-tree implementation under the approved v0.1 contract (#119) and v0.2 container and compact-body amendment (#409, #421): positioned host or viewport overlay and body padding presets. Radix modality remains document-wide; Surface owns panel paint. [#390](components/top-bar/v0.4/implementation-plan.md) adds a Content-only close autofocus callback for a missing or hidden return target or already focused navigation destination; defaults are unchanged. Browser, visual and packed-consumer verification remain pending.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -1075,7 +1165,8 @@
     "radix": "AlertDialog",
     "compone": "Surface, Icon, Button; internal Dialog recipes",
     "accion": "nuevo",
-    "notas": "Working-tree implementation under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/120): decision-required modal with Cancel and Action, least-destructive initial focus and Escape dismissal. Radix owns interaction; Surface owns panel Material. Browser, visual and packed-consumer verification remain pending."
+    "notas": "Working-tree implementation under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/120): decision-required modal with Cancel and Action, least-destructive initial focus and Escape dismissal. Radix owns interaction; Surface owns panel Material. Browser, visual and packed-consumer verification remain pending.",
+    "surface": "common"
   },
   {
     "actual": "CommandPalette",
@@ -1086,7 +1177,8 @@
     "radix": "Dialog (native D4 combobox)",
     "compone": "Surface, IconButton, Icon, Kbd",
     "accion": "mantener",
-    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/121): native combobox and listbox inside Radix Dialog; consumer owns global shortcuts and commands. Browser, visual and packed-consumer verification remain pending."
+    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/121): native combobox and listbox inside Radix Dialog; consumer owns global shortcuts and commands. Browser, visual and packed-consumer verification remain pending.",
+    "surface": "common"
   },
   {
     "actual": "—",
@@ -1097,7 +1189,8 @@
     "radix": "ScrollArea",
     "compone": "Surface recipe, IconButton, Icon, Tooltip, VisuallyHidden; consumer identity, NavList and footer",
     "accion": "nuevo",
-    "notas": "Working-tree Sidebar under the approved #123 plan and consumer identity amendment: host-sized panel with a scrollable body and optional pinned identity and footer. Navigation, routing and responsive visibility belong to consumers. Browser visual and accessibility verification pending. [v0.4 (#676)](components/sidebar/v0.4/spec.md) adds a localized built-in toggle for the icon rail, controlled or uncontrolled collapse, and a width transition that respects reduced motion. [v0.5 (#676)](components/sidebar/v0.5/spec.md) moves the toggle into an icon-only bottom row above the footer with the Quorb panel glyphs, keeps every rail part at its expanded inline-start position so collapsing only narrows the width, and moves the toggle after the body in the tab order."
+    "notas": "Working-tree Sidebar under the approved #123 plan and consumer identity amendment: host-sized panel with a scrollable body and optional pinned identity and footer. Navigation, routing and responsive visibility belong to consumers. Browser visual and accessibility verification pending. [v0.4 (#676)](components/sidebar/v0.4/spec.md) adds a localized built-in toggle for the icon rail, controlled or uncontrolled collapse, and a width transition that respects reduced motion. [v0.5 (#676)](components/sidebar/v0.5/spec.md) moves the toggle into an icon-only bottom row above the footer with the Quorb panel glyphs, keeps every rail part at its expanded inline-start position so collapsing only narrows the width, and moves the toggle after the body in the tab order.",
+    "surface": "app"
   },
   {
     "actual": "ModuleRail",
@@ -1108,7 +1201,8 @@
     "radix": "Tooltip + VisuallyHidden",
     "compone": "Icon, IconButton, StatusDot, Surface recipe; consumer identity",
     "accion": "mantener",
-    "notas": "Retired from @egdev/ui by owner decision ([#676](https://github.com/egdev6/egdev-design-system/issues/676), 2026-12-04) after deprecation in @egdev/ui 0.19.0: exports, stories, tests and implementation removed. See the [retirement record](components/module-rail/RETIRED.md) and use the collapsible [Sidebar v0.4](components/sidebar/v0.4/spec.md) with compact [NavList v0.5](components/nav-list/v0.5/spec.md). Historical #124 v0.1 record: native links, consumer-selected current page, grouped items and optional pinned identity, add action and end links. Legacy rail CSS is unchanged."
+    "notas": "Retired from @egdev/ui by owner decision ([#676](https://github.com/egdev6/egdev-design-system/issues/676), 2026-12-04) after deprecation in @egdev/ui 0.19.0: exports, stories, tests and implementation removed. See the [retirement record](components/module-rail/RETIRED.md) and use the collapsible [Sidebar v0.4](components/sidebar/v0.4/spec.md) with compact [NavList v0.5](components/nav-list/v0.5/spec.md). Historical #124 v0.1 record: native links, consumer-selected current page, grouped items and optional pinned identity, add action and end links. Legacy rail CSS is unchanged.",
+    "surface": "app"
   },
   {
     "actual": "StageFrame",
@@ -1119,7 +1213,8 @@
     "radix": "AspectRatio",
     "compone": "IconButton, Chip",
     "accion": "renombrar",
-    "notas": "Working-tree implementation under the approved #127 plan and owner decisions L11/L15: passive native preview figure with a decorative safe-area guide, clamped percentage zones and consumer-owned slots. Grid renders like plain until a grid token is approved; zone geometry uses only the four approved percentage custom properties. No stylesheet; browser visual and accessibility verification pending. Contract: [#127](https://github.com/egdev6/egdev-design-system/issues/127)."
+    "notas": "Working-tree implementation under the approved #127 plan and owner decisions L11/L15: passive native preview figure with a decorative safe-area guide, clamped percentage zones and consumer-owned slots. Grid renders like plain until a grid token is approved; zone geometry uses only the four approved percentage custom properties. No stylesheet; browser visual and accessibility verification pending. Contract: [#127](https://github.com/egdev6/egdev-design-system/issues/127).",
+    "surface": "common"
   },
   {
     "actual": "TabBar",
@@ -1130,7 +1225,8 @@
     "radix": "— (native navigation)",
     "compone": "Icon, Badge, VisuallyHidden, Surface recipe",
     "accion": "mantener",
-    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/125): named native navigation links with consumer-owned current page, localized count badges and intrinsic safe-area padding. Host owns placement and responsive visibility. No stylesheet or new dependency; visual and packed-consumer verification remain pending."
+    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/125): named native navigation links with consumer-owned current page, localized count badges and intrinsic safe-area padding. Host owns placement and responsive visibility. No stylesheet or new dependency; visual and packed-consumer verification remain pending.",
+    "surface": "app"
   },
   {
     "actual": "Table",
@@ -1141,7 +1237,8 @@
     "radix": "ScrollArea",
     "compone": "Checkbox, Switch, Badge, ButtonGroup",
     "accion": "mantener",
-    "notas": "Working-tree React implementation of a native generic table with local sorting, optional multiple selection and a Radix scroll viewport. Composes Checkbox and Surface; consumers compose Switch, Badge and ButtonGroup. Full browser, assistive-technology and packed-consumer conformity for the base contract remain unevaluated. Contract: [#122](https://github.com/egdev6/egdev-design-system/issues/122). [v0.2 (#776)](components/table/v0.2/spec.md) keeps a hidden caption accessible without a gap and supports top or center body-cell alignment per table or column."
+    "notas": "Working-tree React implementation of a native generic table with local sorting, optional multiple selection and a Radix scroll viewport. Composes Checkbox and Surface; consumers compose Switch, Badge and ButtonGroup. Full browser, assistive-technology and packed-consumer conformity for the base contract remain unevaluated. Contract: [#122](https://github.com/egdev6/egdev-design-system/issues/122). [v0.2 (#776)](components/table/v0.2/spec.md) keeps a hidden caption accessible without a gap and supports top or center body-cell alignment per table or column.",
+    "surface": "common"
   },
   {
     "actual": "CalendarGrid",
@@ -1152,7 +1249,8 @@
     "radix": "— (Move menu, no drag dependency)",
     "compone": "ListItem, Menu, IconButton, Icon, VisuallyHidden",
     "accion": "mantener",
-    "notas": "Working-tree implementation under the approved #126 plan (owner decision L11): named region of ordered day lanes with a keyboard-accessible Move menu, quiet add controls and consumer-owned dates, locale, eligibility and move rejection. No ARIA grid, no drag dependency, no new token and no stylesheet. Month view stays out of v0.1; browser visual and accessibility verification pending."
+    "notas": "Working-tree implementation under the approved #126 plan (owner decision L11): named region of ordered day lanes with a keyboard-accessible Move menu, quiet add controls and consumer-owned dates, locale, eligibility and move rejection. No ARIA grid, no drag dependency, no new token and no stylesheet. Month view stays out of v0.1; browser visual and accessibility verification pending.",
+    "surface": "app"
   },
   {
     "actual": "GaugeStrip",
@@ -1163,7 +1261,8 @@
     "radix": "Toolbar",
     "compone": "Surface overlay, Gauge, Button/IconButton",
     "accion": "extraer",
-    "notas": "Retired from @egdev/ui by owner decision ([#220](https://github.com/egdev6/egdev-design-system/issues/220), 2026-11-01): exports, stories, tests and implementation removed; see the [retirement record](components/gauge-dock/RETIRED.md) and compose GaugeGroup/MeterRow readings with separate Button/IconButton actions. Historical #85 v0.1 record: independent passive measurements beside separate native actions with Radix-owned bounded roving focus; no aggregation, selection, stylesheet or legacy GaugeStrip migration."
+    "notas": "Retired from @egdev/ui by owner decision ([#220](https://github.com/egdev6/egdev-design-system/issues/220), 2026-11-01): exports, stories, tests and implementation removed; see the [retirement record](components/gauge-dock/RETIRED.md) and compose GaugeGroup/MeterRow readings with separate Button/IconButton actions. Historical #85 v0.1 record: independent passive measurements beside separate native actions with Radix-owned bounded roving focus; no aggregation, selection, stylesheet or legacy GaugeStrip migration.",
+    "surface": "app"
   },
   {
     "actual": "AgentPanel",
@@ -1185,7 +1284,8 @@
     "radix": "—",
     "compone": "Consumer-supplied header, media, body, actions and social slots",
     "accion": "nuevo",
-    "notas": "Implemented neutral passive section content under the [approved v0.2 contract](components/web-section/v0.2/spec.md); the host owns section semantics, heading association and effects. Browser visual conformity remains pending."
+    "notas": "Implemented neutral passive section content under the [approved v0.2 contract](components/web-section/v0.2/spec.md); the host owns section semantics, heading association and effects. Browser visual conformity remains pending.",
+    "surface": "web"
   },
   {
     "actual": "TopBar",
@@ -1196,7 +1296,8 @@
     "radix": "Dialog (opt-in sheet); native navigation links",
     "compone": "Dialog, DialogContent, DialogTrigger, IconButton, Icon; consumer-supplied parts; Surface recipe",
     "accion": "mover",
-    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. [v0.5](components/top-bar/v0.5/spec.md) uses black glass with a solid fallback and caps the usable row inside the gutters on the Pulso website only. The separate MobileMenu composition remains a recipe, not a standalone export. Browser and owner Storybook verification remain pending. [v0.6](components/top-bar/v0.6/spec.md) — Replaces the earlier Pulso glass with the bounded 55% backing and red rim, using a solid backing when the document is not certified."
+    "notas": "Fixed native navigation under the [v0.3 amendment](components/top-bar/v0.3/spec-amendment.md); [v0.4](components/top-bar/v0.4/spec.md) adds localized opt-in navigation at container widths of 900px or less, reusing the same destinations and optionally moving End into the open sheet. Initial focus goes to the first destination; supplied mobile triggers and v0.3 defaults are preserved. [v0.5](components/top-bar/v0.5/spec.md) uses black glass with a solid fallback and caps the usable row inside the gutters on the Pulso website only. The separate MobileMenu composition remains a recipe, not a standalone export. Browser and owner Storybook verification remain pending. [v0.6](components/top-bar/v0.6/spec.md) — Replaces the earlier Pulso glass with the bounded 55% backing and red rim, using a solid backing when the document is not certified.",
+    "surface": "web"
   },
   {
     "actual": "MobileMenu",
@@ -1207,7 +1308,8 @@
     "radix": "Dialog (sheet)",
     "compone": "NavList, SocialLinks",
     "accion": "componer",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented Dialog sheet composition with NavList and SocialLinks; not a standalone export."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented Dialog sheet composition with NavList and SocialLinks; not a standalone export.",
+    "surface": "web"
   },
   {
     "actual": "SectionNav",
@@ -1218,7 +1320,8 @@
     "radix": "Popover",
     "compone": "Native section links, Pixel, ProgressBar, Icon; Surface overlay",
     "accion": "mover",
-    "notas": "Implemented under approved v0.1 contract (#301): host-driven section navigation with explicit disclosure and separate next link, decorative progress edge and Pixel markers; Popover owns portal and focus. v0.3 ([#563](https://github.com/egdev6/egdev-design-system/issues/563)) shows each section's number zero-padded (`01`) in the raised brand colour and its label in uppercase display type, in the disclosure and in the index, with no API change. v0.4 ([#615](https://github.com/egdev6/egdev-design-system/issues/615)) adds a red-rimmed dock, plain index and upward wrap cue only in Pulso documents. No scroll tracking or global shortcuts. [v0.5](components/section-nav/v0.5/spec.md) — Adds Pulso-only dock type and target geometry, separate pill and portalled list paint, and a solid fallback for uncertified backdrops."
+    "notas": "Implemented under approved v0.1 contract (#301): host-driven section navigation with explicit disclosure and separate next link, decorative progress edge and Pixel markers; Popover owns portal and focus. v0.3 ([#563](https://github.com/egdev6/egdev-design-system/issues/563)) shows each section's number zero-padded (`01`) in the raised brand colour and its label in uppercase display type, in the disclosure and in the index, with no API change. v0.4 ([#615](https://github.com/egdev6/egdev-design-system/issues/615)) adds a red-rimmed dock, plain index and upward wrap cue only in Pulso documents. No scroll tracking or global shortcuts. [v0.5](components/section-nav/v0.5/spec.md) — Adds Pulso-only dock type and target geometry, separate pill and portalled list paint, and a solid fallback for uncertified backdrops.",
+    "surface": "web"
   },
   {
     "actual": "Footer",
@@ -1229,7 +1332,8 @@
     "radix": "— (native footer and navigation)",
     "compone": "Link; consumer Logo and SocialLinks",
     "accion": "mover",
-    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/293): passive native footer with optional motto, brand, labelled navigation, social and legal parts. Navigation accepts ordered destinations; consumers supply brand, social profiles and legal content. v0.4 ([#561](https://github.com/egdev6/egdev-design-system/issues/561), [#565](https://github.com/egdev6/egdev-design-system/issues/565)) adds the optional `wrap` (a centered page-width content wrapper; hairlines and bottom padding stay full width) and `register='grafito'` (the Grafito reading wash on the footer root); with `register` omitted the host owns the background, the group-edge fade is always host-owned, and navigation links render with Link `quiet`. [v0.5](components/footer/v0.5/spec.md) caps a direct `Text` in the motto stage at the Pulso-only measure; compose the existing `section` recipe for the website display step. App styling and root geometry are unchanged. The host owns placement; no choreography, stylesheet, ref or asChild."
+    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/293): passive native footer with optional motto, brand, labelled navigation, social and legal parts. Navigation accepts ordered destinations; consumers supply brand, social profiles and legal content. v0.4 ([#561](https://github.com/egdev6/egdev-design-system/issues/561), [#565](https://github.com/egdev6/egdev-design-system/issues/565)) adds the optional `wrap` (a centered page-width content wrapper; hairlines and bottom padding stay full width) and `register='grafito'` (the Grafito reading wash on the footer root); with `register` omitted the host owns the background, the group-edge fade is always host-owned, and navigation links render with Link `quiet`. [v0.5](components/footer/v0.5/spec.md) caps a direct `Text` in the motto stage at the Pulso-only measure; compose the existing `section` recipe for the website display step. App styling and root geometry are unchanged. The host owns placement; no choreography, stylesheet, ref or asChild.",
+    "surface": "web"
   },
   {
     "actual": "Hero",
@@ -1240,7 +1344,8 @@
     "radix": "—",
     "compone": "Heading, Text, Button, SocialLinks; host SectionShell; consumer media",
     "accion": "mover",
-    "notas": "Implemented under approved v0.1 contract (#318): passive introductory scene with structured copy, consumer actions, social links and decorative media; host owns section semantics and choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change. v0.3 ([#613](https://github.com/egdev6/egdev-design-system/issues/613)): Pulso caps Hero's fluid `show` heading at 96px and start-aligns split copy beside media above 860px; apps are unchanged. Compose round `SocialLinks` through the existing `social` slot."
+    "notas": "Implemented under approved v0.1 contract (#318): passive introductory scene with structured copy, consumer actions, social links and decorative media; host owns section semantics and choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change. v0.3 ([#613](https://github.com/egdev6/egdev-design-system/issues/613)): Pulso caps Hero's fluid `show` heading at 96px and start-aligns split copy beside media above 860px; apps are unchanged. Compose round `SocialLinks` through the existing `social` slot.",
+    "surface": "web"
   },
   {
     "actual": "ChapterBreak",
@@ -1251,7 +1356,8 @@
     "radix": "—",
     "compone": "Heading, Text; host SectionShell and consumer media",
     "accion": "mover",
-    "notas": "Implemented React organism under the approved v0.1 contract (#324): passive chapter interlude with consumer-supplied copy and decorative media. The host owns the section and effects; no children, effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change."
+    "notas": "Implemented React organism under the approved v0.1 contract (#324): passive chapter interlude with consumer-supplied copy and decorative media. The host owns the section and effects; no children, effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change.",
+    "surface": "web"
   },
   {
     "actual": "LabStage",
@@ -1262,7 +1368,8 @@
     "radix": "—",
     "compone": "Heading, Text; host SectionShell; consumer Surface, Badge, Link and media",
     "accion": "mover",
-    "notas": "Implemented React organism under the approved v0.1 contract (#325): passive static scene with consumer-supplied experiment content and decorative media. The host owns the section and effects; no glitch, effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change."
+    "notas": "Implemented React organism under the approved v0.1 contract (#325): passive static scene with consumer-supplied experiment content and decorative media. The host owns the section and effects; no glitch, effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change.",
+    "surface": "web"
   },
   {
     "actual": "Closing",
@@ -1273,7 +1380,8 @@
     "radix": "—",
     "compone": "Heading, Text; consumer Button, Link and SectionShell",
     "accion": "mover",
-    "notas": "Implemented React organism under the approved v0.1 contract (#319): passive concluding scene with consumer-supplied copy, CTAs and decorative media. The host owns the section and effects; no effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change. [v0.3](components/closing/v0.3/spec.md) — Updates the wide Pulso action gap; consumers can compose explicit leading icons using the existing Button API. [v0.4](components/closing/v0.4/spec.md) caps the `show` title at the display-show step in Pulso; Grafito and the `hero` title recipe are unchanged (#737)."
+    "notas": "Implemented React organism under the approved v0.1 contract (#319): passive concluding scene with consumer-supplied copy, CTAs and decorative media. The host owns the section and effects; no effect import or choreography. v0.2 ([#560](https://github.com/egdev6/egdev-design-system/issues/560)): optional `titleVariant` (`hero` by default, or the smaller `show` step, whose accent does not glow) on the scene's own heading; no other change. [v0.3](components/closing/v0.3/spec.md) — Updates the wide Pulso action gap; consumers can compose explicit leading icons using the existing Button API. [v0.4](components/closing/v0.4/spec.md) caps the `show` title at the display-show step in Pulso; Grafito and the `hero` title recipe are unchanged (#737).",
+    "surface": "web"
   },
   {
     "actual": "NotesBoard",
@@ -1284,7 +1392,8 @@
     "radix": "— (native ordered list)",
     "compone": "Consumer SectionHeader, named static Chip list and editorial ListItem rows",
     "accion": "mover",
-    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/295): passive editorial board with supplied side and ordered list, optional sticky side above the inclusive 1080px boundary. Consumers own topics, dates, ordering and links; no filtering, stylesheet, ref or asChild."
+    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/295): passive editorial board with supplied side and ordered list, optional sticky side above the inclusive 1080px boundary. Consumers own topics, dates, ordering and links; no filtering, stylesheet, ref or asChild.",
+    "surface": "web"
   },
   {
     "actual": "NowStrip",
@@ -1295,7 +1404,8 @@
     "radix": "— (native named group)",
     "compone": "StatusDot; consumer NowCard sm",
     "accion": "mover",
-    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/297): passive visible-labelled group with a decorative static StatusDot and responsive consumer-supplied NowCard sm children. The host owns content and background; no Pixel meter, stylesheet, ref or asChild."
+    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/297): passive visible-labelled group with a decorative static StatusDot and responsive consumer-supplied NowCard sm children. The host owns content and background; no Pixel meter, stylesheet, ref or asChild.",
+    "surface": "web"
   },
   {
     "actual": "ProjectsGrid",
@@ -1306,7 +1416,8 @@
     "radix": "—",
     "compone": "ProjectCard",
     "accion": "componer",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented composition recipe arranging ProjectCard instances; no independently specified component API or behavior beyond that composition. Not a standalone component or export. See [classification rules](CATALOGACION.md). Catalogue classification only, no implementation approval. Layout: arrange the cards with `Grid` and `GridItem` ([#395](https://github.com/egdev6/egdev-design-system/issues/395)); still a documented recipe, not an export."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented composition recipe arranging ProjectCard instances; no independently specified component API or behavior beyond that composition. Not a standalone component or export. See [classification rules](CATALOGACION.md). Catalogue classification only, no implementation approval. Layout: arrange the cards with `Grid` and `GridItem` ([#395](https://github.com/egdev6/egdev-design-system/issues/395)); still a documented recipe, not an export.",
+    "surface": "web"
   },
   {
     "actual": "BlogGrid",
@@ -1317,7 +1428,8 @@
     "radix": "— (native list)",
     "compone": "Consumer ArticleFeature, editorial ListItem and Link",
     "accion": "mover",
-    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/296): passive editorial layout with consumer-supplied feature, semantic rows and optional independent archive link. The host owns section heading, content and destinations; no stylesheet, ref or asChild. Browser visual and accessibility verification remain pending. [v0.3](components/blog-grid/v0.3/spec.md) — Scopes Pulso row paint to the direct editorial anchor, leaving the featured article and shared ListItem unchanged."
+    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/296): passive editorial layout with consumer-supplied feature, semantic rows and optional independent archive link. The host owns section heading, content and destinations; no stylesheet, ref or asChild. Browser visual and accessibility verification remain pending. [v0.3](components/blog-grid/v0.3/spec.md) — Scopes Pulso row paint to the direct editorial anchor, leaving the featured article and shared ListItem unchanged.",
+    "surface": "web"
   },
   {
     "actual": "LiveBand",
@@ -1328,7 +1440,8 @@
     "radix": "— (native links and list)",
     "compone": "PhotoFrame and Icon (managed VOD); consumer Countdown, PhotoFrame and editorial ListItem",
     "accion": "mover",
-    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/302) and [rows-part amendment](components/live-band/v0.1/rows-part-amendment.md): independent field and recordings grids, a single VOD link and semantic rows with a separate archive. [v0.2](components/live-band/v0.2/spec.md) adds an optional 16:9 PhotoFrame, decorative play Icon and localized duration inside the same link. Children-only usage, host destinations and archive order are unchanged; no stylesheet, ref or asChild. Browser visual and accessibility verification remain pending."
+    "notas": "Implemented React organism under the [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/302) and [rows-part amendment](components/live-band/v0.1/rows-part-amendment.md): independent field and recordings grids, a single VOD link and semantic rows with a separate archive. [v0.2](components/live-band/v0.2/spec.md) adds an optional 16:9 PhotoFrame, decorative play Icon and localized duration inside the same link. Children-only usage, host destinations and archive order are unchanged; no stylesheet, ref or asChild. Browser visual and accessibility verification remain pending.",
+    "surface": "web"
   },
   {
     "actual": "CommunityGrid",
@@ -1339,7 +1452,8 @@
     "radix": "—",
     "compone": "CommunityCard",
     "accion": "componer",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented composition recipe arranging CommunityCard instances; not a standalone export. Layout: arrange the cards with `Grid` and `GridItem` ([#395](https://github.com/egdev6/egdev-design-system/issues/395)); still a documented recipe, not an export."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented composition recipe arranging CommunityCard instances; not a standalone export. Layout: arrange the cards with `Grid` and `GridItem` ([#395](https://github.com/egdev6/egdev-design-system/issues/395)); still a documented recipe, not an export.",
+    "surface": "web"
   },
   {
     "actual": "TipsSlider",
@@ -1350,7 +1464,8 @@
     "radix": "—",
     "compone": "Carousel, TipCard",
     "accion": "componer",
-    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented Carousel plus TipCard composition; not a standalone export. It becomes an organism only if coverflow offsets are required."
+    "notas": "web catalog v0.1 ([approvals](components/web-catalog/v0.1/owner-approvals.md)): documented Carousel plus TipCard composition; not a standalone export. It becomes an organism only if coverflow offsets are required.",
+    "surface": "web"
   },
   {
     "actual": "—",
@@ -1361,7 +1476,8 @@
     "radix": "Dialog (full)",
     "compone": "Dialog, Carousel, PhotoFrame",
     "accion": "componer",
-    "notas": "Documented composition for an enlarged gallery view ([#575](https://github.com/egdev6/egdev-design-system/issues/575)): a list of PhotoFrame thumbnails, each with a Button beside it (a sibling of the figure, never a wrapper) that triggers a Dialog `size='full'` holding a Carousel of PhotoFrame `fit='contain'` images that starts at the clicked one, with arrow, Home and End navigation, Escape to close and focus returned to the button. Composed by the app under the #509 decision ([PhotoFrame v0.5 fit amendment](components/photo-frame/v0.5/fit-amendment.md)); not a standalone export, component or Dialog variant. See the `Recipes/Gallery lightbox` story."
+    "notas": "Documented composition for an enlarged gallery view ([#575](https://github.com/egdev6/egdev-design-system/issues/575)): a list of PhotoFrame thumbnails, each with a Button beside it (a sibling of the figure, never a wrapper) that triggers a Dialog `size='full'` holding a Carousel of PhotoFrame `fit='contain'` images that starts at the clicked one, with arrow, Home and End navigation, Escape to close and focus returned to the button. Composed by the app under the #509 decision ([PhotoFrame v0.5 fit amendment](components/photo-frame/v0.5/fit-amendment.md)); not a standalone export, component or Dialog variant. See the `Recipes/Gallery lightbox` story.",
+    "surface": "web"
   },
   {
     "actual": "—",
@@ -1372,7 +1488,8 @@
     "radix": "—",
     "compone": "Sidebar + TabBar",
     "accion": "nuevo",
-    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/130) and its [implementation plan](components/app-shell/v0.1/implementation-plan.md): slot-based application region layout that docks a consumer-supplied Sidebar beside the single main landmark and a TabBar at the bottom below the 56rem viewport threshold, with a built-in localized skip link. See [wide and narrow navigation composition](components/app-shell/navigation-composition.md). Owns placement, sticky in-flow docking, document scroll and responsive visibility only; navigation data, routing, current page and region Material stay with the organisms and consumer. No stylesheet, no new token and no new dependency; browser visual and accessibility verification pending."
+    "notas": "Working-tree implementation under [approved v0.1 contract](https://github.com/egdev6/egdev-design-system/issues/130) and its [implementation plan](components/app-shell/v0.1/implementation-plan.md): slot-based application region layout that docks a consumer-supplied Sidebar beside the single main landmark and a TabBar at the bottom below the 56rem viewport threshold, with a built-in localized skip link. See [wide and narrow navigation composition](components/app-shell/navigation-composition.md). Owns placement, sticky in-flow docking, document scroll and responsive visibility only; navigation data, routing, current page and region Material stay with the organisms and consumer. No stylesheet, no new token and no new dependency; browser visual and accessibility verification pending.",
+    "surface": "app"
   },
   {
     "actual": "—",
@@ -1383,7 +1500,8 @@
     "radix": "—",
     "compone": "Consumer-supplied TopBar, content and Footer",
     "accion": "nuevo",
-    "notas": "Implemented transparent page template under the [approved v0.2 contract](components/web-template/v0.2/spec.md): one main landmark and skip link with optional header and footer slots. The [host paints the document canvas](distribution/install.md#webtemplate-canvas) and owns decorative layers and choreography; visual conformity is not evaluated."
+    "notas": "Implemented transparent page template under the [approved v0.2 contract](components/web-template/v0.2/spec.md): one main landmark and skip link with optional header and footer slots. The [host paints the document canvas](distribution/install.md#webtemplate-canvas) and owns decorative layers and choreography; visual conformity is not evaluated.",
+    "surface": "web"
   },
   {
     "actual": "SectionShell",
@@ -1394,6 +1512,7 @@
     "radix": "—",
     "compone": "Host-supplied children; host-composed group fades",
     "accion": "mover",
-    "notas": "Implemented v0.2 passive section frame with pro/show/flood/deep/grafito registers and an optional centered content wrapper. Viewport height remains the default; `height='content'` removes the viewport floor and extra nav reserve while retaining ordinary section padding. Group-edge fades remain host-owned; the sticky Lab escape is excluded. See [approved plan](components/section-shell/v0.2/implementation-plan.md)."
+    "notas": "Implemented v0.2 passive section frame with pro/show/flood/deep/grafito registers and an optional centered content wrapper. Viewport height remains the default; `height='content'` removes the viewport floor and extra nav reserve while retaining ordinary section padding. Group-edge fades remain host-owned; the sticky Lab escape is excluded. See [approved plan](components/section-shell/v0.2/implementation-plan.md).",
+    "surface": "web"
   }
 ]

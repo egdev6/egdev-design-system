@@ -3,7 +3,7 @@ import json, pathlib, collections
 from catalog_data import C
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-keys = ["actual", "nivelActual", "nombre", "nivel", "destino", "radix", "compone", "accion", "notas"]
+keys = ["actual", "nivelActual", "nombre", "nivel", "destino", "radix", "compone", "accion", "notas", "surface"]
 rows = [dict(zip(keys, r)) for r in C]
 (ROOT / "docs/catalog.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

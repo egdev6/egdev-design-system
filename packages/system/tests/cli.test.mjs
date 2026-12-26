@@ -21,7 +21,7 @@ const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
 const artifact = JSON.parse(readFileSync(new URL('../design-system.json', import.meta.url), 'utf8'));
 const bare = renderSystemMd(artifact);
 const packages = artifact.packages.map((item) => `${item.name}@${item.version}`).join(', ');
-const usage = 'Usage: egdev-system-md --write|--check [--file <path>] [--commit <sha>]\n';
+const usage = 'Usage: egdev-system-md --write|--check [--file <path>] [--commit <sha>] [--surface web|app]\n';
 // Copied literally from `SYSTEM_MD_HEADER` in packages/cli/src/doctor.mjs: the first line that DS051 reads.
 const ds051Header = /^<!-- Generated from EGDEV design system ([0-9a-f]{7,40})(?![0-9a-f])/;
 const withHeader = (commit) =>
@@ -57,6 +57,31 @@ function assertBareWrite({ target, run }, label) {
   assert.equal(result.stderr, notice(target), label);
   assert.equal(readFileSync(target, 'utf8'), bare, label);
 }
+test('CLI writes and checks the requested surface without changing the commit marker', () => {
+  inProject({}, ({ target, run }) => {
+    const write = run('--write', '--surface', 'app', '--commit', 'abc1234');
+    assert.equal(write.status, 0);
+    assert.equal(write.stdout, `${target}: ${packages}\n`);
+    assert.equal(write.stderr, '');
+    const guide = readFileSync(target, 'utf8');
+    assert.ok(
+      guide.startsWith(
+        '<!-- Generated from EGDEV design system abc1234; regenerate: `egdev-system-md --write --surface app`. -->\n\n'
+      )
+    );
+    assert.ok(guide.endsWith(renderSystemMd(artifact, 'app')));
+    const check = run('--check', '--commit', 'abc1234', '--surface', 'app');
+    assert.deepEqual([check.status, check.stdout, check.stderr], [0, '', '']);
+    const other = run('--check', '--commit', 'abc1234');
+    assert.deepEqual([other.status, other.stdout, other.stderr], [1, '', stale(target)]);
+    for (const args of [['--surface', 'common'], ['--surface'], ['--surface', 'app', '--surface', 'web']]) {
+      const rejected = run('--write', ...args);
+      assert.deepEqual([rejected.status, rejected.stdout, rejected.stderr], [1, '', usage]);
+      assert.equal(readFileSync(target, 'utf8'), guide);
+    }
+  });
+});
+
 test('CLI writes, checks, refreshes and rejects unsafe targets', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'system-cli-'));
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });

@@ -5,6 +5,7 @@ import test from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { renderSystemMd } from '../src/render-system-md.mjs';
 
+const shipped = JSON.parse(readFileSync(new URL('../design-system.json', import.meta.url), 'utf8'));
 const artifact = {
   name: 'Example',
   schemaVersion: '1',
@@ -22,6 +23,40 @@ const artifact = {
   propNaming: [{ id: 'example', name: 'label', status: 'approved', components: ['Button'] }],
   thirdParty: 'NEVER_RENDER'
 };
+
+test('surface guides retain exactly the matching and common export entries', () => {
+  const full = renderSystemMd(shipped);
+  for (const surface of ['web', 'app']) {
+    const guide = renderSystemMd(shipped, surface);
+    assert.ok(Buffer.byteLength(guide) < Buffer.byteLength(full), surface);
+    for (const component of shipped.components) {
+      const entry = `- ${component.name} (components[] · `;
+      assert.ok(full.includes(entry), component.name);
+      assert.equal(
+        guide.includes(entry),
+        component.surface === surface || component.surface === 'common',
+        `${surface}: ${component.name}`
+      );
+    }
+    assert.ok(guide.includes('## Colours\n'));
+  }
+  assert.match(renderSystemMd(shipped, 'web'), /Hero supplementary content/);
+  const app = renderSystemMd(shipped, 'app');
+  for (const hidden of [
+    'Hero supplementary content',
+    '| Hero lede |',
+    '| SectionHeader lede |',
+    '| ProjectCard code |',
+    '## Pulso token scope',
+    '\n- GalleryLightbox ',
+    '\n- terminal-caret:',
+    'TopBarMobileNavigation'
+  ]) {
+    assert.ok(!app.includes(hidden), hidden);
+  }
+  assert.ok(!renderSystemMd(shipped, 'web').includes('\n- ModuleRail '));
+  assert.match(renderSystemMd(artifact, 'web'), /### Button\n/, 'unmarked legacy components are shared');
+});
 
 test('renders enum values, summaries, unavailable statuses and naming meanings inline', () => {
   const copy = structuredClone(artifact);
