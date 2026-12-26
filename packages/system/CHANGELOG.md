@@ -7,6 +7,10 @@
 - Publish catalog surface marks and generate web or app guides with `egdev-system-md --surface`.
   Omitting the option preserves the full guide. (#789)
 
+### Fixed
+
+- Split grouped catalog names in linear time, so long runs of spaces no longer stall guide rendering. (#789)
+
 ## 0.33.2
 
 ### Changed

@@ -6,6 +6,8 @@ const cell = (value) =>
   String(value ?? '')
     .replaceAll('|', '\\|')
     .replaceAll('\n', ' ');
+/** Split a grouped catalog name such as `Stack / Cluster` in linear time. */
+const exportNames = (name) => name.split('/').map((part) => part.trim());
 const tokenSource = 'tokens[] · packages/tokens/src/theme.css';
 const scopeSource = 'tokenScopes[] · packages/tokens/src/theme.css';
 const pulso = ':root[data-eg-register="pulso"]';
@@ -264,7 +266,7 @@ export function renderSystemMd(data, surface) {
   const componentLines = [];
   for (const row of catalog.filter((item) => item.available)) {
     const matches = (artifact.components ?? []).filter(
-      (c) => row.name.split(/\s*\/\s*/).includes(c.name) && c.package === row.package
+      (c) => exportNames(row.name).includes(c.name) && c.package === row.package
     );
     componentLines.push(
       `### ${row.name}`,
@@ -298,7 +300,7 @@ export function renderSystemMd(data, surface) {
   const catalogued = new Set(
     catalog
       .filter((row) => row.available)
-      .flatMap((row) => row.name.split(/\s*\/\s*/).map((name) => `${row.package}\0${name}`))
+      .flatMap((row) => exportNames(row.name).map((name) => `${row.package}\0${name}`))
   );
   for (const component of sorted(artifact.components, (item) => `${item.name}\0${item.package}`)) {
     if (catalogued.has(`${component.package}\0${component.name}`)) {

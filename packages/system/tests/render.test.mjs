@@ -24,6 +24,23 @@ const artifact = {
   thirdParty: 'NEVER_RENDER'
 };
 
+test('grouped catalog names match each export, and long whitespace runs stay cheap', () => {
+  const grouped = {
+    ...artifact,
+    catalog: [{ name: 'Stack / Cluster', package: '@egdev/ui', available: true }],
+    components: ['Stack', 'Cluster'].map((name) => ({ name, package: '@egdev/ui', source: 'layout.ts', props: [] }))
+  };
+  const guide = renderSystemMd(grouped);
+  for (const name of ['Stack', 'Cluster']) {
+    assert.ok(guide.includes(`\n- ${name} (components[] · layout.ts)`), name);
+    assert.ok(!guide.includes(`### ${name}\n`), `${name} is not repeated outside its group`);
+  }
+  const spaced = { ...grouped, catalog: [{ ...grouped.catalog[0], name: `A${' '.repeat(100_000)}B` }] };
+  const start = performance.now();
+  renderSystemMd(spaced);
+  assert.ok(performance.now() - start < 5_000, 'splitting is linear');
+});
+
 test('surface guides retain exactly the matching and common export entries', () => {
   const full = renderSystemMd(shipped);
   for (const surface of ['web', 'app']) {
