@@ -12,13 +12,18 @@ The command writes a regular `design/system.md` and reports the package version 
 The options follow `--write` or `--check`, in any order and at most once each:
 
 - `--file <path>` targets that file instead of `design/system.md`. It must still resolve inside `design/`.
-- `--commit <sha>` sets the design system commit written in the header below, 7 to 40 lowercase hex digits. Any other value is a usage error: the usage line `Usage: egdev-system-md --write|--check [--file <path>] [--commit <sha>]` goes to stderr, the exit code is 1 and nothing is written.
+- `--commit <sha>` sets the design system commit written in the header below, 7 to 40 lowercase hex digits.
+- `--surface web|app` keeps the selected surface and common components. Omit it for the unchanged full guide. For example, run `pnpm exec egdev-system-md --write --surface app` and check that file with `pnpm exec egdev-system-md --check --surface app`. Use `--file` for a separate copy. MCP accepts the same option as `get_design_system_md({ "surface": "app" })`.
+
+Invalid options or values print `Usage: egdev-system-md --write|--check [--file <path>] [--commit <sha>] [--surface web|app]` to stderr, exit 1 and leave the file unchanged.
 
 When a design system commit is known, `--write` starts the file with the DS051 header line below, then one empty line, then the reference, which is the same text as without a header:
 
 ```html
 <!-- Generated from EGDEV design system <commit>; regenerate: `egdev-system-md --write`. -->
 ```
+
+A scoped guide adds `--surface web` or `--surface app` to the regenerate command in the header. Shared token tables remain in both guides; the website's Pulso token-scope section is omitted from the app guide.
 
 `egdev-ds doctor` reads that first line (DS051, see [`egdev-ds`](egdev-ds-cli.md)) and warns when its commit differs from the vendored one, so an app does not need a local sync script to keep that freshness check working.
 

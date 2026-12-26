@@ -6,6 +6,8 @@ const cell = (value) =>
   String(value ?? '')
     .replaceAll('|', '\\|')
     .replaceAll('\n', ' ');
+/** Split a grouped catalog name such as `Stack / Cluster` in linear time. */
+const exportNames = (name) => name.split('/').map((part) => part.trim());
 const tokenSource = 'tokens[] · packages/tokens/src/theme.css';
 const scopeSource = 'tokenScopes[] · packages/tokens/src/theme.css';
 const pulso = ':root[data-eg-register="pulso"]';
@@ -98,8 +100,45 @@ function compositionRecipeLines(recipes) {
   );
 }
 
+export const surfaces = Object.freeze(['web', 'app']);
+
+/** Scope the inventory before rendering or indexing. Older unmarked records are shared. */
+export function selectSurface(artifact, surface) {
+  if (surface === undefined) {
+    return artifact;
+  }
+  const include = (row) => row.surface == null || row.surface === 'common' || row.surface === surface;
+  const components = (artifact.components ?? []).filter(include);
+  const omitted = (artifact.components ?? []).filter((row) => !include(row));
+  const excluded = new Set(omitted.map((row) => row.name));
+  const omittedSources = new Set(omitted.map((row) => row.source));
+  for (const { source } of components) {
+    omittedSources.delete(source);
+  }
+  for (const { name, owner, source } of artifact.types ?? []) {
+    if (excluded.has(owner) || omittedSources.has(source)) {
+      excluded.add(name);
+    }
+  }
+  return {
+    ...artifact,
+    components,
+    catalog: (artifact.catalog ?? []).filter(include),
+    // Component-specific role names start with the owning export; generic roles stay shared.
+    typographyRoles: artifact.typographyRoles?.filter(({ name }) => !excluded.has(name.split(' ', 1)[0])),
+    compositionRecipes: artifact.compositionRecipes?.filter((recipe) =>
+      (recipe.components ?? []).every((name) => !excluded.has(name))
+    ),
+    propNaming: artifact.propNaming?.flatMap((row) => {
+      const usages = row.components?.filter((name) => !excluded.has(name));
+      return row.components?.length && !usages?.length ? [] : [{ ...row, components: usages }];
+    })
+  };
+}
+
 /** Render the artifact without reading the environment or filesystem. */
-export function renderSystemMd(artifact) {
+export function renderSystemMd(data, surface) {
+  const artifact = selectSurface(data, surface);
   const tokens = artifact.tokens ?? [];
   const recipes = sorted(artifact.materialRecipes, (item) => item.id);
   const sections = [];
@@ -108,7 +147,9 @@ export function renderSystemMd(artifact) {
   section('Composition guide', [
     'Start with an existing organism; otherwise use a molecule; otherwise compose molecules and atoms and propose a new organism.',
     'Propose a new atom for anything that could be an atom or repeats across pieces. Follow docs/CATALOGACION.md: reuse → variant → compose → extract → new; record what was inspected and why earlier choices do not suffice. The agent proposes; the owner decides.',
-    'Map each template, section, organism and molecule approximation in the artboard with `data-component="Name"` (for example `data-component="WebTemplate"` and `data-component="WebSection"`). These markers do not render React.',
+    surface === 'app'
+      ? 'Map each template, section, organism and molecule approximation in the artboard with `data-component="Name"` (for example `data-component="AppShell"`). These markers do not render React.'
+      : 'Map each template, section, organism and molecule approximation in the artboard with `data-component="Name"` (for example `data-component="WebTemplate"` and `data-component="WebSection"`). These markers do not render React.',
     'Mark missing pieces with `data-proposal="organism:Name"` or `data-proposal="atom:Name"` and add an artboard note describing the need, reused pieces and cataloging rationale. Proposals are not approved components.',
     'Use the catalog descriptions, source-derived Composes lists, parts and documented props/children as slots. These are static source facts, not an exhaustive runtime composition or permission to invent slots.',
     'See Typography roles for source-derived font families and sizes; display headings and body copy have different recipes, and component overrides may differ.',
@@ -124,7 +165,7 @@ export function renderSystemMd(artifact) {
       (p) =>
         `| ${cell(p.name)} | ${cell(p.version)} | packages[] · ${cell(`packages/${p.name.split('/').at(-1)}/package.json`)} |`
     ),
-    'Re-run: `pnpm exec egdev-system-md --write`'
+    `Re-run: \`pnpm exec egdev-system-md --write${surface ? ` --surface ${surface}` : ''}\``
   ]);
   const roles = sorted(artifact.typographyRoles, (item) => item.name);
   section(
@@ -183,6 +224,9 @@ export function renderSystemMd(artifact) {
   }
   const defaults = new Map(tokens.map(({ name, value }) => [name, value]));
   for (const { selector, overrides } of sorted(artifact.tokenScopes, (scope) => scope.selector)) {
+    if (surface === 'app' && selector === pulso) {
+      continue;
+    }
     section(selector === pulso ? 'Pulso token scope' : 'Opt-in token scope', [
       `Document selector: \`${cell(selector)}\`. These authored declarations do not replace the default token tables.`,
       ...(selector === pulso
@@ -222,7 +266,7 @@ export function renderSystemMd(artifact) {
   const componentLines = [];
   for (const row of catalog.filter((item) => item.available)) {
     const matches = (artifact.components ?? []).filter(
-      (c) => row.name.split(/\s*\/\s*/).includes(c.name) && c.package === row.package
+      (c) => exportNames(row.name).includes(c.name) && c.package === row.package
     );
     componentLines.push(
       `### ${row.name}`,
@@ -256,7 +300,7 @@ export function renderSystemMd(artifact) {
   const catalogued = new Set(
     catalog
       .filter((row) => row.available)
-      .flatMap((row) => row.name.split(/\s*\/\s*/).map((name) => `${row.package}\0${name}`))
+      .flatMap((row) => exportNames(row.name).map((name) => `${row.package}\0${name}`))
   );
   for (const component of sorted(artifact.components, (item) => `${item.name}\0${item.package}`)) {
     if (catalogued.has(`${component.package}\0${component.name}`)) {

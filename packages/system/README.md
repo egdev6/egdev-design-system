@@ -14,6 +14,8 @@ The reference starts with organisms-first composition and proposal guidance, the
 
 The `compositionRecipes` field carries reviewed card and Hero supplementary-content examples, checked against public UI exports. Recipes cite their evidence and do not add component slots or replace source contracts.
 
+Use `pnpm exec egdev-system-md --write --surface app` or `--surface web` for the selected surface plus common components. Omit the option for the full reference.
+
 See [the artifact reference](../../docs/distribution/design-system-artifact.md) and [renderer guide](../../docs/distribution/system-md.md) for generation and limitations.
 
 Run `pnpm exec egdev-artboard-check design/example/01-artboard.html --system design/system.md` to record a static token trace for an artboard, or use `--artifact` for the installed artifact. See the [artboard check guide](../../docs/distribution/artboard-check.md) for coverage, interpretation and limitations.

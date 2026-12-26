@@ -24,6 +24,8 @@ Enum props publish `components[].props[].values`: the complete set of literal va
 
 PascalCase component exports with JSDoc publish `components[].summary`, the first sentence of the export's JSDoc (or its `<Name>Props` JSDoc if the value has none). Whitespace is collapsed and a sentence over 200 characters fails generation. Hooks and helpers do not get summaries.
 
+Each `catalog[]` and `components[]` row carries an additive `surface` mark: `web`, `app` or `common`. Set it on the UI row in `scripts/catalog_data.py`; catalog families pass their mark to parts, hooks and recipe helpers. Generation rejects missing or invalid marks and exports outside a marked family (except the shared `cn` utility). Older artifacts without marks are treated as shared. Surface affects lookup and documentation, not the CSS or React exports.
+
 Unavailable `catalog[]` rows say why in `status`: `family`, `composition`, `absorbed`, or `retired`. Families list matching public `exports`; `available` still means the row's own names are exported. Retired entries list `replacement` exports in preference order and give the repository-relative `specPath` of the `RETIRED.md` record. In that record, write a single `**Replacement:**` line with comma-separated, backticked export names (for example **Replacement:** `GaugeGroup`, `MeterRow`). Generation validates every replacement against the public barrel. `legacyName`, when present, is a previous catalog label, not a public export.
 
 Each `propNaming[]` entry includes the registry's `meaning` and, when non-empty, its sorted `aliases`. Aliases are search references, not additional props. Changing them requires fresh approval in the registry. `whenToUse` and `avoid` remain in the registry.

@@ -2,10 +2,16 @@
 // The SDK also adds an
 // `execution` object, which these comparisons leave out. stdio.test.mjs and readme-examples.test.mjs pin the
 // emitted descriptions, input schemas and annotations to exactly these objects.
+export const surfaceProperty = {
+  description: 'Include web or app components plus common components.',
+  type: 'string',
+  enum: ['web', 'app']
+};
+
 export const findCapabilityEntry = {
   name: 'find_capability',
   description:
-    'Check whether the installed EGDEV design system already offers a component, prop, variant value, composition or token for a need, before you write custom UI or ask for a design-system change. Offline and deterministic: it matches names, component summaries, prop names and descriptions, variant values, catalog rows and token names in the installed artifact, with no network and no model. Pass a free-text `need` and/or exact hints (`component`, `prop`, `variant`, `register`). `available: true` means a strong match exists, not that it meets your need: confirm it with `get_component`. `available: false` means no strong match in the artifact; read `status`, `caveats` and `guidance`, which can point to a documented composition or to a consumer request.',
+    'Check whether the installed EGDEV design system already offers a component, prop, variant value, composition or token for a need, before you write custom UI or ask for a design-system change. Offline and deterministic: it matches names, component summaries, prop names and descriptions, variant values, catalog rows and token names in the installed artifact, with no network and no model. Pass a free-text `need` and/or exact hints (`component`, `prop`, `variant`). Optional filters: `surface` for web or app plus common components, `register` for scoped values. `available: true` means a strong match exists, not that it meets your need: confirm it with `get_component`. `available: false` means no strong match in the artifact; read `status`, `caveats` and `guidance`, which can point to a documented composition or to a consumer request.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -40,7 +46,8 @@ export const findCapabilityEntry = {
         type: 'string',
         minLength: 1,
         maxLength: 40
-      }
+      },
+      surface: surfaceProperty
     },
     $schema: 'http://json-schema.org/draft-07/schema#'
   },

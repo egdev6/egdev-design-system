@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { SurfaceMark } from '@egdev/system';
 
 // `parts` and `anatomy` are narrowed by the capability index (src/capability/build-index.ts) through type guards.
 export type Component = {
@@ -6,12 +7,20 @@ export type Component = {
   package: string;
   source: string;
   summary?: string;
+  surface?: SurfaceMark;
   props: unknown[];
   variants: unknown[];
   parts?: unknown[];
   anatomy?: unknown[];
 };
-export type CatalogEntry = { name: string; package: string; level: string; available: boolean; [key: string]: unknown };
+export type CatalogEntry = {
+  name: string;
+  package: string;
+  level: string;
+  available: boolean;
+  surface?: SurfaceMark;
+  [key: string]: unknown;
+};
 export type Token = { name: string; value: string; group: string };
 export type TokenScope = { selector: string; overrides: Pick<Token, 'name' | 'value'>[] };
 export type Recipe = { id: string; semantics: string; tokens: string[] };

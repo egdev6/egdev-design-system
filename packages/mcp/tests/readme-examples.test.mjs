@@ -4,25 +4,25 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { renderSystemMd, selectSurface } from '@egdev/system';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { draftConsumerRequest } from '../dist/tools/draft-consumer-request.js';
 import { createFindCapability } from '../dist/tools/find-capability.js';
 import { readClientConfig } from './readme-configs.mjs';
-import { draftConsumerRequestEntry, findCapabilityEntry } from './tool-contracts.mjs';
+import { draftConsumerRequestEntry, findCapabilityEntry, surfaceProperty } from './tool-contracts.mjs';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const require = createRequire(new URL('../package.json', import.meta.url));
 const systemDirectory = new URL('./', pathToFileURL(require.resolve('@egdev/system/design-system.json')));
 const artifact = JSON.parse(readFileSync(new URL('design-system.json', systemDirectory), 'utf8'));
-const systemMd = readFileSync(new URL('system.md', systemDirectory), 'utf8');
 const mcpVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const systemVersion = JSON.parse(readFileSync(new URL('package.json', systemDirectory), 'utf8')).version;
 const designSystem = { name: artifact.name, schemaVersion: artifact.schemaVersion, packages: artifact.packages };
-// The five original tools take bare optional strings, which the check below can express.
+// Original tools keep their string fields; the guide has an optional surface enum.
 const originalToolInputs = new Map([
   ['get_component', { fields: ['name'], required: ['name'] }],
-  ['get_design_system_md', { fields: [], required: [] }],
+  ['get_design_system_md', { fields: ['surface'], required: [] }],
   ['get_material_recipe', { fields: ['id'], required: [] }],
   ['get_tokens', { fields: ['group', 'prefix'], required: [] }],
   ['list_components', { fields: ['level', 'package'], required: [] }]
@@ -103,7 +103,9 @@ function checkSchema(tool) {
     {
       $schema: 'http://json-schema.org/draft-07/schema#',
       type: 'object',
-      properties: Object.fromEntries(definition.fields.map((name) => [name, { type: 'string' }])),
+      properties: Object.fromEntries(
+        definition.fields.map((name) => [name, name === 'surface' ? surfaceProperty : { type: 'string' }])
+      ),
       ...(definition.required.length ? { required: definition.required } : {})
     },
     `${tool.name}: input schema`
@@ -182,10 +184,10 @@ function golden(request) {
       return { designSystem, recipes };
     }
     case 'get_design_system_md':
-      return { designSystem, systemMd };
+      return { designSystem, systemMd: renderSystemMd(artifact, args.surface) };
     // Documentation freshness only: semantics are covered by the unit tests, so this is not an independent oracle.
     case 'find_capability': {
-      const outcome = createFindCapability(artifact)(args);
+      const outcome = createFindCapability(artifact, selectSurface)(args);
       assert.equal(outcome.ok, true, 'the documented find_capability call succeeds');
       return outcome.value;
     }

@@ -79,6 +79,48 @@ function uiTypeChecker() {
 
 const buttonFixture = { path: 'packages/ui/src/atoms/button/types.ts', alias: 'ButtonProps' };
 
+test('the artifact generator rejects a missing or invalid catalog surface and an unclassified export', () => {
+  const path = 'docs/catalog.json';
+  for (const [modify, message] of [
+    [
+      (rows) => {
+        delete rows.find((row) => row.nombre === 'Button').surface;
+      },
+      'Missing or invalid surface for Button'
+    ],
+    [
+      (rows) => {
+        rows.find((row) => row.nombre === 'Button').surface = 'desktop';
+      },
+      'Missing or invalid surface for Button'
+    ],
+    [
+      (rows) => {
+        const index = rows.findIndex((row) => row.nombre === 'Button');
+        rows.splice(index, 1);
+      },
+      'Missing surface for UI export Button'
+    ]
+  ]) {
+    const rows = read(path);
+    modify(rows);
+    const result = artifactWithFiles(new Map([[path, JSON.stringify(rows)]]));
+    assert.equal(result.status, 1, message);
+    assert.equal(result.stdout, '');
+    assert.ok(result.stderr.includes(message), result.stderr);
+  }
+});
+
+test('the shipped artifact marks each exported value and catalog entry', () => {
+  const { components, catalog } = read('packages/system/design-system.json');
+  for (const row of [...components, ...catalog]) {
+    assert.ok(['web', 'app', 'common'].includes(row.surface), row.name);
+  }
+  assert.equal(components.find(({ name }) => name === 'FooterNavigation').surface, 'web');
+  assert.equal(components.find(({ name }) => name === 'appShellVariants').surface, 'app');
+  assert.equal(components.find(({ name }) => name === 'Button').surface, 'common');
+});
+
 test('SectionPanel publishes its bounded API and the extracted ModuleCard band geometry (#624)', () => {
   const { components, catalog, propNaming } = read('packages/system/design-system.json');
   const panel = components.find(({ name }) => name === 'SectionPanel');
@@ -91,7 +133,8 @@ test('SectionPanel publishes its bounded API and the extracted ModuleCard band g
     radix: '—',
     composes: ['Surface, Heading, Text'],
     action: 'nuevo',
-    available: true
+    available: true,
+    surface: 'app'
   });
   const props = panel.props.map(({ name, type, required, default: value }) => [name, type, required, value]);
   assert.deepEqual(props, [
@@ -834,7 +877,8 @@ test('Prose publishes its three own props, the static descendant recipe, the mea
       radix: '—',
       composes: [],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'web'
     }
   );
 });
@@ -1117,7 +1161,8 @@ test('Flag publishes the decorative atom and its required country code (#740)', 
       radix: '—',
       composes: [],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'common'
     }
   );
   const code = propNaming.find(({ id }) => id === 'flag-country-code');
@@ -1157,7 +1202,8 @@ test('Pressable publishes only its supported radius values and shares the approv
       radix: 'native button / Slot',
       composes: [],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'common'
     }
   );
   assert.deepEqual(
@@ -1468,7 +1514,8 @@ test('ShortcutRecorder publishes its own prop contract, composition and naming u
       radix: '— (native buttons)',
       composes: [composition],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'app'
     }
   );
   assert.deepEqual(
@@ -1897,7 +1944,8 @@ test('EmptyState publishes its five own props, the static unpainted part recipes
       radix: '—',
       composes: ['Icon; consumer Button/Link action'],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'common'
     }
   );
 });
@@ -2027,7 +2075,8 @@ test('Breadcrumb publishes its three own props, the six static part recipes, the
       radix: '— (native nav, ordered list and links)',
       composes: ['Link, Icon'],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'common'
     }
   );
 });
@@ -2201,7 +2250,8 @@ test('DetailHeader publishes its nine own props, the nine static part recipes, t
       radix: '—',
       composes: ['SectionHeader, Chip, Link'],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'web'
     }
   );
 });
@@ -2390,7 +2440,8 @@ test('Pagination publishes its six own props, the seven static part recipes, its
       radix: '— (native nav, list and anchors)',
       composes: ['Icon'],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'common'
     }
   );
 });
@@ -2529,7 +2580,8 @@ test('Grid and GridItem publish their own props with the constant defaults, the 
       radix: 'Slot',
       composes: [],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'common'
     }
   );
 });
@@ -2669,7 +2721,8 @@ test('Embed publishes its six own props, the four static recipes, the Surface we
       // Like every multi-part cell of the catalog, the composition is one comma-separated entry.
       composes: ['Spinner, Surface recipe'],
       action: 'nuevo',
-      available: true
+      available: true,
+      surface: 'web'
     }
   );
 });
@@ -3888,11 +3941,23 @@ test('artifact schema and total ordering match the contract', () => {
   };
   for (const [field, key, fields] of [
     ['packages', 'name', ['name', 'version']],
-    ['catalog', 'name', ['name', 'level', 'package', 'radix', 'composes', 'action', 'available']],
+    ['catalog', 'name', ['name', 'level', 'package', 'radix', 'composes', 'action', 'available', 'surface']],
     [
       'components',
       'name',
-      ['name', 'package', 'source', 'props', 'variants', 'parts', 'anatomy', 'layout', 'surfaceUsage', 'composedOf']
+      [
+        'name',
+        'package',
+        'source',
+        'props',
+        'variants',
+        'parts',
+        'anatomy',
+        'layout',
+        'surfaceUsage',
+        'composedOf',
+        'surface'
+      ]
     ],
     ['types', 'name', ['name', 'owner', 'source']],
     ['tokens', 'name', ['name', 'value', 'group']],
@@ -4262,7 +4327,10 @@ for (const [label, path, source, error] of [
   [
     'an unclassified unavailable row',
     catalogSource,
-    JSON.stringify([...read(catalogSource), { nombre: 'UnbuiltFixture', destino: 'ui', nivel: 'atom', compone: '—' }]),
+    JSON.stringify([
+      ...read(catalogSource),
+      { nombre: 'UnbuiltFixture', destino: 'ui', nivel: 'atom', compone: '—', surface: 'common' }
+    ]),
     /Error: Unclassified unavailable catalog row: UnbuiltFixture/
   ],
   [

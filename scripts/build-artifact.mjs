@@ -7,6 +7,7 @@ import React from 'react';
 import docgen from 'react-docgen-typescript';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { surfaces } from '../packages/system/src/render-system-md.mjs';
 import {
   COLOR_MIX_SUPPORT,
   extractGroupedDeclarations,
@@ -1271,6 +1272,68 @@ function catalogStatus(row, available, names) {
   throw new Error(`Unclassified unavailable catalog row: ${row.nombre}`);
 }
 
+const catalog = read('docs/catalog.json')
+  .filter(({ destino }) => destino === 'ui')
+  .map((row) => {
+    const names = row.nombre.split(/\s*\/\s*/);
+    const available = names.every((name) => publicNames.has(name));
+    if (row.surface !== 'common' && !surfaces.includes(row.surface)) {
+      throw new Error(`Missing or invalid surface for ${row.nombre}`);
+    }
+    return {
+      name: row.nombre,
+      level: row.nivel,
+      package: `@egdev/${row.destino}`,
+      radix: row.radix,
+      composes: row.compone === '—' ? [] : row.compone.split(' + ').map((item) => item.trim()),
+      action: row.accion,
+      available,
+      surface: row.surface,
+      ...catalogStatus(row, available, names),
+      ...(row.actual && row.actual !== '—' && row.actual !== row.nombre ? { legacyName: row.actual } : {})
+    };
+  })
+  .sort((a, b) => compare(a.name, b.name));
+
+// A catalog family also covers colocated parts, hooks and recipe helpers. For pure
+// re-exports (Slot and Slottable), use the original declaration, not the UI barrel.
+const componentSources = new Map(components.map(({ name, source }) => [name, source]));
+for (const { name, declaration } of publicValues) {
+  if (barrels.includes(componentSources.get(name))) {
+    const origin = declaration?.getSourceFile().fileName;
+    componentSources.set(name, origin && !barrels.includes(pathOf(origin)) ? origin : undefined);
+  }
+}
+// An export whose declaration is gone is stale source, not an unclassified component: keep it
+// unmarked so --check reports the stale artifact.
+const unresolvedNames = new Set(publicValues.filter(({ declaration }) => !declaration).map(({ name }) => name));
+const surfaceByName = new Map();
+const surfaceBySource = new Map();
+for (const row of catalog) {
+  for (const name of row.available ? row.name.split(/\s*\/\s*/) : (row.exports ?? [])) {
+    const source = componentSources.get(name);
+    if (source !== undefined) {
+      const existing = surfaceBySource.get(source);
+      if (existing !== undefined && existing !== row.surface) {
+        throw new Error(`Conflicting surfaces for UI exports in ${source}`);
+      }
+      surfaceBySource.set(source, row.surface);
+    }
+    surfaceByName.set(name, row.surface);
+  }
+}
+function markSurface(component) {
+  // cn is a shared utility, not a component family in the catalog.
+  const surface =
+    surfaceByName.get(component.name) ??
+    surfaceBySource.get(componentSources.get(component.name)) ??
+    (component.name === 'cn' ? 'common' : undefined);
+  if (surface === undefined && !unresolvedNames.has(component.name)) {
+    throw new Error(`Missing surface for UI export ${component.name}`);
+  }
+  return { ...component, surface };
+}
+
 const artifact = {
   name: 'egdev-design-system',
   assets: await logoAssets(),
@@ -1279,25 +1342,8 @@ const artifact = {
     const manifest = read(`packages/${name}/package.json`);
     return { name: manifest.name, version: manifest.version };
   }),
-  catalog: read('docs/catalog.json')
-    .filter(({ destino }) => destino === 'ui')
-    .map((row) => {
-      const names = row.nombre.split(/\s*\/\s*/);
-      const available = names.every((name) => publicNames.has(name));
-      return {
-        name: row.nombre,
-        level: row.nivel,
-        package: `@egdev/${row.destino}`,
-        radix: row.radix,
-        composes: row.compone === '—' ? [] : row.compone.split(' + ').map((item) => item.trim()),
-        action: row.accion,
-        available,
-        ...catalogStatus(row, available, names),
-        ...(row.actual && row.actual !== '—' && row.actual !== row.nombre ? { legacyName: row.actual } : {})
-      };
-    })
-    .sort((a, b) => compare(a.name, b.name)),
-  components,
+  catalog,
+  components: components.map(markSurface),
   anatomyUtilities,
   typographyRoles: typographyRoles(),
   compositionRecipes: compositionRecipes(),

@@ -1,5 +1,9 @@
 // Shared vocabulary of the find_capability tool (#702). Everything here is a plain type or a fixed limit: the
 // capability modules import no `node:` module and touch no file, network or clock.
+/** Same values as `surfaces` in `@egdev/system`; local so the capability modules import only their own files. */
+export const surfaces = ['web', 'app'] as const;
+export type Surface = (typeof surfaces)[number];
+
 export type ExportKind = 'component' | 'part' | 'hook' | 'recipe-helper' | 'utility';
 export type MatchKind = ExportKind | 'prop' | 'variant' | 'token' | 'composition' | 'catalog';
 export type Confidence = 'exact' | 'strong' | 'partial' | 'weak';
@@ -67,6 +71,7 @@ export type Searched = {
 };
 
 export type FindCapabilityArgs = {
+  surface?: Surface | undefined;
   need?: string | undefined;
   component?: string | undefined;
   prop?: string | undefined;
@@ -82,6 +87,7 @@ export type FindCapabilityResult = {
     prop: string | null;
     variant: string | null;
     register: string | null;
+    surface?: Surface;
     terms: string[];
     mode: 'discovery' | 'claim';
   };

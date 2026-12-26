@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { selectSurface } from '@egdev/system';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { type Artifact, versionBlock } from './artifact.js';
@@ -8,7 +9,12 @@ import {
   draftConsumerRequestDescription,
   draftConsumerRequestInput
 } from './tools/draft-consumer-request.js';
-import { createFindCapability, findCapabilityDescription, findCapabilityInput } from './tools/find-capability.js';
+import {
+  createFindCapability,
+  findCapabilityDescription,
+  findCapabilityInput,
+  surfaceInput
+} from './tools/find-capability.js';
 import { getDesignSystemMd } from './tools/get-design-system-md.js';
 import type { ToolOutcome } from './tools/outcome.js';
 
@@ -95,15 +101,15 @@ export function createServer(data: Artifact) {
     'get_design_system_md',
     {
       description:
-        'Get the generated design-system reference as Markdown: composition guide, typography, colours, spacing, components and usage rules. Large; prefer the narrower tools.',
-      inputSchema: {},
+        'Get the generated design-system reference as Markdown: composition guide, typography, colours, spacing, components and usage rules. Pass `surface` for web or app plus common components, or omit it for the full guide.',
+      inputSchema: { surface: surfaceInput },
       annotations
     },
-    () => result({ designSystem, systemMd: getDesignSystemMd(data) })
+    ({ surface }) => result({ designSystem, systemMd: getDesignSystemMd(data, surface) })
   );
   // #702: both tools are pure functions of the artifact (and the arguments): no file, network, clock or model.
   const outcome = (value: ToolOutcome) => (value.ok ? result(value.value) : unknown(value.message));
-  const findCapability = createFindCapability(data);
+  const findCapability = createFindCapability(data, selectSurface);
   server.registerTool(
     'find_capability',
     { description: findCapabilityDescription, inputSchema: findCapabilityInput, annotations },

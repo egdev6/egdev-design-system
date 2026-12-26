@@ -3,6 +3,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { surfaceProperty } from './tool-contracts.mjs';
 
 const executable = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 // #702 D13: the five original tools gain one-line descriptions and the full read-only annotation set.
@@ -26,7 +27,7 @@ const descriptions = new Map([
   ],
   [
     'get_design_system_md',
-    'Get the generated design-system reference as Markdown: composition guide, typography, colours, spacing, components and usage rules. Large; prefer the narrower tools.'
+    'Get the generated design-system reference as Markdown: composition guide, typography, colours, spacing, components and usage rules. Pass `surface` for web or app plus common components, or omit it for the full guide.'
   ]
 ]);
 
@@ -50,14 +51,14 @@ test('the five original tools describe themselves and carry read-only, idempoten
   }
 });
 
-test('adding metadata leaves the original input schemas unchanged', async () => {
+test('original tools retain their inputs and the guide adds an optional surface enum', async () => {
   const client = new Client({ name: 'tool-metadata-schema-test', version: '1.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [executable] }));
   try {
     const { tools } = await client.listTools();
     const fields = new Map([
       ['get_component', ['name']],
-      ['get_design_system_md', []],
+      ['get_design_system_md', ['surface']],
       ['get_material_recipe', ['id']],
       ['get_tokens', ['group', 'prefix']],
       ['list_components', ['level', 'package']]
@@ -66,8 +67,11 @@ test('adding metadata leaves the original input schemas unchanged', async () => 
       const tool = tools.find((entry) => entry.name === name);
       assert.ok(tool, `${name} is listed`);
       assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(), expected, `${name}: fields`);
-      for (const property of Object.values(tool.inputSchema.properties)) {
-        assert.deepEqual(property, { type: 'string' }, `${name}: bare string fields`);
+      for (const [field, property] of Object.entries(tool.inputSchema.properties)) {
+        assert.deepEqual(property, field === 'surface' ? surfaceProperty : { type: 'string' }, `${name}: ${field}`);
+      }
+      if (name === 'get_design_system_md') {
+        assert.deepEqual(tool.inputSchema.required ?? [], []);
       }
     }
   } finally {
