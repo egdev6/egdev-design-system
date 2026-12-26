@@ -63,12 +63,12 @@ Complete success response:
   "content": [
     {
       "type": "text",
-      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.16.1\"},{\"name\":\"@egdev/ui\",\"version\":\"0.31.2\"}]},\"component\":{\"name\":\"AspectRatio\",\"package\":\"@egdev/ui\",\"source\":\"packages/ui/src/primitives/aspect-ratio/types.ts\",\"summary\":\"Reserves responsive proportions without adding paint, clipping or media semantics.\",\"props\":[{\"name\":\"ratio\",\"type\":\"number\",\"required\":false,\"default\":\"1\",\"description\":\"Width divided by height. Non-positive, non-finite or unrepresentable\\nreciprocal percentages fall back to a square. The parent owns width.\",\"deprecated\":false}],\"variants\":[{\"name\":\"aspectRatioVariants\",\"classes\":[\"min-w-0\"]}],\"parts\":[],\"composedOf\":[],\"anatomy\":[{\"name\":\"aspectRatioVariants\",\"base\":[],\"variants\":{},\"compounds\":[]}],\"layout\":[],\"surfaceUsage\":[]},\"catalog\":{\"name\":\"AspectRatio\",\"level\":\"primitive\",\"package\":\"@egdev/ui\",\"radix\":\"AspectRatio\",\"composes\":[],\"action\":\"nuevo\",\"available\":true}}"
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.16.1\"},{\"name\":\"@egdev/ui\",\"version\":\"0.31.2\"}]},\"component\":{\"name\":\"AspectRatio\",\"package\":\"@egdev/ui\",\"source\":\"packages/ui/src/primitives/aspect-ratio/types.ts\",\"summary\":\"Reserves responsive proportions without adding paint, clipping or media semantics.\",\"props\":[{\"name\":\"ratio\",\"type\":\"number\",\"required\":false,\"default\":\"1\",\"description\":\"Width divided by height. Non-positive, non-finite or unrepresentable\\nreciprocal percentages fall back to a square. The parent owns width.\",\"deprecated\":false}],\"variants\":[{\"name\":\"aspectRatioVariants\",\"classes\":[\"min-w-0\"]}],\"parts\":[],\"composedOf\":[],\"anatomy\":[{\"name\":\"aspectRatioVariants\",\"base\":[],\"variants\":{},\"compounds\":[]}],\"layout\":[],\"surfaceUsage\":[],\"surface\":\"common\"},\"catalog\":{\"name\":\"AspectRatio\",\"level\":\"primitive\",\"package\":\"@egdev/ui\",\"radix\":\"AspectRatio\",\"composes\":[],\"action\":\"nuevo\",\"available\":true,\"surface\":\"common\"}}"
     }
   ]
 }
 ```
-<!-- mcp-response-sha256: 9f2f3c20a7c321e08d43612168455240752221c1675f2a340c356eba8ef2fe6f -->
+<!-- mcp-response-sha256: 099068c266e0ff6f6935a728ed9799bbc1f0d03ca34ca13b587a2335e4e3979c -->
 <!-- /mcp-example:get_component -->
 
 An unknown name returns an error envelope. Its text is plain text, **not** serialized JSON:
@@ -184,7 +184,7 @@ Complete success response:
 
 ### Get the design-system reference
 
-The request has no arguments. The response below is **an excerpt**, not a complete copyable response: `content[0].text` is truncated within the serialized `systemMd` string. The actual text contains the complete JSON value and the full generated Markdown.
+Pass `{ "surface": "app" }` for the app guide or `{ "surface": "web" }` for the website guide. Each includes its own components and the common ones; omit `surface` for the full guide. The response below is **an excerpt**, not a complete copyable response: `content[0].text` is truncated within the serialized `systemMd` string.
 
 <!-- mcp-example:get_design_system_md -->
 Request:
@@ -192,7 +192,7 @@ Request:
 ```json mcp-request
 {
   "name": "get_design_system_md",
-  "arguments": {}
+  "arguments": { "surface": "app" }
 }
 ```
 
@@ -208,13 +208,14 @@ Success response excerpt:
   ]
 }
 ```
-<!-- mcp-response-sha256: c368eb6b6612d096a96b4a6d4251c34b84e15fcbec682bc23e27667631272e38 -->
+<!-- mcp-response-sha256: 5f59fbb5519b365694c099e7f9cefe1100c0e8c70de2c621a089e5dba831b26c -->
 <!-- /mcp-example:get_design_system_md -->
 
 ### Find a capability
 
 `find_capability` answers "is there a component, prop, variant, composition or token for this?" from the installed artifact alone: no network and no model. Pass a free-text `need`, exact hints (`component`, `prop`, `variant`) or both; at least one of `need`, `component`, `prop` or `variant` is required, and `register` (for example `pulso`) only adds scoped values to the matches.
 
+- Optional `surface` limits component discovery and claims to `web` or `app` plus common components and can be combined with `register` (for example `{ "need": "footer", "surface": "web", "register": "pulso" }`). Tokens remain searchable on either surface. Neither filter is a query by itself; without `surface`, search and its response are unchanged.
 - `status` is `found`, `composition`, `not_exported`, `candidates`, `unverifiable` or `not_found`. `available` is `true` only for `found`, and even then it means a strong match exists, not that it meets your need: confirm it with `get_component`.
 - A claim such as `Button` with `variant` `danger` is checked hint by hint in `checks`; one refuted hint fails the claim although the component exists.
 - Every match carries a `confidence` label (`exact`, `strong`, `partial` or `weak`), never a numeric score. `unmatchedTerms`, `caveats`, `searched` and `omitted` show what was and was not covered.
@@ -309,7 +310,7 @@ Request:
 ```json mcp-request
 {
   "name": "find_capability",
-  "arguments": { "need": "content max", "register": "pulso" }
+  "arguments": { "need": "content max", "surface": "web", "register": "pulso" }
 }
 ```
 
@@ -320,12 +321,12 @@ Complete success response:
   "content": [
     {
       "type": "text",
-      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.16.1\"},{\"name\":\"@egdev/ui\",\"version\":\"0.31.2\"}]},\"query\":{\"need\":\"content max\",\"component\":null,\"prop\":null,\"variant\":null,\"register\":\"pulso\",\"terms\":[\"content\",\"max\"],\"mode\":\"discovery\"},\"available\":true,\"status\":\"found\",\"matches\":[{\"rank\":1,\"kind\":\"token\",\"token\":{\"name\":\"--content-max\",\"group\":\"root\",\"value\":\"1024px\"},\"registerValue\":\"1200px\",\"confidence\":\"exact\",\"coverage\":1,\"matchedTerms\":[\"content\",\"max\"],\"why\":[\"token name \\\"--content-max\\\" matches: content, max\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/tokens\"}},{\"rank\":2,\"kind\":\"part\",\"component\":\"CollapsibleContent\",\"source\":\"packages/ui/src/molecules/collapsible/types.ts\",\"excerpt\":\"Native presence boundary with an optional retained, closed-hidden subtree\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"CollapsibleContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":3,\"kind\":\"part\",\"component\":\"DialogContent\",\"source\":\"packages/ui/src/molecules/dialog/types.ts\",\"excerpt\":\"Modal panel with an owned title and optional description\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"DialogContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":4,\"kind\":\"part\",\"component\":\"PopoverContent\",\"source\":\"packages/ui/src/molecules/popover/types.ts\",\"excerpt\":\"Internally portalled named dialog on the existing Surface overlay treatment\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"PopoverContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}}],\"unmatchedTerms\":[],\"caveats\":[],\"searched\":{\"exports\":194,\"props\":755,\"variantValues\":1167,\"catalogRows\":119,\"recipes\":4,\"tokens\":334},\"omitted\":16,\"guidance\":\"Matches found in the installed artifact. Confirm with get_component before using one: a match shows that a name exists, not that it meets your need.\"}"
+      "text": "{\"designSystem\":{\"name\":\"egdev-design-system\",\"schemaVersion\":\"1.0.0\",\"packages\":[{\"name\":\"@egdev/tokens\",\"version\":\"0.16.1\"},{\"name\":\"@egdev/ui\",\"version\":\"0.31.2\"}]},\"query\":{\"need\":\"content max\",\"component\":null,\"prop\":null,\"variant\":null,\"register\":\"pulso\",\"surface\":\"web\",\"terms\":[\"content\",\"max\"],\"mode\":\"discovery\"},\"available\":true,\"status\":\"found\",\"matches\":[{\"rank\":1,\"kind\":\"token\",\"token\":{\"name\":\"--content-max\",\"group\":\"root\",\"value\":\"1024px\"},\"registerValue\":\"1200px\",\"confidence\":\"exact\",\"coverage\":1,\"matchedTerms\":[\"content\",\"max\"],\"why\":[\"token name \\\"--content-max\\\" matches: content, max\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/tokens\"}},{\"rank\":2,\"kind\":\"part\",\"component\":\"CollapsibleContent\",\"source\":\"packages/ui/src/molecules/collapsible/types.ts\",\"excerpt\":\"Native presence boundary with an optional retained, closed-hidden subtree\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"CollapsibleContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":3,\"kind\":\"part\",\"component\":\"DialogContent\",\"source\":\"packages/ui/src/molecules/dialog/types.ts\",\"excerpt\":\"Modal panel with an owned title and optional description\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"DialogContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}},{\"rank\":4,\"kind\":\"part\",\"component\":\"PopoverContent\",\"source\":\"packages/ui/src/molecules/popover/types.ts\",\"excerpt\":\"Internally portalled named dialog on the existing Surface overlay treatment\",\"confidence\":\"partial\",\"coverage\":0.5,\"matchedTerms\":[\"content\"],\"why\":[\"export name \\\"PopoverContent\\\" matches: content\"],\"availability\":{\"state\":\"available\",\"package\":\"@egdev/ui\"}}],\"unmatchedTerms\":[],\"caveats\":[],\"searched\":{\"exports\":180,\"props\":698,\"variantValues\":1103,\"catalogRows\":107,\"recipes\":4,\"tokens\":334},\"omitted\":15,\"guidance\":\"Matches found in the installed artifact. Confirm with get_component before using one: a match shows that a name exists, not that it meets your need.\"}"
     }
   ]
 }
 ```
-<!-- mcp-response-sha256: cdd99e18ebbbf7b5c98f53740c1b71f57c1855c53a4b389907f718f653d575a6 -->
+<!-- mcp-response-sha256: 075b97d7484c84aec0a3161833bfc3c8da04efdae915d0dae411125fb1302eb4 -->
 <!-- /mcp-example:find_capability_register -->
 
 ### Draft a consumer request

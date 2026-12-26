@@ -240,6 +240,7 @@ export function answer(index: CapabilityIndex, args: FindCapabilityArgs): FindCa
       prop: args.prop ?? null,
       variant: args.variant ?? null,
       register: args.register ?? null,
+      ...(args.surface === undefined ? {} : { surface: args.surface }),
       terms,
       mode
     },

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Scope `get_design_system_md` and `find_capability` to web or app plus common components.
+  Capability search continues to support the independent `register` option. (#789)
+
 ## 0.6.9
 
 ### Changed

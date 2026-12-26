@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { selectSurface, surfaces as systemSurfaces } from '@egdev/system';
 import { excerptOf } from '../dist/capability/matches.js';
 import { createFolder, foldCandidates, needTerms, words } from '../dist/capability/normalize.js';
 import { SYNONYM_LIMIT, SYNONYMS } from '../dist/capability/synonyms.js';
+import { surfaces } from '../dist/capability/types.js';
 import { createFindCapability } from '../dist/tools/find-capability.js';
 import { artifactWith, catalogRow, exportRow, makeArtifact, prop, token } from './capability-fixture.mjs';
 
@@ -50,6 +52,42 @@ const guidance = {
   notFoundClaim:
     'The claim does not hold in the installed artifact (see checks); partial matches show where the missing piece exists elsewhere. If the need is real and no alternative covers it, consider a consumer request (draft_consumer_request) that describes the outcome, not a solution.'
 };
+
+test('surface scopes the answer through the filter of @egdev/system, and never falls back to the full inventory', () => {
+  assert.deepEqual([...surfaces], [...systemSurfaces]);
+  const artifact = makeArtifact();
+  for (const row of artifact.components) {
+    row.surface = row.name === 'Footer' ? 'web' : 'common';
+  }
+  const run = createFindCapability(artifact, selectSurface);
+  const names = (args) => run(args).value.matches.map((match) => match.component);
+  assert.ok(names({ component: 'Footer' }).includes('Footer'));
+  assert.ok(names({ component: 'Footer', surface: 'web' }).includes('Footer'));
+  assert.ok(!names({ component: 'Footer', surface: 'app' }).includes('Footer'));
+  assert.throws(
+    () => createFindCapability(artifact)({ component: 'Footer', surface: 'app' }),
+    /needs a surface filter/
+  );
+});
+
+test('omitting surface preserves complete #789 base outcomes, even with marks on the fixture', () => {
+  const artifact = makeArtifact();
+  for (const row of [...artifact.components, ...artifact.catalog]) {
+    row.surface = row.name === 'Footer' ? 'web' : row.name.startsWith('TopBar') ? 'app' : 'common';
+  }
+  const run = createFindCapability(artifact);
+  const responses = [
+    { need: 'progress bar' },
+    { component: 'Button', prop: 'variant', variant: 'primary' },
+    { need: '--content-max', register: 'pulso' },
+    { need: 'Toast' },
+    { register: 'pulso' }
+  ].map(run);
+  assert.equal(
+    createHash('sha256').update(JSON.stringify(responses)).digest('hex'),
+    'cd15a4c48e5ccc5d462e921d4cfae97a16122057a039f6ef1f5a570b6883ec01'
+  );
+});
 
 test('normalization splits identifiers, strips diacritics and keeps only [a-z0-9] words', () => {
   assert.deepEqual(words('topBar'), ['top', 'bar']);
